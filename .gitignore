@@ -1,0 +1,60 @@
+# Byte-compiled / Python packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+.conda/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Credentials & local environment variables
+.env
+.netrc
+*earthdata*
+*credentials*
+
+# Raw & intermediate satellite / geospatial data (never commit large SAR archives)
+data/raw/
+data/interim/
+data/processed/
+outputs/
+*.SAFE/
+*.zip
+*.tar
+*.tar.gz
+*.h5
+*.hdf5
+*.he5
+*.nc
+*.tif
+*.tiff
+*.vrt
+*.img
+*.slc
+*.int
+*.unw
+*.cor
+*.dem
+*.wgs84
+
+# Logs & temporary scratch files
+*.log
+scratch/
+tmp/
