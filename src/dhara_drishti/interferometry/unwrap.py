@@ -31,6 +31,7 @@ from dhara_drishti.interferometry.ifg import (
     build_isce2_ifg_command,
     build_tops_stack_pair_commands,
     generate_interferograms_from_slc_cube,
+    generate_merged_slc_pair_rasters,
     goldstein_filter_2d,
     prepare_disk_pair_specs,
     resolve_tops_stack_script,
@@ -532,6 +533,7 @@ def run_interferometry_and_unwrap(
             base_transform[5],
         )
     ifg_stack: InterferogramStack | None = None
+    used_merged_gdal = False
 
     with stage_profiler(
         "interferogram_coherence",
@@ -566,7 +568,23 @@ def run_interferometry_and_unwrap(
             pair_specs = prepare_disk_pair_specs(coreg_path, work_path, network)
             for spec in pair_specs:
                 spec.pair_dir.mkdir(parents=True, exist_ok=True)
-            if (
+            if shutil.which("run_files_isce2") is None and all(
+                (
+                    Path(f"{spec.primary_slc}.vrt").is_file()
+                    or Path(f"{spec.primary_slc}.hdr").is_file()
+                )
+                and not any(spec.primary_slc.parent.glob("IW*"))
+                for spec in pair_specs
+            ):
+                used_merged_gdal = True
+                for spec in pair_specs:
+                    generate_merged_slc_pair_rasters(
+                        spec,
+                        multilook_looks=multilook_looks,
+                        goldstein_alpha=goldstein_alpha,
+                        coherence_window=coherence_win_tuple,
+                    )
+            elif (
                 resolve_tops_stack_script("generateIgram.py") is not None
                 and shutil.which("run_files_isce2") is None
             ):
@@ -602,7 +620,7 @@ def run_interferometry_and_unwrap(
             failed_pairs: list[str] = []
             pair_records: list[dict[str, Any]] = []
             for spec in pair_specs:
-                if backend == "tophu" and exe == "tophu_python_api":
+                if backend == "tophu" and (used_merged_gdal or exe == "tophu_python_api"):
                     cb = str(
                         _extract_attr(
                             pipeline_cfg,
@@ -619,7 +637,7 @@ def run_interferometry_and_unwrap(
                         callback=cb,  # type: ignore[arg-type]
                         min_coherence=max(0.05, coh_min),
                     )
-                elif backend == "snaphu" and exe == "snaphu_python_api":
+                elif backend == "snaphu" and (used_merged_gdal or exe == "snaphu_python_api"):
                     unwrap_raster_with_snaphu(
                         spec.int_path,
                         spec.cor_path,
