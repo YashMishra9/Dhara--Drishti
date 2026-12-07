@@ -156,7 +156,24 @@ Dhara-Drishti/
 
 **Status:** Pending — implementation and environment initialization have not started yet.
 
-There is no runnable codebase, `pyproject.toml`, or CLI entrypoint at this stage. Reproducible Linux / Windows WSL2 `conda-forge` CPU setup instructions will be added during **`PH-01` (Repository and Environment Setup)** once the provisional stack (`asf_search`, `burst2safe`, `ISCE2`, `MintPy`) is tested on team hardware in `PH-01`–`PH-02`.
+Create a Python 3.11 environment and install the locked CPU dependencies from the repository root.
+
+```sh
+python -m pip install -r requirements-cpu.lock
+python -m pip install --no-deps -e .
+python -m pytest
+python scripts/hardware_snapshot.py
+```
+
+On Linux or WSL2, `conda env create -f environment.yml` provisions the CPU Python dependencies. The external SAR binaries require separate installation and verification.
+
+To run the catalog audit, install `python -m pip install -e ".[catalog]"` and run `python scripts/audit_sar_catalog.py CITY.yaml outputs/catalog.json`. The city profile supplies `city_id`, WGS84 `aoi_bounds` in west/south/east/north order, `utm_epsg`, `relative_orbit`, `direction`, `start_date`, and `end_date`. Gaps are measured between observed dates for each burst and polarization using an explicit nominal cadence. The auditor uses the [ASF Search API](https://docs.asf.alaska.edu/asf_search/searching/).
+
+Run `python scripts/run_pipeline.py CITY.yaml EXPERIMENT.yaml` with the WS-B processing modules present. The experiment YAML supplies `input_manifest`, an optional `output_dir`, and a `pipeline` mapping with `unwrapper`, `max_temporal_days`, and `max_perp_baseline_m`. Explicit paths are relative to the experiment file. The runner records the resolved configuration, verified input metadata, stage metrics and result in an isolated output directory.
+
+The input JSON records `mode`, `product_type`, `city_id`, `relative_orbit`, `direction`, `crs_epsg`, the six affine coefficients in Rasterio order, ordered `epochs` with `epoch_id`, `acquisition_date` and `perp_baseline_m`, and `artifacts` with relative `path` and lowercase `sha256`. For a synthetic smoke test, use `mode: synthetic`, `product_type: SYNTHETIC_SLC`, a declared complex NumPy `slc_cube_path`, a city `reference_rc`, and the `poisson_dct_synthetic` unwrapper. The staged real-input contract uses `mode: staged_coreg`, `product_type: SLC`, and `coreg_dir`. The opt-in `asf_tops_stack` input mode stages real bursts and invokes the candidate ISCE2 co-registration workflow. It requires Linux/WSL2, `.[catalog]`, `burst2safe`, ISCE2 topsStack, Bash, the selected unwrapper and MintPy on PATH. Configure Earthdata credentials through `EARTHDATA_USERNAME` and `EARTHDATA_PASSWORD` or `~/.netrc` for `urs.earthdata.nasa.gov`.
+
+For this mode, the JSON supplies `mode: asf_tops_stack`, chronological `burst_groups` (one list of exact ASF granule IDs per epoch, same contiguous footprint, one subswath and polarization), `dem`, `dem_sidecars` (ISCE WGS84 DEM XML and VRT), `orbits` (EOF files), `aux` (ISCE calibration files) and a positive `min_free_bytes` capacity floor. Each local file entry supplies `path` relative to the input JSON and `sha256`. Use explicit `B0` and the dense SBAS network on the approved city configuration. The runner writes the SAFE acquisition manifest and the topsStack radar-coordinate stack manifest. The acquisition stage records combined download/repackaging time and on-disk staged bytes. Transfer byte counts are unavailable from the CLI. The real on-disk unwrap, MintPy bridge and pilot acceptance run remain pending. [ASF burst2safe](https://github.com/ASFHyP3/burst2safe/blob/develop/README.md) ? [ISCE2 topsStack](https://github.com/isce-framework/isce2/blob/main/contrib/stack/topsStack/README.md) The current runner creates a fresh workspace with no runner-managed cache reuse and reads existing input artifacts. The `cold` label describes the workspace and leaves OS and upstream caches outside its scope.
 
 ---
 
@@ -173,7 +190,7 @@ Primary workstream and module allocations are confirmed (`DEC-17`); PR reviewers
 
 ## 12. Current Project Status
 
-- **Current Phase:** Documentation Foundation Complete -> Ready for **`PH-01` (Repository & Environment Setup)** and **`PH-02` (Dataset Research & Toolchain Verification)**.
+- **Current Phase:** **`PH-01`** implementation is underway. **`PH-02`** catalog auditing is available, with real SAR stack verification pending.
 - **Coding Status:** Not started; zero source modules, configs, or experimental results exist.
 - **Next Major Coding Milestone:** **`PH-04` (`M4`)** — Establish a reproducible conventional baseline (`B0`) for the approved pilot city before attempting optimisation.
 

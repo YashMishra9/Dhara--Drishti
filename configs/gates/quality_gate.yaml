@@ -1,0 +1,8 @@
+status: TO_BE_DEFINED_AFTER_BASELINE
+min_coverage_pct: null
+max_rmse_mmyr: null
+max_abs_bias_mmyr: null
+min_spatial_r: null
+min_hotspot_f1: null
+max_stable_std_mmyr: null
+max_stable_std_ratio: null

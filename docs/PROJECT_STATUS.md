@@ -14,7 +14,7 @@
 | **Initial Target Cities** | Delhi NCR (`PROPOSED` Pilot), Kolkata, Ahmedabad (`CONFIRMED` target list) |
 | **Provisional Stack** | `asf_search` + `burst2safe` -> `ISCE2 topsStack` + `SNAPHU`/`tophu` -> `MintPy` (`PROPOSED`; `GMTSAR` fallback) |
 | **Team Members** | Yash Mishra (`WS-B`), Sohan (`WS-A`), Saksham (`WS-C`), Shivani (`WS-D`); PR reviewers & secondary support `TBD` |
-| **Repo & Env Setup (`PH-01`)** | **Not Started** (documentation exists; `src/`/`configs/`/`tests/`/`pyproject.toml` do not exist yet) |
+| **Repo & Env Setup (`PH-01`)** | **In Progress** (Python CPU setup and tests verified on Windows; Linux/WSL2 and team laptop verification pending) |
 | **Experimental Results** | **None** (zero baseline runs or benchmarks exist) |
 
 ---
@@ -23,8 +23,8 @@
 
 - **Phase Convention (`DOC04` aligned):**
   - **Documentation Foundation (`Complete`):** Core architecture, module contracts, evaluation protocol, research comparison, and unresolved-items audit completed.
-  - **`PH-01` — Repository & Environment Setup (`Pending` / Next):** Creating Python package layout, CPU `conda-forge` environment (`Linux`/`WSL2`), and `MOD-01`/`MOD-02` base utilities. **Repository setup is NOT complete merely because documentation exists.**
-- **Implementation Status:** Zero code modules or scripts exist. First coding begins in `PH-01` (config/telemetry + verification scripts), while the first major SAR pipeline milestone is `PH-04` (`B0` baseline).
+  - **`PH-01` ? Repository & Environment Setup (In Progress)** ? CPU Python package, config loader, profiler and hardware snapshot are available.
+- **Implementation Status:** WS-A added catalog audit, staged-input validation and a single-run orchestration contract. Candidate authenticated burst2safe staging and ISCE2 topsStack co-registration run through the WS-A entry point in mocked integration tests. The real-input preflight probe exited before acquisition because Earthdata credentials and Linux/WSL2 SAR binaries are unavailable. The approved pilot dataset and WS-B disk-reader/MintPy handoff remain open.
 
 ---
 
@@ -53,7 +53,7 @@ Locked in [DECISION_LOG.md](DECISION_LOG.md):
 
 ## 5. Work in Progress
 
-- **None currently active.** Foundation documentation and research recommendations are ready for team review prior to starting `PH-01` and `PH-02`.
+- **WS-A:** Verify the real SAR toolchain on Linux/WSL2 and complete the catalog and pilot checks for `PH-02`?`PH-03`. Native Windows on the current host supports the Python test suite.
 
 ---
 
@@ -61,7 +61,7 @@ Locked in [DECISION_LOG.md](DECISION_LOG.md):
 
 | Phase | Key Pending Work | Status |
 |---|---|---|
-| `PH-01` | Initialize Python CPU env (`WSL2`/`Linux`), package layout, `MOD-01` config loader, and `MOD-02` telemetry profiler | `PROPOSED` (Next) |
+| `PH-01` | Initialize Python CPU env (`WSL2`/`Linux`), package layout, `MOD-01` config loader, and `MOD-02` telemetry profiler | `IN PROGRESS` |
 | `PH-02` | Execute live `asf_search` gap audits, `DELH` GNSS & `CGWB` span checks, `LiCSAR` portal checks, and local 2-burst `ISCE2`/`burst2safe`/`MintPy`/`tophu` CPU smoke tests | `PROPOSED` |
 | `PH-03` | Team approval of `PROPOSED` pilot (`Delhi NCR`, `Ahmedabad` backup), baseline method (`SBAS`), geometry scope (`DEC-11`), and stage pilot `InputManifest` | `PROPOSED` |
 | **`PH-04`** | **First Major Coding Milestone (`M4`):** Implement `MOD-04`–`MOD-07` minimum viable baseline and run `B0` reproducibly on pilot city | `PROPOSED` |
@@ -110,6 +110,17 @@ Every remaining open item across all 12 repository documents is consolidated bel
 | `UNR-17` | Optimal `D3` lever configs, measured cost savings + quality deltas, & multi-city transfer (`PH-07`–`PH-08`) | Experimental (`Cat. D`) | Depends on running controlled sweeps on pilot city and leave-one-city-out transfer on Kolkata (C-band deltaic test) & Ahmedabad | Paired `comparison_table.csv` + `transfer_matrix.csv` across all evaluated cities | Experiment (`PH-07`–`PH-08`) | `PH-09`–`PH-10` | `Open` (`TBD`) | `PH-07`–`PH-08` |
 
 ---
+
+## WS-A acceptance audit (2026-12-07)
+
+| Scope | Status | Evidence and remaining acceptance criteria |
+|---|---|---|
+| `PH-01` | `PARTIAL` | Installable package, locked CPU environment, config/telemetry, hardware inventory command Ruff lint/format checks, and CPU Python CI are present. Clean CI on Ubuntu and Windows verifies package installation and pytest. Team laptop inventory and per-laptop checks, conda/WSL2 environment verification, and M1 sign-off remain open. |
+| `MOD-01` | `PARTIAL` | Validated immutable city and pipeline schemas, positive looks, coherence bounds, date/AOI/reference checks, LOS flag checks, YAML/JSON loading, overrides and stable hashing are tested. The unlocked gate template uses WS-C's existing loader. Pilot AOI/track/date/reference and the B0 config await PH-03. Sweep schema and numerical gate calibration are deferred to PH-06/07. |
+| `MOD-02` | `PARTIAL` | JSON stage events, wall and CPU time, child RSS sampling, workspace disk sampling, hardware/software snapshot, stage JSON, cost CSV and run summary are tested. Workspaces record the cold state. Real stage traces, warm-cache verification and separately measured transfer bytes and repackaging compute remain open. The burst2safe CLI reports a combined staging duration and the runner records staged bytes separately. |
+| `MOD-03` | `PARTIAL` | Public ASF metadata query, per-burst gap audit, exact burst selection, Earthdata preflight, bounded 5xx retry, SAFE file checks, checksums and staged local DEM/orbit/calibration inputs are implemented. Command-boundary tests use mocked tools. Missing credentials blocked the real attempt before download. Exact target inventory, authenticated SAFE verification, automatic auxiliary retrieval and the approved pilot staging manifest remain open. |
+| `MOD-04` | `PARTIAL` | Local synthetic/pre-coregistered handoffs and opt-in ISCE2 SLC adapter preserve radar geometry and use configured AOI/swath/polarization and disk floor. Mocked tests verify ordered scripts, NESD for overlapping bursts, baseline/offset parsing and file checks. Live subpixel co-registration, residual offset QC and acceptance of the WS-B real handoff remain open. |
+| `MOD-07` (WS-A core) | `PARTIAL` | Shared run schema, isolated B0/EXP execution, run and cost artifacts, failure summaries, and CLI are tested. Real mode reaches the same runner via a mocked external pipeline. The real preflight failed before SAR processing. Reproducible one-command approved B0 with geocoded LOS, uncertainty and quality artifacts, real stage telemetry, archival and M4 sign-off remain open. Verified warm-coreg reuse and real sweeps follow the baseline. |
 
 ## 9. Links to All Project Documents
 

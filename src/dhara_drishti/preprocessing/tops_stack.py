@@ -1,0 +1,141 @@
+"""Execute the opt-in ISCE2 topsStack SLC workflow and validate its radar products."""
+
+import re
+import shutil
+import subprocess
+from dataclasses import asdict
+from math import isfinite
+from pathlib import Path
+
+from dhara_drishti.acquisition.burst_staging import BurstPlan
+from dhara_drishti.acquisition.manifest import Epoch
+from dhara_drishti.config import CityConfig
+from dhara_drishti.telemetry.manifest import write_json
+
+
+def _nonempty(path: Path) -> None:
+    if not path.is_file() or path.stat().st_size == 0:
+        raise ValueError(f"Missing or empty topsStack product: {path}")
+
+
+def _finite_values(values: list[float], path: Path) -> list[float]:
+    if not values or not all(map(isfinite, values)):
+        raise ValueError(f"Missing or non-finite values in {path}")
+    return values
+
+
+def safe_shell_path(path: Path) -> bool:
+    return bool(re.fullmatch(r"[/A-Za-z0-9_.-]+", str(path)))
+
+
+def run_tops_stack(
+    plan: BurstPlan, city: CityConfig, staged: Path, work: Path
+) -> tuple[Epoch, ...]:
+    executable = shutil.which("stackSentinel.py")
+    bash = shutil.which("bash")
+    if not executable or not bash:
+        raise RuntimeError("Run on Linux/WSL2 with ISCE2 topsStack and bash on PATH")
+    safes = sorted(staged.glob("*/*.SAFE"))
+    if len(safes) != len(plan.dates):
+        raise ValueError("Expected one staged SAFE per planned epoch")
+    # topsStack emits shell scripts containing unquoted paths.
+    if any(not safe_shell_path(path) for path in (work, *safes, plan.dem.path)):
+        raise ValueError(
+            "topsStack requires Linux paths without whitespace or shell metacharacters"
+        )
+    if shutil.disk_usage(work.parent).free < plan.min_free_bytes:
+        raise OSError("Free space below min_free_bytes before co-registration")
+    work.mkdir()
+    for name, artifacts in (("orbits", plan.orbits), ("aux", plan.aux)):
+        folder = work / name
+        folder.mkdir()
+        for artifact in artifacts:
+            shutil.copy2(artifact.path, folder / artifact.path.name)
+    safe_list = work / "safe_list.txt"
+    safe_list.write_text("".join(f"{path}\n" for path in safes), encoding="utf-8")
+    west, south, east, north = city.aoi_bounds
+    dates = [day.strftime("%Y%m%d") for day in plan.dates]
+    nesd = len(plan.groups[0]) > 1
+    command = [
+        executable,
+        "-s",
+        str(safe_list),
+        "-w",
+        str(work),
+        "-d",
+        str(plan.dem.path),
+        "-o",
+        str(work / "orbits"),
+        "-a",
+        str(work / "aux"),
+        "-W",
+        "slc",
+        "-b",
+        f"{south} {north} {west} {east}",
+        "-n",
+        str(plan.swath),
+        "-p",
+        plan.polarization.lower(),
+        "-m",
+        dates[0],
+        "-C",
+        "NESD" if nesd else "geometry",
+        "--num_proc",
+        "1",
+    ]
+    log = work / "topsstack.log"
+    with log.open("wb") as output:
+        if subprocess.run(command, cwd=work, stdout=output, stderr=subprocess.STDOUT).returncode:
+            raise RuntimeError(f"topsStack script generation failed; see {log}")
+        scripts = sorted(path for path in (work / "run_files").glob("run_*") if path.is_file())
+        if not scripts:
+            raise ValueError("topsStack did not generate run scripts")
+        for script in scripts:
+            if subprocess.run(
+                [bash, "-e", str(script)], cwd=work, stdout=output, stderr=subprocess.STDOUT
+            ).returncode:
+                raise RuntimeError(f"topsStack {script.name} failed; see {log}")
+
+    merged = work / "merged"
+    geometry = merged / "geom_reference"
+    for name in ("lat", "lon", "hgt", "los"):
+        _nonempty(geometry / f"{name}.rdr.full")
+        _nonempty(geometry / f"{name}.rdr.full.xml")
+    epochs = []
+    offsets = {}
+    for day, stamp in zip(plan.dates, dates):
+        slc = merged / "SLC" / stamp / f"{stamp}.slc.full"
+        _nonempty(slc)
+        _nonempty(Path(str(slc) + ".xml"))
+        baseline = 0.0  # The stack reference defines the relative baseline origin.
+        if stamp != dates[0]:
+            pair = f"{dates[0]}_{stamp}"
+            path = work / "baselines" / pair / f"{pair}.txt"
+            values = re.findall(r"^Bperp \(average\):\s*(\S+)", path.read_text(), flags=re.M)
+            (baseline,) = _finite_values(list(map(float, values)), path)
+            if nesd:
+                offsets[stamp] = {}
+                for axis in ("azimuth", "range"):
+                    path = work / "misreg" / axis / "dates" / f"{stamp}.txt"
+                    offsets[stamp][axis] = _finite_values(
+                        list(map(float, path.read_text().split())), path
+                    )
+        epochs.append(Epoch(stamp, day, baseline))
+    write_json(
+        work / "coreg_stack_manifest.json",
+        {
+            "geometry": "radar",
+            "reference_date": dates[0],
+            "coregistration": "NESD" if nesd else "geometry",
+            "slc_dir": "merged/SLC",
+            "geometry_dir": "merged/geom_reference",
+            "baseline_dir": "merged/baselines",
+            "estimated_misregistration_px": offsets,
+            "epochs": [
+                {**asdict(epoch), "acquisition_date": epoch.acquisition_date.isoformat()}
+                for epoch in epochs
+            ],
+            "residual_offset_qc": "PENDING",
+        },
+    )
+    return tuple(epochs)
