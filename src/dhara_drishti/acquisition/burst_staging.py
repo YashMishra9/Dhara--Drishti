@@ -162,6 +162,7 @@ def stage_bursts(plan: BurstPlan, city: CityConfig, root: Path, ledger: CostLedg
             )
         verify_artifacts((plan.dem, *plan.dem_sidecars, *plan.orbits, *plan.aux))
     root.mkdir()
+    ledger.raw_download_gb = None  # burst2safe does not report transport byte totals.
     with profile_stage(
         "authenticated_burst_staging", root, ledger, module_id="MOD-03", kind="download"
     ):

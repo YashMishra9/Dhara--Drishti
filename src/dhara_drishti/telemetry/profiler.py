@@ -32,7 +32,7 @@ class CostLedger:
     config_hash: str
     hardware_snapshot: dict = field(default_factory=dict)
     stages: list[StageMetrics] = field(default_factory=list)
-    raw_download_gb: float = 0.0
+    raw_download_gb: float | None = 0.0
     retained_output_gb: float = 0.0
     cloud_credits_or_cost: float = 0.0
 
