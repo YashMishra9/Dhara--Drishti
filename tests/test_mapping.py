@@ -1,0 +1,370 @@
+"""Unit tests for MOD-09 (geotiff export, cost-quality plots, and X1/X2 overlays)."""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import rasterio
+from rasterio.transform import from_bounds
+
+from dhara_drishti.mapping import (
+    CGWBWellObservation,
+    MappingError,
+    compute_pareto_frontier_ids,
+    export_deformation_geotiffs,
+    overlay_cgwb_groundwater,
+    overlay_nisar_spatial_check,
+    read_geotiff_with_tags,
+    render_city_deformation_figure,
+    render_cost_quality_figure,
+    render_multi_city_comparison_grid,
+)
+
+
+def _synthetic_city(
+    city_id: str = "delhi_ncr",
+    utm_epsg: int = 32643,
+    aoi_bounds: tuple[float, float, float, float] = (77.00, 28.45, 77.12, 28.57),
+) -> SimpleNamespace:
+    return SimpleNamespace(
+        city_id=city_id,
+        utm_epsg=utm_epsg,
+        aoi_bounds=aoi_bounds,
+        reference_latlon=(28.51, 77.06),
+    )
+
+
+def _synthetic_product(
+    *,
+    city_id: str = "delhi_ncr",
+    experiment_id: str = "B0",
+    crs_epsg: int | None = 32643,
+    shape: tuple[int, int] = (32, 32),
+    geometry: str = "LOS",
+    metadata: dict | None = None,
+    all_masked: bool = False,
+    transform: tuple[float, ...] | None = None,
+) -> SimpleNamespace:
+    h, w = shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    # Synthetic subsidence bowl (negative LOS mm/yr) labeled strictly synthetic for testing.
+    bowl = -35.0 * np.exp(-(((yy - h * 0.5) ** 2 + (xx - w * 0.5) ** 2) / (2.0 * 4.5**2)))
+    vel = bowl.astype(np.float32)
+    vel_std = np.full((h, w), 1.4, dtype=np.float32)
+    coh = np.full((h, w), 0.78, dtype=np.float32)
+    mask = np.ones((h, w), dtype=bool)
+
+    if all_masked:
+        mask[:] = False
+    else:
+        mask[:3, :3] = False
+        vel[:3, :3] = np.nan
+
+    return SimpleNamespace(
+        run_id=f"{city_id}_{experiment_id}_001",
+        city_id=city_id,
+        experiment_id=experiment_id,
+        config_hash="abc123def4567890",
+        geometry=geometry,
+        units="mm/yr",
+        wavelength_m=0.05546576,
+        epoch_dates=(date(2023, 1, 10), date(2023, 6, 15), date(2024, 1, 17)),
+        reference_rc=(2, 16),
+        velocity_los_mmyr=vel,
+        velocity_std_mmyr=vel_std,
+        temporal_coherence=coh,
+        quality_mask=mask,
+        displacement_los_mm=np.zeros((3, h, w), dtype=np.float32),
+        crs_epsg=crs_epsg,
+        transform=transform,
+        reference_latlon=(28.51, 77.06),
+        metadata=metadata or {"synthetic_fixture": True},
+    )
+
+
+def test_export_geotiffs_preserves_crs_nodata_and_tags(tmp_path: Path) -> None:
+    city = _synthetic_city()
+    product = _synthetic_product()
+    out_dir = tmp_path / "maps_b0"
+
+    bundle = export_deformation_geotiffs(product, out_dir, city=city, evaluation_grade="C")
+
+    assert bundle.velocity_geotiff.exists()
+    assert bundle.velocity_std_geotiff.exists()
+    assert bundle.quality_mask_geotiff.exists()
+    assert bundle.temporal_coherence_geotiff is not None and bundle.temporal_coherence_geotiff.exists()
+    assert bundle.manifest_json.exists()
+    assert bundle.crs_epsg == 32643
+    assert bundle.geometry == "LOS"
+    assert bundle.valid_pixel_count == 32 * 32 - 9
+    assert bundle.retained_output_bytes > 0
+
+    vel_arr, vel_tags, vel_prof = read_geotiff_with_tags(bundle.velocity_geotiff)
+    assert vel_prof["crs"].to_epsg() == 32643
+    assert np.isnan(vel_arr[0, 0])
+    assert np.isfinite(vel_arr[16, 16])
+    assert vel_tags["GEOMETRY_MODE"] == "LOS"
+    assert vel_tags["UNITS"] == "mm/yr"
+    assert vel_tags["VALIDATION_GRADE"] == "C"
+    assert "not absolute accuracy" in vel_tags["VALIDATION_DISCLAIMER"]
+    assert vel_tags["CONFIG_HASH"] == "abc123def4567890"
+    assert vel_tags["EPOCH_START"] == "2023-01-10"
+    assert vel_tags["EPOCH_END"] == "2024-01-17"
+
+    mask_arr, _, _ = read_geotiff_with_tags(bundle.quality_mask_geotiff)
+    assert mask_arr[0, 0] == 0
+    assert mask_arr[16, 16] == 1
+
+    manifest_data = json.loads(bundle.manifest_json.read_text(encoding="utf-8"))
+    assert manifest_data["summary_stats"]["velocity_min_mmyr"] < -30.0
+
+
+def test_export_geotiffs_rejects_invalid_inputs(tmp_path: Path) -> None:
+    city = _synthetic_city()
+
+    # Missing CRS
+    with pytest.raises(MappingError, match="Missing CRS"):
+        export_deformation_geotiffs(
+            _synthetic_product(crs_epsg=None),
+            tmp_path / "no_crs",
+            city=SimpleNamespace(city_id="delhi_ncr", aoi_bounds=city.aoi_bounds),
+        )
+
+    # Geographic non-projected CRS rejected
+    with pytest.raises(MappingError, match="not a projected metric CRS"):
+        export_deformation_geotiffs(
+            _synthetic_product(crs_epsg=4326), tmp_path / "epsg4326", city=SimpleNamespace(city_id="x", aoi_bounds=city.aoi_bounds)
+        )
+
+    # Empty valid pixel mask rejected
+    with pytest.raises(MappingError, match="0 valid finite velocity pixels"):
+        export_deformation_geotiffs(
+            _synthetic_product(all_masked=True), tmp_path / "empty_mask", city=city
+        )
+
+    # Shape mismatch rejected
+    bad_shape = _synthetic_product()
+    bad_shape.velocity_std_mmyr = np.ones((16, 16), dtype=np.float32)
+    with pytest.raises(MappingError, match="Shape mismatch"):
+        export_deformation_geotiffs(bad_shape, tmp_path / "bad_shape", city=city)
+
+    # Silent VERTICAL relabeling rejected without dual_track_decomposed=True
+    with pytest.raises(MappingError, match="VERTICAL"):
+        export_deformation_geotiffs(
+            _synthetic_product(geometry="VERTICAL", metadata={}),
+            tmp_path / "bad_vertical",
+            city=city,
+        )
+
+
+def test_render_cost_quality_figure_and_pareto(tmp_path: Path) -> None:
+    eval_records = [
+        {
+            "experiment_id": "B0",
+            "city_id": "delhi_ncr",
+            "cache_state": "cold",
+            "gate_verdict": "BASELINE",
+            "validation_grade": "C",
+            "computational_cost": {
+                "compute_wall_sec": 1200.0,
+                "download_time_sec": 180.0,
+                "peak_rss_gb": 8.4,
+            },
+            "output_quality_vs_b0": {
+                "rmse_mmyr": 0.0,
+                "bias_mmyr": 0.0,
+                "valid_pixel_retention_pct": 100.0,
+            },
+        },
+        {
+            "experiment_id": "EXP-01",
+            "city_id": "delhi_ncr",
+            "cache_state": "cold",
+            "gate_verdict": "PASS",
+            "validation_grade": "C",
+            "computational_cost": {
+                "compute_wall_sec": 520.0,
+                "download_time_sec": 180.0,
+                "peak_rss_gb": 5.1,
+            },
+            "output_quality_vs_b0": {
+                "rmse_mmyr": 1.6,
+                "bias_mmyr": -0.2,
+                "valid_pixel_retention_pct": 93.0,
+            },
+        },
+        {
+            "experiment_id": "EXP-02",
+            "city_id": "delhi_ncr",
+            "cache_state": "warm_coreg",
+            "gate_verdict": "FAIL",
+            "validation_grade": "C",
+            "computational_cost": {
+                "compute_wall_sec": 650.0,
+                "download_time_sec": 0.0,
+                "peak_rss_gb": 5.5,
+            },
+            "output_quality_vs_b0": {
+                "rmse_mmyr": 4.9,
+                "bias_mmyr": 1.1,
+                "valid_pixel_retention_pct": 72.0,
+            },
+        },
+    ]
+
+    fig_path = render_cost_quality_figure(eval_records, tmp_path / "cost_quality.png")
+    assert fig_path.exists() and fig_path.stat().st_size > 1000
+
+    from dhara_drishti.mapping import normalize_eval_record
+
+    pareto_ids = compute_pareto_frontier_ids([normalize_eval_record(r) for r in eval_records])
+    assert "B0" in pareto_ids
+    assert "EXP-01" in pareto_ids
+    assert "EXP-02" not in pareto_ids  # Dominated by EXP-01 (higher cost AND higher RMSE)
+
+    # Reject unpaired cost-only candidate report
+    unpaired = [
+        {
+            "experiment_id": "EXP-BAD",
+            "city_id": "delhi_ncr",
+            "gate_verdict": "PASS",
+            "computational_cost": {"compute_wall_sec": 300.0},
+        }
+    ]
+    with pytest.raises(MappingError, match="paired cost-quality"):
+        render_cost_quality_figure(unpaired, tmp_path / "bad.png")
+
+
+def test_render_city_and_multi_city_figures(tmp_path: Path) -> None:
+    p_delhi = _synthetic_product(city_id="delhi_ncr", crs_epsg=32643)
+    p_ahm = _synthetic_product(city_id="ahmedabad", crs_epsg=32643)
+    p_kol = _synthetic_product(city_id="kolkata", crs_epsg=32645)
+
+    city_fig = render_city_deformation_figure(
+        p_delhi,
+        tmp_path / "delhi_map.png",
+        stage_metrics={"prep_coreg": 120.0, "ifg_coh": 85.0, "unwrap": 310.0, "inversion": 45.0},
+        evaluation_grade="C",
+    )
+    assert city_fig.exists() and city_fig.stat().st_size > 1000
+
+    grid_fig = render_multi_city_comparison_grid(
+        [
+            {"product": p_delhi, "validation_grade": "C", "rmse_mmyr": 0.0, "compute_ratio_vs_b0": 1.0},
+            {"product": p_ahm, "validation_grade": "C", "rmse_mmyr": 1.4, "compute_ratio_vs_b0": 0.45},
+            {"product": p_kol, "validation_grade": "C", "rmse_mmyr": 2.1, "compute_ratio_vs_b0": 0.50},
+        ],
+        tmp_path / "multi_city.png",
+    )
+    assert grid_fig.exists() and grid_fig.stat().st_size > 1000
+
+
+def test_optional_x1_nisar_and_x2_cgwb_overlays(tmp_path: Path) -> None:
+    city = _synthetic_city()
+    product = _synthetic_product(shape=(40, 40))
+    bundle = export_deformation_geotiffs(product, tmp_path / "maps", city=city)
+
+    # Create synthetic coarser 80m NISAR raster covering the same UTM box
+    with rasterio.open(bundle.velocity_geotiff) as src:
+        left, bottom, right, top = src.bounds
+
+    nisar_h, nisar_w = 20, 20
+    yy, xx = np.mgrid[0:nisar_h, 0:nisar_w]
+    nisar_arr = (
+        -0.03 * np.exp(-(((yy - 10) ** 2 + (xx - 10) ** 2) / (2.0 * 2.5**2)))
+    ).astype(np.float32)
+    nisar_arr[:2, :2] = np.nan
+    nisar_tif = tmp_path / "synthetic_nisar_gunw.tif"
+    with rasterio.open(
+        nisar_tif,
+        "w",
+        driver="GTiff",
+        height=nisar_h,
+        width=nisar_w,
+        count=1,
+        dtype="float32",
+        crs="EPSG:32643",
+        transform=from_bounds(left, bottom, right, top, nisar_w, nisar_h),
+        nodata=float("nan"),
+    ) as dst:
+        dst.write(nisar_arr, 1)
+
+    x1_res = overlay_nisar_spatial_check(
+        bundle.velocity_geotiff, nisar_tif, tmp_path / "x1_out"
+    )
+    assert x1_res.overlay_type == "X1_NISAR"
+    assert x1_res.pearson_r is not None and x1_res.pearson_r > 0.85
+    assert x1_res.figure_path is not None and x1_res.figure_path.exists()
+    assert "does NOT represent multi-year subsidence velocity" in x1_res.caveat
+
+    # Create synthetic CGWB wells inside city AOI (lon 77.00..77.12, lat 28.45..28.57)
+    wells = [
+        CGWBWellObservation("CGWB-01", 28.510, 77.060, trend_mbgl_per_yr=1.25),
+        CGWBWellObservation("CGWB-02", 28.500, 77.050, trend_mbgl_per_yr=0.80),
+        CGWBWellObservation("CGWB-03", 28.465, 77.020, trend_mbgl_per_yr=0.10),
+        CGWBWellObservation("CGWB-04", 28.550, 77.105, trend_mbgl_per_yr=0.15),
+    ]
+    x2_res = overlay_cgwb_groundwater(
+        bundle.velocity_geotiff, wells, tmp_path / "x2_out", sample_radius_m=800.0
+    )
+    assert x2_res.overlay_type == "X2_CGWB"
+    assert x2_res.matched_count == 4
+    assert x2_res.pearson_r is not None and x2_res.pearson_r < -0.5  # Deeper water -> negative LOS
+    assert x2_res.figure_path is not None and x2_res.figure_path.exists()
+    assert "attribution context only" in x2_res.caveat
+
+    # Verify out-of-bounds well list fails loudly
+    with pytest.raises(MappingError, match="No CGWB wells fell on valid finite InSAR pixels"):
+        overlay_cgwb_groundwater(
+            bundle.velocity_geotiff,
+            [CGWBWellObservation("FAR-01", 10.0, 75.0, trend_mbgl_per_yr=0.5)],
+            tmp_path / "x2_bad",
+        )
+
+
+def test_geotiff_overwrite_guard_and_validation_grades(tmp_path: Path) -> None:
+    city = _synthetic_city()
+    product = _synthetic_product()
+    out_dir = tmp_path / "grade_a"
+
+    bundle = export_deformation_geotiffs(
+        product, out_dir, city=city, evaluation_grade="A", overwrite=False
+    )
+    _, tags, _ = read_geotiff_with_tags(bundle.velocity_geotiff)
+    assert tags["VALIDATION_GRADE"] == "A"
+    assert "Grade A (Direct Geodetic)" in tags["VALIDATION_DISCLAIMER"]
+
+    with pytest.raises(MappingError, match="overwrite=False"):
+        export_deformation_geotiffs(
+            product, out_dir, city=city, evaluation_grade="A", overwrite=False
+        )
+
+
+def test_x1_nisar_rejects_disjoint_extent(tmp_path: Path) -> None:
+    city = _synthetic_city()
+    product = _synthetic_product(shape=(24, 24))
+    bundle = export_deformation_geotiffs(product, tmp_path / "maps_s1", city=city)
+
+    disjoint_tif = tmp_path / "disjoint_nisar.tif"
+    with rasterio.open(
+        disjoint_tif,
+        "w",
+        driver="GTiff",
+        height=16,
+        width=16,
+        count=1,
+        dtype="float32",
+        crs="EPSG:32643",
+        transform=from_bounds(200000.0, 2000000.0, 210000.0, 2010000.0, 16, 16),
+        nodata=float("nan"),
+    ) as dst:
+        dst.write(np.ones((16, 16), dtype=np.float32), 1)
+
+    with pytest.raises(MappingError, match="Zero overlapping valid finite pixels"):
+        overlay_nisar_spatial_check(bundle.velocity_geotiff, disjoint_tif, tmp_path / "x1_disjoint")
+
