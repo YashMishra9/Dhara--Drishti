@@ -278,3 +278,196 @@ def test_int4_multicity_and_repo_hygiene(tmp_path: Path) -> None:
     saved = json.loads((tmp_path / "int4" / "int4_report.json").read_text(encoding="utf-8"))
     assert len(saved["details"]["cities"]) == 3
 
+
+@pytest.mark.skipif(
+    not (HAS_RASTERIO and HAS_PYPROJ and HAS_MATPLOTLIB),
+    reason="Requires optional [geo] + matplotlib packages not in minimal requirements-cpu.lock",
+)
+def test_full_e2e_mod01_to_mod09_chain(tmp_path: Path) -> None:
+    """Live INT-1..INT-4 end-to-end across WS-A, WS-B, WS-C, and WS-D (synthetic CPU SLCs)."""
+    avail = inspect_workstream_availability()
+    if not all(avail.values()):
+        pytest.skip(f"Missing workstream modules: {[k for k, v in avail.items() if not v]}")
+
+    from datetime import timedelta
+    from hashlib import sha256
+
+    from dhara_drishti.config import (
+        CityConfig,
+        PipelineConfig,
+        RunConfig,
+        SweepConfig,
+        compute_config_hash,
+    )
+    from dhara_drishti.deformation import SENTINEL1_C_BAND_WAVELENGTH_M
+    from dhara_drishti.evaluation import (
+        GateConfig,
+        evaluate_against_baseline,
+        evaluate_baseline_reference,
+    )
+    from dhara_drishti.mapping import render_city_deformation_figure
+    from dhara_drishti.orchestrator.runner import run_single_experiment
+    from dhara_drishti.orchestrator.sweep import run_budget_sweep
+
+    t0 = date(2024, 1, 1)
+    epoch_dates = [t0 + timedelta(days=36 * i) for i in range(9)]
+    yy, xx = np.mgrid[0:32, 0:32]
+    vel_mmyr = -35.0 * np.exp(-((yy - 16.0) ** 2 + (xx - 16.0) ** 2) / (2 * 5.0**2))
+    vel_rel = vel_mmyr - vel_mmyr[0, 0]
+    speckle = np.random.default_rng(77).uniform(-np.pi, np.pi, size=(32, 32))
+    wavelength = SENTINEL1_C_BAND_WAVELENGTH_M
+
+    slc_cube = np.stack(
+        [
+            np.exp(
+                1j
+                * (
+                    speckle
+                    - (4.0 * np.pi / wavelength)
+                    * ((vel_rel * ((d - t0).days / 365.25)) / 1000.0)
+                )
+            )
+            for d in epoch_dates
+        ],
+        axis=0,
+    ).astype(np.complex64)
+
+    cube_path = tmp_path / "slc_cube.npy"
+    np.save(cube_path, slc_cube)
+    inputs_path = tmp_path / "inputs.json"
+    inputs_path.write_text(
+        json.dumps(
+            {
+                "mode": "synthetic",
+                "product_type": "SYNTHETIC_SLC",
+                "city_id": "del",
+                "relative_orbit": 27,
+                "direction": "ascending",
+                "crs_epsg": 32643,
+                "transform": [25.0, 0.0, 700000.0, 0.0, -25.0, 3170000.0],
+                "epochs": [
+                    {
+                        "epoch_id": f"E{i:02d}",
+                        "acquisition_date": d.isoformat(),
+                        "perp_baseline_m": 0.0,
+                    }
+                    for i, d in enumerate(epoch_dates)
+                ],
+                "slc_cube_path": cube_path.name,
+                "artifacts": [
+                    {
+                        "path": cube_path.name,
+                        "sha256": sha256(cube_path.read_bytes()).hexdigest(),
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    city = CityConfig(
+        city_id="del",
+        aoi_bounds=(77.00, 28.48, 77.13, 28.62),
+        utm_epsg=32643,
+        relative_orbit=27,
+        direction="ascending",
+        start_date=epoch_dates[0],
+        end_date=epoch_dates[-1],
+        reference_latlon=(28.55, 77.10),
+        reference_rc=(0, 0),
+    )
+    pipeline = PipelineConfig(
+        unwrapper="poisson_dct_synthetic",
+        max_temporal_days=72,
+        max_perp_baseline_m=150.0,
+        network_strategy="dense_sbas",
+        multilook_looks=(1, 1),
+        pre_unwrap_coherence_min=0.4,
+        coherence_window=(3, 3),
+    )
+    base_cfg = RunConfig(
+        city=city,
+        pipeline=pipeline,
+        input_manifest=inputs_path,
+        output_dir=tmp_path / "r",
+    )
+    base_cfg = RunConfig(
+        city=base_cfg.city,
+        pipeline=base_cfg.pipeline,
+        input_manifest=base_cfg.input_manifest,
+        output_dir=base_cfg.output_dir,
+        experiment_id="B0",
+        run_id="b0",
+        config_hash=compute_config_hash(base_cfg),
+    )
+
+    b0_result = run_single_experiment(base_cfg, force_cold_cache=True)
+    assert b0_result.status == "COMPLETED", b0_result.error_message
+
+    rep2 = verify_int2_baseline(experiment_result=b0_result, out_dir=tmp_path / "int2_maps")
+    assert rep2.status == "PASSED"
+    assert Path(rep2.details["velocity_geotiff"]).exists()
+
+    sweep_results = run_budget_sweep(
+        base_cfg, SweepConfig(levers={"multilook_looks": [(2, 2)]}), force_cold_cache=True
+    )
+    assert len(sweep_results) == 1
+    exp_result = sweep_results[0]
+    assert exp_result.status == "COMPLETED", exp_result.error_message
+
+    gate = GateConfig(
+        status="LOCKED",
+        min_coverage_pct=85.0,
+        max_rmse_mmyr=5.0,
+        max_abs_bias_mmyr=2.0,
+        min_spatial_r=0.9,
+        min_hotspot_f1=0.8,
+        block_spacing_m=200.0,
+        hotspot_threshold_mmyr=10.0,
+    )
+    b0_eval = evaluate_baseline_reference(b0_result, block_spacing_m=gate.block_spacing_m)
+    exp_eval = evaluate_against_baseline(b0_result, exp_result, gate)
+    assert exp_eval.gate_verdict == "PASS"
+
+    rep3 = verify_int3_sweeps_and_gates(
+        eval_results=[b0_eval, exp_eval],
+        figure_out_path=tmp_path / "int3_pareto.png",
+    )
+    assert rep3.status == "PASSED"
+    assert Path(rep3.details["figure_path"]).exists()
+
+    city_fig = render_city_deformation_figure(
+        b0_result.deformation_manifest,
+        tmp_path / "b0_city_fig.png",
+        city=city,
+        stage_metrics=b0_result.cost_ledger.stage_wall_sec,
+        evaluation_grade=b0_eval.validation_grade,
+    )
+    assert city_fig.exists() and city_fig.stat().st_size > 1000
+
+    rep4 = verify_int4_multicity_and_release(
+        repo_root=Path(__file__).resolve().parents[1],
+        city_items=[
+            {
+                "product": b0_result.deformation_manifest,
+                "city": city,
+                "validation_grade": b0_eval.validation_grade,
+                "rmse_mmyr": 0.0,
+                "compute_ratio_vs_b0": 1.0,
+                "stage_metrics": b0_result.cost_ledger.stage_wall_sec,
+            },
+            {
+                "product": exp_result.deformation_manifest,
+                "city": city,
+                "validation_grade": exp_eval.validation_grade,
+                "rmse_mmyr": exp_eval.rmse_mmyr,
+                "compute_ratio_vs_b0": exp_result.cost_ledger.compute_wall_sec
+                / max(b0_result.cost_ledger.compute_wall_sec, 1e-9),
+            },
+        ],
+        out_dir=tmp_path / "int4_bundle",
+        eval_results=[b0_eval, exp_eval],
+    )
+    assert rep4.status == "PASSED", rep4.checks_failed
+
+
