@@ -164,7 +164,7 @@ def stage_bursts(plan: BurstPlan, city: CityConfig, root: Path, ledger: CostLedg
     root.mkdir()
     ledger.raw_download_gb = None  # burst2safe does not report transport byte totals.
     with profile_stage(
-        "authenticated_burst_staging", root, ledger, module_id="MOD-03", kind="download"
+        "authenticated_burst_staging", root, ledger, module_id="MOD-03", kind="combined_staging"
     ):
         for day, group in zip(plan.dates, plan.groups):
             target = root / day.isoformat()
