@@ -48,7 +48,7 @@ class DeformationProductManifest:
     quality_mask: np.ndarray
     displacement_los_mm: np.ndarray
     crs_epsg: int | None = None
-    transform: tuple[float, ...] | None = None
+    transform: tuple[float, float, float, float, float, float] | None = None
     reference_latlon: tuple[float, float] | None = None
     closure_report: PhaseClosureReport | None = None
     product_dir: Path | None = None
@@ -198,7 +198,16 @@ def estimate_deformation(
     city_id = str(_extract_attr(city_cfg, "city_id", _extract_attr(config, "city_id", "unknown_city")))
     experiment_id = str(_extract_attr(config, "experiment_id", _extract_attr(pipeline_cfg, "experiment_id", "B0")))
     config_hash = str(_extract_attr(config, "config_hash", ""))
-    crs_epsg = _extract_attr(city_cfg, "utm_epsg", _extract_attr(city_cfg, "crs_epsg", None))
+    crs_epsg = unwrapped.crs_epsg if unwrapped.crs_epsg is not None else _extract_attr(
+        city_cfg, "utm_epsg", _extract_attr(city_cfg, "crs_epsg", _extract_attr(config, "crs_epsg", None))
+    )
+    raw_transform = unwrapped.transform if unwrapped.transform is not None else _extract_attr(
+        city_cfg, "transform", _extract_attr(config, "transform", None)
+    )
+    out_transform: tuple[float, float, float, float, float, float] | None = None
+    if raw_transform is not None and len(raw_transform) >= 6:
+        t = tuple(float(v) for v in raw_transform[:6])
+        out_transform = (t[0], t[1], t[2], t[3], t[4], t[5])
     ref_rc = _extract_attr(city_cfg, "reference_rc", _extract_attr(config, "reference_rc", None))
     ref_latlon = _extract_attr(city_cfg, "reference_latlon", None)
     wavelength_m = float(_extract_attr(pipeline_cfg, "wavelength_m", SENTINEL1_C_BAND_WAVELENGTH_M))
@@ -272,7 +281,8 @@ def estimate_deformation(
             "phase_sign_convention": "positive_los_toward_satellite_negative_subsidence",
             "reference_rc": list(inv_result.reference_rc),
             "reference_latlon": list(ref_latlon) if ref_latlon is not None else None,
-            "crs_epsg": crs_epsg,
+            "crs_epsg": int(crs_epsg) if crs_epsg is not None else None,
+            "transform": list(out_transform) if out_transform is not None else None,
             "valid_pixel_count": int(np.count_nonzero(quality_mask)),
             "median_velocity_std_mmyr": float(np.nanmedian(std_masked[quality_mask]))
             if np.any(np.isfinite(std_masked[quality_mask]))
@@ -298,6 +308,7 @@ def estimate_deformation(
             quality_mask=quality_mask,
             displacement_los_mm=inv_result.displacement_los_mm,
             crs_epsg=int(crs_epsg) if crs_epsg is not None else None,
+            transform=out_transform,
             reference_latlon=(float(ref_latlon[0]), float(ref_latlon[1])) if ref_latlon is not None else None,
             closure_report=closure_report,
             product_dir=work_path,

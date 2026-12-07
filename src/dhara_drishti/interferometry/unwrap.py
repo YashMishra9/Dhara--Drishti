@@ -51,6 +51,8 @@ class UnwrappedStackManifest:
     connected_components: np.ndarray | None
     valid_mask: np.ndarray | None
     unwrapper_backend: str
+    crs_epsg: int | None = None
+    transform: tuple[float, float, float, float, float, float] | None = None
     failed_pairs: tuple[str, ...] = field(default_factory=tuple)
     unwrapped_dir: Path | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
@@ -224,6 +226,24 @@ def run_interferometry_and_unwrap(
 
     slc_cube = _extract_attr(stack, "slc_cube", None)
     water_mask = _extract_attr(stack, "water_mask", None)
+    city_cfg = _extract_attr(config, "city", config)
+    raw_crs = _extract_attr(stack, "crs_epsg", _extract_attr(city_cfg, "utm_epsg", _extract_attr(city_cfg, "crs_epsg", None)))
+    crs_epsg = int(raw_crs) if raw_crs is not None else None
+    raw_transform = _extract_attr(stack, "transform", _extract_attr(city_cfg, "transform", None))
+    base_transform: tuple[float, float, float, float, float, float] | None = None
+    if raw_transform is not None and len(raw_transform) >= 6:
+        t = tuple(float(v) for v in raw_transform[:6])
+        base_transform = (t[0], t[1], t[2], t[3], t[4], t[5])
+    out_transform = base_transform
+    if base_transform is not None and slc_cube is not None and (multilook_looks[0] > 1 or multilook_looks[1] > 1):
+        out_transform = (
+            base_transform[0] * multilook_looks[0],
+            base_transform[1],
+            base_transform[2],
+            base_transform[3],
+            base_transform[4] * multilook_looks[1],
+            base_transform[5],
+        )
     ifg_stack: InterferogramStack | None = None
 
     with stage_profiler("interferogram_coherence", work_path, ledger, module_id="MOD-05", run_id=run_id, config_hash=config_hash):
@@ -256,6 +276,8 @@ def run_interferometry_and_unwrap(
                 connected_components=None,
                 valid_mask=None,
                 unwrapper_backend=backend,
+                crs_epsg=crs_epsg,
+                transform=out_transform,
                 unwrapped_dir=work_path / "unwrapped",
                 metadata={"mode": "external_subprocess", "multilook_looks": multilook_looks},
             )
@@ -304,6 +326,8 @@ def run_interferometry_and_unwrap(
             connected_components=conn_comp,
             valid_mask=common_valid,
             unwrapper_backend=backend,
+            crs_epsg=crs_epsg,
+            transform=out_transform,
             unwrapped_dir=work_path,
             metadata={
                 "mode": "synthetic_cpu",
