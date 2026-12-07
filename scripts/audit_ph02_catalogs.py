@@ -23,8 +23,18 @@ END = date(2026, 12, 7)
 CDSE = "https://catalogue.dataspace.copernicus.eu/odata/v1/Bursts"
 LICSAR = "https://cometarchive.leeds.ac.uk/licsar/LiCSAR_portal.html"
 INVENTORY_FIELDS = (
-    "city", "provider", "direction", "track", "platform", "orbit", "day",
-    "start_utc", "burst_id", "catalog_id", "parent_scene", "full_aoi",
+    "city",
+    "provider",
+    "direction",
+    "track",
+    "platform",
+    "orbit",
+    "day",
+    "start_utc",
+    "burst_id",
+    "catalog_id",
+    "parent_scene",
+    "full_aoi",
 )
 
 
@@ -69,7 +79,9 @@ def cdse_rows(aoi, start, end):
             params = None
     unique_count = len({row["Id"] for row in rows})
     if len(rows) != expected or unique_count != expected:
-        raise ValueError(f"CDSE expected {expected} bursts, got {len(rows)} rows ({unique_count} unique)")
+        raise ValueError(
+            f"CDSE expected {expected} bursts, got {len(rows)} rows ({unique_count} unique)"
+        )
     return rows
 
 
@@ -78,9 +90,15 @@ def normalized_asf(feature):
     if row["polarization"] != "VV":
         return None
     return (
-        row["flightDirection"], row["pathNumber"], row["platform"][-1], row["orbit"],
-        row["startTime"], row["burst"]["fullBurstID"], row["sceneName"],
-        row["url"].split("/")[-4] + ".SAFE", shape(feature["geometry"]),
+        row["flightDirection"],
+        row["pathNumber"],
+        row["platform"][-1],
+        row["orbit"],
+        row["startTime"],
+        row["burst"]["fullBurstID"],
+        row["sceneName"],
+        row["url"].split("/")[-4] + ".SAFE",
+        shape(feature["geometry"]),
     )
 
 
@@ -90,10 +108,14 @@ def normalized_cdse(row):
     track = row["RelativeOrbitNumber"]
     footprint = row.get("GeoFootprint")
     return (
-        row["OrbitDirection"], track, row["PlatformSerialIdentifier"], orbit,
+        row["OrbitDirection"],
+        track,
+        row["PlatformSerialIdentifier"],
+        orbit,
         row["ContentDate"]["Start"],
         f"{track:03d}_{row['BurstId']:06d}_{row['SwathIdentifier']}",
-        row["Name"], parent + ".SAFE" if not parent.endswith(".SAFE") else parent,
+        row["Name"],
+        parent + ".SAFE" if not parent.endswith(".SAFE") else parent,
         shape(footprint) if footprint else None,
     )
 
@@ -108,8 +130,11 @@ def inventory(city, provider, aoi, records):
     for key, items in sorted(acquisitions.items()):
         footprints = [record[-1] for record in items.values() if record[-1] is not None]
         coverage = (
-            "unknown" if len(footprints) != len(items)
-            else "yes" if unary_union(footprints).covers(aoi) else "no"
+            "unknown"
+            if len(footprints) != len(items)
+            else "yes"
+            if unary_union(footprints).covers(aoi)
+            else "no"
         )
         for record in sorted(items.values(), key=lambda row: row[6]):
             yield (city, provider, *key, *record[4:-1], coverage)
@@ -134,9 +159,11 @@ def acquisition_gaps(rows):
             interval = (later - earlier).days
             if interval > 12:
                 nominal = (
-                    " ".join(str(earlier + timedelta(days=offset))
-                             for offset in range(12, interval, 12))
-                    if interval % 12 == 0 else ""
+                    " ".join(
+                        str(earlier + timedelta(days=offset)) for offset in range(12, interval, 12)
+                    )
+                    if interval % 12 == 0
+                    else ""
                 )
                 yield (*key, earlier, later, interval, nominal)
 
@@ -157,10 +184,12 @@ def licsar_frames(html):
             def ring(item):
                 return list(zip(item["lng"], item["lat"], strict=True))
 
-            geometry = unary_union([
-                Polygon(ring(part[0]), [ring(hole) for hole in part[1:]]).buffer(0)
-                for part in parts
-            ])
+            geometry = unary_union(
+                [
+                    Polygon(ring(part[0]), [ring(hole) for hole in part[1:]]).buffer(0)
+                    for part in parts
+                ]
+            )
             fields = (
                 re.search(r"Products:(\d+)", popup)[1],
                 re.search(r"Epochs processed \(%\):(\d+)", popup)[1],
@@ -216,8 +245,15 @@ def main():
     frames = sorted(licsar_frames(response.text))
     write_csv(
         args.output / "licsar_frames.csv",
-        ("city", "frame", "full_aoi", "portal_products", "portal_epochs_pct",
-         "portal_max_network_years", "product_directory"),
+        (
+            "city",
+            "frame",
+            "full_aoi",
+            "portal_products",
+            "portal_epochs_pct",
+            "portal_max_network_years",
+            "product_directory",
+        ),
         frames,
     )
     with ThreadPoolExecutor() as pool:

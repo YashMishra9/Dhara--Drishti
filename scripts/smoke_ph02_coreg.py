@@ -36,9 +36,11 @@ def main():
     for day in dates:
         stamp = day.strftime("%Y%m%d")
         matching = [
-            item for item in plan.orbits
+            item
+            for item in plan.orbits
             if "_V" in item.path.name
-            and (coverage := item.path.stem.split("_V")[-1].split("_"))[0][:8] < stamp
+            and (coverage := item.path.stem.split("_V")[-1].split("_"))[0][:8]
+            < stamp
             < coverage[-1][:8]
         ]
         if len(matching) != 1:
@@ -47,7 +49,8 @@ def main():
         orbits.append(Artifact((args.orbit_dir / orbit.path.name).resolve(), orbit.sha256))
     aux = tuple(
         Artifact((args.calibration_dir / item.path.name).resolve(), item.sha256)
-        if isinstance(item, RemoteAuxiliary) else item
+        if isinstance(item, RemoteAuxiliary)
+        else item
         for item in plan.aux
     )
     plan = replace(plan, groups=plan.groups[:2], dates=dates, orbits=tuple(orbits), aux=aux)
@@ -76,10 +79,13 @@ def main():
         staged = stage_bursts(plan, city, workspace / "safe", ledger)
         with profile_stage("tops_stack", attempt, ledger, module_id="MOD-04"):
             epochs = run_tops_stack(staged.plan, city, staged.safe_root, attempt / "tops")
-        write_json(attempt / "coreg_epochs.json", [
-            {**asdict(epoch), "acquisition_date": epoch.acquisition_date.isoformat()}
-            for epoch in epochs
-        ])
+        write_json(
+            attempt / "coreg_epochs.json",
+            [
+                {**asdict(epoch), "acquisition_date": epoch.acquisition_date.isoformat()}
+                for epoch in epochs
+            ],
+        )
     finally:
         write_telemetry(attempt, ledger)
 
