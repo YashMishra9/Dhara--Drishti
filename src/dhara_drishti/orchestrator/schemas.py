@@ -24,3 +24,7 @@ class ExperimentRunResult:
     held_constant: dict
     failed_stage: str | None = None
     error_message: str | None = None
+
+    @property
+    def work_dir(self) -> Path:
+        return self.run_summary_path.parent

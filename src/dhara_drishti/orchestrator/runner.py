@@ -1,12 +1,13 @@
 """Run a single configuration through the common baseline and experiment stages."""
 
 from dataclasses import asdict, replace
+import json
 from pathlib import Path
 from uuid import uuid4
 
 from dhara_drishti.acquisition.manifest import load_input_manifest, verify_inputs
 from dhara_drishti.config import RunConfig, compute_config_hash
-from dhara_drishti.config.loader import _encode
+from dhara_drishti.config.loader import config_payload
 from dhara_drishti.preprocessing.coregister import prepare_and_coregister
 from dhara_drishti.telemetry.manifest import hardware_snapshot, write_json, write_telemetry
 from dhara_drishti.telemetry.profiler import CostLedger, directory_bytes, profile_stage
@@ -16,8 +17,6 @@ from .schemas import ExperimentRunResult
 
 def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> ExperimentRunResult:
     """Execute in a fresh workspace and persist diagnostics for stage failures."""
-    import json
-
     if not isinstance(config, RunConfig) or type(force_cold_cache) is not bool:
         raise TypeError("Expected a validated RunConfig and a boolean force_cold_cache")
     config_hash = compute_config_hash(config)
@@ -32,8 +31,8 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
     work_dir.mkdir(parents=True, exist_ok=False)
 
     ledger = CostLedger(run_id, config_hash, hardware_snapshot(work_dir))
-    write_json(work_dir / "run_config.json", json.loads(json.dumps(config, default=_encode)))
-    write_json(work_dir / "input_manifest.json", json.loads(json.dumps(inputs, default=_encode)))
+    write_json(work_dir / "run_config.json", config_payload(config))
+    write_json(work_dir / "input_manifest.json", json.loads(json.dumps(asdict(inputs), default=str)))
 
     stage = "verify_inputs"
     products = None

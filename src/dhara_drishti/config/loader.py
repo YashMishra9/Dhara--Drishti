@@ -23,6 +23,9 @@ def _read_mapping(path: Path) -> dict:
 
 
 def _encode(value):
+    model_dump = getattr(value, "model_dump", None)
+    if callable(model_dump):
+        return model_dump(mode="json")
     if is_dataclass(value):
         return asdict(value)
     if isinstance(value, SimpleNamespace):
@@ -34,9 +37,13 @@ def _encode(value):
     raise TypeError(f"Cannot serialize {type(value).__name__}")
 
 
+def config_payload(config: RunConfig) -> dict:
+    return json.loads(json.dumps(config, default=_encode, allow_nan=False))
+
+
 def compute_config_hash(config: RunConfig) -> str:
     """Hash processing settings independently of run labels and the output directory."""
-    payload = json.loads(json.dumps(config, default=_encode, allow_nan=False))
+    payload = config_payload(config)
     for key in ("config_hash", "run_id", "experiment_id", "output_dir"):
         payload.pop(key, None)
     return sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
