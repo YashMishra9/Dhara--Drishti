@@ -180,13 +180,79 @@ def _extract_attr(obj: Any, name: str, default: Any = None) -> Any:
     return getattr(obj, name, default)
 
 
+def _read_mintpy_unit_scale(geo_dir: Path, work_path: Path) -> tuple[float, str]:
+    """Read MintPy velocity UNIT attribute (`m/yr` vs `mm/yr`) and return `(scale_to_mmyr, raw_unit)`."""
+    meta_json = geo_dir / "geo_metadata.json"
+    if meta_json.is_file():
+        meta = json.loads(meta_json.read_text(encoding="utf-8"))
+        if meta.get("unit"):
+            raw = str(meta["unit"]).strip().lower()
+            if raw in ("mm/yr", "mm/year"):
+                return 1.0, raw
+            if raw in ("m/yr", "m/year", "meters/year", "meter/year"):
+                return 1000.0, raw
+
+    for h5_cand in (geo_dir / "geo_velocity.h5", work_path / "velocity.h5"):
+        if h5_cand.is_file():
+            try:
+                import h5py  # type: ignore
+
+                with h5py.File(h5_cand, "r") as fh:
+                    raw_attr = fh.attrs.get("UNIT", "m/year")
+                    raw = raw_attr.decode("utf-8") if isinstance(raw_attr, bytes) else str(raw_attr)
+                    raw_clean = raw.strip().lower()
+                    if raw_clean in ("mm/yr", "mm/year"):
+                        return 1.0, raw_clean
+                    if raw_clean in ("m/yr", "m/year", "meters/year", "meter/year"):
+                        return 1000.0, raw_clean
+            except ImportError:
+                return 1000.0, "m/year(assumed_mintpy_default)"
+    return 1.0, "mm/yr"
+
+
+def _warp_raster_to_utm(src_tif: Path, dst_tif: Path, utm_epsg: int, *, resampling: str = "bilinear") -> Path:
+    """Reproject a geographic GeoTIFF onto metric UTM EPSG using `gdalwarp`."""
+    gdalwarp = shutil.which("gdalwarp")
+    if gdalwarp is None:
+        raise InversionError(
+            f"GeoTIFF {src_tif.name} is not in target EPSG:{utm_epsg} and `gdalwarp` is missing on PATH."
+        )
+    cmd = [
+        gdalwarp,
+        "-t_srs",
+        f"EPSG:{int(utm_epsg)}",
+        "-r",
+        resampling,
+        "-dstnodata",
+        "nan",
+        "-overwrite",
+        str(src_tif),
+        str(dst_tif),
+    ]
+    proc = subprocess.run(cmd, cwd=str(dst_tif.parent), capture_output=True, text=True, check=False)
+    if proc.returncode != 0:
+        raise InversionError(f"gdalwarp reprojection failed (rc={proc.returncode}): {proc.stderr.strip()}")
+    return dst_tif
+
+
 def _read_geotiff_or_array(
     geo_dir: Path,
     expected_crs_epsg: int | None,
+    *,
+    unit_scale: float = 1.0,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, int, tuple[float, float, float, float, float, float]]:
     """Read geocoded MintPy GeoTIFF/sidecar products and validate UTM EPSG + 6-tuple affine."""
     vel_tif = next(
-        (p for p in (geo_dir / "geo_velocity_los_mmyr.tif", geo_dir / "geo_velocity.tif") if p.is_file()),
+        (
+            p
+            for p in (
+                geo_dir / "geo_velocity_los_mmyr.tif",
+                geo_dir / "geo_velocity_utm.tif",
+                geo_dir / "geo_velocity.tif",
+                geo_dir / "geo_velocity",
+            )
+            if p.is_file()
+        ),
         None,
     )
     meta_json = geo_dir / "geo_metadata.json"
@@ -203,33 +269,67 @@ def _read_geotiff_or_array(
 
         if rasterio is not None:
             with rasterio.open(vel_tif) as src:
-                vel_arr = src.read(1).astype(np.float32)
+                if src.crs is not None:
+                    crs_epsg = src.crs.to_epsg()
+
+            # Reproject WGS84/non-UTM GeoTIFFs cleanly to target UTM before reading arrays.
+            if expected_crs_epsg is not None and crs_epsg != int(expected_crs_epsg):
+                warped_vel = geo_dir / f"geo_velocity_epsg{int(expected_crs_epsg)}.tif"
+                vel_tif = _warp_raster_to_utm(vel_tif, warped_vel, int(expected_crs_epsg), resampling="bilinear")
+                for opt_name, resamp in (
+                    ("geo_velocityStd.tif", "bilinear"),
+                    ("geo_velocityStd", "bilinear"),
+                    ("geo_temporalCoherence.tif", "bilinear"),
+                    ("geo_temporalCoherence", "bilinear"),
+                    ("geo_maskTempCoh.tif", "near"),
+                    ("geo_maskTempCoh", "near"),
+                ):
+                    opt_src = geo_dir / opt_name
+                    if opt_src.is_file():
+                        dst_name = opt_name if opt_name.endswith(".tif") else f"{opt_name}.tif"
+                        _warp_raster_to_utm(opt_src, geo_dir / dst_name, int(expected_crs_epsg), resampling=resamp)
+
+            with rasterio.open(vel_tif) as src:
+                vel_arr = (src.read(1).astype(np.float32) * float(unit_scale)).astype(np.float32)
                 if src.crs is not None:
                     crs_epsg = src.crs.to_epsg()
                 t = tuple(src.transform)[:6]
                 transform = (float(t[0]), float(t[1]), float(t[2]), float(t[3]), float(t[4]), float(t[5]))
                 if src.nodata is not None and not np.isnan(src.nodata):
-                    vel_arr = np.where(vel_arr == src.nodata, np.nan, vel_arr).astype(np.float32)
+                    vel_arr = np.where(vel_arr == (src.nodata * float(unit_scale)), np.nan, vel_arr).astype(np.float32)
 
-            def _read_opt(name: str, default_val: float) -> np.ndarray:
+            def _read_opt(name: str, default_val: float, scale: float = 1.0) -> np.ndarray:
                 cand = geo_dir / name
                 if cand.is_file():
                     with rasterio.open(cand) as src:
-                        return src.read(1).astype(np.float32)
+                        arr = src.read(1).astype(np.float32)
+                        if src.nodata is not None and not np.isnan(src.nodata):
+                            arr = np.where(arr == src.nodata, np.nan, arr)
+                        return (arr * float(scale)).astype(np.float32)
                 return np.full_like(vel_arr, default_val, dtype=np.float32)
 
-            std_arr = _read_opt("geo_velocityStd.tif", np.nan)
-            coh_arr = _read_opt("geo_temporalCoherence.tif", 1.0)
+            std_arr = _read_opt("geo_velocityStd.tif", np.nan, scale=unit_scale)
+            coh_arr = _read_opt("geo_temporalCoherence.tif", 1.0, scale=1.0)
             mask_path = geo_dir / "geo_maskTempCoh.tif"
             if mask_path.is_file():
                 with rasterio.open(mask_path) as src:
-                    qmask = src.read(1).astype(bool) & np.isfinite(vel_arr)
+                    qmask = (src.read(1) > 0) & np.isfinite(vel_arr)
             else:
                 qmask = np.isfinite(vel_arr)
+
+            # Persist scaled float32 mm/yr UTM GeoTIFF cleanly if source had to be warped/scaled.
+            scaled_tif = geo_dir / "geo_velocity_los_mmyr.tif"
+            if unit_scale != 1.0 or vel_tif != scaled_tif:
+                with rasterio.open(vel_tif) as src:
+                    profile = src.profile.copy()
+                profile.update(dtype="float32", nodata=np.nan, count=1)
+                with rasterio.open(scaled_tif, "w", **profile) as dst:
+                    dst.write(np.where(qmask, vel_arr, np.nan).astype(np.float32), 1)
+                    dst.update_tags(geometry="LOS", units="mm/yr")
         elif npz_file.is_file():
             with np.load(npz_file) as data:
-                vel_arr = data["velocity_los_mmyr"].astype(np.float32)
-                std_arr = data["velocity_std_mmyr"].astype(np.float32)
+                vel_arr = (data["velocity_los_mmyr"].astype(np.float32) * float(unit_scale)).astype(np.float32)
+                std_arr = (data["velocity_std_mmyr"].astype(np.float32) * float(unit_scale)).astype(np.float32)
                 coh_arr = data["temporal_coherence"].astype(np.float32)
                 qmask = data["quality_mask"].astype(bool) & np.isfinite(vel_arr)
         else:
@@ -238,8 +338,8 @@ def _read_geotiff_or_array(
             )
     elif npz_file.is_file():
         with np.load(npz_file) as data:
-            vel_arr = data["velocity_los_mmyr"].astype(np.float32)
-            std_arr = data["velocity_std_mmyr"].astype(np.float32)
+            vel_arr = (data["velocity_los_mmyr"].astype(np.float32) * float(unit_scale)).astype(np.float32)
+            std_arr = (data["velocity_std_mmyr"].astype(np.float32) * float(unit_scale)).astype(np.float32)
             coh_arr = data["temporal_coherence"].astype(np.float32)
             qmask = data["quality_mask"].astype(bool) & np.isfinite(vel_arr)
     else:
@@ -336,24 +436,73 @@ def _run_disk_mintpy_bridge(
     vel_h5 = work_path / "velocity.h5"
     geo_dir = work_path / "geo"
     geo_dir.mkdir(exist_ok=True)
-    if vel_h5.is_file() and not (geo_dir / "geo_velocity_los_mmyr.tif").is_file() and not (geo_dir / "geo_velocity.tif").is_file():
-        save_gdal = shutil.which("save_gdal.py")
-        if save_gdal is not None:
-            gdal_proc = subprocess.run(
-                [save_gdal, str(vel_h5), "-o", str(geo_dir / "geo_velocity_los_mmyr.tif")],
+    geo_vel_h5 = geo_dir / "geo_velocity.h5"
+    if vel_h5.is_file() and not geo_vel_h5.is_file():
+        geocode_exe = shutil.which("geocode.py")
+        if geocode_exe is not None:
+            to_geocode = [
+                str(p)
+                for p in (vel_h5, work_path / "temporalCoherence.h5", work_path / "maskTempCoh.h5")
+                if p.is_file()
+            ]
+            geo_proc = subprocess.run(
+                [geocode_exe, *to_geocode, "-t", str(cfg_path), "--outdir", str(geo_dir), "--update"],
                 cwd=str(work_path),
                 capture_output=True,
                 text=True,
                 check=False,
             )
-            if gdal_proc.returncode != 0:
+            if geo_proc.returncode != 0:
                 raise InversionError(
-                    f"MintPy save_gdal.py export failed (rc={gdal_proc.returncode}): {gdal_proc.stderr.strip()}"
+                    f"MintPy geocode.py failed (rc={geo_proc.returncode}): {geo_proc.stderr.strip()}"
                 )
 
+    has_any_tif = any(
+        (geo_dir / name).is_file()
+        for name in ("geo_velocity_los_mmyr.tif", "geo_velocity.tif", "geo_velocity_utm.tif")
+    )
+    if not has_any_tif:
+        save_gdal = shutil.which("save_gdal.py")
+        if save_gdal is not None:
+            if geo_vel_h5.is_file():
+                exports = [
+                    (geo_vel_h5, "velocity", geo_dir / "geo_velocity.tif"),
+                    (geo_vel_h5, "velocityStd", geo_dir / "geo_velocityStd.tif"),
+                    (geo_dir / "geo_temporalCoherence.h5", "temporalCoherence", geo_dir / "geo_temporalCoherence.tif"),
+                    (geo_dir / "geo_maskTempCoh.h5", "mask", geo_dir / "geo_maskTempCoh.tif"),
+                ]
+                for h5_path, dset, out_base in exports:
+                    if not h5_path.is_file():
+                        continue
+                    gdal_proc = subprocess.run(
+                        [save_gdal, str(h5_path), "-d", dset, "-o", str(out_base)],
+                        cwd=str(geo_dir),
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    if gdal_proc.returncode != 0 and dset == "velocity":
+                        raise InversionError(
+                            f"MintPy save_gdal.py export failed (rc={gdal_proc.returncode}): {gdal_proc.stderr.strip()}"
+                        )
+            elif vel_h5.is_file():
+                gdal_proc = subprocess.run(
+                    [save_gdal, str(vel_h5), "-o", str(geo_dir / "geo_velocity_los_mmyr.tif")],
+                    cwd=str(work_path),
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                if gdal_proc.returncode != 0:
+                    raise InversionError(
+                        f"MintPy save_gdal.py export failed (rc={gdal_proc.returncode}): {gdal_proc.stderr.strip()}"
+                    )
+
+    unit_scale, source_unit = _read_mintpy_unit_scale(geo_dir, work_path)
     vel_arr, std_arr, coh_arr, qmask, crs_epsg, transform = _read_geotiff_or_array(
         geo_dir,
         expected_crs_epsg=int(crs_epsg_target) if crs_epsg_target is not None else None,
+        unit_scale=unit_scale,
     )
 
     arrays_path = work_path / "deformation_products.npz"
@@ -374,6 +523,8 @@ def _run_disk_mintpy_bridge(
         "config_hash": config_hash,
         "geometry": "LOS",
         "units": "mm/yr",
+        "mintpy_source_unit": source_unit,
+        "unit_scale_applied": unit_scale,
         "mode": "mintpy_disk_bridge",
         "phase_sign_convention": "positive_los_toward_satellite_negative_subsidence",
         "reference_latlon": list(ref_latlon) if ref_latlon is not None else None,

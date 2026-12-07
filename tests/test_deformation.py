@@ -297,3 +297,56 @@ def test_seasonal_harmonic_velocity_separates_groundwater_cycle() -> None:
 
     with pytest.raises(InversionError, match=">= 5 epochs"):
         estimate_los_velocity_with_seasonality(disp[:4], dates[:4], mask)
+
+
+def test_mintpy_meter_to_millimeter_unit_scaling_and_warp_guard(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import subprocess
+
+    import dhara_drishti.deformation.velocity as vel_mod
+
+    geo_dir = tmp_path / "geo"
+    geo_dir.mkdir()
+    np.savez_compressed(
+        geo_dir / "geo_products.npz",
+        velocity_los_mmyr=np.full((4, 4), -0.025, dtype=np.float32),  # in m/yr
+        velocity_std_mmyr=np.full((4, 4), 0.002, dtype=np.float32),
+        temporal_coherence=np.full((4, 4), 0.9, dtype=np.float32),
+        quality_mask=np.ones((4, 4), dtype=bool),
+    )
+    (geo_dir / "geo_metadata.json").write_text(
+        json.dumps(
+            {
+                "unit": "m/year",
+                "crs_epsg": 32643,
+                "transform": [25.0, 0.0, 700000.0, 0.0, -25.0, 3170000.0],
+            }
+        ),
+        encoding="utf-8",
+    )
+    scale, raw_unit = vel_mod._read_mintpy_unit_scale(geo_dir, tmp_path)
+    assert scale == 1000.0 and raw_unit == "m/year"
+
+    vel_arr, std_arr, _, _, crs_epsg, _ = vel_mod._read_geotiff_or_array(
+        geo_dir, expected_crs_epsg=32643, unit_scale=scale
+    )
+    assert crs_epsg == 32643
+    assert float(vel_arr[0, 0]) == pytest.approx(-25.0, abs=1e-4)
+    assert float(std_arr[0, 0]) == pytest.approx(2.0, abs=1e-4)
+
+    monkeypatch.setattr(vel_mod.shutil, "which", lambda tool: "/usr/bin/gdalwarp" if tool == "gdalwarp" else None)
+    calls: list[list[str]] = []
+
+    def _fake_warp(cmd, cwd=None, capture_output=True, text=True, check=False):  # type: ignore[no-untyped-def]
+        calls.append(cmd)
+        return subprocess.CompletedProcess(args=cmd, returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(vel_mod.subprocess, "run", _fake_warp)
+    out = vel_mod._warp_raster_to_utm(geo_dir / "in.tif", geo_dir / "out.tif", 32643)
+    assert out == geo_dir / "out.tif"
+    assert "EPSG:32643" in calls[0]
+
+    monkeypatch.setattr(vel_mod.shutil, "which", lambda tool: None)
+    with pytest.raises(InversionError, match="gdalwarp"):
+        vel_mod._warp_raster_to_utm(geo_dir / "in.tif", geo_dir / "out.tif", 32643)
