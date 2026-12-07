@@ -18,7 +18,7 @@ from dhara_drishti.config.loader import config_payload
 from dhara_drishti.preprocessing.coregister import CoregStackManifest, prepare_and_coregister
 from dhara_drishti.preprocessing.tops_stack import run_tops_stack
 from dhara_drishti.telemetry.manifest import hardware_snapshot, write_json, write_telemetry
-from dhara_drishti.telemetry.profiler import CostLedger, directory_bytes, profile_stage
+from dhara_drishti.telemetry.profiler import CostLedger, distinct_file_bytes, profile_stage
 
 from .schemas import ExperimentRunResult
 
@@ -52,7 +52,15 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
     work_dir = config.output_dir / city.city_id / config.experiment_id / config_hash / run_id
     work_dir.mkdir(parents=True, exist_ok=False)
 
-    ledger = CostLedger(run_id, config_hash, hardware_snapshot(work_dir))
+    ledger = CostLedger(
+        run_id,
+        config_hash,
+        hardware_snapshot(work_dir),
+        event_path=work_dir / "stage_events.jsonl",
+        raw_dir=work_dir / "safe",
+        scratch_dirs=(work_dir / "tops_stack", work_dir / "interferometry"),
+        retained_dir=work_dir / "deformation",
+    )
     write_json(work_dir / "run_config.json", config_payload(config))
     write_json(
         work_dir / "input_manifest.json",
@@ -99,7 +107,20 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
                 stack = CoregStackManifest(epochs, None, None, coreg)
         else:
             with profile_stage(stage, work_dir, ledger, module_id="MOD-03"):
+                if inputs.mode == "staged_coreg" and force_cold_cache:
+                    raise ValueError(
+                        "Cold execution requires raw inputs; this manifest supplies a coregistered stack"
+                    )
                 verify_inputs(inputs)
+                if inputs.mode == "staged_coreg":
+                    declared = {item.path for item in inputs.artifacts}
+                    entries = list(inputs.coreg_dir.rglob("*"))
+                    files = {path for path in entries if path.is_file()}
+                    if any(path.is_symlink() for path in entries) or files != declared:
+                        raise ValueError(
+                            "Warm coregistration requires every cache file to be declared and checksummed"
+                        )
+                    ledger.record_verified_coreg(inputs.coreg_dir)
             stage = "prepare_and_coregister"
             with profile_stage(stage, work_dir, ledger, module_id="MOD-04"):
                 stack = prepare_and_coregister(inputs, config, work_dir, ledger)
@@ -135,11 +156,13 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
                 raise ValueError(
                     "Real B0 requires geocoded LOS products in mm/yr and verified local artifact paths"
                 )
+            ledger.retained_output_gb = (
+                distinct_file_bytes(work_dir / path for path in artifacts.values()) / 1e9
+            )
             products = manifest
     except Exception as exc:
         failed_stage, error = stage, f"{type(exc).__name__}: {exc}"
 
-    ledger.retained_output_gb = directory_bytes(work_dir) / 1e9
     write_telemetry(work_dir, ledger)
     held_constant = {
         "relative_orbit": city.relative_orbit,
@@ -156,7 +179,7 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
         config.experiment_id,
         config_hash,
         status,
-        "cold",
+        ledger.cache_state,
         ledger,
         products,
         work_dir / "run_summary.json",
@@ -173,6 +196,8 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
             "config_hash": config_hash,
             "status": status,
             "cache_state": result.cache_state,
+            "verified_coreg_source": ledger.verified_coreg_source,
+            "transfer_repackaging_separated": ledger.transfer_repackaging_separated,
             "force_cold_cache": force_cold_cache,
             "input_mode": mode,
             "random_seed": None,
