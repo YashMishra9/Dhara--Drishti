@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** Dhara-Drishti (`EYICPS#50` — Land Subsidence Mapping)  
-**Document Version:** 0.2 | **Current Phase:** Documentation Foundation Complete -> Ready for `PH-01` (Repository & Environment Setup — Not Started) | **Last Updated:** 2026-12-07
+**Document Version:** 0.3 | **Current Phase:** Documentation Foundation Complete -> Ready for `PH-01` (Repository & Environment Setup — Not Started) | **Last Updated:** 2026-12-07
 
 ---
 
@@ -13,7 +13,7 @@
 | **Primary Direction** | `D3` — Budgeted Land Subsidence Mapping Pipeline (`CONFIRMED`) |
 | **Initial Target Cities** | Delhi NCR (`PROPOSED` Pilot), Kolkata, Ahmedabad (`CONFIRMED` target list) |
 | **Provisional Stack** | `asf_search` + `burst2safe` -> `ISCE2 topsStack` + `SNAPHU`/`tophu` -> `MintPy` (`PROPOSED`; `GMTSAR` fallback) |
-| **Team Members** | Yash Mishra, Sohan, Saksham, Shivani (all roles `TBD`) |
+| **Team Members** | Yash Mishra (`WS-B`), Sohan (`WS-A`), Saksham (`WS-C`), Shivani (`WS-D`); PR reviewers & secondary support `TBD` |
 | **Repo & Env Setup (`PH-01`)** | **Not Started** (documentation exists; `src/`/`configs/`/`tests/`/`pyproject.toml` do not exist yet) |
 | **Experimental Results** | **None** (zero baseline runs or benchmarks exist) |
 
@@ -37,7 +37,7 @@ Locked in [DECISION_LOG.md](DECISION_LOG.md):
 - `DEC-05`: NISAR is optional (not mandatory).
 - `DEC-06`: Sentinel-1/InSAR is a candidate direction, not an official challenge mandate.
 - `DEC-07`: A reproducible conventional baseline (`B0`) must precede any optimisation experiment.
-- `DEC-08`: Team role and module assignments remain `TBD` until module/dependency planning.
+- `DEC-08` *(Superseded by `DEC-17`)*: Primary workstreams & modules are now allocated across the four-member team (`WS-A`: Sohan, `WS-B`: Yash Mishra, `WS-C`: Saksham, `WS-D`: Shivani); PR reviewers and secondary support remain `TBD`.
 
 ---
 
@@ -47,7 +47,7 @@ Locked in [DECISION_LOG.md](DECISION_LOG.md):
 - [x] Established architectural, module, and phase documents (`DOC01`–`DOC04`) separating Minimum Viable Baseline (`MVB`) from deferred corrections/levers.
 - [x] Conducted focused primary-source research (`DATA_AND_RESEARCH.md`): 9-criterion stack comparison (`ESA SNAP`, `ISCE2`, `ISCE3/COMPASS`, `Dolphin`, `MintPy`, `SNAPHU`, `tophu`/`spurt`, `GMTSAR`, `HyP3`, `LiCSAR/LiCSBAS`, `PyRate`, `burst2safe`), provisional stack & fallback recommendations (`DEC-09`), and comparative city feasibility matrix (`DEC-10`).
 - [x] Revised baseline definition (`B0`) to be method-agnostic with provisional `SBAS` choice and refined `EVALUATION_PROTOCOL.md` (grid alignment, masking, resampling, spatial dependence, missing-truth grading, threshold procedure).
-- [x] Established unassigned collaboration structure (`TEAM_AND_TASKS.md`) and decision ledger (`DECISION_LOG.md`).
+- [x] Established team collaboration framework (`TEAM_AND_TASKS.md`), decision ledger (`DECISION_LOG.md`), and confirmed primary workstream allocation `WS-A`–`WS-D` across Yash Mishra, Sohan, Saksham, and Shivani (`DEC-17`), keeping PR reviewers and secondary support `TBD`.
 
 ---
 
@@ -76,7 +76,7 @@ Locked in [DECISION_LOG.md](DECISION_LOG.md):
 1. **Team Review & Approvals:** All four team members review the `PROPOSED` technology stack (`DEC-09`), provisional pilot city recommendation (`DEC-10`), baseline framing (`DEC-15`), and unified phase convention (`DEC-16`).
 2. **Start `PH-01`:** Inventory each teammate's laptop CPU, RAM, NVMe free space, and OS/WSL2 availability; initialize `pyproject.toml`, `MOD-01`, and `MOD-02`.
 3. **Execute `PH-02` Live Verification:** Run lightweight metadata scripts (`asf_search`, `DELH.sta`, `indiawris.gov.in`, `COMET-LiCS-portal`) and a 2-burst CPU install/smoke test of `burst2safe + ISCE2 + MintPy`.
-4. **Finalize `TEAM_AND_TASKS.md` Owners (`DEC-08`):** Assign `WS-A`–`WS-D` and `MOD-01`–`MOD-09` owners collaboratively once `PH-02` empirical constraints are clear.
+4. **Confirm Reviewer Pairings (`UNR-06`):** Agree on cross-workstream PR reviewer pairings in `TEAM_AND_TASKS.md` (primary workstream/module owners are already assigned via `DEC-17`).
 
 ---
 
@@ -86,7 +86,7 @@ Every remaining open item across all 12 repository documents is consolidated bel
 
 - **Category A (`Research` — Resolved Now):** Candidate software capabilities/licensing, official ASF/CDSE/Bhoonidhi/India-WRIS access routes, `burst2safe` compatibility, `HyP3` burst pricing, `LiCSAR` default resolution/`LiCSBAS` license, `PyRate` archived status, UNR `DELH` existence, and published city papers (`Garg et al. 2022`, `Pandit et al. 2025`, `Thakur et al. 2026`) have been resolved in [DATA_AND_RESEARCH.md](DATA_AND_RESEARCH.md).
 - **Category B (`Reasoned Recommendation` — `UNR-01`–`UNR-04`):** Provisional stack, pilot city, CPU dev environment, and baseline approach are recommended (`PROPOSED`) pending verification/team approval.
-- **Category C (`Team Approval Required` — `UNR-05`–`UNR-07`):** Individual assignments, reviewers, and decision confirmations remain strictly `TBD`.
+- **Category C (`Team Approval Required` — `UNR-06`–`UNR-07`):** PR reviewer pairings, secondary support, and technical decision confirmations remain strictly `TBD` / `UNDER EVALUATION` (`UNR-05` primary workstream allocation resolved via `DEC-17`).
 - **Category D (`Live Queries / Experiments Required` — `UNR-08`–`UNR-17`):** Live data inventories, local CPU installation smoke tests, actual runtimes/memory, bottlenecks, and quality-gate thresholds remain unresolved until executed/measured.
 
 | ID | Item | Category | Why unresolved | Evidence required | Resolution method | Dependency | Status | Target phase |
@@ -95,8 +95,8 @@ Every remaining open item across all 12 repository documents is consolidated bel
 | `UNR-02` | First pilot city selection (`DEC-10`) | Research / Team (`Cat. B`) | `Delhi NCR` (burst-cropped SW corridor) recommended (`PROPOSED`) with `Ahmedabad` backup, pending live gap & `DELH` checks | Live `asf_search` 2021–2026 gap stats + `DELH` date check + burst disk estimate + team vote | Reasoned rec. + Research + Team decision | `PH-03`–`PH-04` | `Open` (`PROPOSED`) | `PH-03` |
 | `UNR-03` | Laptop OS/WSL2 CPU dev environment standard | Technical (`Cat. B`) | `ISCE2`/`GMTSAR` require Linux/WSL2 (no native Windows); teammate laptop hardware specs uninventoried | Team hardware survey (`CPU`, `RAM`, `NVMe`, `WSL2`) + green `pytest` env check | Reasoned rec. + Local setup | `PH-01`–`PH-04` | `Open` (`PROPOSED`) | `PH-01` |
 | `UNR-04` | Conventional baseline method lock (`B0` / `DEC-15`) | Technical (`Cat. B`) | Conventional `SBAS` is `PROPOSED`, contingent on `PH-02` gap audits not disconnecting pair graphs | Pair-network connectivity test on actual pilot city acquisition dates | Reasoned rec. + Research | `PH-04` | `Open` (`PROPOSED`) | `PH-03` |
-| `UNR-05` | Team member workstream & module ownership (`DEC-08`) | Team (`Cat. C`) | Policy (`DEC-08`) defers role assignment across Yash Mishra, Sohan, Saksham, Shivani until dependencies & `PH-02` tool complexity are known | Team alignment meeting after `PH-01`/`PH-02` | Team decision | All phases | `Open` (`TBD`) | `PH-02` |
-| `UNR-06` | PR reviewer & integration checkpoint leads (`INT-1`–`INT-4`) | Team (`Cat. C`) | Depends on `UNR-05` role allocation | Agreed reviewer & integration matrix in `TEAM_AND_TASKS.md` | Team decision | PR workflow | `Open` (`TBD`) | `PH-02` |
+| `UNR-05` | Primary team member workstream & module ownership (`DEC-08` -> `DEC-17`) | Team (`Cat. C`) | Previously deferred pending module planning; resolved by team workstream allocation (`WS-B`: Yash Mishra, `WS-A`: Sohan, `WS-C`: Saksham, `WS-D`: Shivani) | Recorded in `TEAM_AND_TASKS.md` & `DEC-17` | Team decision | All phases | `Resolved` (`DEC-17`) | `PH-02` |
+| `UNR-06` | Peer PR reviewer pairings & secondary support (`TEAM_AND_TASKS.md`) | Team (`Cat. C`) | Primary owners and `INT-1`–`INT-4` integration lead (`Shivani`, `WS-D`) are assigned, but cross-reviewers & backup support remain unapproved | Agreed reviewer matrix in `TEAM_AND_TASKS.md` | Team decision | PR workflow | `Open` (`TBD`) | `PH-01`–`PH-02` |
 | `UNR-07` | Observation geometry scope (`DEC-11`: `LOS` vs `asc+desc`) & formal `DEC-12`/`DEC-13`/`DEC-14`/`DEC-16` confirmation | Team (`Cat. C`) | Requires `PH-02` asc/desc overlap stats + explicit team sign-off | Dual-track gap check + team approval in `DECISION_LOG.md` | Research + Team decision | `PH-03`–`PH-04` | `Open` (`UNDER EVALUATION`) | `PH-03` |
 | `UNR-08` | Live Sentinel-1 asc/desc track IDs, burst IDs, & 2021–2026 acquisition gaps per city | Research (`Cat. D`) | Web search confirms archive availability generally, not exact missing dates over our AOI polygons | Live `asf_search` query script logged per city | Live API query (`Research`) | `PH-03` (`UNR-02`) | `Open` (`TO VERIFY`) | `PH-02` |
 | `UNR-09` | UNR `DELH`/`DELI` active span overlap & search for alternative Kolkata/Ahmedabad GNSS/CORS | Research (`Cat. D`) | `DELH.sta` (`28.581° N, 77.091° E`) exists, but active temporal overlap with 2021–2026 & other cities' CORS stations require inspection | Fetch `.tenv3`/station logs from `geodesy.unr.edu` & survey CORS/IGS catalogs | Live catalog check (`Research`) | `PH-05`, `PH-08` (`Grade A` vs `B/C`) | `Open` (`TO VERIFY`) | `PH-02` |

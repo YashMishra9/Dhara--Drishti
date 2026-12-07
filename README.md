@@ -144,9 +144,9 @@ Dhara-Drishti/
 | [Implementation Plan](docs/DOC04_IMPLEMENTATION_PLAN.md) | Dependency-based roadmap (`PH-01`–`PH-10`) starting with baseline before optimisation |
 | [Data and Research](docs/DATA_AND_RESEARCH.md) | Verified source catalog, 9-criterion stack comparison, pilot city feasibility matrix, and license audit |
 | [Evaluation Protocol](docs/EVALUATION_PROTOCOL.md) | Method-agnostic `B0`, grid alignment/resampling rules, spatial independence, and gate design |
-| [Team and Tasks](docs/TEAM_AND_TASKS.md) | Workstreams and collaboration structure (individual assignments `TBD`) |
+| [Team and Tasks](docs/TEAM_AND_TASKS.md) | Workstreams, primary team ownership (`DEC-17`), and unassigned reviewer slots (`TBD`) |
 | [Project Status](docs/PROJECT_STATUS.md) | Current phase, completed documentation, blockers, and Central Unresolved-Items Register (`UNR-01`–`UNR-17`) |
-| [Decision Log](docs/DECISION_LOG.md) | Ledger of confirmed and proposed decisions (`DEC-01`–`DEC-16`) |
+| [Decision Log](docs/DECISION_LOG.md) | Ledger of confirmed, superseded, and proposed decisions (`DEC-01`–`DEC-17`) |
 | [Agent Instructions](AGENTS.md) | Rules and boundaries for AI coding assistants working in this repository |
 | [Contributing Guide](CONTRIBUTING.md) | Branching, commits, testing, PR checks, and large-file rules for the team |
 
@@ -162,12 +162,12 @@ There is no runnable codebase, `pyproject.toml`, or CLI entrypoint at this stage
 
 ## 11. Team Members
 
-- Yash Mishra — Role `TBD`
-- Sohan — Role `TBD`
-- Saksham — Role `TBD`
-- Shivani — Role `TBD`
+- **Yash Mishra** (`WS-B`) — Interferometry, deformation estimation, optimisation experiments (`MOD-05`, `MOD-06`, `MOD-07` sweeps)
+- **Sohan** (`WS-A`) — Data acquisition, preprocessing, baseline pipeline (`MOD-01`–`MOD-04`, `MOD-07` `B0` core)
+- **Saksham** (`WS-C`) — Evaluation, reference data, GNSS validation, cross-city analysis (`MOD-08`)
+- **Shivani** (`WS-D`) — Mapping, visualisation, cost accounting, integration (`MOD-09`, `INT-1`–`INT-4`)
 
-All module ownership and workstream assignments remain `TBD` until team review after `PH-02` verification. See [Team and Tasks](docs/TEAM_AND_TASKS.md).
+Primary workstream and module allocations are confirmed (`DEC-17`); PR reviewers and secondary support remain `TBD`. See [Team and Tasks](docs/TEAM_AND_TASKS.md).
 
 ---
 

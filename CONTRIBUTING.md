@@ -3,14 +3,14 @@
 **Project:** Dhara-Drishti (`EYICPS#50` — Land Subsidence Mapping)  
 **Document Version:** 0.1 | **Status:** `CONFIRMED` | **Last Updated:** 2026-12-06
 
-This guide defines a lightweight, practical workflow for our four-member student team (Yash Mishra, Sohan, Saksham, and Shivani). Individual workstream ownership is currently `TBD` and will be updated in [TEAM_AND_TASKS.md](docs/TEAM_AND_TASKS.md) once module planning is finalized.
+This guide defines a lightweight, practical workflow for our four-member student team (Yash Mishra, Sohan, Saksham, and Shivani). Primary workstream ownership (`WS-A`–`WS-D`) is defined in [TEAM_AND_TASKS.md](docs/TEAM_AND_TASKS.md) (`DEC-17`), while PR reviewer pairings and secondary support remain `TBD`.
 
 ---
 
 ## 1. Repository Contribution Workflow
 
 1. **Sync `main`:** Pull the latest changes before starting any task.
-2. **Pick an unassigned or agreed task:** Check [PROJECT_STATUS.md](docs/PROJECT_STATUS.md) and [DOC04_IMPLEMENTATION_PLAN.md](docs/DOC04_IMPLEMENTATION_PLAN.md) so work follows phase dependencies (especially completing the conventional baseline before optimisation).
+2. **Pick an assigned or agreed task within your workstream:** Check [TEAM_AND_TASKS.md](docs/TEAM_AND_TASKS.md), [PROJECT_STATUS.md](docs/PROJECT_STATUS.md), and [DOC04_IMPLEMENTATION_PLAN.md](docs/DOC04_IMPLEMENTATION_PLAN.md) so work follows phase dependencies (especially completing the conventional baseline before optimisation).
 3. **Create a focused branch** from `main`.
 4. **Keep changes scoped:** Work inside the relevant module boundary from [DOC03_MODULE_BREAKDOWN.md](docs/DOC03_MODULE_BREAKDOWN.md).
 5. **Run tests & checks locally** on CPU before opening a Pull Request (PR).

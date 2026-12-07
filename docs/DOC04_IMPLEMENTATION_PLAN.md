@@ -15,7 +15,7 @@
   - **`PH-04` — Conventional Baseline (`M4`, First Major Coding Milestone):** Building the reproducible un-optimised SAR pipeline (`B0`) for the approved pilot city.
   - **`PH-07` — Optimisation Experiments:** Permitted **strictly after** `PH-04`, `PH-05` profiling, and `PH-06` numerical quality-gate lock complete.
 - **Dependency-driven phases, no arbitrary dates:** Work advances strictly by verified phase exit gates rather than invented calendar deadlines.
-- **Unassigned ownership:** All task owners remain **`TBD`** until module dependencies and `PH-02` tool findings are reviewed ([TEAM_AND_TASKS.md](TEAM_AND_TASKS.md)).
+- **Workstream & Module Ownership (`DEC-17`):** Primary task and module ownership follows the confirmed workstream allocation in [TEAM_AND_TASKS.md](TEAM_AND_TASKS.md) (`WS-A`: Sohan; `WS-B`: Yash Mishra; `WS-C`: Saksham; `WS-D`: Shivani), while PR reviewers and secondary support remain **`TBD`**.
 - **Baseline-First Coding Milestone (`DEC-07`):** No computational optimisation experiment may begin until a reproducible conventional baseline (`B0`) runs end-to-end and is profiled on one evidence-selected city.
 
 ---
@@ -43,16 +43,16 @@ flowchart TD
 
 | Milestone | Phase | Summary | Hard Prerequisites | Target Modules | Owner | Status |
 |---|---|---|---|---|---|---|
-| `M1` | `PH-01` | Reproducible Python CPU dev environment, package skeleton, and `MOD-01`/`MOD-02` core utilities | Foundation Docs (`DEL-01`) | `MOD-01`, `MOD-02` | `TBD` | `PROPOSED` |
-| `M2` | `PH-02` | Live satellite gap inventories, `DELH`/`CGWB`/`LiCSAR` queries, & local CPU smoke test of provisional stack | `M1` | Research & `MOD-03` checks | `TBD` | `PROPOSED` |
-| `M3` | `PH-03` | Team approval of pilot city (`Delhi NCR [PROPOSED]`, `Ahmedabad` backup), fixed invariants, & gate schema | `M2` | `MOD-01`, `MOD-03` | `TBD` | `PROPOSED` |
-| **`M4` (First Major Coding Milestone)** | **`PH-04`** | **Reproducible conventional baseline (`B0`) running end-to-end on the pilot city** | **`M1`, `M2`, `M3`** | **`MOD-03`–`MOD-07`** | **`TBD`** | **`PROPOSED`** |
-| `M5` | `PH-05` | Stage-by-stage CPU/RAM/storage profile of `B0` + sanity checks (`B1`, optional `B2`, stable-area floor) | `M4` | `MOD-02`, `MOD-08` | `TBD` | `PROPOSED` |
-| `M6` | `PH-06` | Bottleneck diagnosis, numerical quality-gate lock, and formal D3/D2/D1 go/no-go decision | `M5` | `DECISION_LOG.md`, `EVALUATION_PROTOCOL.md` | `TBD` | `PROPOSED` |
-| `M7` | `PH-07` | Controlled lever sweeps on pilot city with paired cost-vs-quality curves | `M6` | `MOD-05`, `MOD-07`, `MOD-08` | `TBD` | `PROPOSED` |
-| `M8` | `PH-08` | Configuration-only extension to remaining 2 cities + leave-one-city-out transfer matrix | `M7` | `MOD-01`, `MOD-07`, `MOD-08` | `TBD` | `PROPOSED` |
-| `M9` | `PH-09` | Final masked `mm/yr` maps, uncertainty layers, cost charts, and optional `X1`/`X2` overlays | `M8` | `MOD-09` | `TBD` | `PROPOSED` |
-| `M10` | `PH-10` | Full automated test pass, doc synchronization audit, and reproducibility/demo package | `M9` | All (`MOD-01`–`MOD-09`) | `TBD` | `PROPOSED` |
+| `M1` | `PH-01` | Reproducible Python CPU dev environment, package skeleton, and `MOD-01`/`MOD-02` core utilities | Foundation Docs (`DEL-01`) | `MOD-01`, `MOD-02` | Sohan (`WS-A`) | `PROPOSED` |
+| `M2` | `PH-02` | Live satellite gap inventories, `DELH`/`CGWB`/`LiCSAR` queries, & local CPU smoke test of provisional stack | `M1` | Research & `MOD-03` checks | Sohan (`WS-A`), Saksham (`WS-C`), Yash Mishra (`WS-B`) | `PROPOSED` |
+| `M3` | `PH-03` | Team approval of pilot city (`Delhi NCR [PROPOSED]`, `Ahmedabad` backup), fixed invariants, & gate schema | `M2` | `MOD-01`, `MOD-03` | Sohan (`WS-A`) + Team sign-off | `PROPOSED` |
+| **`M4` (First Major Coding Milestone)** | **`PH-04`** | **Reproducible conventional baseline (`B0`) running end-to-end on the pilot city** | **`M1`, `M2`, `M3`** | **`MOD-03`–`MOD-07`** | **Sohan (`WS-A`) & Yash Mishra (`WS-B`)** | **`PROPOSED`** |
+| `M5` | `PH-05` | Stage-by-stage CPU/RAM/storage profile of `B0` + sanity checks (`B1`, optional `B2`, stable-area floor) | `M4` | `MOD-02`, `MOD-08` | Sohan (`WS-A`) & Saksham (`WS-C`) | `PROPOSED` |
+| `M6` | `PH-06` | Bottleneck diagnosis, numerical quality-gate lock, and formal D3/D2/D1 go/no-go decision | `M5` | `DECISION_LOG.md`, `EVALUATION_PROTOCOL.md` | Yash Mishra (`WS-B`) & Saksham (`WS-C`) | `PROPOSED` |
+| `M7` | `PH-07` | Controlled lever sweeps on pilot city with paired cost-vs-quality curves | `M6` | `MOD-05`, `MOD-07`, `MOD-08` | Yash Mishra (`WS-B`) & Saksham (`WS-C`) | `PROPOSED` |
+| `M8` | `PH-08` | Configuration-only extension to remaining 2 cities + leave-one-city-out transfer matrix | `M7` | `MOD-01`, `MOD-07`, `MOD-08` | Yash Mishra (`WS-B`), Saksham (`WS-C`), Sohan (`WS-A`) | `PROPOSED` |
+| `M9` | `PH-09` | Final masked `mm/yr` maps, uncertainty layers, cost charts, and optional `X1`/`X2` overlays | `M8` | `MOD-09` | Shivani (`WS-D`) | `PROPOSED` |
+| `M10` | `PH-10` | Full automated test pass, doc synchronization audit, and reproducibility/demo package | `M9` | All (`MOD-01`–`MOD-09`) | Shivani (`WS-D`, Integration) | `PROPOSED` |
 
 ---
 
@@ -61,7 +61,7 @@ flowchart TD
 ### `PH-01` — Repository and Environment Setup
 - **Objective:** Create a clean, reproducible CPU-only Python environment, package structure, configuration loader (`MOD-01`), and stage profiler (`MOD-02`).
 - **Prerequisites:** Foundation documentation (`DEL-01`) reviewed by all four team members.
-- **Tasks (Owner: `TBD`):**
+- **Tasks (Owner: Sohan [`WS-A`]):**
   1. Verify team laptop OS capabilities (native Linux, macOS, or Windows WSL2 for C/InSAR tools).
   2. Initialize `pyproject.toml`, `src/dhara_drishti/`, `configs/`, `tests/`, and `scripts/` per [DOC03_MODULE_BREAKDOWN.md](DOC03_MODULE_BREAKDOWN.md).
   3. Implement `MOD-01` (`config` schema validation & config hashing) and `MOD-02` (`telemetry` wall-clock, child-tree RSS, disk footprint logger).
@@ -79,7 +79,7 @@ flowchart TD
 ### `PH-02` — Dataset Research and Selection
 - **Objective:** Verify satellite archives, acquisition completeness, candidate InSAR processing toolchains, software licenses, and auxiliary validation sources across all three initial target cities.
 - **Prerequisites:** `PH-01` complete (or data research subtasks may run in parallel once repo exists).
-- **Tasks (Owner: `TBD`):**
+- **Tasks (Owner: Sohan [`WS-A`] catalog/install; Yash Mishra [`WS-B`] unwrapping check; Saksham [`WS-C`] GNSS/CGWB/reference audit):**
   1. Query ASF DAAC (`asf_search`) and CDSE catalogs for Sentinel-1 IW `SLC-BURST` history, asc/desc tracks, and 2021–2026 missed-acquisition gaps over Delhi NCR, Kolkata, and Ahmedabad.
   2. Query COMET-LiCSAR portal for active frame IDs (`OOOP_AAAAA_BBBBBB`) and confirm HyP3 credit budgets for `B2` checks.
   3. Install and CPU smoke-test the provisional stack (`asf_search` + `burst2safe` + `ISCE2 topsStack` + `MintPy` on Linux/WSL2) using 2 bursts; benchmark `tophu` (`Apache-2.0/BSD-3-Clause`) vs `SNAPHU`, and verify `GMTSAR + MintPy` as local fallback if needed.
@@ -97,7 +97,7 @@ flowchart TD
 ### `PH-03` — Initial Study-Area Selection
 - **Objective:** Select the first pilot study city, lock its exact AOI polygon, orbit track, fixed multi-year study period, and pre-register the quality-gate schema prior to coding the baseline.
 - **Prerequisites:** `PH-02` inventory and toolchain selection complete.
-- **Tasks (Owner: `TBD`):**
+- **Tasks (Owner: Sohan [`WS-A`] staging & config; Team sign-off on `DEC-10`/`DEC-11`):**
   1. Review `PH-02` verification results against the pilot recommendation (**Delhi NCR** burst-cropped SW corridor `PROPOSED`, **Ahmedabad** backup) using objective acquisition completeness, reference availability, and burst-count estimates.
   2. Confirm team approval of pilot city (`DEC-10`), baseline method (`SBAS [PROPOSED]`), and geometry scope (`DEC-11` single-track `LOS` primary vs asc+desc) and define burst-cropped AOI + reference point in `configs/cities/<pilot>.yaml`.
   3. Lock the invariant acquisition date span and track to hold fixed across `B0` and `EXP-*` sweeps (`EVALUATION_PROTOCOL.md` Section 2.5).
@@ -116,11 +116,11 @@ flowchart TD
 ### `PH-04` — Conventional Baseline Implementation (**First Major Coding Milestone**)
 - **Objective:** **Establish a reproducible conventional baseline (`B0`) for one selected city before attempting any optimisation.**
 - **Prerequisites:** `PH-01`, `PH-02`, `PH-03` complete; pilot dataset staged.
-- **Tasks (Owner: `TBD`):**
+- **Tasks (Owners: Sohan [`WS-A`: `MOD-04`, `MOD-07` `B0` core] & Yash Mishra [`WS-B`: `MOD-05`, `MOD-06`]; Integration: Shivani [`WS-D`]):**
   1. Implement `MOD-04` (`preprocessing`: AOI/burst subsetting, DEM/orbit staging, co-registration wrapper).
   2. Implement `MOD-05` (`interferometry`: standard dense/SBAS pair network builder, interferogram generation, coherence estimation, filtering, standard unwrapping).
   3. Implement `MOD-06` (`deformation`: phase-closure diagnostics, stable reference anchoring, time-series inversion, LOS velocity `mm/yr` & standard error estimation).
-  4. Implement `MOD-07` (`orchestrator`) single-run runner executing `B0` end-to-end from `configs/experiments/baseline_b0.yaml`.
+  4. Implement `MOD-07` (`orchestrator/schemas.py` and `orchestrator/runner.py`) single-run runner executing `B0` end-to-end from `configs/experiments/baseline_b0.yaml`.
   5. Run `B0` on the pilot city from scratch on laptop CPU (or document cleanly if laptop fails and triggers VM fallback evaluation).
 - **Dependencies:** `PH-03`, selected InSAR backend.
 - **Expected Outputs:** Complete `B0` LOS velocity map, standard-error map, coherence/closure masks, and raw stage telemetry logs.
@@ -137,7 +137,7 @@ flowchart TD
 ### `PH-05` — Baseline Profiling and Evaluation
 - **Objective:** Measure exact stage-by-stage computational costs of `B0` and validate geophysical plausibility against independent sanity references.
 - **Prerequisites:** `PH-04` (`M4`) complete.
-- **Tasks (Owner: `TBD`):**
+- **Tasks (Owners: Sohan [`WS-A`: `MOD-02` profile] & Saksham [`WS-C`: `MOD-08` sanity checks]):**
   1. Implement core comparison & sanity-check functions in `MOD-08` (`evaluation`: stable-area noise floor, published hotspot comparison `B1`, optional `B2` HyP3/LiCSAR comparison, block-subsampled metrics).
   2. Compile complete `B0` stage cost ledger from `MOD-02` logs (download time kept separate; cold vs. warm cache noted; wall-clock, CPU-hours, peak RSS, raw/scratch/retained GB).
   3. Verify whether `B0` recovers known hotspot locations, deformation signs, and expected velocity scales reported in `B1` literature without implying `B0` is ground truth.
@@ -155,7 +155,7 @@ flowchart TD
 ### `PH-06` — Identification of Computational Bottlenecks (Architecture Gate)
 - **Objective:** Diagnose empirically where CPU/RAM/disk costs concentrate in `B0`, lock numerical quality-gate thresholds, and make an evidence-based architectural routing decision (`D3` vs. `D2` vs. `D1` / VM fallback).
 - **Prerequisites:** `PH-05` complete.
-- **Tasks (Owner: `TBD`):**
+- **Tasks (Owners: Yash Mishra [`WS-B`] & Saksham [`WS-C`], with Team gate sign-off):**
   1. Analyze stage percentages (e.g., testing whether phase unwrapping `ARC-05` truly dominates laptop CPU time or whether co-registration/interferometry/IO dominates).
   2. Select and freeze numerical quality-gate tolerances (`configs/gates/quality_gate.yaml`, `DEC-12`) grounded in `B0`'s measured stable-area noise floor and fit uncertainty **before** running any optimisation sweep.
   3. Execute the `PH-06` Go/No-Go Decision Gate:
@@ -175,8 +175,8 @@ flowchart TD
 ### `PH-07` — Optimisation Experiments
 - **Objective:** Systematically test candidate cost levers on the pilot city via `MOD-07` and identify the least expensive configuration(s) satisfying the frozen quality gate.
 - **Prerequisites:** `PH-06` gate locked (`quality_gate.yaml`).
-- **Tasks (Owner: `TBD`):**
-  1. Implement parameter-sweep orchestration in `MOD-07` and lever hooks in `MOD-04`/`MOD-05` (e.g., sparse long-baseline/redundant networks, multilooking/posting factors, pre-unwrap coherence masking, burst/AOI cropping, PS-only vs. PS+DS).
+- **Tasks (Owners: Yash Mishra [`WS-B`: sweeps] & Saksham [`WS-C`: `MOD-08` gate evaluation]; Integration: Shivani [`WS-D`]):**
+  1. Implement parameter-sweep orchestration in `MOD-07` (`orchestrator/sweep.py`, delegating strictly through `runner.py`) and lever hooks in `MOD-04`/`MOD-05` (e.g., sparse long-baseline/redundant networks, multilooking/posting factors, pre-unwrap coherence masking, burst/AOI cropping, PS-only vs. PS+DS).
   2. Execute controlled single-lever sweeps first (varying one parameter while holding dates, tracks, reference area, and hardware constant), followed by targeted multi-lever combinations.
   3. Record cold vs. warm timing, peak RSS, and disk savings alongside paired quality metrics (`Delta_B0`, coverage loss, stable-area residual, hotspot precision/recall).
   4. Apply `MOD-08` gate verdicts (`PASS` / `FAIL`) honestly—documenting negative results whenever levers degrade quality beyond gate tolerances.
@@ -194,7 +194,7 @@ flowchart TD
 ### `PH-08` — Multi-City Testing
 - **Objective:** Test cross-city transferability across Delhi NCR, Kolkata, and Ahmedabad via configuration-only onboarding and evaluate leave-one-city-out generalisation.
 - **Prerequisites:** `PH-07` complete.
-- **Tasks (Owner: `TBD`):**
+- **Tasks (Owners: Yash Mishra [`WS-B`], Saksham [`WS-C`], & Sohan [`WS-A`] city staging):**
   1. Stage datasets and create city YAML configs (`configs/cities/<city>.yaml`) for the remaining two target cities without modifying pipeline code.
   2. Run `B0` and the pilot-selected budgeted configuration(s) separately on each new city.
   3. Run independent checks per city (`B1` published maps, stable-area noise floor, asc/desc if available, CGWB correlation).
@@ -212,7 +212,7 @@ flowchart TD
 ### `PH-09` — Final Map Generation (and Optional Differentiators)
 - **Objective:** Generate final publication-quality, masked deformation-rate GeoTIFFs (`mm/yr`), uncertainty maps, comparative figures, and—strictly if core multi-city work succeeded—optional differentiators `X1` and `X2`.
 - **Prerequisites:** `PH-08` complete.
-- **Tasks (Owner: `TBD`):**
+- **Tasks (Owner: Shivani [`WS-D`: `MOD-09` mapping & cost accounting]):**
   1. Implement `MOD-09` (`mapping`: geocoded GeoTIFF export, `NoData`/quality masking, metadata embedding, side-by-side map + cost-bar + accuracy-delta figures).
   2. Generate standardized map bundles and visual comparisons for every evaluated city.
   3. *(Optional, capped at 2, strictly after core coverage succeeds)*:
@@ -231,7 +231,7 @@ flowchart TD
 ### `PH-10` — Testing, Documentation, and Demonstration
 - **Objective:** Verify end-to-end automated tests, audit documentation synchronization against actual code/results, and package reproducible artifacts for challenge demonstration.
 - **Prerequisites:** `PH-09` complete.
-- **Tasks (Owner: `TBD`):**
+- **Tasks (Owner: Shivani [`WS-D` integration], supported by all workstreams):**
   1. Run full unit and integration test suite cleanly on CPU-only hardware.
   2. Audit `README.md`, `DOC01`–`DOC04`, `DATA_AND_RESEARCH.md`, `EVALUATION_PROTOCOL.md`, `PROJECT_STATUS.md`, and `DECISION_LOG.md` so every status (`IMPLEMENTED`, `VERIFIED`, `FAILED`, etc.) and claim matches observed outputs verbatim.
   3. Assemble final challenge submission summary / 30-second demo visuals (city deformation map paired with baseline-vs-budgeted stage cost bar chart and accuracy delta line).

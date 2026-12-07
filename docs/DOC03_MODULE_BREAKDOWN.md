@@ -14,7 +14,7 @@ This document breaks down architecture components `ARC-01`–`ARC-10` from [DOC0
 - **Isolate Telemetry (`MOD-02`):** Separating structured logging and stage CPU/RSS/disk profiling from `MOD-08` (`evaluation`) prevents circular imports.
 - **Thin Wrappers Around Proven Tools:** Because the provisional stack (`asf_search + burst2safe -> ISCE2 topsStack -> MintPy`, `GMTSAR` fallback) already handles heavy radar physics, `MOD-03`–`MOD-06` remain lightweight, readable orchestration/manifest adapters—avoiding speculative plugin frameworks or premature abstraction layers.
 
-**Team Ownership Note:** All module owners and reviewers remain **`TBD`** (see [TEAM_AND_TASKS.md](TEAM_AND_TASKS.md)).
+**Team Ownership Note:** Primary module ownership follows the team's workstream allocation (`DEC-17`) in [TEAM_AND_TASKS.md](TEAM_AND_TASKS.md), while secondary PR reviewers remain **`TBD`**.
 
 ---
 
@@ -38,6 +38,7 @@ flowchart TD
     MOD01 --> MOD08["MOD-08: evaluation"]
     MOD02 --> MOD08
     MOD06 --> MOD08
+    MOD07 -.->|"ExperimentRunResult"| MOD08
     MOD01 --> MOD09["MOD-09: mapping"]
     MOD02 --> MOD09
     MOD08 --> MOD09
@@ -93,11 +94,12 @@ All Python interfaces below are **`PROPOSED`** and **`TO VERIFY`** during `PH-01
 - **Error Cases:** Malformed YAML, non-positive looks, invalid lat/lon box, mismatched track vs. vertical flag -> raise `ConfigValidationError` pre-flight.
 - **Testing Requirements:** Unit tests for valid parsing, boundary violations, contradictory flags, and hash stability.
 - **Integration Points:** Root dependency imported by `MOD-02`–`MOD-09`.
-- **Expected Artifacts:** `src/dhara_drishti/config/{schemas.py, loader.py}`, `configs/**/*.yaml`, `tests/test_config.py`.
+- **Expected Artifacts:** `src/dhara_drishti/config/{schemas.py, loader.py}` (defining `RunConfig`, `CityConfig`, `PipelineConfig`, `GateConfig`, `SweepConfig`), `configs/**/*.yaml`, `tests/test_config.py`.
 
 ```python
 # PROPOSED / TO VERIFY interface sketch
 def load_run_config(city_path: Path, experiment_path: Path) -> RunConfig: ...
+def load_sweep_config(sweep_path: Path) -> SweepConfig: ...
 def compute_config_hash(config: RunConfig) -> str: ...
 ```
 
@@ -116,7 +118,7 @@ def compute_config_hash(config: RunConfig) -> str: ...
 - **Error Cases:** Unreadable PID stats (warn clearly without writing fake zeros), unwritable log path -> `TelemetryIOError`.
 - **Testing Requirements:** Synthetic subprocess sleep/allocation tests verifying wall-clock, child-tree RSS, and JSON schema validity.
 - **Integration Points:** Used as context manager across `MOD-03`–`MOD-09`; consumed by `MOD-08`.
-- **Expected Artifacts:** `src/dhara_drishti/telemetry/{profiler.py, logger.py, manifest.py}`, `tests/test_telemetry.py`.
+- **Expected Artifacts:** `src/dhara_drishti/telemetry/{profiler.py, logger.py, manifest.py}` (defining `CostLedger`, `StageMetrics`), `tests/test_telemetry.py`.
 
 ```python
 # PROPOSED / TO VERIFY interface sketch
@@ -218,23 +220,31 @@ def estimate_deformation(unwrapped: UnwrappedStackManifest, config: RunConfig, w
 
 ### `MOD-07` — Pipeline Runner and Budget Experiment Orchestrator (`dhara_drishti.orchestrator`)
 - **Module ID:** `MOD-07` | **Module Name:** `orchestrator` | **Architecture:** `ARC-07`
-- **Purpose:** Execute both baseline (`B0`) and budgeted sweeps (`D3`) through one unified pipeline while enforcing workspace and cache isolation.
+- **Purpose:** Execute both baseline (`B0`) and budgeted sweeps (`D3`) through one unified pipeline while enforcing workspace isolation and an explicit boundary between baseline execution and parameter sweeps.
+- **Ownership & Sub-Module Division (`DEC-17`):**
+  - **Shared Run Contract (`orchestrator/schemas.py` — Owner: Sohan, `WS-A`):** Defines the `ExperimentRunResult` schema shared across `runner.py`, `sweep.py`, and `MOD-08` (`run_id`, `city_id`, `experiment_id`, `config_hash`, `status` [`COMPLETED` | `FAILED`], `cache_state` [`cold` | `warm_coreg`], `work_dir`, `run_summary_path`, `cost_ledger`, optional `deformation_manifest`, `failed_stage`, `error_message`).
+  - **Baseline Execution Core (`orchestrator/runner.py` — Owner: Sohan, `WS-A`):** Owns `run_single_experiment()`, which initializes `CostLedger` (`MOD-02`), executes a single validated `RunConfig` end-to-end (`MOD-03` -> `MOD-04` -> `MOD-05` -> `MOD-06`) under `profile_stage()`, and writes `run_summary.json` + `cost_ledger.csv`.
+  - **Experimental Sweeps (`orchestrator/sweep.py` — Owner: Yash Mishra, `WS-B`):** Owns `build_sweep_configs()` and `run_budget_sweep()`, which expand parameter-lever matrices (`PH-07`) into validated `RunConfig` instances and delegate **every** run exclusively through Sohan's `run_single_experiment()` contract—never bypassing `runner.py` or duplicating stage logic. Exact `SweepConfig` / backend parameter keys remain `PROPOSED` / `TO VERIFY` pending `PH-01`–`PH-02` stack verification (`DEC-09`).
 - **Responsibilities:**
-  - *Minimum Viable (`PH-04`):* Single-run runner (`run_single_experiment`) chaining `MOD-03` -> `MOD-04` -> `MOD-05` -> `MOD-06` for `B0`, logging `CostLedger` and `run_summary.json`.
-  - *Deferred (`PH-07`–`PH-08`):* `run_budget_sweep` parameter-matrix runner, cold vs. warm cache isolation (`warm_coreg`), and cross-city batch execution.
-- **Expected Inputs:** `RunConfig` or `SweepConfig`, `force_cold_cache` flag.
-- **Expected Outputs:** Isolated `ExperimentRunResult` pointing to `DeformationProductManifest` and `CostLedger`.
-- **Dependencies:** `MOD-01`–`MOD-06`.
-- **Internal Operations:** Resolve run dir by `(city_id, exp_id, hash)` -> invoke stages inside `MOD-02` profiler -> write `run_summary.json`.
-- **Error Cases:** Duplicate run ID, failed stage mid-sweep -> mark run `FAILED` cleanly without deleting partial diagnostics.
-- **Testing Requirements:** Mocked stage tests proving `B0` and `EXP-*` share identical execution interfaces and isolate run directories cleanly.
-- **Integration Points:** Primary CLI entrypoint (`scripts/run_pipeline.py`); outputs fed to `MOD-08` and `MOD-09`.
-- **Expected Artifacts:** `src/dhara_drishti/orchestrator/{runner.py, sweep.py}`, `scripts/run_pipeline.py`, `tests/test_orchestrator.py`.
+  - *Minimum Viable (`PH-04`, `runner.py` + `schemas.py` — Sohan):* Single-run baseline runner chaining `MOD-03` -> `MOD-04` -> `MOD-05` -> `MOD-06` for `B0`, enforcing isolated workspaces and logging `CostLedger` + `run_summary.json`.
+  - *Deferred (`PH-07`–`PH-08`, `sweep.py` — Yash Mishra):* Parameter-matrix expansion, cold vs. warm cache isolation (`warm_coreg`), and cross-city sweep execution through `run_single_experiment()`.
+- **Expected Inputs:** `RunConfig` (for `runner.py`) or `(base_config: RunConfig, sweep_spec: SweepConfig)` (for `sweep.py`), plus `force_cold_cache` flag.
+- **Expected Outputs:** Isolated `ExperimentRunResult` (or `list[ExperimentRunResult]`) pointing to `DeformationProductManifest` and `CostLedger`.
+- **Dependencies:** `MOD-01`–`MOD-06` (`sweep.py` depends strictly on `MOD-01`, `orchestrator/schemas.py`, and `runner.py`; never imports `MOD-08` or `MOD-09`).
+- **Internal Operations:** Resolve isolated run dir by `(city_id, exp_id, hash)` -> if `force_cold_cache=False`, permit verified matching `CoregStackManifest` reuse (`warm_coreg`), else run `"cold"` -> invoke stages inside `MOD-02` profiler -> persist `run_summary.json`; `sweep.py` iterates validated `RunConfig`s over `run_single_experiment()`.
+- **Error Cases:** Pre-flight config errors, duplicate `run_id`, or invalid sweep parameter combinations fail loudly before stage execution; runtime failures inside `MOD-03`–`MOD-06` persist partial diagnostics (`run_summary.json` with `status="FAILED"`, `failed_stage`, `error_message`) and return `ExperimentRunResult(status="FAILED", ...)`. `run_budget_sweep()` respects `SweepConfig` error policy (continuing independent runs or halting cleanly), while `scripts/run_pipeline.py` exits non-zero on a failed single run.
+- **Testing Requirements:** Mocked stage tests proving `B0` (`runner.py`) and `EXP-*` (`sweep.py` -> `runner.py`) traverse identical stage contracts, handle `FAILED` runs cleanly, and isolate run directories/cache states.
+- **Integration Points:** Primary CLI entrypoint (`scripts/run_pipeline.py`); outputs fed to `MOD-08` (Saksham) and `MOD-09` (Shivani).
+- **Expected Artifacts:** `src/dhara_drishti/orchestrator/{schemas.py, runner.py, sweep.py}`, `scripts/run_pipeline.py`, `tests/test_orchestrator.py`.
 
 ```python
-# PROPOSED / TO VERIFY interface sketch
+# PROPOSED / TO VERIFY explicit core-vs-sweep interface contracts
+# Owned by Sohan (WS-A) in orchestrator/runner.py:
 def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> ExperimentRunResult: ...
-def run_budget_sweep(sweep_config: SweepConfig) -> list[ExperimentRunResult]: ...
+
+# Owned by Yash Mishra (WS-B) in orchestrator/sweep.py (delegates to run_single_experiment):
+def build_sweep_configs(base_config: RunConfig, sweep_spec: SweepConfig) -> list[RunConfig]: ...
+def run_budget_sweep(base_config: RunConfig, sweep_spec: SweepConfig, force_cold_cache: bool = False) -> list[ExperimentRunResult]: ...
 ```
 
 ---
@@ -247,9 +257,9 @@ def run_budget_sweep(sweep_config: SweepConfig) -> list[ExperimentRunResult]: ..
   - *Deferred (`PH-07`–`PH-08`):* Run block-averaged bulk comparison + un-coarsened `Delta_Hotspot` peak checks under strict `NoData` intersection masks, spatially thinned block correlations, full pre-registered `GateConfig` `PASS`/`FAIL` evaluator, and leave-one-city-out `transfer_matrix.csv`.
 - **Expected Inputs:** Baseline & candidate `ExperimentRunResult`s, `GateConfig`, auxiliary validation references (`B1`, `DELH` GNSS, `CGWB`).
 - **Expected Outputs:** `EvaluationReport` (`PairedEvaluationResult`, `comparison_table.csv`, `gate_verdict.json`, `transfer_matrix.csv`).
-- **Dependencies:** `MOD-01`, `MOD-02`, `MOD-06` (schemas), `rasterio`, `pyproj`, `numpy`, `scipy`.
+- **Dependencies:** `MOD-01`, `MOD-02`, `MOD-06`, `MOD-07` (schemas), `rasterio`, `pyproj`, `numpy`, `scipy`.
 - **Internal Operations:** Reproject to common `UTM` grid -> build strict intersection mask & log coverage loss -> block-average coarsening + hotspot peak eval -> block-sample stats -> evaluate 5 gate conditions -> enforce paired cost+quality serialization.
-- **Error Cases:** Missing `B0` reference, mismatched dates/AOI, attempting to emit cost savings without paired quality metrics -> raise `EvaluationContractError`.
+- **Error Cases:** Missing `B0` reference, `ExperimentRunResult.status == "FAILED"` / missing `deformation_manifest`, mismatched dates/AOI, attempting to emit cost savings without paired quality metrics -> raise `EvaluationContractError` or record explicit `FAIL` without zero-filling.
 - **Testing Requirements:** Synthetic raster tests checking exact grid alignment, `NoData` non-imputation, block-averaging math, spatial thinning, gate `PASS`/`FAIL`, and paired reporting invariant.
 - **Integration Points:** Consumes `MOD-07`; passes `EvaluationReport` to `MOD-09`.
 - **Expected Artifacts:** `src/dhara_drishti/evaluation/{align.py, metrics.py, checks.py, gate.py, report.py}`, `tests/test_evaluation.py`.

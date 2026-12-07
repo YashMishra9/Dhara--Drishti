@@ -28,7 +28,7 @@ Agents MUST respect all confirmed decisions tracked in [DECISION_LOG.md](docs/DE
 5. `DEC-05`: **NISAR is optional**, not a mandatory dependency.
 6. `DEC-06`: Sentinel-1/InSAR is a candidate technical direction, not an official challenge requirement.
 7. `DEC-07`: A **conventional baseline (`B0`) must precede any optimisation**.
-8. `DEC-08`: Individual team member roles (Yash Mishra, Sohan, Saksham, Shivani) remain **`TBD`** until module planning is finalized.
+8. `DEC-08` *(Superseded by `DEC-17`)*: Primary workstreams are allocated across the four-member team (`Yash Mishra`: `WS-B`, `Sohan`: `WS-A`, `Saksham`: `WS-C`, `Shivani`: `WS-D`); PR reviewers and secondary support remain **`TBD`**.
 
 ---
 
@@ -59,7 +59,7 @@ Before creating or editing code for any module, read the authoritative design do
 9. **Prefer simple, maintainable, beginner-readable code over unnecessary abstraction.** Avoid deep inheritance hierarchies, metaprogramming, or speculative plugin frameworks.
 10. **Treat unresolved technical decisions as unresolved.** Do not silently pick a processing toolchain, pilot city, or quality-gate numerical threshold inside code without an explicit decision update.
 11. **Do not silently change confirmed project decisions.** Propose changes via `DECISION_LOG.md` first.
-12. **Do not assign team members responsibilities without approval.** Keep all owner fields `TBD`.
+12. **Do not assign unapproved reviewers or alter confirmed workstream ownership without approval.** Keep unassigned reviewer and secondary-support fields `TBD`.
 
 ---
 

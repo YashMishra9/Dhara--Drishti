@@ -17,7 +17,7 @@
 | **Problem** | Land Subsidence Mapping | Official Challenge Info |
 | **Primary Direction** | D3 — Budgeted Land Subsidence Mapping Pipeline | `CONFIRMED` |
 | **Initial Target Cities** | Delhi NCR, Kolkata, Ahmedabad | `CONFIRMED` |
-| **Team Members** | Yash Mishra, Sohan, Saksham, Shivani (all roles `TBD`) | `CONFIRMED` |
+| **Team Members** | Yash Mishra (`WS-B`), Sohan (`WS-A`), Saksham (`WS-C`), Shivani (`WS-D`); PR reviewers & secondary support `TBD` | `CONFIRMED` |
 | **Current Maturity** | Documentation foundation complete (`PH-01` repository & environment setup not started) | `VERIFIED` |
 
 ---
@@ -223,14 +223,14 @@ Dhara-Drishti will be considered successful when all of the following structural
 
 ## 17. Team Information
 
-| Member | Assigned Role / Workstream | Module Ownership |
-|---|---|---|
-| Yash Mishra | `TBD` | `TBD` |
-| Sohan | `TBD` | `TBD` |
-| Saksham | `TBD` | `TBD` |
-| Shivani | `TBD` | `TBD` |
+| Member | Assigned Workstream | Primary Responsibility | Module Ownership |
+|---|---|---|---|
+| Yash Mishra | `WS-B` | Interferometry, deformation estimation, optimisation experiments | `MOD-05`, `MOD-06`, `MOD-07` (`sweeps`) |
+| Sohan | `WS-A` | Data acquisition, preprocessing, baseline pipeline | `MOD-01`, `MOD-02`, `MOD-03`, `MOD-04`, `MOD-07` (`B0` core) |
+| Saksham | `WS-C` | Evaluation, reference data, GNSS validation, cross-city analysis | `MOD-08` |
+| Shivani | `WS-D` | Mapping, visualisation, cost accounting, integration | `MOD-09`, Integration (`INT-1`–`INT-4`) |
 
-Assignments will be decided collaboratively after architectural dependencies and initial `PH-02` data/tool findings are reviewed (see [TEAM_AND_TASKS.md](TEAM_AND_TASKS.md)).
+Primary workstreams and module ownership follow `DEC-17` ([TEAM_AND_TASKS.md](TEAM_AND_TASKS.md)); PR reviewer pairings and secondary support remain `TBD`.
 
 ---
 
