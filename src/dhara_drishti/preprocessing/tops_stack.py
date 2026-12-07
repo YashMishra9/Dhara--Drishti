@@ -35,6 +35,9 @@ def run_tops_stack(
     bash = shutil.which("bash")
     if not executable or not bash:
         raise RuntimeError("Run on Linux/WSL2 with ISCE2 topsStack and bash on PATH")
+    nesd = len(plan.groups[0]) > 1
+    if nesd and not shutil.which("looks.py"):
+        raise RuntimeError("ISCE2 NESD requires looks.py from isce/applications on PATH")
     safes = sorted(staged.glob("*/*.SAFE"))
     if len(safes) != len(plan.dates):
         raise ValueError("Expected one staged SAFE per planned epoch")
@@ -55,7 +58,6 @@ def run_tops_stack(
     safe_list.write_text("".join(f"{path}\n" for path in safes), encoding="utf-8")
     west, south, east, north = city.aoi_bounds
     dates = [day.strftime("%Y%m%d") for day in plan.dates]
-    nesd = len(plan.groups[0]) > 1
     command = [
         executable,
         "-s",
@@ -96,6 +98,13 @@ def run_tops_stack(
             ).returncode:
                 raise RuntimeError(f"topsStack {script.name} failed; see {log}")
 
+    return validate_tops_stack_products(plan, work)
+
+
+def validate_tops_stack_products(plan: BurstPlan, work: Path) -> tuple[Epoch, ...]:
+    """Validate outputs from a completed CPU or manually resumed topsStack run."""
+    dates = [day.strftime("%Y%m%d") for day in plan.dates]
+    nesd = len(plan.groups[0]) > 1
     merged = work / "merged"
     geometry = merged / "geom_reference"
     for name in ("lat", "lon", "hgt", "los"):

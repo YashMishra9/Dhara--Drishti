@@ -55,6 +55,18 @@ def test_rejects_non_burst_or_noncontiguous_groups(raw_plan, replacement):
         staging.load_burst_plan(raw, config.input_manifest, config.city)
 
 
+def test_nesd_preflight_requires_isce_looks_before_creating_outputs(raw_plan, monkeypatch):
+    raw, config = raw_plan
+    plan = staging.load_burst_plan(raw, config.input_manifest, config.city)
+    monkeypatch.setattr(
+        tops_stack.shutil, "which", lambda name: None if name == "looks.py" else name
+    )
+    work = config.output_dir / "tops"
+    with pytest.raises(RuntimeError, match="NESD requires looks.py"):
+        tops_stack.run_tops_stack(plan, config.city, config.output_dir / "safe", work)
+    assert not work.exists()
+
+
 def test_burst_retries_http_5xx_but_not_auth(tmp_path, monkeypatch):
     seen = []
     statuses = iter(

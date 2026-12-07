@@ -6,7 +6,7 @@
 | --- | --- |
 | ASF/CDSE three-city exact inventory | Complete for the audit boxes and 2021-01-01 through 2026-12-07 UTC snapshot. [Burst records](evidence/ph02/bursts.csv) and [gap records](evidence/ph02/gaps.csv) include provider, platform, track and date. |
 | COMET-LiCSAR and HyP3 feasibility | COMET polygons and public epoch directories checked. HyP3 public quota and unit costs checked. An authenticated read-only balance check returned 8,000 remaining credits on the local Earthdata account. B2 job selection stays with the team. |
-| Documented CPU stack and WS-A smoke | WSL2 recovered on E:. The existing ISCE2 2.6.5, topsStack, asf_search 14.1.1, burst2safe 2.0.3, sentineleof 0.13.1 and GDAL 3.10.3 were reused. The interrupted Micromamba transaction was repaired. The primary environment passed `pip check`, and MintPy 1.6.4 and standalone SNAPHU 2.0.7 passed CLI startup checks. Authenticated one-burst SAFE staging passed earlier (128,913,631 bytes). The two-epoch test reconfirmed the exact ASF catalog inventory and DEM, XML/VRT, two precise orbits and AUX_CAL checksums. |
+| Documented CPU stack and WS-A smoke | **Passed.** WSL2 recovered on E:. The existing ISCE2 2.6.5, topsStack, asf_search 14.1.1, burst2safe 2.0.3, sentineleof 0.13.1 and GDAL 3.10.3 were reused. The repaired environment passed `pip check`. MintPy 1.6.4 and standalone SNAPHU 2.0.7 passed CLI startup checks. The real two-epoch, two-burst CPU smoke generated and validated both merged radar SLCs, common geometry and NESD offsets. [Smoke evidence](evidence/ph02/cpu_smoke.json) |
 | Unwrapping and fallback | Standalone SNAPHU 2.0.7 passed a 64 × 64 synthetic phase ramp. tophu 0.2.1 imports with an isolated CPU-only ISCE3 0.25.7 build. WS-B fixed the upstream callback and entry-point incompatibilities in PR #13 and exercised both tophu callbacks on synthetic rasters. A comparison on the real pair remains with WS-B. [WS-B receipt](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7490781707) |
 | References | Saksham owns DELH/DELI span, alternate GNSS, CGWB coverage and the optional NISAR availability audit. |
 | M1 and sign-off | Sohan and Yash posted verification. Shivani posted her DEL-01/M1 acknowledgement and hardware receipt. Her CPU checks passed except for the sandbox-blocked loopback test. Saksham's laptop/DEL-01 receipt and final DEC-09/M2 sign-off remain pending. [Shivani's receipt](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7490107367) |
@@ -31,6 +31,10 @@ HyP3 Basic publishes 8,000 free credits per user per month. A small B2 Burst InS
 
 The recovered WSL2 host verified the CPU tools and the local HyP3 balance. The four planned burst TIFFs and two extractor XMLs were retrieved via authenticated ASF byte ranges after the initial combined staging attempt failed. The recovery checked range bounds and lengths and reused matching existing partial files. `burst2safe` 2.0.3's `local2safe` assembled the same two planned epochs using explicit PROJ/GDAL data directories. Each SAFE contains 16 checksum-verified files. The 2021-01-03 SAFE is 307,083,211 bytes and the 2021-01-15 SAFE is 307,082,733 bytes. The resumed smoke verified both local checkpoints.
 
+The initial topsStack invocation completed steps 01–06 and stopped at step 07 because `looks.py` was missing from PATH. The same workspace completed steps 07–13 after adding the installed ISCE2 applications directory. Both merged radar SLCs and the lat/lon/height/LOS geometry are 25,389 × 2,847. A 256 × 128 read sample found 1,731 finite nonzero SLC samples inside the AOI in each epoch. The secondary perpendicular baseline is −17.41 m. Estimated NESD azimuth/range shifts are −0.000250 / −0.072799 pixels. Residual-offset QC remains pending.
+
+The physical E: volume stayed above 25 GiB throughout sampled processing and reached a minimum of 40,384,659,456 free bytes. The minimum sampled free space on C: during the co-registration restart was 5,385,437,184 bytes. The [receipt](evidence/ph02/cpu_smoke.json) records the failed initial stage and successful resumed stages separately. Local handoff is under `outputs/ph02/attempts/a4bb104af10a44eb8a13eb41c937ec3c/tops`, with `merged/SLC`, `merged/geom_reference`, `merged/baselines` and `coreg_stack_manifest.json`.
+
 Keep `asf_search → burst2safe → ISCE2 topsStack → SNAPHU or tophu → MintPy` provisional. Run the tools as external dependencies with their upstream licenses. The SNAPHU distribution README includes evaluation-only terms for the incorporated IG Systems code. Any commercial use or bundling needs review of the applicable component terms. MintPy is GPL-3.0-or-later, ISCE2 Apache-2.0, burst2safe BSD-2-Clause, and tophu BSD-3-Clause or Apache-2.0. The tophu candidate still needs the WS-B comparison. [ISCE2](https://github.com/isce-framework/isce2) · [burst2safe](https://github.com/ASFHyP3/burst2safe) · [SNAPHU distribution README](https://web.stanford.edu/group/radar/softwareandlinks/sw/snaphu/README) · [MintPy](https://github.com/insarlab/MintPy) · [tophu](https://github.com/isce-framework/tophu)
 
 ## Resume the WSL2 smoke
@@ -44,7 +48,8 @@ export MAMBA_ROOT_PREFIX="$HOME/.local/share/dhara-mamba"
 eval "$("$HOME/.local/bin/micromamba" shell hook -s bash)"
 micromamba activate dhara-mod03
 cd /mnt/e/Dhara--Drishti-ph02
-export PATH="$CONDA_PREFIX/share/isce2/topsStack:$HOME/.local/share/dhara-ph02-extra/ubuntu/usr/bin:$PATH"
+isce_apps="$(python -c 'import sysconfig; print(sysconfig.get_path("purelib") + "/isce/applications")')"
+export PATH="$CONDA_PREFIX/share/isce2/topsStack:$isce_apps:$HOME/.local/share/dhara-ph02-extra/ubuntu/usr/bin:$PATH"
 export PYTHONPATH="$PWD/src:$CONDA_PREFIX/share/isce2"
 export PROJ_DATA="$CONDA_PREFIX/share/proj" GDAL_DATA="$CONDA_PREFIX/share/gdal"
 export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
