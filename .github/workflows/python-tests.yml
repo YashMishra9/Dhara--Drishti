@@ -31,3 +31,19 @@ jobs:
           src/dhara_drishti/preprocessing src/dhara_drishti/telemetry tests/test_acquisition.py
           tests/test_config.py tests/test_telemetry.py tests/test_tops_stack.py tests/test_wsa_runner.py
       - run: python -m pytest
+
+  conda-environment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the conda-forge CPU environment
+        run: |
+          export MAMBA_ROOT_PREFIX="$RUNNER_TEMP/dhara-mamba"
+          curl --fail --silent --show-error --location https://micro.mamba.pm/api/micromamba/linux-64/latest --output "$RUNNER_TEMP/micromamba.tar.bz2"
+          tar -xjf "$RUNNER_TEMP/micromamba.tar.bz2" -C "$RUNNER_TEMP" bin/micromamba
+          mamba="$RUNNER_TEMP/bin/micromamba"
+          "$mamba" --version
+          "$mamba" create --yes --file environment.yml --override-channels -c conda-forge
+          "$mamba" run -n dhara-drishti python -m pip check
+          "$mamba" run -n dhara-drishti python scripts/hardware_snapshot.py > "$RUNNER_TEMP/hardware_env.json"
+          "$mamba" run -n dhara-drishti python -m pytest -q
