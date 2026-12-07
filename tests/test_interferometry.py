@@ -327,3 +327,17 @@ def test_conda_forge_tops_stack_script_resolution_and_pair_commands(
     snaphu_cmd = _build_unwrapper_command(str(tops_dir / "unwrap.py"), "snaphu", specs[0], (8, 2), 0.25)
     assert snaphu_cmd[1].endswith("unwrap.py")
     assert "-m" in snaphu_cmd and "snaphu" in snaphu_cmd
+
+
+def test_tophu_python_api_sentinel_never_shells_python_m_tophu(monkeypatch: pytest.MonkeyPatch) -> None:
+    import dhara_drishti.interferometry.unwrap as unw_mod
+
+    monkeypatch.setattr(unw_mod.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(
+        unw_mod.importlib.util,
+        "find_spec",
+        lambda name: object() if name == "tophu" else None,
+    )
+    resolved = _check_external_unwrapper("tophu")
+    assert resolved == "tophu_python_api"
+    assert "python -m tophu" not in resolved

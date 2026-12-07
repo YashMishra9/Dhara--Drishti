@@ -272,7 +272,7 @@ def _check_external_unwrapper(backend: Literal["snaphu", "tophu"]) -> str:
         if importlib.util.find_spec("snaphu") is not None:
             return f"{sys.executable} -m snaphu"
     if backend == "tophu" and importlib.util.find_spec("tophu") is not None:
-        return "python -m tophu"
+        return "tophu_python_api"
     raise UnwrappingError(
         f"Requested unwrapper backend {backend!r} is unavailable on this host PATH/environment. "
         "Verify PH-01/PH-02 WSL2/Linux InSAR toolchain setup before running real unwrapping."
@@ -458,19 +458,15 @@ def run_interferometry_and_unwrap(
             failed_pairs: list[str] = []
             pair_records: list[dict[str, Any]] = []
             for spec in pair_specs:
-                if (
-                    backend == "tophu"
-                    and exe == "python -m tophu"
-                    and importlib.util.find_spec("tophu") is not None
-                    and spec.int_path.is_file()
-                    and spec.cor_path.is_file()
-                ):
+                if backend == "tophu" and exe == "tophu_python_api":
+                    cb = str(_extract_attr(pipeline_cfg, "tophu_callback", "icu" if importlib.util.find_spec("snaphu") is None else "snaphu"))
                     unwrap_raster_with_tophu(
                         spec.int_path,
                         spec.cor_path,
                         spec.unw_path,
                         spec.conncomp_path,
                         multilook_looks=multilook_looks,
+                        callback=cb,  # type: ignore[arg-type]
                         min_coherence=max(0.05, coh_min),
                     )
                 else:
