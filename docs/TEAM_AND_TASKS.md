@@ -1,7 +1,7 @@
 # Team and Tasks
 
 **Project:** Dhara-Drishti (`EYICPS#50`)  
-**Document Version:** 0.1 | **Status:** `CONFIRMED` (Roles and Assignments `TBD`) | **Last Updated:** 2026-12-06
+**Document Version:** 0.2 | **Status:** `CONFIRMED` (Roles and Assignments `TBD`) | **Last Updated:** 2026-12-07
 
 ---
 
@@ -39,13 +39,13 @@ Rather than splitting the four-member team into four incompatible personal proto
 
 | Workstream | Phase Scope | Core Unassigned Tasks | Primary Owner | Peer Reviewer | Dependencies |
 |---|---|---|---|---|---|
-| `WS-A` | `PH-01`–`PH-04` | Python env setup, `MOD-01` config schemas, `MOD-02` stage RSS/time profiler | `TBD` | `TBD` | Foundation docs (`DEL-01`) |
-| `WS-A` | `PH-02`–`PH-04` | Sentinel-1 inventory & gap check, `MOD-03` acquisition, `MOD-04` burst prep & co-registration, `B0` single-run runner | `TBD` | `TBD` | `PH-02` toolchain lock (`DEC-09`) |
-| `WS-B` | `PH-04`–`PH-07` | `MOD-05` network/IFG/unwrapping wrappers, `MOD-06` inversion/closure/LOS velocity & fit std error | `TBD` | `TBD` | `MOD-04` co-registered stack |
+| `WS-A` | `PH-01`–`PH-04` | CPU `conda-forge` (`Linux`/`WSL2`) env setup, `MOD-01` config schemas, `MOD-02` stage RSS/time profiler | `TBD` | `TBD` | Documentation Foundation (`DEL-01`) |
+| `WS-A` | `PH-02`–`PH-04` | `asf_search` gap audit, `MOD-03` (`burst2safe`) acquisition, `MOD-04` (`ISCE2` / `GMTSAR` fallback) co-registration, `B0` single-run runner | `TBD` | `TBD` | `PH-02` stack smoke test (`DEC-09`) |
+| `WS-B` | `PH-04`–`PH-07` | `MOD-05` network/IFG/`SNAPHU` (or `tophu`) unwrapping wrappers, `MOD-06` (`MintPy`) inversion/LOS velocity & std error | `TBD` | `TBD` | `MOD-04` `CoregStackManifest` |
 | `WS-B` | `PH-06`–`PH-07` | Bottleneck analysis, lever implementations & controlled `MOD-07` sweeps on pilot city | `TBD` | `TBD` | `PH-05` profile & locked `quality_gate.yaml` |
-| `WS-C` | `PH-02`–`PH-06` | `B1` published hotspot digitization, CGWB/GNSS survey, `MOD-08` metrics & spatial block sampling harness | `TBD` | `TBD` | `MOD-01`/`MOD-02` schemas (no SAR wait needed for harness!) |
-| `WS-C` | `PH-05`, `PH-07`–`PH-08` | `B0` sanity checks, gate `PASS`/`FAIL` audits, leave-one-city-out transfer evaluation across all 3 cities | `TBD` | `TBD` | `B0` & sweep outputs |
-| `WS-D` | `PH-08`–`PH-10` | `MOD-09` GeoTIFF & cost-quality plots, multi-city bundle assembly, optional `X1`/`X2` overlays, final doc audit & demo | `TBD` | `TBD` | `MOD-06` & `MOD-08` outputs |
+| `WS-C` | `PH-02`–`PH-06` | `B1` published hotspot zones, `DELH` GNSS / `CGWB` survey, `MOD-08` `UTM` alignment, block-averaging & spatial-thinning metrics harness | `TBD` | `TBD` | `MOD-01`/`MOD-02` schemas (no SAR wait needed for harness!) |
+| `WS-C` | `PH-05`, `PH-07`–`PH-08` | `B0` sanity checks, `Grade A/B/C` stamps, gate `PASS`/`FAIL` audits, leave-one-city-out transfer across Delhi NCR, Ahmedabad & Kolkata | `TBD` | `TBD` | `B0` & sweep outputs |
+| `WS-D` | `PH-08`–`PH-10` | `MOD-09` `UTM` GeoTIFF & cost-quality plots, multi-city bundle assembly, optional `X1`/`X2` overlays, final doc audit & demo | `TBD` | `TBD` | `MOD-06` & `MOD-08` outputs |
 
 ---
 

@@ -1,12 +1,19 @@
 # DOC04 — Implementation Plan
 
 **Project:** Dhara-Drishti (`EYICPS#50`)  
-**Document Version:** 0.1 | **Status:** `PROPOSED` (Dependency-Driven Roadmap — Not Started) | **Last Updated:** 2026-12-06
+**Document Version:** 0.2 | **Status:** `PROPOSED` (Dependency-Driven Roadmap — Documentation Foundation Complete; `PH-01` Pending) | **Last Updated:** 2026-12-07
 
 ---
 
-## 1. Planning Principles (`CONFIRMED`)
+## 1. Planning Principles & Phase Convention (`CONFIRMED`)
 
+- **Consistent Phase Convention:**
+  - **Documentation Foundation (`Complete`):** Establishing project definition, architecture, module interfaces, evaluation rules, research comparison, and governance docs (`DEL-01`) **before** writing code. Repository/environment setup (`PH-01`) is **not** marked complete merely because documentation exists.
+  - **`PH-01` — Repository & Environment Setup (`Pending`):** Initializing `pyproject.toml`, `src/`/`configs/`/`tests/` directories, CPU Python environment (`conda-forge` on Linux/WSL2), and base `MOD-01`/`MOD-02` utilities (**first Python code begins here**).
+  - **`PH-02` — Dataset Research & Toolchain Verification:** Running live `asf_search`/`DELH`/`CGWB`/`LiCSAR` queries and local 2-burst `ISCE2`/`burst2safe`/`MintPy` CPU smoke tests.
+  - **`PH-03` — Pilot Study-Area Selection:** Approving the provisional pilot city (`Delhi NCR` proposed, `Ahmedabad` backup) via live evidence and locking fixed invariants.
+  - **`PH-04` — Conventional Baseline (`M4`, First Major Coding Milestone):** Building the reproducible un-optimised SAR pipeline (`B0`) for the approved pilot city.
+  - **`PH-07` — Optimisation Experiments:** Permitted **strictly after** `PH-04`, `PH-05` profiling, and `PH-06` numerical quality-gate lock complete.
 - **Dependency-driven phases, no arbitrary dates:** Work advances strictly by verified phase exit gates rather than invented calendar deadlines.
 - **Unassigned ownership:** All task owners remain **`TBD`** until module dependencies and `PH-02` tool findings are reviewed ([TEAM_AND_TASKS.md](TEAM_AND_TASKS.md)).
 - **Baseline-First Coding Milestone (`DEC-07`):** No computational optimisation experiment may begin until a reproducible conventional baseline (`B0`) runs end-to-end and is profiled on one evidence-selected city.
@@ -37,8 +44,8 @@ flowchart TD
 | Milestone | Phase | Summary | Hard Prerequisites | Target Modules | Owner | Status |
 |---|---|---|---|---|---|---|
 | `M1` | `PH-01` | Reproducible Python CPU dev environment, package skeleton, and `MOD-01`/`MOD-02` core utilities | Foundation Docs (`DEL-01`) | `MOD-01`, `MOD-02` | `TBD` | `PROPOSED` |
-| `M2` | `PH-02` | Verified satellite inventories, license-checked InSAR toolchain choice, and validation data audit | `M1` | Research (`DATA_AND_RESEARCH.md`) | `TBD` | `PROPOSED` |
-| `M3` | `PH-03` | Evidence-backed pilot city selected among Delhi NCR, Kolkata, Ahmedabad; fixed track/window; pre-registered gate schema | `M2` | `MOD-01`, `MOD-03` | `TBD` | `PROPOSED` |
+| `M2` | `PH-02` | Live satellite gap inventories, `DELH`/`CGWB`/`LiCSAR` queries, & local CPU smoke test of provisional stack | `M1` | Research & `MOD-03` checks | `TBD` | `PROPOSED` |
+| `M3` | `PH-03` | Team approval of pilot city (`Delhi NCR [PROPOSED]`, `Ahmedabad` backup), fixed invariants, & gate schema | `M2` | `MOD-01`, `MOD-03` | `TBD` | `PROPOSED` |
 | **`M4` (First Major Coding Milestone)** | **`PH-04`** | **Reproducible conventional baseline (`B0`) running end-to-end on the pilot city** | **`M1`, `M2`, `M3`** | **`MOD-03`–`MOD-07`** | **`TBD`** | **`PROPOSED`** |
 | `M5` | `PH-05` | Stage-by-stage CPU/RAM/storage profile of `B0` + sanity checks (`B1`, optional `B2`, stable-area floor) | `M4` | `MOD-02`, `MOD-08` | `TBD` | `PROPOSED` |
 | `M6` | `PH-06` | Bottleneck diagnosis, numerical quality-gate lock, and formal D3/D2/D1 go/no-go decision | `M5` | `DECISION_LOG.md`, `EVALUATION_PROTOCOL.md` | `TBD` | `PROPOSED` |
@@ -73,10 +80,10 @@ flowchart TD
 - **Objective:** Verify satellite archives, acquisition completeness, candidate InSAR processing toolchains, software licenses, and auxiliary validation sources across all three initial target cities.
 - **Prerequisites:** `PH-01` complete (or data research subtasks may run in parallel once repo exists).
 - **Tasks (Owner: `TBD`):**
-  1. Query ASF DAAC and CDSE catalogs for Sentinel-1 IW SLC history, track geometry (ascending/descending), and missed-acquisition gaps over Delhi NCR, Kolkata, and Ahmedabad.
-  2. Audit COMET LiCSAR frame coverage and ASF HyP3 credit feasibility for potential `B2`/`D1` checks.
-  3. Benchmark candidate open-source InSAR toolchains (`ISCE2`, `ISCE3`/`Dolphin`, `MintPy`, `GMTSAR`, `SNAP`, `PyRate`) and unwrappers (`SNAPHU` vs. `tophu`/`spurt`) on CPU installability, India SLC co-registration, and **software licensing**.
-  4. Audit independent validation and attribution sources: published maps (`B1`), CGWB groundwater station counts/time spans via India-WRIS, GNSS/levelling availability, and optional NISAR L2 `GUNW` frame availability over target cities.
+  1. Query ASF DAAC (`asf_search`) and CDSE catalogs for Sentinel-1 IW `SLC-BURST` history, asc/desc tracks, and 2021–2026 missed-acquisition gaps over Delhi NCR, Kolkata, and Ahmedabad.
+  2. Query COMET-LiCSAR portal for active frame IDs (`OOOP_AAAAA_BBBBBB`) and confirm HyP3 credit budgets for `B2` checks.
+  3. Install and CPU smoke-test the provisional stack (`asf_search` + `burst2safe` + `ISCE2 topsStack` + `MintPy` on Linux/WSL2) using 2 bursts; benchmark `tophu` (`Apache-2.0/BSD-3-Clause`) vs `SNAPHU`, and verify `GMTSAR + MintPy` as local fallback if needed.
+  4. Verify `DELH`/`DELI` UNR GNSS active date span, search alternative Kolkata/Ahmedabad CORS/IGS sites, inspect CGWB India-WRIS station density, and check post-21 Oct 2026 NISAR `GUNW` availability.
 - **Dependencies:** `PH-01`, free Earthdata Login & CDSE credentials.
 - **Expected Outputs:** Updated [DATA_AND_RESEARCH.md](DATA_AND_RESEARCH.md) resolving `TO VERIFY` items, plus candidate toolchain decision record in [DECISION_LOG.md](DECISION_LOG.md).
 - **Deliverables:** Part of `DEL-02` (Dataset & Toolchain Verification Report).
@@ -91,11 +98,11 @@ flowchart TD
 - **Objective:** Select the first pilot study city, lock its exact AOI polygon, orbit track, fixed multi-year study period, and pre-register the quality-gate schema prior to coding the baseline.
 - **Prerequisites:** `PH-02` inventory and toolchain selection complete.
 - **Tasks (Owner: `TBD`):**
-  1. Score Delhi NCR, Kolkata, and Ahmedabad objectively on acquisition completeness, published reference clarity (`B1`), CGWB/validation density, and expected laptop compute footprint.
-  2. Choose the first pilot city (`DEC-10`) and define its exact burst-cropped AOI + stable reference border in `configs/cities/<pilot>.yaml`.
-  3. Lock one fixed multi-year date span and orbit track (`DEC-11` LOS vs. dual-track decision) to be held invariant across `B0` and `EXP-*` sweeps.
-  4. Implement `MOD-03` (`acquisition`) to download, checksum-verify, and log acquisition-gap stats for the pilot city.
-  5. Draft the qualitative & structural quality-gate specification in `configs/gates/quality_gate.yaml` (keeping final numerical tolerances `TO BE DEFINED AFTER BASELINE` until `B0` variability and noise floor are observed, OR locking initial structural thresholds before `PH-07`).
+  1. Review `PH-02` verification results against the pilot recommendation (**Delhi NCR** burst-cropped SW corridor `PROPOSED`, **Ahmedabad** backup) using objective acquisition completeness, reference availability, and burst-count estimates.
+  2. Confirm team approval of pilot city (`DEC-10`), baseline method (`SBAS [PROPOSED]`), and geometry scope (`DEC-11` single-track `LOS` primary vs asc+desc) and define burst-cropped AOI + reference point in `configs/cities/<pilot>.yaml`.
+  3. Lock the invariant acquisition date span and track to hold fixed across `B0` and `EXP-*` sweeps (`EVALUATION_PROTOCOL.md` Section 2.5).
+  4. Implement `MOD-03` (`acquisition`) using `asf_search` + `burst2safe` to stage bursts/DEM/orbits and log gap manifests (`acquisition_manifest.json`).
+  5. Draft the `configs/gates/quality_gate.yaml` structure (keeping numerical bounds `TO BE DEFINED AFTER BASELINE` until `PH-06`).
 - **Dependencies:** `PH-02`, `MOD-01`, `MOD-02`.
 - **Expected Outputs:** Locked pilot city YAML config, `acquisition_manifest.json`, verified staged SLC/DEM/orbit cache on local disk.
 - **Deliverables:** Part of `DEL-02` (Pilot City Selection Matrix & Staged Dataset Manifest).
@@ -243,7 +250,7 @@ flowchart TD
 
 | Deliverable ID | Deliverable Description | Produced In | Linked Modules | Verification Method |
 |---|---|---|---|---|
-| `DEL-01` | Initial 12-file foundation documentation system | Foundation Setup (`PH-00`) | Docs only | Documentation audit checklist |
+| `DEL-01` | Initial 12-file foundation documentation system | Documentation Foundation | Docs only | Documentation audit checklist |
 | `DEL-02` | Dataset audit, license/toolchain review, pilot city selection & manifest | `PH-02`–`PH-03` | `MOD-01`, `MOD-03` | Source citation verification + checksum manifest |
 | `DEL-03` | Reproducible conventional baseline (`B0`) runner & pilot baseline map | `PH-04` | `MOD-03`–`MOD-07` | Single-command CPU run + unit tests |
 | `DEL-04` | `B0` stage cost profile, `B1` sanity check, bottleneck diagnosis & frozen gate | `PH-05`–`PH-06` | `MOD-02`, `MOD-08` | Profiler logs + committed gate config |

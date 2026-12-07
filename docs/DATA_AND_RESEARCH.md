@@ -1,20 +1,21 @@
 # Data and Research Registry
 
 **Project:** Dhara-Drishti (`EYICPS#50`)  
-**Document Version:** 0.1 | **Status:** `UNDER EVALUATION` (Initial Source Verification Complete; City Inventories `TO VERIFY`) | **Last Updated:** 2026-12-06
+**Document Version:** 0.2 | **Status:** `UNDER EVALUATION` (Technology & Pilot Recommendations `PROPOSED`; Live Catalog & Local Checks `TO VERIFY`) | **Last Updated:** 2026-12-07
 
 ---
 
 ## 1. Epistemic Classification Legend
 
-Every technical claim, source, and dataset property in this document is categorized strictly so the team never confuses hypotheses with verified facts:
+Every technical claim, source, and dataset property in this document is categorized strictly so the team never confuses hypotheses or proposals with verified facts:
 
 | Label | Meaning |
 |---|---|
-| `VERIFIED` | Directly corroborated during this documentation session (`2026-12-06`) via primary documentation or peer-reviewed publication summaries |
+| `VERIFIED` | Directly corroborated via primary documentation, official repositories, or peer-reviewed publication summaries |
 | `RESEARCH FINDING` | Specific finding documented in cited literature or official mission communications |
+| `PROPOSED` | Evidence-backed engineering recommendation awaiting team approval and/or local hardware verification |
 | `TEAM ASSUMPTION` | Working premise adopted for planning (requires explicit monitoring) |
-| `UNVERIFIED HYPOTHESIS / TO VERIFY` | Plausible idea or sub-claim from ideation/literature that still requires direct verification during `PH-02` / `PH-03` |
+| `TO VERIFY` | Requires live catalog query, portal inspection, or local installation/execution during `PH-01`–`PH-03` |
 
 ---
 
@@ -25,8 +26,8 @@ To support multi-temporal urban interferometric deformation mapping (`PROPOSED` 
 1. **Complex Phase Preservation (`SLC`):** Single Look Complex (`SLC`) products retaining amplitude and phase (never `GRD`, which discards phase).
 2. **Consistent Acquisition Geometry:** Repeated acquisitions from the same relative orbit track, beam mode (e.g., Sentinel-1 Interferometric Wide `IW`), and polarization (`VV` or `HH` co-pol) over a multi-year span.
 3. **Orbital Control & Auxiliary Geometry:** Precise orbit state vectors (`POEORB`/`RESORB` or mission equivalents) and a Digital Elevation Model (`DEM`, e.g., Copernicus GLO-30 or SRTM) for topographic phase removal and co-registration.
-4. **Spatial Subset / Burst Metadata:** Sub-swath/burst boundaries enabling AOI-scoped staging rather than full-frame processing overhead where supported.
-5. **Temporal Continuity:** Sufficient repeat density without catastrophic multi-month outages that alias seasonal groundwater cycles or break network connectivity.
+4. **Spatial Subset / Burst Metadata:** Sub-swath/burst boundaries enabling AOI-scoped staging (`asf_search` `SLC-BURST` + `burst2safe`, ~4% of a full SAFE archive per burst) rather than downloading full multi-GB frames.
+5. **Temporal Continuity:** Sufficient repeat density without catastrophic multi-month outages that alias seasonal groundwater cycles or break pair-network connectivity.
 
 ---
 
@@ -34,32 +35,32 @@ To support multi-temporal urban interferometric deformation mapping (`PROPOSED` 
 
 | Mission | Band / Wavelength | Nominal Repeat | Primary Role in Dhara-Drishti | Why Relevant | Status |
 |---|---|---|---|---|---|
-| **Copernicus Sentinel-1** (ESA) | C-band (~5.6 cm) | **12-day single-satellite nominal cadence over India (with gaps)** | Primary candidate SAR input for multi-year baseline `B0` and `D3` sweeps | Free/open multi-year archive (2014–present), proven in published Delhi NCR, Kolkata, and Ahmedabad studies | `UNDER EVALUATION` (not an official mandate) |
+| **Copernicus Sentinel-1** (ESA) | C-band (~5.6 cm) | **12-day single-satellite nominal cadence over India (with gaps)** | Primary candidate SAR input for `B0` and `D3` sweeps | Free/open multi-year archive (2014–present), proven in published Delhi NCR, Kolkata, and Ahmedabad studies | `UNDER EVALUATION` (not an official mandate) |
 | **NISAR** (NASA-ISRO) | L-band (~24 cm) & S-band (~9–10 cm) | 12-day nominal global | **Optional** spatial cross-check (`X1`) only | Named in `EYICPS#50` brief; L-band penetrates vegetation better than C-band, but validated record starts Oct 2026 | `UNDER EVALUATION` (Optional `DEC-05`) |
 
-*(Other SAR missions such as ALOS-2/TerraSAR-X/COSMO-SkyMed are commercial or quota-restricted and out of scope for a free, scalable laptop-first pipeline unless open access is verified.)*
+*(Commercial SAR missions such as ALOS-2, TerraSAR-X, and COSMO-SkyMed are excluded from core scope because Dhara-Drishti targets a free, repeatable workflow.)*
 
 ---
 
 ## 4. Sentinel-1 Research Direction (India-Specific Realities)
 
-- **Critical Cadence Correction (`VERIFIED` via ESA STEP Forum & Mission Updates):** Do **not** assume a 6-day Sentinel-1 repeat over India. In an ESA STEP Forum thread (*"S1A Loss of Data & Incomplete S1C/S1D Coverage"*), ESA representatives clarified that aging Sentinel-1A operations were scheduled to conclude on **29 June 2026**, transitioning coverage to Sentinel-1C/1D, and explicitly noted that Sentinel-1C and Sentinel-1D were **not** intended to increase sensing capacity or alter baseline observation plans over regions like India and Australia compared to the legacy baseline—meaning single-satellite **12-day nominal cadence with unrecovered acquisition gaps** remains the realistic planning baseline over India.
-- **Why Sentinel-1 Remains Primary Candidate:** Despite 12-day cadence and C-band vegetation decorrelation risks, Sentinel-1 IW SLCs offer the only free, open, multi-year dense SAR archive spanning all three initial Indian study cities from 2016 onward via **ASF DAAC** and **Copernicus Data Space Ecosystem (CDSE)**.
-- **Open Research Questions (`TO VERIFY` in `PH-02`):** Exact number of usable ascending vs. descending tracks, seasonal gap counts, and burst footprints covering Delhi NCR, Kolkata, and Ahmedabad.
+- **Critical Cadence Reality (`VERIFIED` via ESA STEP Forum & Mission Updates):** Do **not** assume a 6-day Sentinel-1 repeat over India. On the ESA STEP Forum (*"S1A Loss of Data & Incomplete S1C/S1D Coverage"*), ESA clarified that Sentinel-1A operations were scheduled to conclude on **29 June 2026**, transitioning to Sentinel-1C/1D, and explicitly stated that Sentinel-1C and Sentinel-1D were **not** intended to increase sensing capacity or modify baseline observation scenarios over regions like India and Australia compared to the legacy baseline. Plan around a **12-day nominal single-satellite cadence with unrecovered gaps**.
+- **Burst-Level Staging Advantage (`VERIFIED`):** ASF DAAC catalogs atomic Sentinel-1 bursts (`dataset='SLC-BURST'` via `asf_search`) representing ~4% of a full SAFE scene. Combined with `burst2safe` (`BSD-2-Clause`), burst subsets repackage cleanly into ESA SAFE directories accepted by `ISCE2`, `ISCE3`, `GMTSAR`, and `SNAP`.
+- **Open Queries (`TO VERIFY` in `PH-02`):** Exact ascending/descending track numbers, burst IDs, and missed-acquisition gap timelines (e.g., 2021–2026) over Delhi NCR, Kolkata, and Ahmedabad.
 
 ---
 
 ## 5. NISAR as an Optional Opportunity
 
-- **Data Maturity Timeline (`VERIFIED` via ASF NISAR User Guide):**
+- **Data Maturity Timeline (`VERIFIED` via ASF NISAR Data User Guide):**
   - **January 2026:** Sample products released.
   - **February 2026:** Pre-calibration `BETA` subset (17 Oct 2025 – 20 Jan 2026).
   - **July 2026:** Global `PROVISIONAL` L-band products (17 Jun 2026 – 23 Oct 2026).
-  - **6 November 2026:** Fully calibrated and `VALIDATED` Level 0–2 L-band products released for acquisitions starting **21 October 2026**.
+  - **6 November 2026:** Fully calibrated and `VALIDATED` Level 0–2 L-band products released for acquisitions from **21 October 2026** onward.
   - **2027 (Planned):** Reprocessing of the historical science-phase backlog prior to 21 October 2026 into validated products.
-- **Product Characteristics (`VERIFIED`):** Level-2 **GUNW** (Geocoded Unwrapped Interferogram) provides unwrapped phase, coherence, connected components, and ionospheric phase screen layers on a **80 m** geographic grid (plus 20 m geocoded wrapped phase), focusing routinely on Frequency A co-pol (`HH`/`VV`) nearest-neighbor pairs.
-- **Distribution Split (`VERIFIED`):** NASA/JPL L-band science products are hosted openly via **ASF DAAC / Earthdata Cloud**, while ISRO's **Bhoonidhi** portal (`https://bhoonidhi.nrsc.gov.in`) hosts ISRO S-band products (and discovery/access for ISRO-interest datasets).
-- **Architectural Consequence:** As of December 2026, NISAR's validated L-band record is only ~6 weeks long (`21 Oct 2026` onward), which **cannot** yield a multi-year `mm/yr` subsidence trend. Therefore, per `DEC-05`, NISAR is strictly **optional**, best scoped as differentiator `X1` (spatial deformation-pattern cross-check on one city) after core Sentinel-1 D3 deliverables succeed. Exact Indian revisit/frame coverage over Delhi NCR, Kolkata, and Ahmedabad remains `TO VERIFY`.
+- **Product Characteristics (`VERIFIED`):** Level-2 **GUNW** provides unwrapped phase, coherence, connected components, and ionospheric phase screen layers on an **80 m** UTM/polar grid (plus 20 m geocoded wrapped phase), generated for Frequency A co-pol (`HH`/`VV`) primarily on nearest-neighbor 12-day pairs.
+- **Distribution Split (`VERIFIED`):** NASA/JPL L-band products are openly served via **ASF DAAC / Earthdata Cloud**; ISRO's **Bhoonidhi** portal (`https://bhoonidhi.nrsc.gov.in`) distributes ISRO S-band products and India-interest EO catalogs.
+- **Architectural Consequence:** Because validated L-band data covers only ~6 weeks as of December 2026, NISAR **cannot** produce multi-year `mm/yr` subsidence trends yet. Per `DEC-05`, NISAR remains optional and best scoped as differentiator `X1` (single-city spatial pattern cross-check) after core Sentinel-1 D3 deliverables succeed. Indian city revisit completeness remains `TO VERIFY`.
 
 ---
 
@@ -67,143 +68,174 @@ To support multi-temporal urban interferometric deformation mapping (`PROPOSED` 
 
 | Product / Service | Coverage & Resolution | Relevance to Dhara-Drishti | Key Caveats / Limitations | Status |
 |---|---|---|---|---|
-| **NASA OPERA `DISP-S1`** | North America only (30 m posting, mid-2016 onward) | **Reference & algorithm benchmark only** (cannot supply Indian cities!). `arXiv:2511.12051` documents `6–8 h` mean wall-clock per 15-date mini-stack dominated by **phase unwrapping**. | Excludes India (`VERIFIED`). Unwrapping dominance on continental 30 m is a **hypothesis** for laptop city runs until profiled. | `VERIFIED` (Out-of-region benchmark) |
-| **COMET `LiCSAR` & `LiCSBAS`** | Tectonic/volcanic belts (e.g., Alpine-Himalayan); request-driven frames | Candidate **`B2` independent processor check** or `D1` fallback if frame exists over a target Indian city. | Capacity-limited frames; Alpine-Himalayan velocity product at 1 km (`TO VERIFY` 0.001° ~111 m frame resolution & whether Delhi/Kolkata/Ahmedabad sit inside active frames). Inherits upstream unwrapping. | `UNDER EVALUATION` |
-| **ASF `HyP3` (Burst InSAR / ARIA S1 GUNW)** | On-demand global Sentinel-1 pairs (`80 m`/`40 m` burst; `90 m` ARIA GUNW) | Candidate **`B2` independent processor sanity check** or `D1` fallback. Free tier provides **8,000 credits/month** (`1 credit/job` for low-pair Burst InSAR; `60 credits/job` for 90 m ARIA GUNW). | Outsourcing compute to HyP3 does not prove a cheap local model (`P7`). Paid HyP3+ pricing (`$0.05/credit` in ideation doc) `TO VERIFY`. | `UNDER EVALUATION` |
-| **ESA CDSE `openEO`** | Global Copernicus archive | Free tier provides **10,000 credits/month** (`VERIFIED`) for cloud prototyping/subsetting if needed. | Cloud execution optional only (`DEC-03`). Exact InSAR support in CDSE openEO `TO VERIFY`. | `UNDER EVALUATION` |
+| **NASA OPERA `DISP-S1`** | North America only (`30 m` posting, mid-2016 onward) | **Benchmark reference only** (cannot supply Indian cities). `arXiv:2511.12051` documents `6–8 h` mean wall-clock per 15-date mini-stack dominated by **phase unwrapping**. | Excludes India (`VERIFIED`). Continental 30 m unwrapping dominance is a **hypothesis** for laptop city runs until profiled locally. | `VERIFIED` (Out-of-region benchmark) |
+| **COMET `LiCSAR` & `LiCSBAS`** | Global tectonic/volcanic/subsidence frames (`5x20` looks ≈ `100 m × 100 m` / `~0.001°` grid; Alpine-Himalayan 1 km velocity layer) | Candidate **`B2` independent processor sanity check** or `D1` fallback. `LiCSBAS` (`GPL-3.0`) runs SBAS time series on LiCSAR products. | Request-driven and capacity-limited frames. While `COMET-LiCS-portal` covers major global urban hubs, exact active frame IDs (`OOOP_AAAAA_BBBBBB`) and recent pair completeness over Delhi NCR, Kolkata, and Ahmedabad remain `TO VERIFY`. | `UNDER EVALUATION` |
+| **ASF `HyP3` (Burst InSAR / ARIA S1 GUNW)** | On-demand global Sentinel-1 pairs (`INSAR_ISCE_MULTI_BURST` at `80 m` / `40 m`; `ARIA S1 GUNW` at `90 m`) | Candidate **`B2` independent processor sanity check** or `D1` fallback feeding `MintPy` directly. Free tier: **8,000 credits/month** (`1 credit` for 1–4 pairs at 80 m or 1–3 pairs at 40 m; `5 credits` for 5–12 pairs at 80 m; `10 credits` for 13–15 pairs at 80 m; `60 credits/job` for ARIA GUNW). Paid `HyP3+` = `$0.05/credit`. | Runs `ISCE2` in ASF's cloud—outsourcing compute does not demonstrate a locally cheap model (`P7`). Monthly quotas cap large multi-city SBAS networks. | `VERIFIED` (Specs) / `UNDER EVALUATION` (Role) |
+| **ESA CDSE `openEO`** | Global Copernicus archive | Free tier provides **10,000 credits/month** (`VERIFIED`). | Cloud execution optional (`DEC-03`). Native multi-temporal InSAR workflow maturity in `openEO` `TO VERIFY`. | `UNDER EVALUATION` |
 
 ---
 
 ## 7. Ground-Truth and Validation Data Requirements
 
-- **Why `B0` Is Not Ground Truth:** Comparing budgeted `EXP-*` runs against `B0` only measures internal approximation error (`Delta_B0`), **not** true physical accuracy.
-- **Required Independent Evidence Hierarchy:**
-  1. **Geodetic GNSS / Spirit Levelling (Gold Standard):** Continuous GNSS stations projected into Sentinel-1 LOS. *Status over Delhi NCR, Kolkata, and Ahmedabad:* **Dense public urban vertical GNSS networks not yet located — `TO VERIFY`** (check Survey of India / IGS / UNAVCO/NGL stations in `PH-02`).
-  2. **Published Peer-Reviewed Maps (`B1` Sanity Check):** Independent published Sentinel-1 subsidence studies exist for all three initial cities (Garg et al. 2022 for Delhi NCR; Thakur et al. 2026 for Kolkata; Pandit et al. 2025 for Ahmedabad; URI 2026 coastal study). Confirms hotspot location, sign, and approximate magnitude, though same-sensor InSAR studies share sensor limitations.
-  3. **Ascending vs. Descending Cross-Geometry Consistency:** Independent viewing geometries over the same city and period must exhibit spatially consistent subsidence bowls (after accounting for LOS projection angle).
-  4. **Presumed-Stable Zone Noise Floor:** Velocity dispersion in geologically stable/uncompacted bedrock or non-subsiding urban cores quantifies empirical precision floor.
+- **Why `B0` Is Not Ground Truth:** Comparing budgeted `EXP-*` runs against `B0` only measures internal approximation error (`Delta_B0`), **not** absolute physical accuracy.
+- **Independent Evidence Hierarchy (`VERIFIED` & `TO VERIFY`):**
+  1. **Continuous Geodetic GNSS (`Grade A`):** UNR Nevada Geodetic Laboratory (`geodesy.unr.edu`) hosts stations **`DELH`** (`28.581° N, 77.091° E`, near SW Delhi / IGI / Dwarka) and **`DELI`** in the Indian Plate (`IN`) reference frame (`VERIFIED` in NGL station pages; exact active temporal overlap with 2021–2026 Sentinel-1 `TO VERIFY`). Equivalent UNR station IDs matching `KOLK` or `AHMD` were **not** found in NGL's station pages (`TO VERIFY` alternative CORS/IGS monument codes).
+  2. **Published Peer-Reviewed City Maps (`B1` Sanity Check):** Independent Sentinel-1 studies exist for all three target cities (`Garg et al., 2022` for Delhi NCR; `Pandit et al., 2025` for Ahmedabad; `Thakur et al., 2026` for Kolkata; `URI, 2026` coastal study). Confirms hotspot location, sign, and order of magnitude, though same-sensor InSAR studies share radar limitations.
+  3. **Ascending vs. Descending Cross-Geometry Consistency (`Grade B`):** Independent viewing tracks over the same period check spatial pattern invariance after geometric projection.
+  4. **Presumed-Stable Zone Noise Floor:** Residual velocity scatter over non-subsiding bedrock/stable urban cores quantifies empirical precision floor.
 
 ---
 
 ## 8. Supplementary Sources (Groundwater and Context)
 
-- **CGWB Groundwater Levels via India-WRIS (`VERIFIED`):** Central Ground Water Board (CGWB) manual quarterly/seasonal and automated telemetry groundwater depth records (`mbgl`) are publicly served via **India-WRIS** (`https://indiawris.gov.in/`, National Water Data Portal / NWIC, and Swagger API `https://indiawris.gov.in/swagger-ui/`). Ideation notes cite ~25,000 stations nationwide (`TO VERIFY` exact active station counts and multi-year overlap inside Delhi NCR, Kolkata, and Ahmedabad city boundaries).
-  - **Role:** Physical attribution & indirect temporal/spatial validation (`X2`), **not** a standalone deformation mapper.
-- **Optical / Land-Cover Masks:** Sentinel-2 or WorldCover land-cover masks (`TO VERIFY`) can stratify urban built-up vs. vegetated/cropland/water zones to diagnose where C-band coherence drops.
+- **CGWB Groundwater Levels via India-WRIS (`VERIFIED`):** Central Ground Water Board manual (quarterly/seasonal) and telemetry groundwater depth levels (`mbgl`) are served via **India-WRIS** (`https://indiawris.gov.in/`), NWIC National Water Data Portal CSVs, and Swagger endpoints (`https://indiawris.gov.in/swagger-ui/`). Ideation notes cite ~25,000 stations nationwide (`TO VERIFY` exact active station density and multi-year overlap inside Delhi NCR, Kolkata, and Ahmedabad). Used for physical attribution (`X2`), not standalone deformation mapping.
+- **Land-Cover / Built-Up Masks (`TO VERIFY`):** Sentinel-2 or WorldCover masks help stratify urban vs. vegetated/cropland pixels when diagnosing C-band coherence drops.
 
 ---
 
-## 9. Data Formats, Access Methods, and Candidate Software Stack
+## 9. Technology Stack Evaluation and Provisional Recommendation (`PART 3`)
 
-### Formats and Storage
-- **Input SAR:** Sentinel-1 IW `SLC` `.zip`/`.SAFE` (multi-GB per full frame; burst-level cropping drastically reduces disk footprint — exact burst download savings `TO VERIFY`).
-- **Pre-processed Products:** HDF5/NetCDF (`NISAR GUNW`, `OPERA`, `MintPy` `timeseries.h5`), GeoTIFF (`HyP3`, `LiCSAR`, final outputs).
-- **Auxiliary Tabular:** CSV/JSON/Excel (`India-WRIS` groundwater exports).
+Candidate tools perform **distinct roles** across the pipeline (`Input Packaging`, `Co-registration & IFG`, `Phase Linking`, `Phase Unwrapping`, `Time-Series Inversion`, or `Managed Cloud Products`) and are **not** interchangeable 1-to-1 substitutes.
 
-### Access Methods
-- **ASF DAAC:** `asf_search` Python SDK, Vertex GUI, Earthdata Search (requires free NASA Earthdata Login).
-- **Copernicus CDSE:** STAC/OData APIs, `openEO` Python client (free CDSE registration).
-- **ISRO Bhoonidhi:** Web portal (`https://bhoonidhi.nrsc.gov.in`) registration required (`TO VERIFY` programmatic API availability).
-- **India-WRIS:** WebGIS portal, NWIC CSV downloads, or Swagger REST endpoints (`TO VERIFY` rate limits and auth).
+### 9.1 Structured Comparison of Candidate InSAR Technologies
 
-### Candidate Open-Source Processing Software (`UNDER EVALUATION`)
+| Tool / Platform | Pipeline Role (`Purpose`) | CPU Compatibility | Practical Memory (`RAM`) & Disk | Installation & OS (`Windows` / `Linux` / `WSL2`) | Licensing & Restrictions | Inputs / Outputs | Integration Ecosystem | Maintenance Status | Suitability for Student Laptop Team |
+|---|---|---|---|---|---|---|---|---|---|
+| **`asf_search` + `burst2safe`** | Atomic Sentinel-1 burst query, download (~4% scene size), & SAFE repackaging | Pure Python / CPU (`VERIFIED`) | Low RAM; cuts raw SLC disk by ~95% vs full frames (`RESEARCH FINDING`) | Clean `pip` / `conda-forge` cross-platform (`VERIFIED`) | `BSD-2-Clause` (`VERIFIED`) | ASF `SLC-BURST` -> standard ESA `SAFE` | Feeds `ISCE2`, `ISCE3`, `GMTSAR`, `SNAP` directly | Active (ASF DAAC / HyP3 team) | **Essential enabler** for laptop disk/bandwidth feasibility (`PROPOSED`) |
+| **`ISCE2` (`topsStack`)** | Sentinel-1 TOPS co-registration (with ESD), IFG generation, & unwrapping orchestration | CPU-bound multi-process Python/C++ (`VERIFIED`) | **16–32 GB RAM** rec. (8 GB tight; burst subsetting helps); **NVMe SSD** essential | `conda-forge` on **Linux / macOS / WSL2** (no native Windows); requires `isce.rc`/env setup & GCC/GDAL pins | **`Apache-2.0`** (`EAR99` note) (`VERIFIED`) | ESA `SAFE` + orbits + DEM -> IFGs, coherence, unwrapped stacks | **Native first-class input** to `MintPy` (`load_data.py -H isce`); compatible with `burst2safe` | **Maintenance mode** (JPL shifted R&D to `ISCE3`, community PRs active) | **High (`PROPOSED` Primary):** Most battle-tested open CPU stack for Sentinel-1 SBAS + `MintPy` |
+| **`ISCE3` (`COMPASS` / `s1-reader`)** | Geocoded burst CSLC production (`CSLC-S1`) & general SAR library | CPU (`isce3-cpu`) & optional CUDA (`isce3-cuda`) (`VERIFIED`) | Moderate–high; designed for streaming bursts (`TO VERIFY` exact laptop RAM) | Clean modern `conda-forge` on **Linux / WSL2** (no native Windows) (`VERIFIED`) | **`Apache-2.0`** (`VERIFIED`) | Sentinel-1 SAFE/bursts -> Geocoded `CSLC` HDF5 | Designed primarily to feed **`Dolphin`** (`D2`), not classic SBAS IFGs | **Active** (NASA/JPL NISAR & OPERA) | **Medium:** Best reserved for `D2` switch-over; newer & heavier than needed for initial `B0` SBAS |
+| **`Dolphin`** (`isce-framework`) | PS/DS phase linking & covariance estimation (`D2` path); wraps `tophu`/`spurt`/`snaphu-py` | Supports CPU; uses **JAX** (optional CUDA acceleration) (`VERIFIED`) | Memory-streaming (`few GB` RAM claimed in OPERA; laptop CPU timing `TO VERIFY`) | `pip` / `conda-forge` (`Linux` / `WSL2` rec.) (`VERIFIED`) | Dual **`BSD-3-Clause OR Apache-2.0`** (`VERIFIED`) | Co-registered/geocoded SLC stack -> wrapped phase series + unwrapped IFGs | Needs external co-registered SLCs (`COMPASS`/`ISCE2`) + `Dolphin2MintPy` bridge for `MintPy` | **Active** (NASA/JPL OPERA) | **Medium (`D2` Switch-over):** Adds integration complexity; reserve unless `PH-05` profiling shows phase linking dominates |
+| **`MintPy`** | Time-series SBAS inversion, phase-closure & bridging unwrapping checks, DEM/tropo corr., LOS velocity + fit std error | Pure Python/Cython CPU (`VERIFIED`) | Lightweight on burst-cropped stacks (`TO VERIFY` exact RAM per city) | Very easy **`conda-forge`** install (`Linux`, `WSL2`, `macOS`, pure Python deps on Windows) (`VERIFIED`) | **`GPL-3.0-or-later`** (copyleft if modified & redistributed) (`VERIFIED`) | Native loaders for `ISCE2`, `HyP3`, `GMTSAR`, `SNAP`, `ARIA` -> HDF5/GeoTIFF velocity & std error | Universal convergence point across stacks (`ISCE2`, `GMTSAR`, `HyP3`, `Dolphin2MintPy`) | **Highly active** (`insarlab/MintPy`) | **Essential (`PROPOSED` Primary):** Cleanest, best-documented Python time-series engine |
+| **`SNAPHU` / `snaphu-py`** | 2D statistical-cost network-flow phase unwrapping | CPU (largely single-threaded per tile/pair; tiling cuts RAM) (`VERIFIED`) | Heavy CPU/RAM bottleneck candidate on large frames; tiling manages RAM | `conda-forge` / Linux / WSL2 (`snaphu-py` + `isce2` bundled binary) (`VERIFIED`) | **`snaphu-py` Apache/BSD, BUT Stanford `SNAPHU` C code has non-commercial restrictions** (`VERIFIED`) | Wrapped phase + coherence -> unwrapped phase + connected components | Default unwrapper in `ISCE2` (`-u snaphu`), `GMTSAR`, `SNAP` | Stable legacy C core; active `snaphu-py` wrapper | **High accuracy, license caveat:** Viable for non-commercial student research; audit/benchmark permissive `tophu` in parallel |
+| **`tophu` & `spurt`** (`isce-framework`) | `tophu`: multi-scale tiled 2D unwrapping; `spurt`: 3D ECMF spatiotemporal unwrapping | CPU multi-core tiling (`tophu`) (`VERIFIED`) | Lower peak memory via multi-scale tiling (`RESEARCH FINDING`; laptop timing `TO VERIFY`) | `pip` / `conda-forge` Python packages (`VERIFIED`) | Dual **`Apache-2.0 OR BSD-3-Clause`** (fully permissive!) (`VERIFIED`) | Wrapped IFG stacks -> unwrapped phase | Native inside **`Dolphin`**; standalone integration with `ISCE2 topsStack` + `MintPy` `TO VERIFY` | **Active** (`isce-framework`) | **High potential for `D3`/licensing**, pending `ISCE2` integration check |
+| **`GMTSAR` / `PyGMTSAR`** | End-to-end Sentinel-1 TOPS alignment, IFGs, & `SNAPHU` SBAS | Linear CPU core scaling; CPU-only (`VERIFIED`) | Very lightweight (**2–4 GB min RAM** tiled; 8–16 GB rec.) (`VERIFIED`) | Compiled from source (`autoconf`/`make` + `GMT` + `netCDF` on Linux/WSL2); `PyGMTSAR` via pip/docker | **`GPL-3.0`** (`VERIFIED`) | ESA SAFE + orbits + DEM -> IFGs & unwrapped grids | Integrates natively with `MintPy` (`smallbaselineApp.py`) | **Active** | **Strong Local Fallback (`PROPOSED`):** Best backup if `ISCE2` RAM or `conda` pins fail on student laptops |
+| **`ESA SNAP` (`S1TBX` / `gpt`)** | GUI & CLI (`gpt`) Sentinel-1 TOPS co-registration, IFGs, & `SNAPHU` export | CPU multi-threaded Java (`VERIFIED`) | **Heavyweight (`16–32+ GB` RAM rec.)**; notorious `Java heap space` crashes without strict cache tuning (`VERIFIED`) | Cross-platform native installers (**Windows**, Linux, macOS) (`VERIFIED`) | **`GPL-3.0`** (`VERIFIED`) | ESA SAFE -> `BEAM-DIMAP` / GeoTIFF | Feeds `MintPy` (`prep_snap.py`) or `StaMPS` (`SNAP2STAMPS`) | Active (ESA) | **Low for multi-year `D3`:** Too RAM-heavy and crash-prone for automated multi-city laptop sweeps; small spot-checks only |
+| **`ASF HyP3` (Multi-Burst InSAR)** | Cloud-hosted `ISCE2` burst IFG generation (`80 m` / `40 m`) | Cloud (zero local compute; hides upstream CPU) (`VERIFIED`) | Negligible local RAM/disk; **8,000 free credits/month** (`VERIFIED`) | Python `hyp3_sdk` (any OS) (`VERIFIED`) | Open Apache SDK; `HyP3+` `$0.05/credit` (`VERIFIED`) | ASF Burst IDs -> MintPy-ready GeoTIFFs | Official `HyP3 + MintPy` tutorials (`asf.alaska.edu`) | Active (NASA ASF) | **Ideal `B2` sanity check & `D1` fallback** (cannot prove local `P7` compute savings alone) |
+| **`COMET LiCSAR` + `LiCSBAS`** | Pre-processed Sentinel-1 frames (~100 m / `~0.001°`) + SBAS | `LiCSBAS`: lightweight Python CPU (`VERIFIED`) | Light local RAM/disk; capacity-limited request frames (`VERIFIED`) | `LiCSBAS` via Python/Bash (`Linux`/`WSL2`) (`VERIFIED`) | **`GPL-3.0`** (`VERIFIED`); Copernicus open outputs | Frame tarballs -> SBAS velocity & std error | End-to-end `LiCSAR -> LiCSBAS` ecosystem | Active (COMET/NERC) | **Secondary `B2` sanity check / `D1` reference**; exact Delhi/Kolkata/Ahmedabad frame completeness `TO VERIFY` |
+| **`PyRate`** | Python MPI SBAS time-series inversion | CPU (MPI) (`VERIFIED`) | Moderate | Archive repo | **`Apache-2.0`** (`VERIFIED`) | GAMMA / ROI_PAC -> velocities | Superseded in community by `MintPy` | **Archived** (Geoscience Australia public archive) (`VERIFIED`) | **Excluded:** Archived; use active `MintPy` instead |
 
-| Tool | Candidate Role | Verified License | Key Technical / Licensing Caveats | Status |
-|---|---|---|---|---|
-| **ISCE2** | Sentinel-1 TOPS co-registration & interferogram generation | `Apache-2.0` (`VERIFIED`) | Mature, widely used for SBAS stacks; Linux/WSL2 native; `EAR99` note. CPU runtime on team laptops `TO VERIFY`. | `UNDER EVALUATION` |
-| **Dolphin (`isce-framework`)** | PS/DS phase linking (`D2` switch-over option) + unwrapping wrappers (`snaphu-py`, `tophu`, `spurt`) | `BSD-3-Clause OR Apache-2.0` (`VERIFIED`) | Supports memory-streaming & `tophu`/`spurt`; JAX GPU acceleration is optional (CPU supported — laptop CPU speed `TO VERIFY`). Requires external co-registered stack (`ISCE3`/`compass` over India `TO VERIFY`). | `UNDER EVALUATION` |
-| **MintPy** | SBAS network inversion, phase-closure screening, DEM/tropo corrections, velocity estimation | `GPL-3.0-or-later` (`VERIFIED`) | Copyleft if modified/redistributed; standard Python workflows integrate cleanly with ISCE2/HyP3/ARIA. | `UNDER EVALUATION` |
-| **SNAPHU / `snaphu-py`** | 2D statistical-cost network-flow phase unwrapping | **Custom Stanford License (`VERIFIED` restriction warning)** | **Critical Finding:** While `snaphu-py` wrapper is Apache/BSD, underlying Stanford SNAPHU C code has historical non-commercial restrictions. Must audit before locking or test permissive unwrappers (`tophu`, `spurt`, etc.). | `UNDER EVALUATION` |
-| **GMTSAR / ESA SNAP / PyRate** | Alternative SAR/InSAR/time-series processors | `GPL` / `GPL` / `GPL-3.0` (`TO VERIFY` exact versions) | Candidate fallback toolchains if ISCE2 laptop install proves fragile (`TO VERIFY`). | `UNDER EVALUATION` |
+### 9.2 Recommended Provisional Processing Stack (`PROPOSED` — Research-Based)
+
+**Status:** **`PROPOSED`** (`DEC-09`) — Based on primary documentation and ecosystem compatibility; **NOT yet experimentally verified on team laptop hardware** (`PH-01`/`PH-02` smoke test required before locking).
+
+1. **Data Discovery & Burst Staging (`MOD-03`):** **`asf_search` + `burst2safe`** (`BSD-2-Clause`) — Fetches only bursts covering the study city (~4% of full SAFE size), cutting bandwidth and disk footprint prior to local compute.
+2. **Co-registration, Interferogram Generation & Unwrapping (`MOD-04`, `MOD-05`):** **`ISCE2` (`topsStack`, `Apache-2.0`)** installed via `conda-forge` inside **Linux or Windows WSL2 (Ubuntu)**, running on CPU with `SNAPHU` (`-u snaphu`) for baseline accuracy in urban/vegetated transitions while benchmarking permissive **`tophu`** (`Apache-2.0/BSD-3-Clause`) as a parallel licensing/speed candidate.
+3. **Time-Series Inversion, Error Screening & Velocity (`MOD-06`):** **`MintPy` (`GPL-3.0-or-later`)** via `conda-forge` — Native `ISCE2` ingestion, phase-closure triplet checks, MST bridging, DEM residual handling, optional tropospheric screening, and formal `LOS` velocity + standard-error export.
+4. **Pipeline Glue, Telemetry & Cartography (`MOD-01`, `MOD-02`, `MOD-07`–`MOD-09`):** Pure Python (`numpy`, `scipy`, `rasterio`, `pyproj`, `psutil`, `matplotlib`, `pyyaml`/`pydantic`).
+
+### 9.3 Rationale for Provisional Stack
+- **Minimum Friction Integration:** `burst2safe -> ISCE2 topsStack -> MintPy` is the most thoroughly documented open-source Sentinel-1 SBAS chain (`ASF`, `ISCE`, and `MintPy` reference workflows) without forcing custom metadata adapters.
+- **CPU-Only & Laptop-Aware:** Runs without CUDA; combining atomic burst cropping (`burst2safe`) with `ISCE2` burst-subsetting avoids full-swath memory blowups while keeping `MintPy` lightweight.
+- **Small Dependency Surface:** Avoids heavy JVM heap crashes (`ESA SNAP`), avoids archived software (`PyRate`), and avoids forcing complex `COMPASS` + `Dolphin` + `Dolphin2MintPy` bridges before profiling proves phase linking is even the bottleneck.
+
+### 9.4 Fallback Options & Unresolved Compatibility Checks
+- **Local CPU Fallback:** **`GMTSAR` (or `PyGMTSAR`) + `MintPy`** (`GPL-3.0`) if `ISCE2` `conda-forge` dependency pinning or 16 GB RAM limits block team laptops during `PH-01`/`PH-02`.
+- **Cloud / Pre-Processed Fallback (`D1` / `B2`):** **`ASF HyP3` Multi-Burst InSAR (`8,000` free credits/month) + `MintPy`** if raw SLC co-registration/unwrapping proves infeasible on laptop hardware (recording all credit/queue costs transparently).
+- **`D2` Switch-Over (`PH-06` Triggered Only):** **`ISCE3` (`COMPASS` `isce3-cpu`) + `Dolphin` (`tophu`/`spurt`) + `Dolphin2MintPy`** if `PH-05` profiling shows phase linking dominates runtime instead of unwrapping.
+- **Unresolved Compatibility Checks (`TO VERIFY` in `PH-01`–`PH-02`):**
+  1. Team laptop OS/RAM/NVMe SSD inventory and `WSL2` Ubuntu `conda-forge` installation stability for `isce2` + `mintpy` + `burst2safe`.
+  2. Whether `burst2safe` reconstructed SAFE directories execute cleanly inside `ISCE2` `stackSentinel.py` over Indian city burst footprints (`--all-anns` / orbit matching).
+  3. Whether permissive `tophu` (`Apache-2.0/BSD-3-Clause`) can wrap `ISCE2` interferograms cleanly without depending on `SNAPHU`'s non-commercial Stanford C license (and checking whether `e-Yantra` academic use complies with SNAPHU terms).
+  4. Whether `MintPy` (`GPL-3.0-or-later`) copyleft aligns with the team's planned repository license.
 
 ---
 
 ## 10. Licensing and Usage Considerations
 
-- **Copernicus Sentinel-1 Data (`VERIFIED`):** EU full, free, and open data policy permits academic and commercial reuse with standard attribution (*"Copernicus Sentinel data [Year]"*).
-- **NASA Earthdata / NISAR / ASF Products (`VERIFIED`):** Open NASA Earth Science data policy (attribution recommended).
-- **India-WRIS / CGWB & ISRO Bhoonidhi Data:** Terms of reuse, API redistribution limits, and student competition permissions `TO VERIFY` during `PH-02`.
-- **Software Copyleft/Non-Commercial Audit:** Because `MintPy` (`GPL-3.0-or-later`) and `SNAPHU` (historical non-commercial clause) differ sharply from permissive `Apache-2.0`/`BSD-3-Clause` tools, `PH-02` must log explicit license compatibility before finalizing the toolchain.
+- **Copernicus Sentinel-1 Data (`VERIFIED`):** EU free, full, and open policy permits academic and commercial reuse with standard attribution (*"Copernicus Sentinel data [Year]"*).
+- **NASA Earthdata / NISAR / ASF Products (`VERIFIED`):** Open NASA Earth Science data policy.
+- **Software Licenses (`VERIFIED`):** Core stack blends `BSD-2-Clause` (`burst2safe`), `Apache-2.0` (`ISCE2`), `GPL-3.0-or-later` (`MintPy`), and Stanford `SNAPHU`'s historical non-commercial clause. Permissive unwrappers (`tophu`, `spurt`: `Apache-2.0 OR BSD-3-Clause`) mitigate any downstream commercial constraint if needed.
+- **India-WRIS / CGWB & ISRO Bhoonidhi Terms:** Portal access and redistribution terms remain `TO VERIFY` during `PH-02`.
 
 ---
 
 ## 11. Known Technical Limitations
 
-1. **12-Day Cadence & Missing Acquisitions:** Unrecovered S1A/S1D gaps over India can disconnect short-temporal baseline networks or cause aliasing of monsoon groundwater recharge/drawdown cycles.
-2. **C-Band Vegetation Decorrelation:** Agricultural/deltaic fringes (notably around Kolkata) exhibit rapid coherence loss at ~5.6 cm wavelength; PS-only methods risk sparse coverage in non-built-up pixels.
-3. **LOS vs. Vertical Ambiguity:** Single-orbit InSAR measures 1D line-of-sight projection, not pure vertical subsidence.
-4. **Spatial Autocorrelation:** Neighboring InSAR pixels share spatial smoothing, filtering, and atmospheric correlation length, inflating naive pixel-count statistics.
-5. **Short NISAR Validated Record:** Post-21 Oct 2026 validated NISAR span precludes standalone multi-year rate estimation in late 2026.
+1. **12-Day Cadence & Unrecovered Gaps:** Single-satellite Indian Sentinel-1 acquisition with missed passes can weaken temporal network connectivity and alias monsoon groundwater cycles.
+2. **C-Band Vegetation Decorrelation:** Agricultural/deltaic fringes (notably Kolkata's periphery) lose phase stability quickly at ~5.6 cm wavelength.
+3. **LOS vs. Vertical Ambiguity:** Single-track InSAR yields 1D line-of-sight deformation, mixing vertical and horizontal vectors.
+4. **Spatial Autocorrelation:** Spatial filtering, multilooking, and atmospheric screens correlate adjacent pixels, requiring block-sampled statistics.
+5. **Short NISAR Validated Record:** Post-21 Oct 2026 validated span precludes standalone multi-year rate estimation in late 2026.
 
 ---
 
 ## 12. Research References and Sources
 
-| Name | Provider | URL | Relevance | Evidence | Access | Limitations | Status | Access date |
+| Name | Provider / Publication | Exact URL | Relevance | Evidence Supported | Access | Limitations | Status | Access date |
 |---|---|---|---|---|---|---|---|---|
-| ASF DAAC Sentinel-1 Archive | NASA / ASF DAAC | https://search.asf.alaska.edu/ | Primary candidate Sentinel-1 IW SLC & burst source | Free open access to Sentinel-1 SLC/GRD/RAW via Earthdata Login & `asf_search` | Free NASA Earthdata Login | Requires multi-GB bandwidth for full SLCs | `VERIFIED` | 2026-12-06 |
-| Sentinel-1 India Coverage Thread | ESA STEP Forum (Nuno Miranda / ESA) | https://forum.step.esa.int/t/s1a-loss-of-data-incomplete-s1c-s1d-coverage/45830 | Explains realistic Indian Sentinel-1 cadence | S1A end planned 29 Jun 2026; S1C/S1D not meant to boost Indian baseline capacity; gaps can occur | Public web forum | Community thread summary; exact city gap counts require ASF catalog query | `VERIFIED` | 2026-12-06 |
-| Copernicus Sentinel-1 Legal & CDSE openEO | ESA / European Commission | https://dataspace.copernicus.eu/ | Open data licensing & optional CDSE cloud credits | Free/open EU license with attribution; CDSE openEO gives 10,000 free credits/month | Free CDSE registration | Credit depletion on large batch runs; exact InSAR openEO recipes `TO VERIFY` | `VERIFIED` | 2026-12-06 |
-| NISAR Data Availability & GUNW Guide | NASA / ASF DAAC | https://nisar-docs.asf.alaska.edu/ | Optional `X1` L-band cross-check feasibility | Validated L0–L2 released 6 Nov 2026 (from 21 Oct 2026); provisional 17 Jun–23 Oct 2026; backlog 2027; GUNW at 80 m | Open via Earthdata Cloud / ASF | Validated record ~6 weeks long; Indian city revisit `TO VERIFY` | `VERIFIED` | 2026-12-06 |
-| ISRO Bhoonidhi Portal | ISRO / NRSC | https://bhoonidhi.nrsc.gov.in | Official Indian distribution hub for NISAR S-band & EO data | Hosts ISRO S-band SAR products and Indian EO datasets | Portal registration required | Programmatic bulk API & student access terms `TO VERIFY` | `VERIFIED` | 2026-12-06 |
-| ASF HyP3 On-Demand Credits | NASA / ASF DAAC | https://hyp3-docs.asf.alaska.edu/ | Candidate `B2` independent processor / `D1` fallback | 8,000 free credits/month; Burst InSAR 1 credit/job (low pair count); ARIA S1 GUNW 60 credits/job | Free Earthdata Login | Monthly quota caps large stacks; HyP3+ $0.05/credit figure `TO VERIFY` | `VERIFIED` | 2026-12-06 |
-| COMET LiCSAR & LiCSBAS Portal | COMET / NERC | https://comet.nerc.ac.uk/ | Candidate `B2` / `D1` ready-made interferograms | Free frame-based Sentinel-1 interferograms & coherence; integrates with LiCSBAS | Public portal | Request-driven/capacity-limited; Indian city frame coverage & exact 0.001°/1 km specs `TO VERIFY` | `VERIFIED` | 2026-12-06 |
-| OPERA DISP-S1 & `arXiv:2511.12051` | NASA JPL / OPERA | https://arxiv.org/abs/2511.12051 | Motivates phase-unwrapping bottleneck hypothesis | North America production; 6–8 h mean mini-stack runtime dominated by phase unwrapping | Open preprint / JPL portal | North America coverage only; laptop city bottleneck still unmeasured | `VERIFIED` | 2026-12-06 |
-| Dolphin (`isce-framework`) | NASA JPL / ISCE | https://github.com/isce-framework/dolphin | Candidate `D2` phase-linking engine & unwrapper wrappers | Dual `BSD-3-Clause OR Apache-2.0`; supports `snaphu-py`, `tophu`, `spurt`, streaming RAM | Open GitHub / conda | Needs external co-registered SLCs over India; CPU-only laptop speed `TO VERIFY` | `VERIFIED` | 2026-12-06 |
-| ISCE2 & MintPy & SNAPHU Stack | NASA JPL / Univ. Miami / Stanford | https://github.com/isce-framework/isce2 | Candidate `B0` conventional SBAS toolchain | ISCE2 (`Apache-2.0`), MintPy (`GPL-3.0-or-later`), SNAPHU (custom non-commercial restrictions) | Open GitHub / conda-forge | SNAPHU commercial restriction needs legal review; OS/WSL2 setup `TO VERIFY` | `VERIFIED` | 2026-12-06 |
-| Delhi NCR Study (Garg et al., 2022) | *Nature Scientific Reports* | https://doi.org/10.1038/s41598-021-04193-9 | `B1` sanity check for Delhi NCR | Sentinel-1 (2014–2020): Kapashera >11 cm/yr accelerating to ~17 cm/yr LOS; Faridabad ~3 cm/yr | Open access journal | Same-sensor InSAR (not independent GNSS ground truth) | `VERIFIED` | 2026-12-06 |
-| Ahmedabad Study (Pandit et al., 2025) | *ISPRS Annals* (X-G-2025) | https://isprs-annals.copernicus.org/articles/X-G-2025/613/2025/ | `B1` sanity check for Ahmedabad | SBAS Sentinel-1 (2020–2023): SW/SE LOS velocities ~1.5 to ~3.5 cm/yr correlated with CGWB | Open access ISPRS | Same-sensor InSAR; exact spatial overlay polygon `TO VERIFY` | `VERIFIED` | 2026-12-06 |
-| Kolkata Study (Thakur et al., 2026) | *ISPRS Annals* (XI-3-2026) | https://isprs-annals.copernicus.org/articles/XI-3-2026/943/2026/ | `B1` sanity check for Kolkata | PS-InSAR Sentinel-1 (2017–2023): 122 images / 121 pairs / ~196 sq km; mean -2.8 to -5.5 mm/yr with higher hotspots | Open access ISPRS | PS-only coverage in deltaic margins; exact hotspot coordinates `TO VERIFY` | `VERIFIED` | 2026-12-06 |
-| URI Indian Coastal Study (2026) | Univ. of Rhode Island / *et al.* | https://web.uri.edu/gso/news/uri-led-study-reveals-widespread-coastal-subsidence-across-india/ | National context & cropland/coastal exposure | 2016–2024 Sentinel-1 along ~7,500 km coast; flags Kolkata/Ahmedabad hotspots & groundwater link | News / Virginia Tech thesis `TO VERIFY` | Thesis PDF link (`vtechworks`) & exact methodology details `TO VERIFY` | `VERIFIED` | 2026-12-06 |
-| Global 48 Coastal Cities (Nguyen et al., 2022) | *Nature Sustainability* | https://www3.ntu.edu.sg/CorpComms2/Releases/NR2022/NR_220920_sinkingcities/ | Confirms computational cost barrier across cities | Multi-city InSAR (2014–2020) highlights high compute cost & Asian urban subsidence spread | Press release / journal | Full-text exact compute figures `TO VERIFY` | `VERIFIED` | 2026-12-06 |
-| Long-Baseline Slow Deformation (Higgins & Wdowinski, 2025) | *Remote Sensing* (MDPI) | https://doi.org/10.3390/rs17142420 | Supports `D3` sparse long-baseline network lever | Long-temporal, short-perp-baseline (<5 m) pairs lower threshold to 2–3 mm/yr for coherent targets | Open access MDPI | Validated outside India; monsoon/seasonal behavior in India `TO VERIFY` | `VERIFIED` | 2026-12-06 |
-| Deep Learning Deformation Detection (Anantrasirichai et al., 2020) | *arXiv* (`2005.03221`) | https://arxiv.org/abs/2005.03221 | Justification for parking detect-first ML | Highlights sparse urban velocity challenges and lack of real labeled training sets | Open arXiv preprint | UK-focused synthetic training; no Indian training labels found | `VERIFIED` | 2026-12-06 |
-| CGWB Groundwater Data via India-WRIS | CGWB / NWIC / ISRO | https://indiawris.gov.in/ | `X2` groundwater attribution & indirect checks | Manual & telemetry groundwater levels (`mbgl`) downloadable via portal/NWIC/Swagger API | Public portal & Swagger API | Station density inside each city & continuous multi-year completeness `TO VERIFY` | `VERIFIED` | 2026-12-06 |
-| GNSS / Levelling Benchmarks for Indian Cities | Survey of India / IGS / UNR | `TO VERIFY` | Ideal independent vertical validation reference | Needed for true `mm/yr` error vs. `Delta_B0` | `TO VERIFY` | Public dense urban vertical GNSS over Delhi NCR, Kolkata, Ahmedabad not yet found | `TO VERIFY` | Not accessed |
-
-*(Additional secondary citations from the team ideation document—such as `https://sentiwiki.copernicus.eu/web/s1-mission`, `https://fringe2023.esa.int/iframe-agenda/files/presentation-416.pdf`, `https://eo4society.esa.int/?p=31007`, `https://espace.curtin.edu.au/...`, `https://mdpi.com/2072-4292/15/9/2310/htm`, and `https://cgwb.gov.in/node/1858`—were noted in reference context and remain **`TO VERIFY`** directly in `PH-02`.)*
+| ASF DAAC Sentinel-1 & Burst Extractor | NASA / ASF DAAC | https://search.asf.alaska.edu/ | Primary Sentinel-1 IW SLC & atomic burst catalog | Free open access to Sentinel-1 SLC and `SLC-BURST` granules (~4% of full scene) via Earthdata Login & `asf_search` | Free NASA Earthdata Login | Exact city track/gap counts require live `asf_search` query | `VERIFIED` | 2026-12-07 |
+| `burst2safe` Repository | NASA ASF HyP3 (`ASFHyP3`) | https://github.com/ASFHyP3/burst2safe | Repackages ASF burst SLCs into ESA SAFE for local tools | `BSD-2-Clause` license; `conda-forge` available; compatible with `ISCE2` `TopsStack`, `ISCE3`, `GAMMA` | Open GitHub / conda-forge | Local Indian burst reconstruction smoke test `TO VERIFY` | `VERIFIED` | 2026-12-07 |
+| Sentinel-1 India Coverage Thread | ESA STEP Forum (Nuno Miranda / ESA) | https://forum.step.esa.int/t/s1a-loss-of-data-incomplete-s1c-s1d-coverage/45830 | Explains realistic Indian Sentinel-1 cadence | S1A end planned 29 Jun 2026; S1C/S1D not meant to boost Indian baseline capacity; gaps occur | Public web forum | Community thread; city-specific gap dates require ASF query | `VERIFIED` | 2026-12-06 |
+| Copernicus Data Space & `openEO` | ESA / European Commission | https://dataspace.copernicus.eu/ | Open license & optional CDSE cloud credits | Free/open EU data license with attribution; CDSE openEO provides 10,000 free credits/month | Free CDSE registration | Credit depletion on heavy runs; native InSAR openEO workflows `TO VERIFY` | `VERIFIED` | 2026-12-06 |
+| `ISCE2` Repository | NASA JPL / `isce-framework` | https://github.com/isce-framework/isce2 | Provisional primary CPU co-registration & IFG processor | `Apache-2.0`; `topsStack` with ESD & `snaphu`/`icu`; `conda-forge`; CPU-bound; maintenance mode | Open GitHub / conda-forge | Linux/WSL2 only (no native Windows); 16–32 GB RAM & NVMe rec. | `VERIFIED` | 2026-12-07 |
+| `ISCE3` & `COMPASS` | NASA JPL / OPERA-ADT | https://github.com/opera-adt/COMPASS | Alternative modern burst CSLC co-registration engine | `Apache-2.0`; active JPL R&D; `isce3-cpu` & `isce3-cuda` on `conda-forge` | Open GitHub / conda-forge | Linux/WSL2 only; outputs CSLCs aimed at `Dolphin`, not classic SBAS | `VERIFIED` | 2026-12-07 |
+| `Dolphin` (`isce-framework`) | NASA JPL / `isce-framework` | https://github.com/isce-framework/dolphin | `D2` phase-linking switch-over option + unwrappers | Dual `BSD-3-Clause OR Apache-2.0`; memory-streaming PS/DS; wraps `snaphu-py`, `tophu`, `spurt`; optional JAX GPU | Open GitHub / conda-forge | Requires co-registered stack + `Dolphin2MintPy` bridge; CPU speed `TO VERIFY` | `VERIFIED` | 2026-12-06 |
+| `tophu` & `spurt` | NASA JPL / `isce-framework` | https://github.com/isce-framework/tophu | Permissive tiled 2D (`tophu`) / 3D (`spurt`) unwrappers | Both dual **`Apache-2.0 OR BSD-3-Clause`**; `tophu` cuts peak unwrapping memory via multi-scale parallel tiles | Open GitHub / PyPI | Direct integration inside `ISCE2 topsStack` + `MintPy` `TO VERIFY` | `VERIFIED` | 2026-12-07 |
+| `MintPy` Repository | `insarlab` (Univ. Miami / JPL) | https://github.com/insarlab/MintPy | Provisional primary time-series inversion & velocity engine | `GPL-3.0-or-later`; active; `conda-forge`; ingests `ISCE2`, `HyP3`, `GMTSAR`, `SNAP`, `ARIA`; closure + bridging | Open GitHub / conda-forge | Copyleft if modified & redistributed | `VERIFIED` | 2026-12-07 |
+| `GMTSAR` Repository | Scripps / `gmtsar` | https://github.com/gmtsar/gmtsar | Lightweight local CPU fallback processor | `GPL-3.0`; linear CPU scaling; low RAM via tiling/patching (2–4 GB min in optimized setups); feeds `MintPy` | Open GitHub (source build) | Requires compiling GMT/netCDF on Linux/WSL2 | `VERIFIED` | 2026-12-07 |
+| `ESA SNAP` & `SNAP2STAMPS` | ESA | https://step.esa.int/main/toolboxes/snap/ | Cross-platform SAR toolbox (evaluated & deferred) | `GPL-3.0`; native Windows/Linux/macOS; heavy `16–32+ GB` RAM / JVM heap space bottleneck | Free ESA installer | Unreliable on multi-year laptop stacks without strict heap/cache tuning | `VERIFIED` | 2026-12-07 |
+| `PyRate` Repository | Geoscience Australia | https://github.com/GeoscienceAustralia/PyRate | Evaluated historical SBAS Python tool | `Apache-2.0`; **officially public-archived** on GitHub | Open GitHub archive | Unmaintained/archived; superseded by `MintPy` | `VERIFIED` | 2026-12-07 |
+| ASF `HyP3` Credit & Burst Docs | NASA / ASF DAAC | https://hyp3-docs.asf.alaska.edu/ | `B2` sanity check & `D1` cloud fallback | 8,000 free credits/mo; Burst InSAR 1 cr (1–4 pairs 80 m / 1–3 pairs 40 m), 5 cr (5–12 pairs 80 m), 10 cr (13–15 pairs 80 m); `HyP3+` $0.05/cr | Free Earthdata Login | Outsourcing compute does not demonstrate local `P7` efficiency | `VERIFIED` | 2026-12-07 |
+| COMET `LiCSAR` & `LiCSBAS` | COMET / NERC | https://comet.nerc.ac.uk/COMET-LiCS-portal/ | `B2` / `D1` ready-made frames & SBAS wrapper | `LiCSBAS` is `GPL-3.0`; default LiCSAR `5x20` looks ≈ `100 m × 100 m` / `~0.001°` | Public portal & GitHub | Request-driven frames; exact Indian city frame IDs & gaps `TO VERIFY` | `VERIFIED` | 2026-12-07 |
+| OPERA `DISP-S1` & `arXiv:2511.12051` | NASA JPL / OPERA | https://arxiv.org/abs/2511.12051 | Motivates unwrapping bottleneck hypothesis | North America only; `6–8 h` mean mini-stack runtime dominated by phase unwrapping | Open arXiv preprint | Out of region (North America); city laptop CPU profile unmeasured | `VERIFIED` | 2026-12-06 |
+| NISAR Data Availability & GUNW | NASA / ASF DAAC | https://nisar-docs.asf.alaska.edu/ | Optional `X1` spatial cross-check feasibility | Validated L0–L2 released 6 Nov 2026 (from 21 Oct 2026); provisional 17 Jun–23 Oct 2026; backlog 2027; GUNW `80 m` | Open via Earthdata Cloud / ASF | ~6-week validated record in Dec 2026; Indian revisit `TO VERIFY` | `VERIFIED` | 2026-12-06 |
+| ISRO Bhoonidhi Portal | ISRO / NRSC | https://bhoonidhi.nrsc.gov.in | Indian hub for NISAR S-band & EO data | Hosts ISRO S-band SAR products & Indian EO catalogs | Portal registration | Programmatic API & student access terms `TO VERIFY` | `VERIFIED` | 2026-12-06 |
+| UNR Nevada Geodetic Lab (`DELH` / `DELI`) | Univ. of Nevada, Reno | https://geodesy.unr.edu/NGLStationPages/stations/DELH.sta | Candidate independent GNSS check for Delhi NCR | Station `DELH` located at `28.581° N, 77.091° E` (near SW Delhi) + `DELI` in `IN` plate frame; `KOLK`/`AHMD` not found under those codes | Open NGL portal | Exact operational overlap with 2021–2026 Sentinel-1 `TO VERIFY` | `VERIFIED` | 2026-12-07 |
+| Delhi NCR Study (Garg et al., 2022) | *Nature Scientific Reports* | https://doi.org/10.1038/s41598-021-04193-9 | `B1` sanity check for Delhi NCR | Sentinel-1 IW ascending & descending (2014–2020): Kapashera >11–17 cm/yr LOS; Faridabad ~3 cm/yr; Dwarka reversal | Open access journal | Same-sensor InSAR (not independent ground truth); exact track numbers in supp. `TO VERIFY` | `VERIFIED` | 2026-12-07 |
+| Ahmedabad Study (Pandit et al., 2025) | *ISPRS Annals* (`X-G-2025`) | https://isprs-annals.copernicus.org/articles/X-G-2025/613/2025/ | `B1` sanity check for Ahmedabad | Descending Sentinel-1A IW SBAS + SNAPHU (Apr 2020–Dec 2023): SW/SE LOS `-1.5` to `-3.5 cm/yr` correlated with CGWB | Open access ISPRS | Single geometry descending; same-sensor InSAR | `VERIFIED` | 2026-12-07 |
+| Kolkata Study (Thakur et al., 2026) | *ISPRS Annals* (`XI-3-2026`) | https://isprs-annals.copernicus.org/articles/XI-3-2026/943/2026/ | `B1` sanity check for Kolkata | PS-InSAR Sentinel-1 (2017–2023): 122 SLCs / 121 pairs / ~196 sq km; mean `-2.8` to `-5.5 mm/yr` with localized hotspots | Open access ISPRS | PS-only coverage; exact track numbers & delta margin sparsity `TO VERIFY` | `VERIFIED` | 2026-12-07 |
+| URI Indian Coastal Study (2026) | Univ. of Rhode Island | https://web.uri.edu/gso/news/uri-led-study-reveals-widespread-coastal-subsidence-across-india/ | National context & exposure evidence | 2016–2024 Sentinel-1 along ~7,500 km coast; flags Kolkata/Ahmedabad hotspots & groundwater link | Public release | Underlying VT thesis (`vtechworks`) full track metadata `TO VERIFY` | `VERIFIED` | 2026-12-06 |
+| Global 48 Coastal Cities (Nguyen et al., 2022) | *Nature Sustainability* | https://www3.ntu.edu.sg/CorpComms2/Releases/NR2022/NR_220920_sinkingcities/ | Confirms compute barrier in multi-city InSAR | Global 48-city Sentinel-1 analysis (2014–2020) highlights high compute barriers | Press release | Journal full-text compute specs `TO VERIFY` | `VERIFIED` | 2026-12-06 |
+| Long-Baseline Slow Deformation (Higgins & Wdowinski, 2025) | *Remote Sensing* (MDPI) | https://doi.org/10.3390/rs17142420 | Supports `D3` sparse long-baseline network lever | Long-temporal, short-perp-baseline (`<5 m`) pairs lower threshold to 2–3 mm/yr for coherent targets | Open access MDPI | Validated outside India; monsoon seasonality in India `TO VERIFY` | `VERIFIED` | 2026-12-06 |
+| Deep Learning Deformation Detection (Anantrasirichai et al., 2020) | *arXiv* (`2005.03221`) | https://arxiv.org/abs/2005.03221 | Supports parking detect-first ML | Sparse velocity fields & lack of real labeled deformation datasets require synthetic training | Open arXiv | No Indian labeled urban subsidence set exists | `VERIFIED` | 2026-12-06 |
+| CGWB Groundwater via India-WRIS | CGWB / NWIC / ISRO | https://indiawris.gov.in/ | `X2` groundwater attribution & indirect checks | Manual quarterly & telemetry groundwater depth (`mbgl`) downloadable via WebGIS, NWIC CSV, & Swagger API | Public portal & API | Exact active station counts inside city bounds `TO VERIFY` | `VERIFIED` | 2026-12-06 |
 
 ---
 
-## 13. Dataset Selection Status
+## 13. Comparative City Feasibility Assessment & Pilot Recommendation (`PART 4`)
+
+### 13.1 City Comparison Matrix
+
+| Feasibility Criterion | Delhi NCR | Kolkata | Ahmedabad |
+|---|---|---|---|
+| **Sentinel-1 acquisition history & orbits** | Literature proves 2014–2020 Sentinel-1 IW **ascending & descending** tracks (`Garg et al., 2022`, `VERIFIED`); 2021–2026 track/gap inventory `TO VERIFY`. | Literature proves 2017–2023 Sentinel-1 IW coverage (122 SLCs / 121 pairs, `Thakur et al., 2026`, `VERIFIED`); asc/desc tracks & 2021–2026 gaps `TO VERIFY`. | Literature proves Apr 2020–Dec 2023 Sentinel-1A IW **descending** 12-day coverage (`Pandit et al., 2025`, `VERIFIED`); ascending & 2024–2026 gaps `TO VERIFY`. |
+| **Temporal cadence & India gap risk** | Nominal 12-day single-satellite cadence + post-2026 S1A/S1D transition (`VERIFIED`); exact missed dates `TO VERIFY`. | Same 12-day India cadence + high monsoon/tropical decorrelation risk (`RESEARCH FINDING`); gaps `TO VERIFY`. | Same 12-day India cadence; semi-arid climate reduces seasonal vegetation decorrelation (`TEAM ASSUMPTION`); gaps `TO VERIFY`. |
+| **SLC burst availability (`burst2safe`)** | Full ASF Sentinel-1 SLC/burst archive free (`VERIFIED`); exact burst IDs over SW Delhi–Faridabad `TO VERIFY`. | Full ASF archive free (`VERIFIED`); exact bursts over 196 sq km city core `TO VERIFY`. | Full ASF archive free (`VERIFIED`); exact bursts over Bopal/Vatva–Ahmedabad `TO VERIFY`. |
+| **Study-area extent & CPU burden** | Full NCR is very large (`HIGH` if uncropped), **but** burst-cropping (`burst2safe`) isolates SW Delhi–Faridabad efficiently (`HYPOTHESIS`). | Small city proper (~196 sq km in `Thakur et al.`), **but** deltaic periphery requires careful PS+DS / unwrapping handling (`HIGH` algorithmic risk). | Moderate compact urban footprint (`LOW–MODERATE` expected compute burden, unmeasured on laptop). |
+| **Published deformation studies (`B1`)** | **Strong (`VERIFIED`):** `Garg et al. (2022)` maps Kapashera (`>11–17 cm/yr` LOS), Faridabad (`~3 cm/yr`), Dwarka. | **Strong (`VERIFIED`):** `Thakur et al. (2026)` maps `-2.8` to `-5.5 mm/yr` mean + hotspots; `URI (2026)`; `Chatterjee et al. (2006/2007)`. | **Strong (`VERIFIED`):** `Pandit et al. (2025)` maps SW/SE hotspots `-1.5` to `-3.5 cm/yr` LOS; `URI (2026)`. |
+| **Independent ground truth (`GNSS` / `CGWB`)** | **Best candidate:** UNR NGL lists `DELH` (`28.581° N, 77.091° E`, near SW Delhi) & `DELI` (`VERIFIED` station pages; 2021–2026 overlap `TO VERIFY`). CGWB via India-WRIS `TO VERIFY`. | `KOLK` **not** confirmed on UNR NGL station pages; dense public GNSS `TO VERIFY`. CGWB `TO VERIFY`. | `AHMD` **not** confirmed on UNR NGL station pages; public GNSS `TO VERIFY`. CGWB correlation cited in `Pandit et al. (2025)` (raw export `TO VERIFY`). |
+| **C-band coherence & debugging SNR** | **High urban coherence & highest SNR (`cm/yr`)** — ideal for catching pipeline bugs early (`B0` debugging). | **Low deltaic fringe coherence & subtle `mm/yr` rates** — high risk of unwrapping collapse on first baseline, essential later test of true `mm/yr` claim. | **Good semi-arid urban coherence & moderate `cm/yr` rates** — strong candidate backup if Delhi NCR has gaps/too many bursts. |
+| **Current Feasibility Status** | **`PROPOSED` Pilot Recommendation** | `UNDER EVALUATION` (Mandatory `PH-08` multi-city test) | `UNDER EVALUATION` (Designated Backup Pilot & `PH-08` test) |
+
+### 13.2 Pilot City Recommendation (`PROPOSED` — Subject to Verification Gate & Team Approval)
+
+- **Recommended First Pilot City (`PROPOSED`, `DEC-10`):** **Delhi NCR — scoped via `burst2safe` to the Southwest Delhi / Kapashera–Dwarka–Faridabad urban corridor** (with **Ahmedabad** designated as immediate backup).
+- **Why Delhi NCR Is Preferable Over Kolkata and Ahmedabad for `B0`:**
+  1. **Unambiguous Signal-to-Noise Ratio for Baseline Verification:** Reported `3–17 cm/yr` LOS subsidence cleanly separates real ground motion from initial InSAR noise/ramp errors while validating a brand-new pipeline (`B0`).
+  2. **Strongest Independent Reference Potential:** Only city among the three with a directly confirmed UNR NGL GNSS station record (`DELH` at `28.581° N, 77.091° E` + `DELI`), alongside `Garg et al. (2022)` ascending+descending published results.
+  3. **Avoids Early Deltaic Failure Trap:** Starting on humid deltaic Kolkata (`mm/yr` signal + heavy vegetation decorrelation) risks conflating software/co-registration errors with physical unwrapping decorrelation. Once `B0` and levers stabilize on Delhi NCR, transferring to **Ahmedabad** and **Kolkata** in `PH-08` rigorously tests `mm/yr` sensitivity and coherence limits!
+- **Significant Limitations That Must Not Be Ignored:**
+  1. **Published Studies ≠ Ground Truth:** `Garg et al. (2022)` is Sentinel-1 InSAR, not geodetic levelling/GNSS; `DELH`/`DELI` active data overlap with 2021–2026 is `TO VERIFY`.
+  2. **Large Metropolitan Footprint:** Processing full Delhi NCR without burst cropping would violate laptop RAM/disk constraints; burst-cropped AOI limits must be verified first.
+  3. **Strong-Signal Bias:** Passing the gate on `10+ cm/yr` hotspots does **not** demonstrate slow `mm/yr` detection—making `PH-08` evaluation on **Ahmedabad** and **Kolkata** non-negotiable.
+- **Verification Gate Required Before Final Team Approval (`PH-03`):**
+  1. Run `asf_search` across 2021–2026 for all three cities to verify exact track completeness and missed 12-day acquisition counts.
+  2. Inspect `DELH.sta` / `DELI.sta` date ranges on `geodesy.unr.edu` and CGWB India-WRIS station density inside SW Delhi.
+  3. Confirm burst count (`burst2safe`) and estimated raw disk size fit team laptop capacities; if Delhi NCR fails gap or size checks, pivot formally to **Ahmedabad** before starting `PH-04`.
+
+---
+
+## 14. Dataset Selection Status
 
 | Dataset / Resource Category | Candidate Option(s) | Selection Status | Locking Phase |
 |---|---|---|---|
-| Primary Multi-Year SAR Imagery | Sentinel-1 IW SLC (ASF DAAC / CDSE) | `UNDER EVALUATION` | `PH-02`–`PH-03` |
-| DEM for Co-registration & Topo Removal | Copernicus GLO-30 / SRTM 1-arcsec | `TO VERIFY` | `PH-02` |
-| Precise Orbit Ephemerides | ESA Sentinel-1 POEORB / RESORB | `UNDER EVALUATION` | `PH-02` |
-| Independent Processor Check (`B2`) | ASF HyP3 Burst/GUNW or COMET LiCSAR | `UNDER EVALUATION` | `PH-02` |
-| Published Literature Sanity Maps (`B1`) | Garg et al. 2022; Pandit et al. 2025; Thakur et al. 2026 | `UNDER EVALUATION` | `PH-03` |
+| Primary Multi-Year SAR Imagery | Sentinel-1 IW `SLC-BURST` + `burst2safe` (ASF DAAC) | `PROPOSED` | `PH-02`–`PH-03` |
+| DEM for Co-registration & Topo Removal | Copernicus GLO-30 (`30 m`) / SRTM (`1-arcsec`) | `UNDER EVALUATION` | `PH-02` |
+| Precise Orbit Ephemerides | ESA Sentinel-1 `POEORB` / `RESORB` (`sentineleof`) | `PROPOSED` | `PH-02` |
+| Independent Processor Check (`B2`) | ASF `HyP3` Multi-Burst InSAR (or COMET `LiCSAR` if frame valid) | `PROPOSED` | `PH-02` |
+| Published Literature Sanity Maps (`B1`) | Garg et al. 2022; Pandit et al. 2025; Thakur et al. 2026 | `VERIFIED` (Sources) | `PH-03` |
+| Independent Geodetic Check | UNR NGL `DELH`/`DELI` + CORS/IGS search | `TO VERIFY` (Date overlap) | `PH-02` |
 | Groundwater Attribution (`X2`) | CGWB levels via India-WRIS | `UNDER EVALUATION` (Optional post-core) | `PH-02` / `PH-09` |
-| Cross-Sensor Pattern Check (`X1`) | NISAR L2 GUNW (post-21 Oct 2026) | `UNDER EVALUATION` (Optional post-core) | `PH-09` |
-| Geodetic Ground Truth (GNSS / Levelling) | UNR / IGS / Survey of India | `TO VERIFY` | `PH-02` |
+| Cross-Sensor Pattern Check (`X1`) | NISAR L2 `GUNW` (post-21 Oct 2026) | `UNDER EVALUATION` (Optional post-core) | `PH-09` |
 
----
-
-## 14. City Feasibility Assessment Matrix (`UNDER EVALUATION` — Pre-Verification)
-
-**Important Notice:** No city below has been verified for production data completeness or compute feasibility yet. Pilot selection occurs strictly in `PH-03` once `PH-02` queries finish.
-
-| Assessment Dimension | Delhi NCR | Kolkata | Ahmedabad |
-|---|---|---|---|
-| **Satellite data coverage** | `TO VERIFY` exact Sentinel-1 asc/desc tracks & burst overlap over IGI/Kapashera–Faridabad–NCR | `TO VERIFY` exact Sentinel-1 tracks & burst overlap over Kolkata + Bengal delta periphery | `TO VERIFY` exact Sentinel-1 tracks & burst overlap over SW/SE Ahmedabad (`Bopal`, `Vatva`, etc.) |
-| **Suitable acquisition history** | Literature confirms 2014–2020 Sentinel-1 feasibility (`RESEARCH FINDING`); recent 2021–2026 completeness `TO VERIFY` | Literature confirms 2017–2023 Sentinel-1 feasibility (122 scenes, `RESEARCH FINDING`); recent completeness `TO VERIFY` | Literature confirms 2020–2023 Sentinel-1 feasibility (`RESEARCH FINDING`); recent completeness `TO VERIFY` |
-| **Temporal availability (12-day gaps)** | Subject to India single-satellite 12-day cadence + post-2026 S1A/S1D transition gaps (`TO VERIFY` exact gap dates) | Subject to India single-satellite 12-day cadence + potential tropical/monsoon decorrelation gaps (`TO VERIFY`) | Subject to India single-satellite 12-day cadence (`TO VERIFY` exact gap dates) |
-| **Processing feasibility (CPU/Coherence)** | Dense built-up core likely offers good C-band coherence (`TEAM ASSUMPTION`); large NCR metro footprint increases compute unless burst-cropped (`TO VERIFY`) | Humid vegetated deltaic fringes risk severe C-band decorrelation & unwrapping islands (`RESEARCH RISK` / `TO VERIFY`) | Semi-arid setting likely favors higher coherence (`TEAM ASSUMPTION`); moderate urban footprint (`TO VERIFY`) |
-| **Independent validation possibilities** | Published map `B1` (`Garg et al., 2022` `VERIFIED`); GNSS/levelling availability `TO VERIFY`; ascending+descending feasibility `TO VERIFY` | Published map `B1` (`Thakur et al., 2026` `VERIFIED`); GNSS/levelling `TO VERIFY`; asc/desc `TO VERIFY` | Published map `B1` (`Pandit et al., 2025` `VERIFIED`); GNSS/levelling `TO VERIFY`; asc/desc `TO VERIFY` |
-| **Contextual information availability** | CGWB piezometric context via India-WRIS (`TO VERIFY` local station count & temporal match) | CGWB context via India-WRIS (`TO VERIFY` local station count) | CGWB correlation already cited in `Pandit et al., 2025` (`RESEARCH FINDING`; local raw export `TO VERIFY`) |
-| **Expected computational burden** | Large NCR urban extent if uncropped; strong localized signal (cm/yr) tolerates early plumbing sanity tests (`HYPOTHESIS`) | Smaller city-proper area (~196 sq km in `Thakur et al.`), but lower `mm/yr` signal requires higher stack rigor & careful DS/PS handling (`HYPOTHESIS`) | Moderate footprint; intermediate cm/yr rates (`HYPOTHESIS`; unmeasured on laptop) |
-| **Overall Feasibility Status** | **`UNDER EVALUATION`** | **`UNDER EVALUATION`** | **`UNDER EVALUATION`** |
-
----
-
-## 15. `PH-02` / `PH-03` Structured Research Checklist (`TO VERIFY`)
-
-- [ ] Query `asf_search` across 2021–2026 for Delhi NCR, Kolkata, and Ahmedabad (both ascending & descending) and log missed 12-day acquisitions.
-- [ ] Verify whether COMET LiCSAR has active processed frames covering any of the three cities and inspect exact posting resolution.
-- [ ] Verify exact HyP3+ pricing and CDSE openEO Sentinel-1 InSAR capabilities.
-- [ ] Verify `ISCE2` / `Dolphin` / `MintPy` / `GMTSAR` installation on team laptop environments (Linux/WSL2 CPU-only).
-- [ ] Resolve SNAPHU Stanford non-commercial license implications vs. `tophu` / `spurt` CPU benchmarks.
-- [ ] Export sample CGWB station metadata from `indiawris.gov.in` inside bounding boxes for Delhi NCR, Kolkata, and Ahmedabad.
-- [ ] Search UNR Nevada Geodetic Lab / IGS / published datasets for any public continuous GNSS coordinates within 50 km of the three target cities.
-- [ ] Check ASF / Bhoonidhi for post-21 Oct 2026 NISAR L2 `GUNW` granules over any of the three cities.
+*(For the centralized register of all open technical, research, team, and experimental `TBD`/`TO VERIFY` items, see [PROJECT_STATUS.md](PROJECT_STATUS.md#8-central-unresolved-items-register-part-8).)*

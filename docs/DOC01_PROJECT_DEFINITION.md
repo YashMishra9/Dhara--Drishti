@@ -2,7 +2,7 @@
 
 **Project:** Dhara-Drishti  
 **Challenge ID:** `EYICPS#50` (e-Yantra Innovation Challenge)  
-**Document Version:** 0.1 | **Status:** `CONFIRMED` (Foundation Baseline) | **Last Updated:** 2026-12-06
+**Document Version:** 0.2 | **Status:** `CONFIRMED` (Foundation Baseline; Technology & Pilot Recommendations `PROPOSED`) | **Last Updated:** 2026-12-07
 
 ---
 
@@ -18,7 +18,7 @@
 | **Primary Direction** | D3 — Budgeted Land Subsidence Mapping Pipeline | `CONFIRMED` |
 | **Initial Target Cities** | Delhi NCR, Kolkata, Ahmedabad | `CONFIRMED` |
 | **Team Members** | Yash Mishra, Sohan, Saksham, Shivani (all roles `TBD`) | `CONFIRMED` |
-| **Current Maturity** | Documentation foundation only; implementation not started | `VERIFIED` |
+| **Current Maturity** | Documentation foundation complete (`PH-01` repository & environment setup not started) | `VERIFIED` |
 
 ---
 
@@ -159,18 +159,18 @@ Dhara-Drishti covers end-to-end research, architecture, configurable CPU-first p
 
 | City | Candidate Characteristics (Hypothesis / Literature Context) | Selection Role | Data & Reference Status |
 |---|---|---|---|
-| **Delhi NCR** | Dense inland urban core; strong localized subsidence hotspots reported in literature (e.g., Kapashera ~11–17 cm/yr LOS; Faridabad ~3 cm/yr) | Strong-signal candidate useful for initial plumbing sanity check (`UNDER EVALUATION`) | `TO VERIFY` (tracks, gaps, CGWB/GNSS) |
-| **Kolkata** | Vegetated deltaic coastal city; softer fine-grained sediments; slower/moderate published velocities (mm/yr to low cm/yr); higher vegetation decorrelation risk | Critical test of mm/yr sensitivity & DS/PS coherence limits | `TO VERIFY` |
-| **Ahmedabad** | Arid/semi-arid rapidly growing urban basin; published SBAS subsidence patterns (~1.5–3.5 cm/yr LOS in SW/SE sectors) | Arid inland contrast to humid deltaic Kolkata and dense Delhi NCR | `TO VERIFY` |
+| **Delhi NCR** | Dense inland urban core; strong published subsidence (`Kapashera >11–17 cm/yr`, `Faridabad ~3 cm/yr` LOS in `Garg et al., 2022`); UNR NGL GNSS station `DELH` (`28.581° N, 77.091° E`) confirmed | **`PROPOSED` First Pilot** (burst-cropped SW Delhi–Faridabad corridor, subject to `PH-02`/`PH-03` gap & date-overlap gate) | `VERIFIED` (Published map & `DELH` station page); 2021–2026 gaps & `DELH` active span `TO VERIFY` |
+| **Kolkata** | Vegetated deltaic coastal city (~196 sq km core); slower published rates (`-2.8` to `-5.5 mm/yr` mean in `Thakur et al., 2026`); higher C-band decorrelation risk | Mandatory `PH-08` test of `mm/yr` sensitivity & coherence limits | `VERIFIED` (Published map); `KOLK` not in UNR NGL; gaps & GNSS `TO VERIFY` |
+| **Ahmedabad** | Semi-arid growing urban basin; published SBAS rates (`-1.5` to `-3.5 cm/yr` LOS in SW/SE sectors, `Pandit et al., 2025`) with CGWB link | **Designated Backup Pilot** & mandatory `PH-08` arid-basin test | `VERIFIED` (Published map); `AHMD` not in UNR NGL; gaps & CGWB export `TO VERIFY` |
 
-**Pilot Selection Rule (`CONFIRMED`):** The first pilot city is **`TBD`** and must be selected in `PH-03` using documented evidence on Sentinel-1 acquisition completeness, independent reference feasibility, and laptop compute feasibility—never arbitrarily. Additional cities can be added later via configuration files.
+**Pilot Selection Rule (`CONFIRMED`):** **Delhi NCR** (burst-cropped SW corridor) is recommended as the **`PROPOSED`** pilot city based on signal-to-noise ratio and `DELH` GNSS potential, with **Ahmedabad** as backup. Final team approval occurs in `PH-03` strictly after completing live `asf_search` gap audits and burst sizing checks (see [DATA_AND_RESEARCH.md](DATA_AND_RESEARCH.md#132-pilot-city-recommendation-proposed--subject-to-verification-gate--team-approval)). Additional cities can be added later via configuration files.
 
 ---
 
 ## 13. Initial Technical Direction and Geophysical Distinctions
 
-- **Candidate Sensor & Method (`UNDER EVALUATION`):** Sentinel-1 IW SLC + InSAR time-series processing (`SBAS` / `PS` / `PS+DS`) is our primary candidate direction, not an official challenge mandate. NISAR L-band (`GUNW`, 80 m) is optional (`X1`).
-- **Toolchain (`UNDER EVALUATION`):** Candidate open-source packages (`ISCE2`, `ISCE3`/`Dolphin`, `MintPy`, `SNAPHU`/`tophu`/`spurt`, `GMTSAR`, `ESA SNAP`, `PyRate`) will be audited for laptop CPU performance, Indian city co-registration reliability, and **software licensing** (notably historical non-commercial restrictions in Stanford's SNAPHU C code).
+- **Candidate Sensor & Method (`UNDER EVALUATION`):** Sentinel-1 IW `SLC-BURST` + InSAR time-series processing (with conventional `SBAS` provisionally recommended for `B0`, `PROPOSED`) is our primary candidate direction, not an official challenge mandate. NISAR L-band (`GUNW`, 80 m) is optional (`X1`).
+- **Provisional Stack (`PROPOSED`, `DEC-09`):** Research-based comparison recommends **`asf_search` + `burst2safe` (`BSD-2-Clause`) -> `ISCE2 topsStack` (`Apache-2.0`, Linux/WSL2 CPU) + `SNAPHU` (benchmarking permissive `tophu`) -> `MintPy` (`GPL-3.0-or-later`)**, with **`GMTSAR + MintPy`** as lightweight CPU fallback and **`ASF HyP3` / `COMET LiCSAR`** as `B2` sanity checks or `D1` fallback. Local laptop installation and compatibility remain `TO VERIFY` in `PH-01`–`PH-02`.
 
 ### Mandatory Technical Distinctions
 
@@ -210,7 +210,7 @@ Dhara-Drishti will be considered successful when all of the following structural
 
 | ID | Deliverable | Phase | Status |
 |---|---|---|---|
-| `DEL-01` | Project foundation, architecture, research registry, evaluation protocol, and governance documentation | Setup (`PH-00`) | `IMPLEMENTED` (current step) |
+| `DEL-01` | Project foundation, architecture, research registry, evaluation protocol, and governance documentation | Documentation Foundation | `IMPLEMENTED` (Docs complete; coding not started) |
 | `DEL-02` | Evidence-backed dataset audit, toolchain license/benchmark report, and pilot city selection matrix | `PH-02`–`PH-03` | `PROPOSED` |
 | `DEL-03` | Reproducible conventional baseline (`B0`) pipeline and initial pilot deformation map | `PH-04` | `PROPOSED` |
 | `DEL-04` | Stage-level CPU/memory/storage baseline profile and bottleneck diagnosis report | `PH-05`–`PH-06` | `PROPOSED` |

@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** Dhara-Drishti (`EYICPS#50` — Land Subsidence Mapping)  
-**Document Version:** 0.1 | **Current Phase:** `PH-00` Complete -> Ready for `PH-01` (Repository & Environment Setup) | **Last Updated:** 2026-12-06
+**Document Version:** 0.2 | **Current Phase:** Documentation Foundation Complete -> Ready for `PH-01` (Repository & Environment Setup — Not Started) | **Last Updated:** 2026-12-07
 
 ---
 
@@ -11,26 +11,29 @@
 |---|---|
 | **Challenge ID** | `EYICPS#50` (Sustainability / Urban — Environment) |
 | **Primary Direction** | `D3` — Budgeted Land Subsidence Mapping Pipeline (`CONFIRMED`) |
-| **Initial Target Cities** | Delhi NCR, Kolkata, Ahmedabad (`CONFIRMED`; pilot city `TBD`) |
+| **Initial Target Cities** | Delhi NCR (`PROPOSED` Pilot), Kolkata, Ahmedabad (`CONFIRMED` target list) |
+| **Provisional Stack** | `asf_search` + `burst2safe` -> `ISCE2 topsStack` + `SNAPHU`/`tophu` -> `MintPy` (`PROPOSED`; `GMTSAR` fallback) |
 | **Team Members** | Yash Mishra, Sohan, Saksham, Shivani (all roles `TBD`) |
-| **Code Implementation** | **Not Started** (`0` code modules implemented) |
-| **Experimental Results** | **None** (no baseline runs or benchmarks exist yet) |
+| **Repo & Env Setup (`PH-01`)** | **Not Started** (documentation exists; `src/`/`configs/`/`tests/`/`pyproject.toml` do not exist yet) |
+| **Experimental Results** | **None** (zero baseline runs or benchmarks exist) |
 
 ---
 
 ## 2. Current Development Phase
 
-- **Active Milestone Transition:** Foundation documentation (`DEL-01`) has been established from scratch. The project is now ready to enter **`PH-01` (Repository and Environment Setup)** and **`PH-02` (Dataset Research and Selection)**.
-- **Implementation Status:** No source directories (`src/`, `configs/`, `tests/`), processing scripts, or InSAR workflows exist yet.
+- **Phase Convention (`DOC04` aligned):**
+  - **Documentation Foundation (`Complete`):** Core architecture, module contracts, evaluation protocol, research comparison, and unresolved-items audit completed.
+  - **`PH-01` — Repository & Environment Setup (`Pending` / Next):** Creating Python package layout, CPU `conda-forge` environment (`Linux`/`WSL2`), and `MOD-01`/`MOD-02` base utilities. **Repository setup is NOT complete merely because documentation exists.**
+- **Implementation Status:** Zero code modules or scripts exist. First coding begins in `PH-01` (config/telemetry + verification scripts), while the first major SAR pipeline milestone is `PH-04` (`B0` baseline).
 
 ---
 
 ## 3. Confirmed Decisions (`CONFIRMED`)
 
-The following foundational decisions are locked in [DECISION_LOG.md](DECISION_LOG.md):
-- `DEC-01`: `D3` Budgeted Pipeline selected as primary engineering direction.
-- `DEC-02`: Delhi NCR, Kolkata, and Ahmedabad selected as initial target cities (extensible via config).
-- `DEC-03` & `DEC-04`: Laptop-first, CPU-only primary compute target; dedicated GPU not required.
+Locked in [DECISION_LOG.md](DECISION_LOG.md):
+- `DEC-01`: `D3` Budgeted Pipeline is the primary engineering direction.
+- `DEC-02`: Delhi NCR, Kolkata, and Ahmedabad are the initial target cities (extensible via config).
+- `DEC-03` & `DEC-04`: Laptop-first, CPU-only primary execution; dedicated GPU not required.
 - `DEC-05`: NISAR is optional (not mandatory).
 - `DEC-06`: Sentinel-1/InSAR is a candidate direction, not an official challenge mandate.
 - `DEC-07`: A reproducible conventional baseline (`B0`) must precede any optimisation experiment.
@@ -40,17 +43,17 @@ The following foundational decisions are locked in [DECISION_LOG.md](DECISION_LO
 
 ## 4. Completed Work (`VERIFIED`)
 
-- [x] Established root project governance & guidance files (`README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `.gitignore`).
-- [x] Established core architectural, module, and roadmap documents (`DOC01`–`DOC04`).
-- [x] Established evidence-tagged initial data registry (`DATA_AND_RESEARCH.md`) with primary-source verification checks for Sentinel-1 India cadence, NISAR availability, OPERA DISP-S1 bounds, ASF HyP3/CDSE openEO quotas, COMET LiCSAR, Dolphin/ISCE2/MintPy/SNAPHU licenses, CGWB/India-WRIS, and published city papers.
-- [x] Established quantitative cost-vs-quality evaluation protocol and pre-optimisation gate framework (`EVALUATION_PROTOCOL.md`).
-- [x] Established unassigned team collaboration framework (`TEAM_AND_TASKS.md`) and decision ledger (`DECISION_LOG.md`).
+- [x] Established root governance & contributor files (`README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `.gitignore`).
+- [x] Established architectural, module, and phase documents (`DOC01`–`DOC04`) separating Minimum Viable Baseline (`MVB`) from deferred corrections/levers.
+- [x] Conducted focused primary-source research (`DATA_AND_RESEARCH.md`): 9-criterion stack comparison (`ESA SNAP`, `ISCE2`, `ISCE3/COMPASS`, `Dolphin`, `MintPy`, `SNAPHU`, `tophu`/`spurt`, `GMTSAR`, `HyP3`, `LiCSAR/LiCSBAS`, `PyRate`, `burst2safe`), provisional stack & fallback recommendations (`DEC-09`), and comparative city feasibility matrix (`DEC-10`).
+- [x] Revised baseline definition (`B0`) to be method-agnostic with provisional `SBAS` choice and refined `EVALUATION_PROTOCOL.md` (grid alignment, masking, resampling, spatial dependence, missing-truth grading, threshold procedure).
+- [x] Established unassigned collaboration structure (`TEAM_AND_TASKS.md`) and decision ledger (`DECISION_LOG.md`).
 
 ---
 
 ## 5. Work in Progress
 
-- **None currently active.** Foundation documentation is ready for team review prior to kicking off `PH-01` and `PH-02`.
+- **None currently active.** Foundation documentation and research recommendations are ready for team review prior to starting `PH-01` and `PH-02`.
 
 ---
 
@@ -58,35 +61,53 @@ The following foundational decisions are locked in [DECISION_LOG.md](DECISION_LO
 
 | Phase | Key Pending Work | Status |
 |---|---|---|
-| `PH-01` | Initialize Python CPU package skeleton, `MOD-01` config loader, and `MOD-02` telemetry profiler | `PROPOSED` (Next) |
-| `PH-02` | Verify Sentinel-1 track/gap inventories for all 3 cities, benchmark/license-audit candidate InSAR tools (`ISCE2`/`Dolphin`/`MintPy`/`SNAPHU`/`tophu`), audit GNSS/CGWB/LiCSAR availability | `PROPOSED` |
-| `PH-03` | Select first pilot city (`DEC-10`) using evidence, lock AOI/track/dates (`DEC-11`), stage raw inputs (`MOD-03`), draft gate schema | `PROPOSED` |
-| **`PH-04`** | **First Major Coding Milestone (`M4`):** Build and run reproducible conventional baseline (`B0`) on pilot city | `PROPOSED` |
-| `PH-05`–`PH-06` | Profile `B0` stage runtime/RAM/disk, run `B1` sanity check, diagnose actual bottlenecks, freeze numerical quality gates (`DEC-12`), confirm D3 vs D2/D1 path | `PROPOSED` |
-| `PH-07`–`PH-08` | Execute controlled pilot sweeps (`MOD-07`), evaluate cross-city transfer across Delhi NCR, Kolkata, and Ahmedabad | `PROPOSED` |
-| `PH-09`–`PH-10` | Generate final masked `mm/yr` maps (`MOD-09`), optional `X1`/`X2` overlays, complete automated CPU test suite & final submission artifacts | `PROPOSED` |
+| `PH-01` | Initialize Python CPU env (`WSL2`/`Linux`), package layout, `MOD-01` config loader, and `MOD-02` telemetry profiler | `PROPOSED` (Next) |
+| `PH-02` | Execute live `asf_search` gap audits, `DELH` GNSS & `CGWB` span checks, `LiCSAR` portal checks, and local 2-burst `ISCE2`/`burst2safe`/`MintPy`/`tophu` CPU smoke tests | `PROPOSED` |
+| `PH-03` | Team approval of `PROPOSED` pilot (`Delhi NCR`, `Ahmedabad` backup), baseline method (`SBAS`), geometry scope (`DEC-11`), and stage pilot `InputManifest` | `PROPOSED` |
+| **`PH-04`** | **First Major Coding Milestone (`M4`):** Implement `MOD-04`–`MOD-07` minimum viable baseline and run `B0` reproducibly on pilot city | `PROPOSED` |
+| `PH-05`–`PH-06` | Profile `B0` stage runtime/RAM/disk, run `B1`/`B2` sanity checks, diagnose actual bottlenecks, freeze numerical quality gates (`DEC-12`), confirm D3 vs D2/D1 path | `PROPOSED` |
+| `PH-07`–`PH-08` | Execute controlled pilot sweeps (`MOD-07`), evaluate leave-one-city-out transfer across Delhi NCR, Ahmedabad, and Kolkata | `PROPOSED` |
+| `PH-09`–`PH-10` | Export masked `mm/yr` maps (`MOD-09`), optional `X1`/`X2` overlays, full CPU `pytest` pass, doc audit & demonstration artifacts | `PROPOSED` |
 
 ---
 
-## 7. Current Blockers and Open Gates
+## 7. Next Immediate Actions
 
-| Blocker / Open Item | Affected Phases | Resolution Path |
-|---|---|---|
-| Processing toolchain not yet selected (`DEC-09`) | `PH-01`, `PH-04` | Installability, CPU benchmark, & SNAPHU license audit in `PH-02` |
-| Sentinel-1 12-day gap profile & LiCSAR frame coverage unverified per city | `PH-03`, `PH-04` | `asf_search` and LiCSAR catalog audit in `PH-02` |
-| First pilot city not selected (`DEC-10`) | `PH-04` | Evidence-based city feasibility matrix in `PH-03` |
-| Independent GNSS/levelling availability over target cities unverified | `PH-05`, `PH-08` | Survey geodetic archives & CGWB station density in `PH-02` |
-| Team member role assignments unfinalized (`DEC-08`) | `PH-01`+ | Team review of module dependencies & `PH-02` results |
-| Quality-gate numerical thresholds `TBD` | `PH-07` | Locked strictly after `B0` baseline profiling in `PH-06` |
+1. **Team Review & Approvals:** All four team members review the `PROPOSED` technology stack (`DEC-09`), provisional pilot city recommendation (`DEC-10`), baseline framing (`DEC-15`), and unified phase convention (`DEC-16`).
+2. **Start `PH-01`:** Inventory each teammate's laptop CPU, RAM, NVMe free space, and OS/WSL2 availability; initialize `pyproject.toml`, `MOD-01`, and `MOD-02`.
+3. **Execute `PH-02` Live Verification:** Run lightweight metadata scripts (`asf_search`, `DELH.sta`, `indiawris.gov.in`, `COMET-LiCS-portal`) and a 2-burst CPU install/smoke test of `burst2safe + ISCE2 + MintPy`.
+4. **Finalize `TEAM_AND_TASKS.md` Owners (`DEC-08`):** Assign `WS-A`–`WS-D` and `MOD-01`–`MOD-09` owners collaboratively once `PH-02` empirical constraints are clear.
 
 ---
 
-## 8. Next Immediate Actions
+## 8. Central Unresolved-Items Register (`PART 8`)
 
-1. **Team Foundation Review:** All four members review `DOC01`–`DOC04`, `DATA_AND_RESEARCH.md`, `EVALUATION_PROTOCOL.md`, and `TEAM_AND_TASKS.md`.
-2. **Environment & Hardware Inventory (`PH-01`):** Document each teammate's laptop CPU, RAM, disk capacity, and OS/WSL2 setup; initialize the Python CPU package skeleton (`MOD-01`, `MOD-02`).
-3. **Catalog & Toolchain Verification (`PH-02`):** Execute the structured research checklist in [DATA_AND_RESEARCH.md](DATA_AND_RESEARCH.md) (`asf_search` gap audits for Delhi NCR, Kolkata, Ahmedabad; Earthdata/CDSE/Bhoonidhi checks; ISCE2/Dolphin/MintPy/SNAPHU/tophu installation & license audit).
-4. **Role Alignment (`TEAM_AND_TASKS.md`):** Assign `WS-A`–`WS-D` and `MOD-01`–`MOD-09` owners once `PH-02` tool/data scope is concrete.
+Every remaining open item across all 12 repository documents is consolidated below and classified strictly by how it can be resolved:
+
+- **Category A (`Research` — Resolved Now):** Candidate software capabilities/licensing, official ASF/CDSE/Bhoonidhi/India-WRIS access routes, `burst2safe` compatibility, `HyP3` burst pricing, `LiCSAR` default resolution/`LiCSBAS` license, `PyRate` archived status, UNR `DELH` existence, and published city papers (`Garg et al. 2022`, `Pandit et al. 2025`, `Thakur et al. 2026`) have been resolved in [DATA_AND_RESEARCH.md](DATA_AND_RESEARCH.md).
+- **Category B (`Reasoned Recommendation` — `UNR-01`–`UNR-04`):** Provisional stack, pilot city, CPU dev environment, and baseline approach are recommended (`PROPOSED`) pending verification/team approval.
+- **Category C (`Team Approval Required` — `UNR-05`–`UNR-07`):** Individual assignments, reviewers, and decision confirmations remain strictly `TBD`.
+- **Category D (`Live Queries / Experiments Required` — `UNR-08`–`UNR-17`):** Live data inventories, local CPU installation smoke tests, actual runtimes/memory, bottlenecks, and quality-gate thresholds remain unresolved until executed/measured.
+
+| ID | Item | Category | Why unresolved | Evidence required | Resolution method | Dependency | Status | Target phase |
+|---|---|---|---|---|---|---|---|---|
+| `UNR-01` | Primary & fallback InSAR stack lock (`DEC-09`) | Technical (`Cat. B`) | Research supports `burst2safe + ISCE2 + SNAPHU/tophu + MintPy` (`PROPOSED`), but local laptop stability & `tophu` wiring are untested | 2-burst CPU install + smoke test + team approval | Reasoned rec. + Experiment + Team decision | `PH-04` (`MOD-04`–`MOD-06`) | `Open` (`PROPOSED`) | `PH-01`–`PH-02` |
+| `UNR-02` | First pilot city selection (`DEC-10`) | Research / Team (`Cat. B`) | `Delhi NCR` (burst-cropped SW corridor) recommended (`PROPOSED`) with `Ahmedabad` backup, pending live gap & `DELH` checks | Live `asf_search` 2021–2026 gap stats + `DELH` date check + burst disk estimate + team vote | Reasoned rec. + Research + Team decision | `PH-03`–`PH-04` | `Open` (`PROPOSED`) | `PH-03` |
+| `UNR-03` | Laptop OS/WSL2 CPU dev environment standard | Technical (`Cat. B`) | `ISCE2`/`GMTSAR` require Linux/WSL2 (no native Windows); teammate laptop hardware specs uninventoried | Team hardware survey (`CPU`, `RAM`, `NVMe`, `WSL2`) + green `pytest` env check | Reasoned rec. + Local setup | `PH-01`–`PH-04` | `Open` (`PROPOSED`) | `PH-01` |
+| `UNR-04` | Conventional baseline method lock (`B0` / `DEC-15`) | Technical (`Cat. B`) | Conventional `SBAS` is `PROPOSED`, contingent on `PH-02` gap audits not disconnecting pair graphs | Pair-network connectivity test on actual pilot city acquisition dates | Reasoned rec. + Research | `PH-04` | `Open` (`PROPOSED`) | `PH-03` |
+| `UNR-05` | Team member workstream & module ownership (`DEC-08`) | Team (`Cat. C`) | Policy (`DEC-08`) defers role assignment across Yash Mishra, Sohan, Saksham, Shivani until dependencies & `PH-02` tool complexity are known | Team alignment meeting after `PH-01`/`PH-02` | Team decision | All phases | `Open` (`TBD`) | `PH-02` |
+| `UNR-06` | PR reviewer & integration checkpoint leads (`INT-1`–`INT-4`) | Team (`Cat. C`) | Depends on `UNR-05` role allocation | Agreed reviewer & integration matrix in `TEAM_AND_TASKS.md` | Team decision | PR workflow | `Open` (`TBD`) | `PH-02` |
+| `UNR-07` | Observation geometry scope (`DEC-11`: `LOS` vs `asc+desc`) & formal `DEC-12`/`DEC-13`/`DEC-14`/`DEC-16` confirmation | Team (`Cat. C`) | Requires `PH-02` asc/desc overlap stats + explicit team sign-off | Dual-track gap check + team approval in `DECISION_LOG.md` | Research + Team decision | `PH-03`–`PH-04` | `Open` (`UNDER EVALUATION`) | `PH-03` |
+| `UNR-08` | Live Sentinel-1 asc/desc track IDs, burst IDs, & 2021–2026 acquisition gaps per city | Research (`Cat. D`) | Web search confirms archive availability generally, not exact missing dates over our AOI polygons | Live `asf_search` query script logged per city | Live API query (`Research`) | `PH-03` (`UNR-02`) | `Open` (`TO VERIFY`) | `PH-02` |
+| `UNR-09` | UNR `DELH`/`DELI` active span overlap & search for alternative Kolkata/Ahmedabad GNSS/CORS | Research (`Cat. D`) | `DELH.sta` (`28.581° N, 77.091° E`) exists, but active temporal overlap with 2021–2026 & other cities' CORS stations require inspection | Fetch `.tenv3`/station logs from `geodesy.unr.edu` & survey CORS/IGS catalogs | Live catalog check (`Research`) | `PH-05`, `PH-08` (`Grade A` vs `B/C`) | `Open` (`TO VERIFY`) | `PH-02` |
+| `UNR-10` | CGWB India-WRIS active well counts inside city AOIs & Bhoonidhi/India-WRIS API/license terms | Research (`Cat. D`) | National platform verified (`indiawris.gov.in`), but city-level well overlap & programmatic API/license constraints need direct query | Export station metadata bounding Delhi NCR, Kolkata, Ahmedabad & review portal terms | Live portal query (`Research`) | `PH-05`, `PH-09` (`X2`) | `Open` (`TO VERIFY`) | `PH-02` |
+| `UNR-11` | COMET-LiCSAR exact active frame IDs & completeness over Delhi NCR, Kolkata, Ahmedabad | Research (`Cat. D`) | LiCSAR has request-driven/capacity-limited frames; exact urban coverage & recent dates need portal inspection | Query `COMET-LiCS-portal` polygons & epoch lists for all 3 cities | Live portal query (`Research`) | `PH-05` (`B2` / `D1` fallback) | `Open` (`TO VERIFY`) | `PH-02` |
+| `UNR-12` | `burst2safe` + `ISCE2 topsStack` + `tophu` vs `SNAPHU` CPU compatibility & `MintPy` license check | Technical (`Cat. D`) | `burst2safe` + `ISCE2` documented by ASF, but `tophu` drop-in use inside `ISCE2` & actual laptop install/RAM need local test | Local 2-burst `ISCE2` + `MintPy` + `tophu`/`SNAPHU` benchmark on team laptop | Local Experiment (`Smoke test`) | `PH-04` (`UNR-01`) | `Open` (`TO VERIFY`) | `PH-01`–`PH-02` |
+| `UNR-13` | NISAR L2 `GUNW` (post-21 Oct 2026) frame availability over target cities (`X1`) & CDSE `openEO` InSAR support | Research (`Cat. D`) | Validated NISAR record started 21 Oct 2026; exact revisit granules over Indian cities require live search | Query ASF/Bhoonidhi NISAR granules & CDSE `openEO` operators | Live catalog check (`Research`) | `PH-09` (`X1` optional) | `Open` (`TO VERIFY`) | `PH-02` / `PH-09` |
+| `UNR-14` | Measured `B0` runtime, peak RSS, storage (`raw/scratch/retained`), & laptop feasibility | Experimental (`Cat. D`) | Cannot promise or know CPU/RAM cost without running actual pilot stack (`DEC-07`) | Complete stage-profiled `B0` run via `MOD-02` (`PH-04`–`PH-05`) | Experiment (`B0` run) | `PH-06`, Cloud VM decision | `Open` (`TBD`) | `PH-04`–`PH-05` |
+| `UNR-15` | Empirical bottleneck diagnosis (`ARCH-Q3`: does unwrapping dominate city laptop runs?) | Experimental (`Cat. D`) | OPERA unwrapping dominance is from North American 30 m continental production, unverified on city laptops | Stage percentage breakdown from `PH-05` telemetry | Experiment (`PH-05` analysis) | `PH-06` (`D3` vs `D2` routing) | `Open` (`TO VERIFY`) | `PH-06` |
+| `UNR-16` | Pre-registered numerical quality-gate thresholds (`DEC-12`: `configs/gates/quality_gate.yaml`) | Experimental (`Cat. D`) | Thresholds must anchor to `B0`'s empirical stable-area noise floor $\sigma_{\text{stable}}$ and fit uncertainty (`PART 7`) | Compute $\sigma_{\text{stable}}$, $\sigma_{\text{fit}}$, and signal SNR from `B0` (`EVALUATION_PROTOCOL.md` Sec. 9) | Experiment + Team lock | `PH-07` | `Open` (`TO BE DEFINED AFTER BASELINE`) | `PH-06` |
+| `UNR-17` | Optimal `D3` lever configs, measured cost savings + quality deltas, & multi-city transfer (`PH-07`–`PH-08`) | Experimental (`Cat. D`) | Depends on running controlled sweeps on pilot city and leave-one-city-out transfer on Kolkata (C-band deltaic test) & Ahmedabad | Paired `comparison_table.csv` + `transfer_matrix.csv` across all evaluated cities | Experiment (`PH-07`–`PH-08`) | `PH-09`–`PH-10` | `Open` (`TBD`) | `PH-07`–`PH-08` |
 
 ---
 
