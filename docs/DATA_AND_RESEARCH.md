@@ -245,3 +245,11 @@ Candidate tools perform **distinct roles** across the pipeline (`Input Packaging
 The `MOD-03` audit CLI retrieved 16 burst features on the track and footprint of the [ASF documentation example](https://docs.asf.alaska.edu/asf_search/BestPractices/) for 2023-04-17 through 2023-04-20. This exercised the public metadata request and burst grouping. Target-city gap counts, authenticated downloads and real SAR processing remain open.
 
 An opt-in burst2safe and ISCE2 topsStack adapter was exercised with mocked external processes. The local real-input preflight found no Earthdata credentials, Linux/WSL2 runtime, burst2safe, topsStack, Bash, SNAPHU or MintPy on PATH. No pilot acquisition or deformation result was produced.
+
+On 2026-12-07, MOD-03 fetched the public ASF POEORB documentation example (4,409,614 bytes) and verified the downloaded bytes against a digest from an independent fetch of that same public object. Ubuntu WSL2 ran the ASF burst preflight with burst2safe 2.0.3 installed; Earthdata credentials were unavailable in that environment. No pilot data was staged. [ASF public Sentinel-1 orbit archive](https://s1-orbits.s3.us-west-2.amazonaws.com/README.html)
+
+In a WSL2 follow-up on 2026-12-07, the Earthdata credential file was present with mode 600. OAuth redirected back to the ASF Sentinel-1 service with `access_denied` and HTTP 401. No ASF session cookie or SAFE product was obtained for the documentation burst. The isolated environment passed its dependency check with burst2safe 2.0.3, asf_search 14.1.1, sentineleof 0.13.1 and GDAL 3.13.3. The public sentineleof smoke retrieved a 4,654,446-byte precise orbit. No pilot inputs were approved or staged.
+
+Sohan subsequently verified the authenticated ASF documentation-burst smoke on Ubuntu WSL2 with a 300-second timeout. The validated SAFE was `S1A_IW_SLC__1SSV_20230418T162849_20230418T162849_048153_05CA1A_DB80.SAFE` with 128,913,631 on-disk SAFE bytes. This supersedes the earlier OAuth failure for this account and endpoint. The pilot inventory and pilot staging remain open.
+
+An independent WSL2 run then staged the same burst through the production epoch checkpoint code. It verified 18 files and 128,913,631 SAFE bytes, then reused the same epoch by checksum with no downloader supplied.

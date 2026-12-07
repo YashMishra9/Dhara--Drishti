@@ -103,7 +103,7 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
             stage = "prepare_and_coregister"
             with profile_stage(stage, work_dir, ledger, module_id="MOD-04"):
                 coreg = work_dir.resolve() / "tops_stack"
-                epochs = run_tops_stack(plan, city, staged, coreg)
+                epochs = run_tops_stack(staged.plan, city, staged.safe_root, coreg)
                 stack = CoregStackManifest(epochs, None, None, coreg)
         else:
             with profile_stage(stage, work_dir, ledger, module_id="MOD-03"):
