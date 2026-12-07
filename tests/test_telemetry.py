@@ -17,7 +17,11 @@ def test_profile_child_and_capture_failed_stage(tmp_path):
         with profile_stage("compute", tmp_path, ledger, module_id="MOD-04"):
             with profile_stage("detail", tmp_path, ledger):
                 subprocess.run(
-                    [sys.executable, "-c", "import time; blob=bytearray(20*1024**2); time.sleep(0.45)"],
+                    [
+                        sys.executable,
+                        "-c",
+                        "import time; blob=bytearray(20*1024**2); time.sleep(0.45)",
+                    ],
                     check=True,
                 )
                 (tmp_path / "stage.out").write_bytes(b"output")

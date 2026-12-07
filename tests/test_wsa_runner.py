@@ -1,8 +1,8 @@
+import json
+import sys
 from dataclasses import replace
 from datetime import date
 from hashlib import sha256
-import json
-import sys
 from types import ModuleType, SimpleNamespace
 
 import numpy as np
@@ -22,16 +22,35 @@ def run_config(tmp_path):
         for i, day in enumerate((1, 13, 25))
     ]
     inputs = tmp_path / "inputs.json"
-    inputs.write_text(json.dumps({
-        "mode": "synthetic", "product_type": "SYNTHETIC_SLC", "city_id": "fixture",
-        "relative_orbit": 1, "direction": "ascending", "crs_epsg": 32643,
-        "transform": [25, 0, 500000, 0, -25, 3200000],
-        "epochs": epochs, "slc_cube_path": cube.name,
-        "artifacts": [{"path": cube.name, "sha256": sha256(cube.read_bytes()).hexdigest()}],
-    }))
-    city = CityConfig("fixture", (76, 28, 78, 29), 32643, 1, "ascending",
-                      date(2020, 1, 1), date(2020, 1, 25), reference_rc=(0, 0))
-    return RunConfig(city, PipelineConfig("poisson_dct_synthetic", 24, 100), inputs, tmp_path / "out")
+    inputs.write_text(
+        json.dumps(
+            {
+                "mode": "synthetic",
+                "product_type": "SYNTHETIC_SLC",
+                "city_id": "fixture",
+                "relative_orbit": 1,
+                "direction": "ascending",
+                "crs_epsg": 32643,
+                "transform": [25, 0, 500000, 0, -25, 3200000],
+                "epochs": epochs,
+                "slc_cube_path": cube.name,
+                "artifacts": [{"path": cube.name, "sha256": sha256(cube.read_bytes()).hexdigest()}],
+            }
+        )
+    )
+    city = CityConfig(
+        "fixture",
+        (76, 28, 78, 29),
+        32643,
+        1,
+        "ascending",
+        date(2020, 1, 1),
+        date(2020, 1, 25),
+        reference_rc=(0, 0),
+    )
+    return RunConfig(
+        city, PipelineConfig("poisson_dct_synthetic", 24, 100), inputs, tmp_path / "out"
+    )
 
 
 def test_runner_reuses_stage_contract_and_isolates_runs(run_config, monkeypatch):
@@ -65,7 +84,9 @@ def test_runner_reuses_stage_contract_and_isolates_runs(run_config, monkeypatch)
         monkeypatch.setitem(sys.modules, full_name, stub)
 
     baseline = run_single_experiment(run_config)
-    candidate = run_single_experiment(replace(run_config, experiment_id="EXP-001"), force_cold_cache=True)
+    candidate = run_single_experiment(
+        replace(run_config, experiment_id="EXP-001"), force_cold_cache=True
+    )
     assert calls == ["network", "unwrap", "deform"] * 2
     assert baseline.status == candidate.status == "COMPLETED"
     assert baseline.cache_state == candidate.cache_state == "cold"

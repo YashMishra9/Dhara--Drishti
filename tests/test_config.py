@@ -4,7 +4,6 @@ import pytest
 
 from dhara_drishti.config import ConfigValidationError, compute_config_hash, load_run_config
 
-
 CITY = """
 city_id: synthetic
 aoi_bounds: [76, 28, 78, 29]
@@ -36,10 +35,15 @@ def test_config_load_and_hash(tmp_path):
     assert compute_config_hash(modified) != config.config_hash
 
 
-@pytest.mark.parametrize("updates", [
-    {"vertical": True}, {"multilook_looks": [True, 1]}, {"pre_unwrap_coherence_min": 1.1},
-    {"max_temporal_days": 0},
-])
+@pytest.mark.parametrize(
+    "updates",
+    [
+        {"vertical": True},
+        {"multilook_looks": [True, 1]},
+        {"pre_unwrap_coherence_min": 1.1},
+        {"max_temporal_days": 0},
+    ],
+)
 def test_invalid_pipeline_settings(tmp_path, updates):
     city, run = tmp_path / "city.yaml", tmp_path / "run.yaml"
     city.write_text(CITY)

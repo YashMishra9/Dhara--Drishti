@@ -61,7 +61,9 @@ class CostLedger:
 
 
 def directory_bytes(path: Path) -> int:
-    return sum(file.stat().st_size for file in path.rglob("*") if file.is_file() and not file.is_symlink())
+    return sum(
+        file.stat().st_size for file in path.rglob("*") if file.is_file() and not file.is_symlink()
+    )
 
 
 class WallClockLedger(Protocol):
@@ -69,8 +71,14 @@ class WallClockLedger(Protocol):
 
 
 @contextmanager
-def profile_stage(stage_name: str, work_dir: Path, ledger: CostLedger | WallClockLedger | None, *,
-                  module_id: str | None = None, kind: str = "compute"):
+def profile_stage(
+    stage_name: str,
+    work_dir: Path,
+    ledger: CostLedger | WallClockLedger | None,
+    *,
+    module_id: str | None = None,
+    kind: str = "compute",
+):
     if module_id is None:
         module_id = "MOD-06" if stage_name == "inversion_velocity" else "MOD-05"
         kind = "detail"
@@ -129,8 +137,15 @@ def profile_stage(stage_name: str, work_dir: Path, ledger: CostLedger | WallCloc
         stop.set()
         worker.join()
         sample()
-        metrics.cpu_sec = sum(max(0.0, end - cpu_start.get(pid, 0.0)) for pid, end in cpu_end.items())
+        metrics.cpu_sec = sum(
+            max(0.0, end - cpu_start.get(pid, 0.0)) for pid, end in cpu_end.items()
+        )
         ledger.stages.append(metrics)
         if metrics.incomplete_samples:
-            LOGGER.warning("Incomplete samples for %s/%s: %s", ledger.run_id, stage_name, metrics.incomplete_samples)
+            LOGGER.warning(
+                "Incomplete samples for %s/%s: %s",
+                ledger.run_id,
+                stage_name,
+                metrics.incomplete_samples,
+            )
         log_event(metrics.status.lower(), module_id, stage_name, ledger.run_id, ledger.config_hash)

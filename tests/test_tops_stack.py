@@ -1,11 +1,11 @@
 """Deterministic command-boundary tests for real-data adapters."""
 
-from datetime import date
-from hashlib import sha256
 import json
-from pathlib import Path
 import subprocess
 import sys
+from datetime import date
+from hashlib import sha256
+from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 import pytest
@@ -19,17 +19,27 @@ from dhara_drishti.preprocessing import tops_stack
 @pytest.fixture
 def raw_plan(tmp_path_factory):
     tmp_path = tmp_path_factory.mktemp("sar")
+
     def artifact(name):
         path = tmp_path / name
         path.write_bytes(b"test fixture")
         return {"path": name, "sha256": sha256(path.read_bytes()).hexdigest()}
 
-    city = CityConfig("fixture", (76, 28, 78, 29), 32643, 1, "ascending", date(2020, 1, 1), date(2020, 2, 1))
-    groups = [[f"S1_{burst}_IW1_202001{day:02}T000000_VV_ABCD-BURST" for burst in (1, 2)] for day in (1, 13, 25)]
+    city = CityConfig(
+        "fixture", (76, 28, 78, 29), 32643, 1, "ascending", date(2020, 1, 1), date(2020, 2, 1)
+    )
+    groups = [
+        [f"S1_{burst}_IW1_202001{day:02}T000000_VV_ABCD-BURST" for burst in (1, 2)]
+        for day in (1, 13, 25)
+    ]
     raw = {
-        "mode": "asf_tops_stack", "burst_groups": groups, "min_free_bytes": 1,
-        "dem": artifact("dem.wgs84"), "dem_sidecars": [artifact("dem.wgs84.xml"), artifact("dem.wgs84.vrt")],
-        "orbits": [artifact("orbit.EOF")], "aux": [artifact("aux.zip")],
+        "mode": "asf_tops_stack",
+        "burst_groups": groups,
+        "min_free_bytes": 1,
+        "dem": artifact("dem.wgs84"),
+        "dem_sidecars": [artifact("dem.wgs84.xml"), artifact("dem.wgs84.vrt")],
+        "orbits": [artifact("orbit.EOF")],
+        "aux": [artifact("aux.zip")],
     }
     manifest = tmp_path / "inputs.json"
     manifest.write_text(json.dumps(raw))
@@ -82,10 +92,21 @@ def test_b0_real_adapter_chain_with_mocked_external_tools(raw_plan, monkeypatch)
     monkeypatch.setenv("EARTHDATA_PASSWORD", "fixture")
     monkeypatch.setattr(runner, "os", SimpleNamespace(name="posix"))
     monkeypatch.setattr(staging.shutil, "which", lambda name: name)
-    monkeypatch.setattr(staging, "query_sar_inventory", lambda city: SimpleNamespace(
-        catalog={"features": [{"properties": {"sceneName": value}} for group in raw["burst_groups"] for value in group]},
-        gaps=(), nominal_days=12,
-    ))
+    monkeypatch.setattr(
+        staging,
+        "query_sar_inventory",
+        lambda city: SimpleNamespace(
+            catalog={
+                "features": [
+                    {"properties": {"sceneName": value}}
+                    for group in raw["burst_groups"]
+                    for value in group
+                ]
+            },
+            gaps=(),
+            nominal_days=12,
+        ),
+    )
 
     def create_file(path, content="fake tool output"):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -99,7 +120,11 @@ def test_b0_real_adapter_chain_with_mocked_external_tools(raw_plan, monkeypatch)
         create_file(root / "annotation" / "test.xml")
         return PopenFixture(0)
 
-    monkeypatch.setattr(staging, "subprocess", SimpleNamespace(Popen=burst_command, DEVNULL=subprocess.DEVNULL, PIPE=subprocess.PIPE))
+    monkeypatch.setattr(
+        staging,
+        "subprocess",
+        SimpleNamespace(Popen=burst_command, DEVNULL=subprocess.DEVNULL, PIPE=subprocess.PIPE),
+    )
     monkeypatch.setattr(tops_stack, "safe_shell_path", lambda path: True)
 
     def tops_command(args, cwd, **kwargs):
@@ -123,7 +148,9 @@ def test_b0_real_adapter_chain_with_mocked_external_tools(raw_plan, monkeypatch)
                     create_file(cwd / "merged" / "geom_reference" / (name + suffix))
         return subprocess.CompletedProcess(args, 0)
 
-    monkeypatch.setattr(tops_stack, "subprocess", SimpleNamespace(run=tops_command, STDOUT=subprocess.STDOUT))
+    monkeypatch.setattr(
+        tops_stack, "subprocess", SimpleNamespace(run=tops_command, STDOUT=subprocess.STDOUT)
+    )
 
     def unwrap(stack, network, config, work_dir, ledger):
         assert stack.transform is None and stack.crs_epsg is None
@@ -134,8 +161,11 @@ def test_b0_real_adapter_chain_with_mocked_external_tools(raw_plan, monkeypatch)
         product = work_dir / "mock_los_product.json"
         create_file(product)
         return SimpleNamespace(
-            artifact_paths={"mock_product": product}, geometry="LOS", units="mm/yr",
-            crs_epsg=config.city.utm_epsg, transform=(25, 0, 500000, 0, -25, 3200000),
+            artifact_paths={"mock_product": product},
+            geometry="LOS",
+            units="mm/yr",
+            crs_epsg=config.city.utm_epsg,
+            transform=(25, 0, 500000, 0, -25, 3200000),
         )
 
     for name, symbol, function in (

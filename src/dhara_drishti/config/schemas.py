@@ -1,10 +1,10 @@
 """Immutable configuration for the single-track LOS pipeline."""
 
+import re
 from dataclasses import dataclass
 from datetime import date
 from math import isfinite
 from pathlib import Path
-import re
 
 
 class ConfigValidationError(ValueError):
@@ -33,8 +33,13 @@ class CityConfig:
         object.__setattr__(self, "aoi_bounds", tuple(self.aoi_bounds))
         west, south, east, north = self.aoi_bounds
         if not (-180 <= west < east <= 180 and -80 <= south < north <= 84):
-            raise ConfigValidationError("AOI must be an ordered WGS84 west/south/east/north box in UTM latitudes")
-        if type(self.utm_epsg) is not int or self.utm_epsg not in (*range(32601, 32661), *range(32701, 32761)):
+            raise ConfigValidationError(
+                "AOI must be an ordered WGS84 west/south/east/north box in UTM latitudes"
+            )
+        if type(self.utm_epsg) is not int or self.utm_epsg not in (
+            *range(32601, 32661),
+            *range(32701, 32761),
+        ):
             raise ConfigValidationError("utm_epsg must be a WGS84 UTM EPSG code")
         if type(self.relative_orbit) is not int or not 1 <= self.relative_orbit <= 175:
             raise ConfigValidationError("relative_orbit must be an integer from 1 through 175")
@@ -42,8 +47,14 @@ class CityConfig:
             raise ConfigValidationError("direction must be ascending or descending")
         for field in ("start_date", "end_date"):
             value = getattr(self, field)
-            object.__setattr__(self, field, date.fromisoformat(value) if isinstance(value, str) else value)
-        if type(self.start_date) is not date or type(self.end_date) is not date or self.start_date >= self.end_date:
+            object.__setattr__(
+                self, field, date.fromisoformat(value) if isinstance(value, str) else value
+            )
+        if (
+            type(self.start_date) is not date
+            or type(self.end_date) is not date
+            or self.start_date >= self.end_date
+        ):
             raise ConfigValidationError("start_date must precede end_date")
         if self.reference_latlon is not None:
             lat, lon = self.reference_latlon
@@ -86,7 +97,9 @@ class PipelineConfig:
                 raise ConfigValidationError(f"{name} must contain two positive integers")
             object.__setattr__(self, name, values)
         if any(type(v) is not int or v < 1 for v in (self.max_temporal_days, self.redundant_k)):
-            raise ConfigValidationError("max_temporal_days and redundant_k must be positive integers")
+            raise ConfigValidationError(
+                "max_temporal_days and redundant_k must be positive integers"
+            )
 
 
 @dataclass(frozen=True)

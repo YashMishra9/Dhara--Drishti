@@ -30,6 +30,8 @@ pytest==9.2.0
     # via dhara-drishti (pyproject.toml)
 pyyaml==6.0.4
     # via dhara-drishti (pyproject.toml)
+ruff==0.17.6
+    # via dhara-drishti (pyproject.toml)
 scipy==1.17.1 ; python_full_version < '3.12'
     # via dhara-drishti (pyproject.toml)
 scipy==1.18.1 ; python_full_version >= '3.12'

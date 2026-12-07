@@ -1,12 +1,12 @@
 """Persist per-run telemetry and the runtime environment."""
 
 import csv
-from dataclasses import asdict
-from importlib.metadata import distributions
 import json
 import platform
 import shutil
 import sys
+from dataclasses import asdict
+from importlib.metadata import distributions
 from pathlib import Path
 
 import psutil
@@ -23,7 +23,9 @@ def hardware_snapshot(path: Path) -> dict:
         "cpu_physical": psutil.cpu_count(logical=False),
         "ram_bytes": psutil.virtual_memory().total,
         "disk_free_bytes": shutil.disk_usage(path).free,
-        "software_versions": {p.metadata["Name"]: p.version for p in distributions() if p.metadata["Name"]},
+        "software_versions": {
+            p.metadata["Name"]: p.version for p in distributions() if p.metadata["Name"]
+        },
     }
 
 
@@ -39,10 +41,18 @@ def write_telemetry(work_dir: Path, ledger: CostLedger) -> None:
     row = {
         "run_id": ledger.run_id,
         "config_hash": ledger.config_hash,
-        **{name: getattr(ledger, name) for name in (
-            "download_time_sec", "compute_wall_sec", "peak_rss_gb", "raw_download_gb",
-            "peak_scratch_gb", "retained_output_gb", "cloud_credits_or_cost",
-        )},
+        **{
+            name: getattr(ledger, name)
+            for name in (
+                "download_time_sec",
+                "compute_wall_sec",
+                "peak_rss_gb",
+                "raw_download_gb",
+                "peak_scratch_gb",
+                "retained_output_gb",
+                "cloud_credits_or_cost",
+            )
+        },
     }
     with (work_dir / "cost_ledger.csv").open("w", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=list(row))

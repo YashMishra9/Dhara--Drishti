@@ -1,13 +1,17 @@
 """Run a single configuration through the common baseline and experiment stages."""
 
-from dataclasses import asdict, replace
 import json
-from pathlib import Path
 import os
 import shutil
+from dataclasses import asdict, replace
+from pathlib import Path
 from uuid import uuid4
 
-from dhara_drishti.acquisition.burst_staging import earthdata_configured, load_burst_plan, stage_bursts
+from dhara_drishti.acquisition.burst_staging import (
+    earthdata_configured,
+    load_burst_plan,
+    stage_bursts,
+)
 from dhara_drishti.acquisition.manifest import load_input_manifest, verify_inputs
 from dhara_drishti.config import RunConfig, compute_config_hash
 from dhara_drishti.config.loader import config_payload
@@ -33,19 +37,27 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
     inputs = None
     if mode == "asf_tops_stack":
         if config.experiment_id != "B0" or config.pipeline.network_strategy != "dense_sbas":
-            raise ValueError("Real pilot execution currently requires B0 and the dense_sbas network")
+            raise ValueError(
+                "Real pilot execution currently requires B0 and the dense_sbas network"
+            )
         if config.pipeline.unwrapper == "poisson_dct_synthetic":
             raise ValueError("Real pilot execution requires a real unwrapper")
     else:
         inputs = load_input_manifest(config.input_manifest, city, raw=raw)
-    run_id = config.run_id or f"{city.city_id}_{config.experiment_id}_{config_hash[:12]}_{uuid4().hex[:12]}"
+    run_id = (
+        config.run_id
+        or f"{city.city_id}_{config.experiment_id}_{config_hash[:12]}_{uuid4().hex[:12]}"
+    )
     config = replace(config, config_hash=config_hash, run_id=run_id)
     work_dir = config.output_dir / city.city_id / config.experiment_id / config_hash / run_id
     work_dir.mkdir(parents=True, exist_ok=False)
 
     ledger = CostLedger(run_id, config_hash, hardware_snapshot(work_dir))
     write_json(work_dir / "run_config.json", config_payload(config))
-    write_json(work_dir / "input_manifest.json", raw if inputs is None else json.loads(json.dumps(asdict(inputs), default=str)))
+    write_json(
+        work_dir / "input_manifest.json",
+        raw if inputs is None else json.loads(json.dumps(asdict(inputs), default=str)),
+    )
 
     stage = "verify_inputs"
     products = None
@@ -60,11 +72,24 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
                     missing.append("Earthdata username/password or ~/.netrc")
                 if os.name != "posix":
                     missing.append("Linux/WSL2 runtime")
-                missing.extend(tool for tool in ("burst2safe", "stackSentinel.py", "bash", config.pipeline.unwrapper, "smallbaselineApp.py") if not shutil.which(tool))
+                missing.extend(
+                    tool
+                    for tool in (
+                        "burst2safe",
+                        "stackSentinel.py",
+                        "bash",
+                        config.pipeline.unwrapper,
+                        "smallbaselineApp.py",
+                    )
+                    if not shutil.which(tool)
+                )
                 if missing:
                     raise RuntimeError("Missing pilot prerequisites: " + ", ".join(missing))
                 plan = load_burst_plan(raw, config.input_manifest, city)
-                write_json(work_dir / "resolved_burst_plan.json", json.loads(json.dumps(asdict(plan), default=str)))
+                write_json(
+                    work_dir / "resolved_burst_plan.json",
+                    json.loads(json.dumps(asdict(plan), default=str)),
+                )
             stage = "stage_asf_bursts"
             staged = stage_bursts(plan, city, work_dir.resolve() / "safe", ledger)
             stage = "prepare_and_coregister"
@@ -87,7 +112,9 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
         with profile_stage(stage, work_dir, ledger, module_id="MOD-05"):
             from dhara_drishti.interferometry.unwrap import run_interferometry_and_unwrap
 
-            unwrapped = run_interferometry_and_unwrap(stack, network, config, work_dir / "interferometry", ledger)
+            unwrapped = run_interferometry_and_unwrap(
+                stack, network, config, work_dir / "interferometry", ledger
+            )
         stage = "estimate_deformation"
         with profile_stage(stage, work_dir, ledger, module_id="MOD-06"):
             from dhara_drishti.deformation.velocity import estimate_deformation
@@ -98,11 +125,16 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
                 for key, path in manifest.artifact_paths.items()
             }
             if mode == "asf_tops_stack" and (
-                not artifacts or any(not (work_dir / path).is_file() for path in artifacts.values())
-                or manifest.geometry != "LOS" or manifest.units != "mm/yr"
-                or manifest.crs_epsg != city.utm_epsg or manifest.transform is None
+                not artifacts
+                or any(not (work_dir / path).is_file() for path in artifacts.values())
+                or manifest.geometry != "LOS"
+                or manifest.units != "mm/yr"
+                or manifest.crs_epsg != city.utm_epsg
+                or manifest.transform is None
             ):
-                raise ValueError("Real B0 requires geocoded LOS products in mm/yr and verified local artifact paths")
+                raise ValueError(
+                    "Real B0 requires geocoded LOS products in mm/yr and verified local artifact paths"
+                )
             products = manifest
     except Exception as exc:
         failed_stage, error = stage, f"{type(exc).__name__}: {exc}"
@@ -119,22 +151,35 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
     }
     status = "FAILED" if failed_stage else "COMPLETED"
     result = ExperimentRunResult(
-        run_id, city.city_id, config.experiment_id, config_hash, status, "cold", ledger, products,
-        work_dir / "run_summary.json", held_constant, failed_stage, error,
+        run_id,
+        city.city_id,
+        config.experiment_id,
+        config_hash,
+        status,
+        "cold",
+        ledger,
+        products,
+        work_dir / "run_summary.json",
+        held_constant,
+        failed_stage,
+        error,
     )
-    write_json(result.run_summary_path, {
-        "run_id": run_id,
-        "city_id": city.city_id,
-        "experiment_id": config.experiment_id,
-        "config_hash": config_hash,
-        "status": status,
-        "cache_state": result.cache_state,
-        "force_cold_cache": force_cold_cache,
-        "input_mode": mode,
-        "random_seed": None,
-        "held_constant": held_constant,
-        "failed_stage": failed_stage,
-        "error_message": error,
-        "deformation_artifacts": artifacts if products is not None else {},
-    })
+    write_json(
+        result.run_summary_path,
+        {
+            "run_id": run_id,
+            "city_id": city.city_id,
+            "experiment_id": config.experiment_id,
+            "config_hash": config_hash,
+            "status": status,
+            "cache_state": result.cache_state,
+            "force_cold_cache": force_cold_cache,
+            "input_mode": mode,
+            "random_seed": None,
+            "held_constant": held_constant,
+            "failed_stage": failed_stage,
+            "error_message": error,
+            "deformation_artifacts": artifacts if products is not None else {},
+        },
+    )
     return result

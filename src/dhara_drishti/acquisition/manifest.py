@@ -1,12 +1,12 @@
 """Read and verify a local, pre-staged input manifest."""
 
+import json
+import re
 from dataclasses import dataclass
 from datetime import date
 from hashlib import sha256
-import json
 from math import isfinite
 from pathlib import Path
-import re
 
 from dhara_drishti.config import CityConfig
 from dhara_drishti.config.schemas import validate_id
@@ -46,25 +46,39 @@ def load_input_manifest(path: Path, city: CityConfig, *, raw: dict | None = None
         if raw["relative_orbit"] != city.relative_orbit or raw["direction"] != city.direction:
             raise ValueError("manifest track and direction must match the run configuration")
         mode = raw["mode"]
-        if (mode, raw["product_type"]) not in (("synthetic", "SYNTHETIC_SLC"), ("staged_coreg", "SLC")):
+        if (mode, raw["product_type"]) not in (
+            ("synthetic", "SYNTHETIC_SLC"),
+            ("staged_coreg", "SLC"),
+        ):
             raise ValueError("expected a synthetic SLC fixture or a pre-coregistered SLC stack")
         epochs = tuple(
-            Epoch(item["epoch_id"], date.fromisoformat(item["acquisition_date"]), float(item["perp_baseline_m"]))
+            Epoch(
+                item["epoch_id"],
+                date.fromisoformat(item["acquisition_date"]),
+                float(item["perp_baseline_m"]),
+            )
             for item in raw["epochs"]
         )
         for epoch in epochs:
             validate_id(epoch.epoch_id, "epoch_id")
-            if not city.start_date <= epoch.acquisition_date <= city.end_date or not isfinite(epoch.perp_baseline_m):
+            if not city.start_date <= epoch.acquisition_date <= city.end_date or not isfinite(
+                epoch.perp_baseline_m
+            ):
                 raise ValueError(f"invalid date or perpendicular baseline for {epoch.epoch_id}")
         dates = tuple(epoch.acquisition_date for epoch in epochs)
-        if len(epochs) < 3 or dates != tuple(sorted(set(dates))) or len({e.epoch_id for e in epochs}) != len(epochs):
+        if (
+            len(epochs) < 3
+            or dates != tuple(sorted(set(dates)))
+            or len({e.epoch_id for e in epochs}) != len(epochs)
+        ):
             raise ValueError("need at least three unique epochs in strictly increasing date order")
         transform = tuple(float(v) for v in raw["transform"])
         a, b, _, d, e, _ = transform
         if not all(map(isfinite, transform)) or not isfinite(a * e - b * d) or a * e == b * d:
             raise ValueError("transform must be a finite, invertible affine")
         artifacts = tuple(
-            Artifact((path.parent / item["path"]).resolve(), item["sha256"]) for item in raw["artifacts"]
+            Artifact((path.parent / item["path"]).resolve(), item["sha256"])
+            for item in raw["artifacts"]
         )
         paths = {item.path for item in artifacts}
         if not artifacts or len(paths) != len(artifacts):
@@ -76,7 +90,9 @@ def load_input_manifest(path: Path, city: CityConfig, *, raw: dict | None = None
             cube = (path.parent / raw["slc_cube_path"]).resolve()
             if cube not in paths:
                 raise ValueError("slc_cube_path must be listed in artifacts")
-            return InputManifest(mode, epochs, city.utm_epsg, transform, artifacts, slc_cube_path=cube)
+            return InputManifest(
+                mode, epochs, city.utm_epsg, transform, artifacts, slc_cube_path=cube
+            )
         coreg_dir = (path.parent / raw["coreg_dir"]).resolve()
         if not coreg_dir.is_dir() or not all(p.is_relative_to(coreg_dir) for p in paths):
             raise ValueError("coreg_dir must contain the declared artifacts")

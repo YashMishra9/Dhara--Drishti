@@ -1,8 +1,8 @@
 """Write an ASF burst catalog and observed gaps for a configured track."""
 
 import argparse
-from dataclasses import asdict
 import json
+from dataclasses import asdict
 from pathlib import Path
 
 from dhara_drishti.acquisition.sentinel1 import query_sar_inventory

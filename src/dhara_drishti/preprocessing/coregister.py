@@ -1,8 +1,8 @@
 """Validate the co-registered stack at the MOD-04/MOD-05 boundary."""
 
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
-import shutil
 
 import numpy as np
 
@@ -20,8 +20,9 @@ class CoregStackManifest:
     slc_cube: np.ndarray | None = None
 
 
-def prepare_and_coregister(inputs: InputManifest, config: RunConfig, work_dir: Path,
-                          ledger: CostLedger) -> CoregStackManifest:
+def prepare_and_coregister(
+    inputs: InputManifest, config: RunConfig, work_dir: Path, ledger: CostLedger
+) -> CoregStackManifest:
     """Open a pre-coregistered stack or the explicitly synthetic in-memory fixture."""
     cube = None
     if inputs.mode == "synthetic":
@@ -40,4 +41,6 @@ def prepare_and_coregister(inputs: InputManifest, config: RunConfig, work_dir: P
             raise ValueError("Synthetic unwrapping is restricted to synthetic inputs")
         if shutil.which(config.pipeline.unwrapper) is None:
             raise FileNotFoundError(f"Unwrapper not found on PATH: {config.pipeline.unwrapper}")
-    return CoregStackManifest(inputs.epochs, inputs.crs_epsg, inputs.transform, inputs.coreg_dir, cube)
+    return CoregStackManifest(
+        inputs.epochs, inputs.crs_epsg, inputs.transform, inputs.coreg_dir, cube
+    )

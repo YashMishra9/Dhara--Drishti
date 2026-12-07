@@ -1,9 +1,9 @@
 """Metadata-only Sentinel-1 burst search and observed cadence audit."""
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
-import re
 
 from dhara_drishti.config import CityConfig
 

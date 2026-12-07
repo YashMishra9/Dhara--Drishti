@@ -1,11 +1,11 @@
 """Execute the opt-in ISCE2 topsStack SLC workflow and validate its radar products."""
 
-from dataclasses import asdict
-from math import isfinite
-from pathlib import Path
 import re
 import shutil
 import subprocess
+from dataclasses import asdict
+from math import isfinite
+from pathlib import Path
 
 from dhara_drishti.acquisition.burst_staging import BurstPlan
 from dhara_drishti.acquisition.manifest import Epoch
@@ -28,7 +28,9 @@ def safe_shell_path(path: Path) -> bool:
     return bool(re.fullmatch(r"[/A-Za-z0-9_.-]+", str(path)))
 
 
-def run_tops_stack(plan: BurstPlan, city: CityConfig, staged: Path, work: Path) -> tuple[Epoch, ...]:
+def run_tops_stack(
+    plan: BurstPlan, city: CityConfig, staged: Path, work: Path
+) -> tuple[Epoch, ...]:
     executable = shutil.which("stackSentinel.py")
     bash = shutil.which("bash")
     if not executable or not bash:
@@ -38,7 +40,9 @@ def run_tops_stack(plan: BurstPlan, city: CityConfig, staged: Path, work: Path) 
         raise ValueError("Expected one staged SAFE per planned epoch")
     # topsStack emits shell scripts containing unquoted paths.
     if any(not safe_shell_path(path) for path in (work, *safes, plan.dem.path)):
-        raise ValueError("topsStack requires Linux paths without whitespace or shell metacharacters")
+        raise ValueError(
+            "topsStack requires Linux paths without whitespace or shell metacharacters"
+        )
     if shutil.disk_usage(work.parent).free < plan.min_free_bytes:
         raise OSError("Free space below min_free_bytes before co-registration")
     work.mkdir()
@@ -53,11 +57,31 @@ def run_tops_stack(plan: BurstPlan, city: CityConfig, staged: Path, work: Path) 
     dates = [day.strftime("%Y%m%d") for day in plan.dates]
     nesd = len(plan.groups[0]) > 1
     command = [
-        executable, "-s", str(safe_list), "-w", str(work), "-d", str(plan.dem.path),
-        "-o", str(work / "orbits"), "-a", str(work / "aux"), "-W", "slc",
-        "-b", f"{south} {north} {west} {east}", "-n", str(plan.swath),
-        "-p", plan.polarization.lower(), "-m", dates[0], "-C", "NESD" if nesd else "geometry",
-        "--num_proc", "1",
+        executable,
+        "-s",
+        str(safe_list),
+        "-w",
+        str(work),
+        "-d",
+        str(plan.dem.path),
+        "-o",
+        str(work / "orbits"),
+        "-a",
+        str(work / "aux"),
+        "-W",
+        "slc",
+        "-b",
+        f"{south} {north} {west} {east}",
+        "-n",
+        str(plan.swath),
+        "-p",
+        plan.polarization.lower(),
+        "-m",
+        dates[0],
+        "-C",
+        "NESD" if nesd else "geometry",
+        "--num_proc",
+        "1",
     ]
     log = work / "topsstack.log"
     with log.open("wb") as output:
@@ -67,7 +91,9 @@ def run_tops_stack(plan: BurstPlan, city: CityConfig, staged: Path, work: Path) 
         if not scripts:
             raise ValueError("topsStack did not generate run scripts")
         for script in scripts:
-            if subprocess.run([bash, "-e", str(script)], cwd=work, stdout=output, stderr=subprocess.STDOUT).returncode:
+            if subprocess.run(
+                [bash, "-e", str(script)], cwd=work, stdout=output, stderr=subprocess.STDOUT
+            ).returncode:
                 raise RuntimeError(f"topsStack {script.name} failed; see {log}")
 
     merged = work / "merged"
@@ -86,18 +112,30 @@ def run_tops_stack(plan: BurstPlan, city: CityConfig, staged: Path, work: Path) 
             pair = f"{dates[0]}_{stamp}"
             path = work / "baselines" / pair / f"{pair}.txt"
             values = re.findall(r"^Bperp \(average\):\s*(\S+)", path.read_text(), flags=re.M)
-            baseline, = _finite_values(list(map(float, values)), path)
+            (baseline,) = _finite_values(list(map(float, values)), path)
             if nesd:
                 offsets[stamp] = {}
                 for axis in ("azimuth", "range"):
                     path = work / "misreg" / axis / "dates" / f"{stamp}.txt"
-                    offsets[stamp][axis] = _finite_values(list(map(float, path.read_text().split())), path)
+                    offsets[stamp][axis] = _finite_values(
+                        list(map(float, path.read_text().split())), path
+                    )
         epochs.append(Epoch(stamp, day, baseline))
-    write_json(work / "coreg_stack_manifest.json", {
-        "geometry": "radar", "reference_date": dates[0], "coregistration": "NESD" if nesd else "geometry",
-        "slc_dir": "merged/SLC", "geometry_dir": "merged/geom_reference", "baseline_dir": "merged/baselines",
-        "estimated_misregistration_px": offsets,
-        "epochs": [{**asdict(epoch), "acquisition_date": epoch.acquisition_date.isoformat()} for epoch in epochs],
-        "residual_offset_qc": "PENDING",
-    })
+    write_json(
+        work / "coreg_stack_manifest.json",
+        {
+            "geometry": "radar",
+            "reference_date": dates[0],
+            "coregistration": "NESD" if nesd else "geometry",
+            "slc_dir": "merged/SLC",
+            "geometry_dir": "merged/geom_reference",
+            "baseline_dir": "merged/baselines",
+            "estimated_misregistration_px": offsets,
+            "epochs": [
+                {**asdict(epoch), "acquisition_date": epoch.acquisition_date.isoformat()}
+                for epoch in epochs
+            ],
+            "residual_offset_qc": "PENDING",
+        },
+    )
     return tuple(epochs)

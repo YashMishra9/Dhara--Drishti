@@ -1,9 +1,9 @@
 """YAML/JSON ingestion and canonical configuration hashes."""
 
+import json
 from dataclasses import asdict, is_dataclass, replace
 from datetime import date
 from hashlib import sha256
-import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -57,7 +57,9 @@ def load_city_config(path: Path) -> CityConfig:
         raise ConfigValidationError(f"{path}: {exc}") from exc
 
 
-def load_run_config(city_path: Path, experiment_path: Path, *, overrides: dict | None = None) -> RunConfig:
+def load_run_config(
+    city_path: Path, experiment_path: Path, *, overrides: dict | None = None
+) -> RunConfig:
     """Read a city and run config, resolving run paths from the experiment file."""
     city_path, experiment_path = Path(city_path), Path(experiment_path)
     raw = _read_mapping(experiment_path)

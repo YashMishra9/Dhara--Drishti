@@ -9,6 +9,7 @@ dependencies:
   - pyyaml
   - psutil
   - pytest
+  - ruff
   - pydantic>=2
   - pip:
       - -e .
