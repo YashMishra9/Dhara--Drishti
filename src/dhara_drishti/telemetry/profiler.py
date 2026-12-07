@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Event, Thread
 from time import perf_counter
+from typing import Protocol
 
 import psutil
 
@@ -63,8 +64,12 @@ def directory_bytes(path: Path) -> int:
     return sum(file.stat().st_size for file in path.rglob("*") if file.is_file() and not file.is_symlink())
 
 
+class WallClockLedger(Protocol):
+    def record_stage(self, stage_name: str, wall_sec: float, work_dir: Path) -> None: ...
+
+
 @contextmanager
-def profile_stage(stage_name: str, work_dir: Path, ledger: CostLedger | None, *,
+def profile_stage(stage_name: str, work_dir: Path, ledger: CostLedger | WallClockLedger | None, *,
                   module_id: str | None = None, kind: str = "compute"):
     if module_id is None:
         module_id = "MOD-06" if stage_name == "inversion_velocity" else "MOD-05"
@@ -72,6 +77,16 @@ def profile_stage(stage_name: str, work_dir: Path, ledger: CostLedger | None, *,
     metrics = StageMetrics(stage_name, module_id, kind)
     if ledger is None:
         yield metrics
+        return
+
+    if not isinstance(ledger, CostLedger):
+        start = perf_counter()
+        try:
+            yield metrics
+            metrics.status = "COMPLETED"
+        finally:
+            metrics.wall_sec = perf_counter() - start
+            ledger.record_stage(stage_name=stage_name, wall_sec=metrics.wall_sec, work_dir=work_dir)
         return
 
     process = psutil.Process()
