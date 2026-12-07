@@ -82,7 +82,7 @@ All Python interfaces below are **`PROPOSED`** and **`TO VERIFY`** during `PH-01
 ---
 
 ### `MOD-01` — Configuration and Schema Validation (`dhara_drishti.config`)
-- **Implementation status:** City and run validation, SHA-256 hashing, and file loading are implemented. Numerical gate thresholds and sweep schema approval remain pending.
+- **Implementation status:** City/run validation, YAML/JSON loaders, CLI pipeline overrides, canonical hashing and immutable sweep grids for supported network, multilook and coherence fields are implemented. Backend-specific levers await toolchain and sweep approval. WS-C owns the current numerical gate loader. The shared gate location and threshold calibration remain open.
 - **Module ID:** `MOD-01` | **Module Name:** `config` | **Architecture:** `ARC-01`
 - **Purpose:** Load, validate, and deterministically hash city profiles, pipeline configs, and pre-registered quality gates.
 - **Responsibilities:**
