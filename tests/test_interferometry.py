@@ -1,0 +1,194 @@
+"""Unit and synthetic CPU fixture tests for MOD-05 (dhara_drishti.interferometry)."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+from pathlib import Path
+import subprocess
+
+import numpy as np
+import pytest
+
+from dhara_drishti.interferometry import (
+    EpochMeta,
+    InterferogramError,
+    NetworkConfig,
+    PairNetworkError,
+    UnwrappingError,
+    apply_pre_unwrap_coherence_mask,
+    build_isce2_ifg_command,
+    build_pair_network,
+    compute_complex_coherence,
+    generate_interferograms_from_slc_cube,
+    multilook_complex,
+    run_interferometry_and_unwrap,
+    unwrap_phase_2d_poisson_synthetic,
+    wrap_phase,
+)
+from dhara_drishti.interferometry.unwrap import _check_external_unwrapper, _run_external_unwrapper_cmd
+
+
+def _make_epochs(day_offsets: list[int], baselines: list[float] | None = None) -> list[EpochMeta]:
+    start = date(2024, 1, 1)
+    if baselines is None:
+        baselines = [0.0 for _ in day_offsets]
+    return [
+        EpochMeta(
+            epoch_id=f"EP_{idx:02d}",
+            acquisition_date=start + timedelta(days=offset),
+            perp_baseline_m=b,
+        )
+        for idx, (offset, b) in enumerate(zip(day_offsets, baselines))
+    ]
+
+
+class _FakeLedger:
+    def __init__(self) -> None:
+        self.stages: list[tuple[str, float, Path]] = []
+
+    def record_stage(self, stage_name: str, wall_sec: float, work_dir: Path) -> None:
+        self.stages.append((stage_name, wall_sec, work_dir))
+
+
+def test_build_pair_network_dense_and_redundant_k() -> None:
+    epochs = _make_epochs([0, 12, 24, 36, 48])
+    dense = build_pair_network(
+        epochs,
+        NetworkConfig(strategy="dense_sbas", max_temporal_days=24, max_perp_baseline_m=100.0),
+    )
+    assert dense.is_connected
+    assert dense.matrix_rank == 4
+    assert len(dense.edges) == 7  # 4 step-1 + 3 step-2
+    assert dense.triangle_count == 3
+
+    red2 = build_pair_network(
+        epochs,
+        NetworkConfig(strategy="redundant_k", redundant_k=2, max_temporal_days=36),
+    )
+    assert red2.is_connected
+    assert len(red2.edges) == 7
+
+
+def test_build_pair_network_sparse_long_baseline() -> None:
+    # Two annual cycles with short perpendicular baselines linking every epoch.
+    epochs = _make_epochs([0, 12, 180, 192, 360, 372], baselines=[0.0, 1.0, 2.0, -1.0, 0.5, 1.5])
+    net = build_pair_network(
+        epochs,
+        NetworkConfig(
+            strategy="sparse_long_baseline",
+            long_baseline_min_days=160,
+            long_baseline_max_days=400,
+            long_baseline_max_perp_m=5.0,
+        ),
+    )
+    assert net.is_connected
+    assert all(e.temporal_baseline_days >= 160 for e in net.edges)
+    assert all(abs(e.perp_baseline_m) <= 5.0 for e in net.edges)
+
+
+def test_build_pair_network_fails_loudly_on_gap_disconnection() -> None:
+    # 72-day gap breaks max_temporal_days=24 connectivity.
+    epochs = _make_epochs([0, 12, 24, 96, 108, 120])
+    with pytest.raises(PairNetworkError, match="Disconnected pair network"):
+        build_pair_network(epochs, NetworkConfig(strategy="dense_sbas", max_temporal_days=24))
+
+
+def test_build_pair_network_rejects_duplicates_and_small_stacks() -> None:
+    with pytest.raises(PairNetworkError, match="At least 2"):
+        build_pair_network(_make_epochs([0]), NetworkConfig())
+
+    dup_dates = [
+        EpochMeta("A", date(2024, 1, 1)),
+        EpochMeta("B", date(2024, 1, 1)),
+    ]
+    with pytest.raises(PairNetworkError, match="Duplicate acquisition_date"):
+        build_pair_network(dup_dates, NetworkConfig())
+
+
+def test_coherence_multilook_and_empty_mask_rejection() -> None:
+    rng = np.random.default_rng(42)
+    amp = rng.uniform(1.0, 2.0, size=(16, 16))
+    phase1 = rng.uniform(-np.pi, np.pi, size=(16, 16))
+    yy, xx = np.mgrid[0:16, 0:16]
+    ramp = 0.2 * yy + 0.1 * xx
+    slc1 = amp * np.exp(1j * phase1)
+    slc2 = amp * np.exp(1j * (phase1 + ramp))
+
+    wrapped, coh = compute_complex_coherence(slc1, slc2, window_size=(3, 3))
+    assert wrapped.shape == (16, 16)
+    assert float(np.min(coh)) > 0.85
+
+    ml = multilook_complex(coh, range_looks=2, azimuth_looks=4)
+    assert ml.shape == (4, 8)
+
+    with pytest.raises(InterferogramError, match="Multilook factors"):
+        multilook_complex(coh, range_looks=0, azimuth_looks=1)
+
+    with pytest.raises(InterferogramError, match="left 0 valid pixels"):
+        apply_pre_unwrap_coherence_mask(np.full((4, 4), 0.1, dtype=np.float32), min_coherence=0.8)
+
+
+def test_poisson_synthetic_unwrapper_and_mod05_pipeline(tmp_path: Path) -> None:
+    # Build smooth synthetic Gaussian bowl spanning > 2*pi radians.
+    yy, xx = np.mgrid[0:32, 0:32]
+    true_phase = -8.5 * np.exp(-((yy - 16.0) ** 2 + (xx - 16.0) ** 2) / (2 * 5.0**2))
+    wrapped = wrap_phase(true_phase)
+    unwrapped = unwrap_phase_2d_poisson_synthetic(wrapped)
+
+    # Align arbitrary constant 2*pi*k offset on reference corner and check fidelity.
+    diff = (unwrapped - unwrapped[0, 0]) - (true_phase - true_phase[0, 0])
+    assert float(np.sqrt(np.mean(diff**2))) < 0.05
+
+    # Full synthetic SLC cube -> generate IFGs -> MOD-05 run_interferometry_and_unwrap.
+    epochs = _make_epochs([0, 12, 24, 36])
+    net = build_pair_network(epochs, NetworkConfig(strategy="dense_sbas", max_temporal_days=24))
+    rng = np.random.default_rng(7)
+    speckle = rng.uniform(-np.pi, np.pi, size=(32, 32))
+    slc_cube = np.stack(
+        [np.exp(1j * (speckle + 0.35 * idx * true_phase)) for idx in range(len(epochs))],
+        axis=0,
+    )
+    ledger = _FakeLedger()
+    cfg = {
+        "run_id": "SYNTH_RUN_01",
+        "config_hash": "abc123",
+        "pipeline": {
+            "unwrapper": "poisson_dct_synthetic",
+            "multilook_looks": (1, 1),
+            "pre_unwrap_coherence_min": 0.4,
+            "coherence_window": (3, 3),
+        },
+    }
+    manifest = run_interferometry_and_unwrap(
+        stack={"slc_cube": slc_cube},
+        network=net,
+        config=cfg,
+        work_dir=tmp_path,
+        ledger=ledger,
+    )
+    assert manifest.unwrapped_phase_rad is not None
+    assert manifest.unwrapped_phase_rad.shape == (len(net.edges), 32, 32)
+    assert [s[0] for s in ledger.stages] == ["interferogram_coherence", "filtering_unwrapping"]
+
+    # Also test command builder and missing-binary fail-loudly semantics.
+    cmd = build_isce2_ifg_command(tmp_path / "coreg", tmp_path / "ifg", net, multilook_looks=(10, 2))
+    assert "--num-pairs" in cmd and str(len(net.edges)) in cmd
+
+    with pytest.raises(UnwrappingError, match="unavailable"):
+        _check_external_unwrapper("snaphu")
+
+
+def test_external_unwrapper_subprocess_mock_failure(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    def _fake_run(*args, **kwargs):  # type: ignore[no-untyped-def]
+        return subprocess.CompletedProcess(args=args[0], returncode=2, stdout="", stderr="OOM killed")
+
+    monkeypatch.setattr(subprocess, "run", _fake_run)
+    with pytest.raises(UnwrappingError, match="OOM killed"):
+        _run_external_unwrapper_cmd(["snaphu", "-f", "conf"], work_dir=tmp_path)
+
+
+def test_generate_interferograms_shape_mismatch() -> None:
+    epochs = _make_epochs([0, 12, 24])
+    net = build_pair_network(epochs, NetworkConfig(strategy="dense_sbas", max_temporal_days=24))
+    with pytest.raises(InterferogramError, match="does not match PairNetwork"):
+        generate_interferograms_from_slc_cube(np.ones((2, 8, 8), dtype=np.complex64), net)
