@@ -83,7 +83,12 @@ def stage_profiler(
         start = time.perf_counter()
         LOGGER.info(
             "Starting stage",
-            extra={"module_id": module_id, "stage": stage_name, "run_id": run_id, "config_hash": config_hash},
+            extra={
+                "module_id": module_id,
+                "stage": stage_name,
+                "run_id": run_id,
+                "config_hash": config_hash,
+            },
         )
         try:
             yield
@@ -92,16 +97,27 @@ def stage_profiler(
             LOGGER.info(
                 "Finished stage in %.4fs",
                 elapsed,
-                extra={"module_id": module_id, "stage": stage_name, "run_id": run_id, "config_hash": config_hash},
+                extra={
+                    "module_id": module_id,
+                    "stage": stage_name,
+                    "run_id": run_id,
+                    "config_hash": config_hash,
+                },
             )
-            if ledger is not None and hasattr(ledger, "record_stage") and callable(ledger.record_stage):
+            if (
+                ledger is not None
+                and hasattr(ledger, "record_stage")
+                and callable(ledger.record_stage)
+            ):
                 ledger.record_stage(stage_name=stage_name, wall_sec=elapsed, work_dir=work_dir)
     else:
         with profile_stage(stage_name, work_dir, ledger):
             yield
 
 
-def unwrap_phase_2d_poisson_synthetic(wrapped_phase: np.ndarray, mask: np.ndarray | None = None) -> np.ndarray:
+def unwrap_phase_2d_poisson_synthetic(
+    wrapped_phase: np.ndarray, mask: np.ndarray | None = None
+) -> np.ndarray:
     """Unwrap smooth 2D wrapped phase via exact DCT weighted-least-squares Poisson solver.
 
     Intended strictly for continuous synthetic verification fixtures on pure CPU
@@ -113,7 +129,9 @@ def unwrap_phase_2d_poisson_synthetic(wrapped_phase: np.ndarray, mask: np.ndarra
         raise UnwrappingError(f"Expected 2D wrapped phase array; got shape {phi.shape}.")
     rows, cols = phi.shape
     if rows < 2 or cols < 2:
-        raise UnwrappingError(f"Array dimensions must be >= 2x2 for 2D unwrapping; got {phi.shape}.")
+        raise UnwrappingError(
+            f"Array dimensions must be >= 2x2 for 2D unwrapping; got {phi.shape}."
+        )
 
     if mask is not None:
         valid = np.asarray(mask, dtype=bool)
@@ -207,7 +225,9 @@ def unwrap_raster_with_tophu(
     int_file, cor_file = Path(int_path), Path(cor_path)
     unw_file, cc_file = Path(unw_path), Path(conncomp_path)
     if not int_file.is_file() or not cor_file.is_file():
-        raise UnwrappingError(f"Missing input interferogram/coherence rasters: {int_file}, {cor_file}")
+        raise UnwrappingError(
+            f"Missing input interferogram/coherence rasters: {int_file}, {cor_file}"
+        )
 
     with rasterio.open(int_file) as src:
         height, width = int(src.height), int(src.width)
@@ -260,19 +280,112 @@ def unwrap_raster_with_tophu(
     return unw_file, cc_file
 
 
+def unwrap_raster_with_snaphu(
+    int_path: Path,
+    cor_path: Path,
+    unw_path: Path,
+    conncomp_path: Path,
+    *,
+    multilook_looks: tuple[int, int] = (4, 2),
+    cost: Literal["smooth", "defo", "topo"] = "smooth",
+    init: Literal["mcf", "mst"] = "mcf",
+    min_coherence: float = 0.0,
+    ntiles: tuple[int, int] = (1, 1),
+    scratchdir: Path | None = None,
+) -> tuple[Path, Path]:
+    """Unwrap on-disk complex interferogram + coherence rasters using `snaphu-py` (SNAPHU v2)."""
+    try:
+        import rasterio  # type: ignore
+        import snaphu  # type: ignore
+    except ImportError as exc:
+        raise UnwrappingError(
+            "On-disk SNAPHU Python unwrapping requires `snaphu` (`snaphu-py`) and `rasterio`."
+        ) from exc
+
+    int_file, cor_file = Path(int_path), Path(cor_path)
+    unw_file, cc_file = Path(unw_path), Path(conncomp_path)
+    if not int_file.is_file() or not cor_file.is_file():
+        raise UnwrappingError(
+            f"Missing input interferogram/coherence rasters: {int_file}, {cor_file}"
+        )
+
+    with rasterio.open(int_file) as src_int, rasterio.open(cor_file) as src_cor:
+        igram = src_int.read(1).astype(np.complex64, copy=False)
+        coh = src_cor.read(1).astype(np.float32, copy=False)
+        if igram.shape != coh.shape:
+            raise UnwrappingError(
+                f"Interferogram shape {igram.shape} does not match coherence shape {coh.shape}."
+            )
+        height, width = int(src_int.height), int(src_int.width)
+        crs = src_int.crs
+        transform = src_int.transform
+        driver = src_int.driver or "GTiff"
+
+    valid_mask = (
+        np.isfinite(igram.real)
+        & np.isfinite(igram.imag)
+        & (np.abs(igram) > 0)
+        & np.isfinite(coh)
+        & (coh >= float(min_coherence))
+    )
+    if int(np.count_nonzero(valid_mask)) == 0:
+        raise UnwrappingError("Cannot unwrap with zero finite pixels meeting min_coherence.")
+
+    clean_igram = np.where(valid_mask, igram, 0.0 + 0.0j).astype(np.complex64)
+    clean_coh = np.where(valid_mask, np.clip(coh, 1e-4, 1.0), 0.0).astype(np.float32)
+    nlooks = float(max(1, multilook_looks[0] * multilook_looks[1]))
+
+    unw_file.parent.mkdir(parents=True, exist_ok=True)
+    cc_file.parent.mkdir(parents=True, exist_ok=True)
+    unw_arr, cc_arr = snaphu.unwrap(
+        clean_igram,
+        clean_coh,
+        nlooks=nlooks,
+        cost=cost,
+        init=init,
+        mask=valid_mask,
+        ntiles=ntiles,
+        scratchdir=scratchdir,
+    )
+    unw_out = np.where(
+        valid_mask & np.isfinite(unw_arr), np.asarray(unw_arr, dtype=np.float32), np.nan
+    )
+    cc_out = np.where(valid_mask, np.asarray(cc_arr, dtype=np.uint32), np.uint32(0))
+
+    meta_common = {
+        "driver": driver,
+        "height": height,
+        "width": width,
+        "count": 1,
+        "crs": crs,
+        "transform": transform,
+    }
+    with rasterio.open(unw_file, "w", dtype="float32", nodata=np.nan, **meta_common) as dst:
+        dst.write(unw_out.astype(np.float32), 1)
+    with rasterio.open(cc_file, "w", dtype="uint32", nodata=0, **meta_common) as dst:
+        dst.write(cc_out.astype(np.uint32), 1)
+    return unw_file, cc_file
+
+
 def _check_external_unwrapper(backend: Literal["snaphu", "tophu"]) -> str:
     """Verify external binary or module availability before spawning long SAR jobs."""
-    exe = shutil.which(backend)
-    if exe is not None:
-        return exe
     if backend == "snaphu":
         unwrap_script = resolve_tops_stack_script("unwrap.py")
-        if unwrap_script is not None and importlib.util.find_spec("snaphu") is not None:
+        if unwrap_script is not None and (
+            shutil.which("snaphu") is not None or importlib.util.find_spec("snaphu") is not None
+        ):
             return str(unwrap_script)
         if importlib.util.find_spec("snaphu") is not None:
-            return f"{sys.executable} -m snaphu"
-    if backend == "tophu" and importlib.util.find_spec("tophu") is not None:
-        return "tophu_python_api"
+            return "snaphu_python_api"
+        exe = shutil.which("snaphu")
+        if exe is not None:
+            return exe
+    else:
+        exe = shutil.which(backend)
+        if exe is not None:
+            return exe
+        if importlib.util.find_spec("tophu") is not None:
+            return "tophu_python_api"
     raise UnwrappingError(
         f"Requested unwrapper backend {backend!r} is unavailable on this host PATH/environment. "
         "Verify PH-01/PH-02 WSL2/Linux InSAR toolchain setup before running real unwrapping."
@@ -328,7 +441,9 @@ def _build_unwrapper_command(
     ]
 
 
-def _run_external_unwrapper_cmd(cmd: list[str], work_dir: Path, timeout_sec: int = 3600) -> subprocess.CompletedProcess[str]:
+def _run_external_unwrapper_cmd(
+    cmd: list[str], work_dir: Path, timeout_sec: int = 3600
+) -> subprocess.CompletedProcess[str]:
     """Execute external unwrapper subprocess and fail loudly with stderr diagnostics."""
     proc = subprocess.run(
         cmd,
@@ -375,7 +490,9 @@ def run_interferometry_and_unwrap(
 
     backend = str(_extract_attr(pipeline_cfg, "unwrapper", "snaphu"))
     if backend not in VALID_UNWRAPPERS:
-        raise UnwrappingError(f"Unsupported unwrapper {backend!r}; expected one of {VALID_UNWRAPPERS}.")
+        raise UnwrappingError(
+            f"Unsupported unwrapper {backend!r}; expected one of {VALID_UNWRAPPERS}."
+        )
 
     multilook_raw = _extract_attr(pipeline_cfg, "multilook_looks", (1, 1))
     multilook_looks = (int(multilook_raw[0]), int(multilook_raw[1]))
@@ -389,7 +506,11 @@ def run_interferometry_and_unwrap(
     slc_cube = _extract_attr(stack, "slc_cube", None)
     water_mask = _extract_attr(stack, "water_mask", None)
     city_cfg = _extract_attr(config, "city", config)
-    raw_crs = _extract_attr(stack, "crs_epsg", _extract_attr(city_cfg, "utm_epsg", _extract_attr(city_cfg, "crs_epsg", None)))
+    raw_crs = _extract_attr(
+        stack,
+        "crs_epsg",
+        _extract_attr(city_cfg, "utm_epsg", _extract_attr(city_cfg, "crs_epsg", None)),
+    )
     crs_epsg = int(raw_crs) if raw_crs is not None else None
     raw_transform = _extract_attr(stack, "transform", _extract_attr(city_cfg, "transform", None))
     base_transform: tuple[float, float, float, float, float, float] | None = None
@@ -397,7 +518,11 @@ def run_interferometry_and_unwrap(
         t = tuple(float(v) for v in raw_transform[:6])
         base_transform = (t[0], t[1], t[2], t[3], t[4], t[5])
     out_transform = base_transform
-    if base_transform is not None and slc_cube is not None and (multilook_looks[0] > 1 or multilook_looks[1] > 1):
+    if (
+        base_transform is not None
+        and slc_cube is not None
+        and (multilook_looks[0] > 1 or multilook_looks[1] > 1)
+    ):
         out_transform = (
             base_transform[0] * multilook_looks[0],
             base_transform[1],
@@ -408,7 +533,14 @@ def run_interferometry_and_unwrap(
         )
     ifg_stack: InterferogramStack | None = None
 
-    with stage_profiler("interferogram_coherence", work_path, ledger, module_id="MOD-05", run_id=run_id, config_hash=config_hash):
+    with stage_profiler(
+        "interferogram_coherence",
+        work_path,
+        ledger,
+        module_id="MOD-05",
+        run_id=run_id,
+        config_hash=config_hash,
+    ):
         if slc_cube is not None:
             ifg_stack = generate_interferograms_from_slc_cube(
                 slc_cube=slc_cube,
@@ -423,7 +555,9 @@ def run_interferometry_and_unwrap(
         else:
             coreg_dir = _extract_attr(stack, "coreg_dir", None)
             if coreg_dir is None:
-                raise UnwrappingError("CoregStackManifest requires coreg_dir or slc_cube for unwrapping.")
+                raise UnwrappingError(
+                    "CoregStackManifest requires coreg_dir or slc_cube for unwrapping."
+                )
             if backend not in ("snaphu", "tophu"):
                 raise UnwrappingError(
                     f"Real on-disk topsStack stacks require 'snaphu' or 'tophu', got {backend!r}."
@@ -432,7 +566,10 @@ def run_interferometry_and_unwrap(
             pair_specs = prepare_disk_pair_specs(coreg_path, work_path, network)
             for spec in pair_specs:
                 spec.pair_dir.mkdir(parents=True, exist_ok=True)
-            if resolve_tops_stack_script("generateIgram.py") is not None and shutil.which("run_files_isce2") is None:
+            if (
+                resolve_tops_stack_script("generateIgram.py") is not None
+                and shutil.which("run_files_isce2") is None
+            ):
                 for spec in pair_specs:
                     gen_cmd, filt_cmd = build_tops_stack_pair_commands(
                         spec,
@@ -450,7 +587,14 @@ def run_interferometry_and_unwrap(
                 )
                 _run_external_unwrapper_cmd(ifg_cmd, work_dir=work_path)
 
-    with stage_profiler("filtering_unwrapping", work_path, ledger, module_id="MOD-05", run_id=run_id, config_hash=config_hash):
+    with stage_profiler(
+        "filtering_unwrapping",
+        work_path,
+        ledger,
+        module_id="MOD-05",
+        run_id=run_id,
+        config_hash=config_hash,
+    ):
         if backend in ("snaphu", "tophu") and ifg_stack is None:
             exe = _check_external_unwrapper(backend)  # type: ignore[arg-type]
             coreg_path = Path(_extract_attr(stack, "coreg_dir"))
@@ -459,7 +603,13 @@ def run_interferometry_and_unwrap(
             pair_records: list[dict[str, Any]] = []
             for spec in pair_specs:
                 if backend == "tophu" and exe == "tophu_python_api":
-                    cb = str(_extract_attr(pipeline_cfg, "tophu_callback", "icu" if importlib.util.find_spec("snaphu") is None else "snaphu"))
+                    cb = str(
+                        _extract_attr(
+                            pipeline_cfg,
+                            "tophu_callback",
+                            "icu" if importlib.util.find_spec("snaphu") is None else "snaphu",
+                        )
+                    )
                     unwrap_raster_with_tophu(
                         spec.int_path,
                         spec.cor_path,
@@ -468,6 +618,15 @@ def run_interferometry_and_unwrap(
                         multilook_looks=multilook_looks,
                         callback=cb,  # type: ignore[arg-type]
                         min_coherence=max(0.05, coh_min),
+                    )
+                elif backend == "snaphu" and exe == "snaphu_python_api":
+                    unwrap_raster_with_snaphu(
+                        spec.int_path,
+                        spec.cor_path,
+                        spec.unw_path,
+                        spec.conncomp_path,
+                        multilook_looks=multilook_looks,
+                        min_coherence=coh_min,
                     )
                 else:
                     cmd = _build_unwrapper_command(
@@ -559,9 +718,15 @@ def run_interferometry_and_unwrap(
         conn_comp = np.zeros((n_pairs, height, width), dtype=np.int32)
 
         for idx in range(n_pairs):
-            pair_mask = ifg_stack.pre_unwrap_mask[idx] if ifg_stack.pre_unwrap_mask.ndim == 3 else ifg_stack.pre_unwrap_mask
+            pair_mask = (
+                ifg_stack.pre_unwrap_mask[idx]
+                if ifg_stack.pre_unwrap_mask.ndim == 3
+                else ifg_stack.pre_unwrap_mask
+            )
             if int(np.count_nonzero(pair_mask)) == 0:
-                raise InterferogramError(f"Pair {ifg_stack.pair_ids[idx]} has zero valid pixels to unwrap.")
+                raise InterferogramError(
+                    f"Pair {ifg_stack.pair_ids[idx]} has zero valid pixels to unwrap."
+                )
             wrapped_pair = (
                 goldstein_filter_2d(
                     ifg_stack.wrapped_phase_rad[idx],

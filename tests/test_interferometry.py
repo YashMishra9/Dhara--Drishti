@@ -28,6 +28,8 @@ from dhara_drishti.interferometry import (
     run_interferometry_and_unwrap,
     save_pair_network_manifest,
     unwrap_phase_2d_poisson_synthetic,
+    unwrap_raster_with_snaphu,
+    unwrap_raster_with_tophu,
     validate_tops_stack_coreg_dir,
     wrap_phase,
 )
@@ -183,7 +185,9 @@ def test_poisson_synthetic_unwrapper_and_mod05_pipeline(
     assert [s[0] for s in ledger.stages] == ["interferogram_coherence", "filtering_unwrapping"]
 
     # Also test command builder and missing-binary fail-loudly semantics.
-    cmd = build_isce2_ifg_command(tmp_path / "coreg", tmp_path / "ifg", net, multilook_looks=(10, 2))
+    cmd = build_isce2_ifg_command(
+        tmp_path / "coreg", tmp_path / "ifg", net, multilook_looks=(10, 2)
+    )
     assert "--num-pairs" in cmd and str(len(net.edges)) in cmd
 
     import dhara_drishti.interferometry.unwrap as unw_mod
@@ -195,9 +199,13 @@ def test_poisson_synthetic_unwrapper_and_mod05_pipeline(
         _check_external_unwrapper("snaphu")
 
 
-def test_external_unwrapper_subprocess_mock_failure(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_external_unwrapper_subprocess_mock_failure(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     def _fake_run(*args, **kwargs):  # type: ignore[no-untyped-def]
-        return subprocess.CompletedProcess(args=args[0], returncode=2, stdout="", stderr="OOM killed")
+        return subprocess.CompletedProcess(
+            args=args[0], returncode=2, stdout="", stderr="OOM killed"
+        )
 
     monkeypatch.setattr(subprocess, "run", _fake_run)
     with pytest.raises(UnwrappingError, match="OOM killed"):
@@ -318,18 +326,24 @@ def test_conda_forge_tops_stack_script_resolution_and_pair_commands(
             p.write_text("slc")
 
     specs = prepare_disk_pair_specs(coreg, tmp_path / "unw", net)
-    gen_cmd, filt_cmd = build_tops_stack_pair_commands(specs[0], multilook_looks=(8, 2), goldstein_alpha=0.5)
+    gen_cmd, filt_cmd = build_tops_stack_pair_commands(
+        specs[0], multilook_looks=(8, 2), goldstein_alpha=0.5
+    )
     assert gen_cmd[1].endswith("generateIgram.py")
     assert "-m" in gen_cmd and "-s" in gen_cmd and "-f" in gen_cmd
     assert filt_cmd[1].endswith("FilterAndCoherence.py")
     assert "-r" in filt_cmd and "8" in filt_cmd and "-z" in filt_cmd and "2" in filt_cmd
 
-    snaphu_cmd = _build_unwrapper_command(str(tops_dir / "unwrap.py"), "snaphu", specs[0], (8, 2), 0.25)
+    snaphu_cmd = _build_unwrapper_command(
+        str(tops_dir / "unwrap.py"), "snaphu", specs[0], (8, 2), 0.25
+    )
     assert snaphu_cmd[1].endswith("unwrap.py")
     assert "-m" in snaphu_cmd and "snaphu" in snaphu_cmd
 
 
-def test_tophu_python_api_sentinel_never_shells_python_m_tophu(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_tophu_python_api_sentinel_never_shells_python_m_tophu(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     import dhara_drishti.interferometry.unwrap as unw_mod
 
     monkeypatch.setattr(unw_mod.shutil, "which", lambda _name: None)
@@ -341,3 +355,90 @@ def test_tophu_python_api_sentinel_never_shells_python_m_tophu(monkeypatch: pyte
     resolved = _check_external_unwrapper("tophu")
     assert resolved == "tophu_python_api"
     assert "python -m tophu" not in resolved
+
+
+def test_snaphu_python_api_sentinel_never_shells_python_m_snaphu(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import dhara_drishti.interferometry.unwrap as unw_mod
+
+    monkeypatch.setattr(unw_mod, "resolve_tops_stack_script", lambda _name: None)
+    monkeypatch.setattr(unw_mod.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(
+        unw_mod.importlib.util,
+        "find_spec",
+        lambda name: object() if name == "snaphu" else None,
+    )
+    resolved = _check_external_unwrapper("snaphu")
+    assert resolved == "snaphu_python_api"
+    assert "-m snaphu" not in resolved
+
+
+def test_real_snaphu_and_tophu_geotiff_unwrap_when_installed(tmp_path: Path) -> None:
+    import importlib.util
+
+    if (
+        importlib.util.find_spec("rasterio") is None
+        or importlib.util.find_spec("snaphu") is None
+        or importlib.util.find_spec("tophu") is None
+    ):
+        pytest.skip("Optional real unwrappers (rasterio/snaphu/tophu) not installed in minimal env")
+
+    import rasterio
+    from rasterio.transform import from_origin
+
+    rows, cols = 96, 96
+    yy, xx = np.mgrid[0:rows, 0:cols]
+    true_phase = (-9.0 * np.exp(-(((yy - 48.0) ** 2 + (xx - 48.0) ** 2) / 300.0))).astype(
+        np.float32
+    )
+    coh = np.full((rows, cols), 0.85, dtype=np.float32)
+    igram = (coh * np.exp(1j * true_phase)).astype(np.complex64)
+
+    int_path = tmp_path / "test.int"
+    cor_path = tmp_path / "test.cor"
+    transform = from_origin(700000.0, 3170000.0, 20.0, 20.0)
+    with rasterio.open(
+        int_path,
+        "w",
+        driver="GTiff",
+        height=rows,
+        width=cols,
+        count=1,
+        dtype="complex64",
+        crs="EPSG:32643",
+        transform=transform,
+    ) as dst:
+        dst.write(igram, 1)
+    with rasterio.open(
+        cor_path,
+        "w",
+        driver="GTiff",
+        height=rows,
+        width=cols,
+        count=1,
+        dtype="float32",
+        crs="EPSG:32643",
+        transform=transform,
+    ) as dst:
+        dst.write(coh, 1)
+
+    unw_s, cc_s = unwrap_raster_with_snaphu(
+        int_path, cor_path, tmp_path / "snaphu.unw", tmp_path / "snaphu.cc", multilook_looks=(4, 2)
+    )
+    unw_t, cc_t = unwrap_raster_with_tophu(
+        int_path,
+        cor_path,
+        tmp_path / "tophu_icu.unw",
+        tmp_path / "tophu_icu.cc",
+        multilook_looks=(4, 2),
+        callback="icu",
+    )
+    assert unw_s.is_file() and cc_s.is_file()
+    assert unw_t.is_file() and cc_t.is_file()
+    for p in (unw_s, unw_t):
+        with rasterio.open(p) as src:
+            arr = src.read(1).astype(np.float64)
+            offset = np.median(arr[0:10, 0:10] - true_phase[0:10, 0:10])
+            rmse = float(np.sqrt(np.mean((arr - offset - true_phase) ** 2)))
+            assert rmse < 0.05

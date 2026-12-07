@@ -30,6 +30,7 @@ from dhara_drishti.interferometry.unwrap import (
     UnwrappingError,
     run_interferometry_and_unwrap,
     unwrap_phase_2d_poisson_synthetic,
+    unwrap_raster_with_snaphu,
     unwrap_raster_with_tophu,
 )
 
@@ -57,6 +58,7 @@ __all__ = [
     "run_interferometry_and_unwrap",
     "save_pair_network_manifest",
     "unwrap_phase_2d_poisson_synthetic",
+    "unwrap_raster_with_snaphu",
     "unwrap_raster_with_tophu",
     "validate_tops_stack_coreg_dir",
     "wrap_phase",
