@@ -14,7 +14,7 @@
 | **Initial Target Cities** | Delhi NCR (`PROPOSED` Pilot), Kolkata, Ahmedabad (`CONFIRMED` target list) |
 | **Provisional Stack** | `asf_search` + `burst2safe` -> `ISCE2 topsStack` + `SNAPHU`/`tophu` -> `MintPy` (`PROPOSED`; `GMTSAR` fallback) |
 | **Team Members** | Yash Mishra (`WS-B`), Sohan (`WS-A`), Saksham (`WS-C`), Shivani (`WS-D`); PR reviewers & secondary support `TBD` |
-| **Repo & Env Setup (`PH-01`)** | **In Progress** (Python CPU setup and tests verified on Windows; Linux/WSL2 and team laptop verification pending) |
+| **Repo & Env Setup (`PH-01`)** | **In Progress** (CPU setup verified on native Windows and Ubuntu CI; local WSL2 and team laptop verification pending) |
 | **Experimental Results** | **None** (zero baseline runs or benchmarks exist) |
 
 ---
@@ -115,12 +115,19 @@ Every remaining open item across all 12 repository documents is consolidated bel
 
 | Scope | Status | Evidence and remaining acceptance criteria |
 |---|---|---|
-| `PH-01` | `PARTIAL` | Installable package, locked CPU environment, config/telemetry, hardware inventory command Ruff lint/format checks, and CPU Python CI are present. Clean CI on Ubuntu and Windows verifies package installation and pytest. Team laptop inventory and per-laptop checks, conda/WSL2 environment verification, and M1 sign-off remain open. |
+| `PH-01` | `PARTIAL` | Installable package, locked CPU environment, config/telemetry, hardware inventory command Ruff lint/format checks, and CPU Python CI are present. Clean CI on Ubuntu and Windows verifies package installation and pytest. Native Windows and Ubuntu CI both passed with the conda-forge recipe. Local WSL2, remaining laptop checks and M1 sign-off remain open. |
 | `MOD-01` | `PARTIAL` | Validated immutable city and pipeline schemas, positive looks, coherence bounds, date/AOI/reference checks, LOS flag checks, YAML/JSON loading, overrides and stable hashing are tested. The unlocked gate template uses WS-C's existing loader. Pilot AOI/track/date/reference and the B0 config await PH-03. Sweep schema and numerical gate calibration are deferred to PH-06/07. |
 | `MOD-02` | `PARTIAL` | JSON stage events, wall and CPU time, child RSS sampling, workspace disk sampling, hardware/software snapshot, stage JSON, cost CSV and run summary are tested. Workspaces record the cold state. Real stage traces, warm-cache verification and separately measured transfer bytes and repackaging compute remain open. The burst2safe CLI reports a combined staging duration and the runner records staged bytes separately. |
 | `MOD-03` | `PARTIAL` | Public ASF metadata query, per-burst gap audit, exact burst selection, Earthdata preflight, bounded 5xx retry, SAFE file checks, checksums and staged local DEM/orbit/calibration inputs are implemented. Command-boundary tests use mocked tools. Missing credentials blocked the real attempt before download. Exact target inventory, authenticated SAFE verification, automatic auxiliary retrieval and the approved pilot staging manifest remain open. |
 | `MOD-04` | `PARTIAL` | Local synthetic/pre-coregistered handoffs and opt-in ISCE2 SLC adapter preserve radar geometry and use configured AOI/swath/polarization and disk floor. Mocked tests verify ordered scripts, NESD for overlapping bursts, baseline/offset parsing and file checks. Live subpixel co-registration, residual offset QC and acceptance of the WS-B real handoff remain open. |
 | `MOD-07` (WS-A core) | `PARTIAL` | Shared run schema, isolated B0/EXP execution, run and cost artifacts, failure summaries, and CLI are tested. Real mode reaches the same runner via a mocked external pipeline. The real preflight failed before SAR processing. Reproducible one-command approved B0 with geocoded LOS, uncertainty and quality artifacts, real stage telemetry, archival and M4 sign-off remain open. Verified warm-coreg reuse and real sweeps follow the baseline. |
+
+### PH-01 / M1 verification (2026-12-07)
+
+- WS-A host: Windows 11, Intel Core i5-1135G7 (4 cores / 8 threads), 15.8 GiB RAM and approximately 54 GiB free on the SSD workspace volume. The hardware snapshot was generated locally. WSL is unavailable on this host and installation requires an administrator and reboot.
+- Clean native Windows conda-forge prefix via Micromamba 2.10.0 and Python 3.11.18. Package integrity check passed, with no CUDA/GPU packages in the environment. Full pytest suite passed (28 tests) and the required configuration/telemetry checks passed (7 tests).
+- The clean Ubuntu conda-forge job passed dependency checks and all 28 tests. Locked Windows and Ubuntu jobs passed lint, formatting and pytest. [CI run](https://github.com/YashMishra9/Dhara--Drishti/actions/runs/47831391820)
+- WS-A reviewed the foundation documentation and posted host evidence. The laptop checks, DEL-01 acknowledgements and M1 sign-off from the remaining workstreams are pending. [Team coordination](https://github.com/YashMishra9/Dhara--Drishti/issues/1)
 
 ## 9. Links to All Project Documents
 
