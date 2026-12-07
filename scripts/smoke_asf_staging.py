@@ -12,7 +12,7 @@ from dhara_drishti.telemetry.profiler import directory_bytes
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("granule", help="One exact ASF Sentinel-1 co-polarized IW burst ID")
-    parser.add_argument("--timeout", type=int, default=120, help="Seconds allowed for each attempt")
+    parser.add_argument("--timeout", type=int, default=300, help="Seconds allowed for each attempt")
     args = parser.parse_args()
     if BURST_ID.fullmatch(args.granule) is None or args.timeout < 1:
         parser.error("Provide a valid burst granule ID and positive timeout")

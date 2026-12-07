@@ -185,3 +185,62 @@ def test_safe_validation_rejects_wrong_payload(tmp_path, bad_member):
     members[bad_member].write_bytes(b"unparseable member")
     with pytest.raises(ValueError, match="Malformed XML|Invalid TIFF"):
         _validate_safe_product(tmp_path)
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_acquisition_only_command_records_attempt_without_preprocessing(
+    tmp_path, monkeypatch, capsys, fail
+):
+    import json
+    import runpy
+
+    from dhara_drishti.acquisition import burst_staging
+
+    city_path = tmp_path / "city.yaml"
+    city_path.write_text(
+        "city_id: testcity\naoi_bounds: [76,28,78,29]\nutm_epsg: 32643\nrelative_orbit: 1\n"
+        "direction: ascending\nstart_date: 2020-01-01\nend_date: 2020-01-25\n"
+    )
+    raw = {
+        "mode": "asf_tops_stack",
+        "burst_groups": [
+            [f"S1_1_IW1_{day}T000000_VV_TEST-BURST"] for day in ("20200101", "20200113", "20200125")
+        ],
+        "min_free_bytes": 1,
+    }
+
+    def asset(name):
+        path = tmp_path / name
+        path.write_bytes(b"synthetic test asset")
+        return {"path": name, "sha256": sha256(path.read_bytes()).hexdigest()}
+
+    raw.update(
+        dem=asset("dem.wgs84"),
+        dem_sidecars=[asset("dem.wgs84.xml"), asset("dem.wgs84.vrt")],
+        orbits=[asset("orbit.EOF")],
+        aux=[asset("calibration.zip")],
+    )
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(json.dumps(raw))
+    seen = []
+
+    def fake_stage(plan, city, root, ledger):
+        seen.append(root)
+        if fail:
+            raise RuntimeError("simulated staging failure")
+        root.mkdir()
+        manifest = root / "acquisition_manifest.json"
+        manifest.write_text("{}")
+        return burst_staging.StagedBurstInputs(root, plan, manifest)
+
+    monkeypatch.setattr(burst_staging, "stage_bursts", fake_stage)
+    script = Path(__file__).resolve().parents[1] / "scripts" / "stage_asf_inputs.py"
+    main = runpy.run_path(str(script))["main"]
+    workspace = tmp_path / "output"
+    assert main([str(city_path), str(plan_path), str(workspace)]) == int(fail)
+    report = Path(capsys.readouterr().out.strip())
+    assert seen == [workspace / "safe"]
+    assert report.parent.parent == workspace / "attempts"
+    summary = json.loads(report.read_text())
+    assert summary["status"] == ("FAILED" if fail else "COMPLETED")
+    assert (report.parent / "stage_metrics.json").is_file()
