@@ -62,7 +62,7 @@ Locked in [DECISION_LOG.md](DECISION_LOG.md):
 | Phase | Key Pending Work | Status |
 |---|---|---|
 | `PH-01` | Initialize Python CPU env (`WSL2`/`Linux`), package layout, `MOD-01` config loader, and `MOD-02` telemetry profiler | `IN PROGRESS` |
-| `PH-02` | Execute live `asf_search` gap audits, `DELH` GNSS & `CGWB` span checks, `LiCSAR` portal checks, and local 2-burst `ISCE2`/`burst2safe`/`MintPy`/`tophu` CPU smoke tests | `PROPOSED` |
+| `PH-02` | [Evidence](PH02_ACCEPTANCE.md): three-city ASF/CDSE burst and gap inventory and COMET/HyP3 public audit complete. Pending WSL2 CPU smoke, reference receipts, and DEC-09/M2 sign-off. | `PARTIAL` |
 | `PH-03` | Team approval of `PROPOSED` pilot (`Delhi NCR`, `Ahmedabad` backup), baseline method (`SBAS`), geometry scope (`DEC-11`), and stage pilot `InputManifest` | `PROPOSED` |
 | **`PH-04`** | **First Major Coding Milestone (`M4`):** Implement `MOD-04`–`MOD-07` minimum viable baseline and run `B0` reproducibly on pilot city | `PROPOSED` |
 | `PH-05`–`PH-06` | Profile `B0` stage runtime/RAM/disk, run `B1`/`B2` sanity checks, diagnose actual bottlenecks, freeze numerical quality gates (`DEC-12`), confirm D3 vs D2/D1 path | `PROPOSED` |

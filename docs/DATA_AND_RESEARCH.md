@@ -196,6 +196,8 @@ Candidate tools perform **distinct roles** across the pipeline (`Input Packaging
 
 ### 13.1 City Comparison Matrix
 
+The [PH-02 catalog snapshot](PH02_ACCEPTANCE.md#catalog-results) verifies 2021–2026 Sentinel-1 IW VV burst IDs, tracks and observed gaps for the three compact audit boxes. Delhi and Kolkata each have full-box ascending and descending series. Ahmedabad has full-box descending coverage on track 34 and no intersecting ascending records in either query. The tables below retain the original literature and broader-city feasibility context.
+
 | Feasibility Criterion | Delhi NCR | Kolkata | Ahmedabad |
 |---|---|---|---|
 | **Sentinel-1 acquisition history & orbits** | Literature proves 2014–2020 Sentinel-1 IW **ascending & descending** tracks (`Garg et al., 2022`, `VERIFIED`); 2021–2026 track/gap inventory `TO VERIFY`. | Literature proves 2017–2023 Sentinel-1 IW coverage (122 SLCs / 121 pairs, `Thakur et al., 2026`, `VERIFIED`); asc/desc tracks & 2021–2026 gaps `TO VERIFY`. | Literature proves Apr 2020–Dec 2023 Sentinel-1A IW **descending** 12-day coverage (`Pandit et al., 2025`, `VERIFIED`); ascending & 2024–2026 gaps `TO VERIFY`. |

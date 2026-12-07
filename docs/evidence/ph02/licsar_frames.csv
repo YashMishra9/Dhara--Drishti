@@ -1,0 +1,5 @@
+city,frame,full_aoi,portal_products,portal_epochs_pct,portal_max_network_years,product_directory
+delhi_ncr,027A_06190_131313,True,1031,83,10,https://gws-access.jasmin.ac.uk/public/nceo_geohazards/LiCSAR_products/27/027A_06190_131313/
+delhi_ncr,136D_06053_131313,True,954,86,10,https://gws-access.jasmin.ac.uk/public/nceo_geohazards/LiCSAR_products/136/136D_06053_131313/
+kolkata,012A_06687_181919,True,1386,72,6.6,https://gws-access.jasmin.ac.uk/public/nceo_geohazards/LiCSAR_products/12/012A_06687_181919/
+kolkata,150D_06725_151616,False,1386,83,9.6,https://gws-access.jasmin.ac.uk/public/nceo_geohazards/LiCSAR_products/150/150D_06725_151616/
