@@ -1,0 +1,8 @@
+# PROPOSED PH-03 candidate. Team approval and a stable reference are pending.
+city_id: delhi_ncr
+aoi_bounds: [77.00, 28.48, 77.13, 28.62]
+utm_epsg: 32643
+relative_orbit: 27
+direction: ascending
+start_date: 2021-01-01
+end_date: 2022-12-31

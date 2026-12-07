@@ -255,3 +255,5 @@ In a WSL2 follow-up on 2026-12-07, the Earthdata credential file was present wit
 Sohan subsequently verified the authenticated ASF documentation-burst smoke on Ubuntu WSL2 with a 300-second timeout. The validated SAFE was `S1A_IW_SLC__1SSV_20230418T162849_20230418T162849_048153_05CA1A_DB80.SAFE` with 128,913,631 on-disk SAFE bytes. This supersedes the earlier OAuth failure for this account and endpoint. The pilot inventory and pilot staging remain open.
 
 An independent WSL2 run then staged the same burst through the production epoch checkpoint code. It verified 18 files and 128,913,631 SAFE bytes, then reused the same epoch by checksum with no downloader supplied.
+
+The [PH-03 Delhi proposal](PH03_DELHI_PILOT_PROPOSAL.md) records live ASF coverage and observed intervals, shortlisted backup coverage, DELH time-series availability, and checksummed DEM/orbit/calibration inputs. The candidate remains proposed pending team sign-off.

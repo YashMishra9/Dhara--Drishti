@@ -1,0 +1,74 @@
+{
+  "status": "PROPOSED",
+  "catalog_date": "2026-12-07",
+  "calibration": {
+    "filename": "S1A_AUX_CAL_V20190228T092500_G20240327T102320.SAFE.zip",
+    "sha256": "478e9414c1730ad47de54a8769222fa67191d285c9067ce2cbe1b18f5bfee2c1",
+    "bytes": 626089,
+    "url": "https://sar-mpc.eu/download/aba4c7b4-72bc-4680-b82e-6735182c2527/"
+  },
+  "gnss": {
+    "filename": "DELH.tenv3",
+    "sha256": "8048f427c440f1aae96b86ee1778f13cdcbcce2144562a2f903d8d4deb5f44cc",
+    "bytes": 3060,
+    "url": "https://geodesy.unr.edu/gps_timeseries/IGS20/tenv3/IGS20/DELH.tenv3"
+  },
+  "orbit_files": 61,
+  "orbit_bytes": 268999305,
+  "dem_sources": [
+    {
+      "filename": "Copernicus_DSM_COG_10_N28_00_E076_00_DEM.tif",
+      "url": "https://elevationeuwest.blob.core.windows.net/copernicus-dem/COP30_hh/Copernicus_DSM_COG_10_N28_00_E076_00_DEM.tif",
+      "sha256": "4e7128b4a7dab9a4de0d6847f3324cd7916204951330f9aed82a31dcb6cb1c3b",
+      "bytes": 40529341
+    },
+    {
+      "filename": "Copernicus_DSM_COG_10_N28_00_E077_00_DEM.tif",
+      "url": "https://elevationeuwest.blob.core.windows.net/copernicus-dem/COP30_hh/Copernicus_DSM_COG_10_N28_00_E077_00_DEM.tif",
+      "sha256": "6aa3b17408639002cf03ad0680f7c7af46647648253291cfdf87cf705d4eb38d",
+      "bytes": 41679883
+    },
+    {
+      "filename": "us_nga_egm08_25.tif",
+      "url": "https://cdn.proj.org/us_nga_egm08_25.tif",
+      "sha256": "4191d471eefebf24091b56dbc604353cb3b8cf8cc70e448bb9ae56a272bef17a",
+      "bytes": 80585622
+    }
+  ],
+  "derived_dem": {
+    "height_datum": "WGS84 ellipsoid",
+    "horizontal_crs": "EPSG:4326",
+    "bounds_wsen": [
+      76.53,
+      28.22,
+      77.64,
+      28.84
+    ],
+    "shape_rows_columns": [
+      2232,
+      3996
+    ],
+    "posting_arc_seconds": 1,
+    "geoid_shift_m": [
+      -55.13,
+      -50.21
+    ],
+    "files": [
+      {
+        "filename": "delhi_glo30.dem.wgs84",
+        "bytes": 35676288,
+        "sha256": "f5b8f3a99fb478cd4b0de2e21c4f8cbd9a284d8aabd271dfa96fcdc5c784c7fc"
+      },
+      {
+        "filename": "delhi_glo30.dem.wgs84.xml",
+        "bytes": 3951,
+        "sha256": "c1400f91c55b97b079bd29685db41e1d5f0c1769372f055f5ad0a96dc5ec6d08"
+      },
+      {
+        "filename": "delhi_glo30.dem.wgs84.vrt",
+        "bytes": 519,
+        "sha256": "4c556fe4b92fca7ad0a0310ffbefed77b6060b01817b2bfd5a571d6366455217"
+      }
+    ]
+  }
+}
