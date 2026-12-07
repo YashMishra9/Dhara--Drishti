@@ -156,7 +156,32 @@ Dhara-Drishti/
 
 **Status:** Pending — implementation and environment initialization have not started yet.
 
-There is no runnable codebase, `pyproject.toml`, or CLI entrypoint at this stage. Reproducible Linux / Windows WSL2 `conda-forge` CPU setup instructions will be added during **`PH-01` (Repository and Environment Setup)** once the provisional stack (`asf_search`, `burst2safe`, `ISCE2`, `MintPy`) is tested on team hardware in `PH-01`–`PH-02`.
+Create a Python 3.11 environment and install the locked CPU dependencies from the repository root.
+
+```sh
+python -m pip install -r requirements-cpu.lock
+python -m pip install --no-deps -e .
+python -m pytest
+python scripts/hardware_snapshot.py
+```
+
+On Linux or WSL2, run these commands from the repository root with a conda-forge-compatible environment manager. Use `conda env create -f environment.yml` or `micromamba create --yes --file environment.yml --override-channels -c conda-forge`. For the conda path, run these M1 checks:
+
+```sh
+conda run -n dhara-drishti python -m pip check
+conda run -n dhara-drishti python scripts/hardware_snapshot.py
+conda run -n dhara-drishti python -m pytest -q
+```
+
+With Micromamba, replace `conda run` with `micromamba run`. For the team laptop check, report your OS or WSL version, CPU/core count, RAM, free SSD space, Python version, and the results of `python -m pytest tests/test_config.py tests/test_telemetry.py` in GitHub issue #1. External SAR binaries have a separate verification step.
+
+To run the catalog audit, install `python -m pip install -e ".[catalog]"` and run `python scripts/audit_sar_catalog.py CITY.yaml outputs/catalog.json`. The city profile supplies `city_id`, WGS84 `aoi_bounds` in west/south/east/north order, `utm_epsg`, `relative_orbit`, `direction`, `start_date`, and `end_date`. Gaps are measured between observed dates for each burst and polarization using an explicit nominal cadence. The auditor uses the [ASF Search API](https://docs.asf.alaska.edu/asf_search/searching/).
+
+Run `python scripts/run_pipeline.py CITY.yaml EXPERIMENT.yaml` with the WS-B processing modules present. The experiment YAML supplies `input_manifest`, an optional `output_dir`, and a `pipeline` mapping with `unwrapper`, `max_temporal_days`, and `max_perp_baseline_m`. Explicit paths are relative to the experiment file. Repeat `--set FIELD=VALUE` to override pipeline fields, for example `--set 'multilook_looks=[2, 2]'`. Overrides are validated before execution. `load_sweep_config` accepts a YAML or JSON lever grid with `levers`, optional `mode`, `experiment_prefix`, and `halt_on_error`; grid validation does not execute any runs. The runner records the resolved configuration, verified input metadata, stage metrics and result in an isolated output directory.
+
+The input JSON records `mode`, `product_type`, `city_id`, `relative_orbit`, `direction`, `crs_epsg`, the six affine coefficients in Rasterio order, ordered `epochs` with `epoch_id`, `acquisition_date` and `perp_baseline_m`, and `artifacts` with relative `path` and lowercase `sha256`. For a synthetic smoke test, use `mode: synthetic`, `product_type: SYNTHETIC_SLC`, a declared complex NumPy `slc_cube_path`, a city `reference_rc`, and the `poisson_dct_synthetic` unwrapper. The staged real-input contract uses `mode: staged_coreg`, `product_type: SLC`, and `coreg_dir`. The opt-in `asf_tops_stack` input mode stages real bursts and invokes the candidate ISCE2 co-registration workflow. It requires Linux/WSL2, `.[catalog]`, `burst2safe`, ISCE2 topsStack, Bash, the selected unwrapper and MintPy on PATH. Configure Earthdata credentials through `EARTHDATA_USERNAME` and `EARTHDATA_PASSWORD` or `~/.netrc` for `urs.earthdata.nasa.gov`.
+
+For this mode, the JSON supplies `mode: asf_tops_stack`, chronological `burst_groups` (one list of exact ASF granule IDs per epoch, same contiguous footprint, one subswath and polarization), `dem`, `dem_sidecars` (ISCE WGS84 DEM XML and VRT), `orbits` (EOF files), `aux` (ISCE calibration files) and a positive `min_free_bytes` capacity floor. Each local file entry supplies `path` relative to the input JSON and `sha256`. Use explicit `B0` and the dense SBAS network on the approved city configuration. The runner writes the SAFE acquisition manifest and the topsStack radar-coordinate stack manifest. The burst2safe stage records combined staging time and on-disk staged bytes. The ledger leaves standalone transfer time and bytes unavailable for that path and excludes combined staging from measured compute. The real on-disk unwrap, MintPy bridge and pilot acceptance run remain pending. [ASF burst2safe](https://github.com/ASFHyP3/burst2safe/blob/develop/README.md) ? [ISCE2 topsStack](https://github.com/isce-framework/isce2/blob/main/contrib/stack/topsStack/README.md) Each run has a fresh workspace. An explicitly pre-staged coregistered stack is reported as `warm_coreg` after its complete file inventory and checksums are verified. `--force-cold-cache` requires inputs from which processing can start without reusing that stack. Cache labels describe pipeline state; OS caching is outside their scope.
 
 ---
 
@@ -173,7 +198,7 @@ Primary workstream and module allocations are confirmed (`DEC-17`); PR reviewers
 
 ## 12. Current Project Status
 
-- **Current Phase:** Documentation Foundation Complete -> Ready for **`PH-01` (Repository & Environment Setup)** and **`PH-02` (Dataset Research & Toolchain Verification)**.
+- **Current Phase:** **`PH-01`** implementation is underway. **`PH-02`** catalog auditing is available, with real SAR stack verification pending.
 - **Coding Status:** Not started; zero source modules, configs, or experimental results exist.
 - **Next Major Coding Milestone:** **`PH-04` (`M4`)** — Establish a reproducible conventional baseline (`B0`) for the approved pilot city before attempting optimisation.
 

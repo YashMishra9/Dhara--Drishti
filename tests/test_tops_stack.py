@@ -1,0 +1,189 @@
+"""Deterministic command-boundary tests for real-data adapters."""
+
+import json
+import subprocess
+import sys
+from datetime import date
+from hashlib import sha256
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+
+import pytest
+
+from dhara_drishti.acquisition import burst_staging as staging
+from dhara_drishti.config import CityConfig, PipelineConfig, RunConfig
+from dhara_drishti.orchestrator import runner
+from dhara_drishti.preprocessing import tops_stack
+
+
+@pytest.fixture
+def raw_plan(tmp_path_factory):
+    tmp_path = tmp_path_factory.mktemp("sar")
+
+    def artifact(name):
+        path = tmp_path / name
+        path.write_bytes(b"test fixture")
+        return {"path": name, "sha256": sha256(path.read_bytes()).hexdigest()}
+
+    city = CityConfig(
+        "fixture", (76, 28, 78, 29), 32643, 1, "ascending", date(2020, 1, 1), date(2020, 2, 1)
+    )
+    groups = [
+        [f"S1_{burst}_IW1_202001{day:02}T000000_VV_ABCD-BURST" for burst in (1, 2)]
+        for day in (1, 13, 25)
+    ]
+    raw = {
+        "mode": "asf_tops_stack",
+        "burst_groups": groups,
+        "min_free_bytes": 1,
+        "dem": artifact("dem.wgs84"),
+        "dem_sidecars": [artifact("dem.wgs84.xml"), artifact("dem.wgs84.vrt")],
+        "orbits": [artifact("orbit.EOF")],
+        "aux": [artifact("aux.zip")],
+    }
+    manifest = tmp_path / "inputs.json"
+    manifest.write_text(json.dumps(raw))
+    config = RunConfig(city, PipelineConfig("snaphu", 24, 100), manifest, tmp_path / "outputs")
+    return raw, config
+
+
+@pytest.mark.parametrize("replacement", ["GRD", "S1_9_IW1_20200101T000000_VV_ABCD-BURST"])
+def test_rejects_non_burst_or_noncontiguous_groups(raw_plan, replacement):
+    raw, config = raw_plan
+    raw["burst_groups"][0][1] = replacement
+    with pytest.raises(ValueError):
+        staging.load_burst_plan(raw, config.input_manifest, config.city)
+
+
+def test_burst_retries_http_5xx_but_not_auth(tmp_path, monkeypatch):
+    seen = []
+    statuses = iter([(1, "503 Server Error"), (1, "401 Client Error")])
+
+    def popen(args, **kwargs):
+        seen.append(args)
+        status, error = next(statuses)
+        return PopenFixture(status, error)
+
+    monkeypatch.setattr(staging.subprocess, "Popen", popen)
+    monkeypatch.setattr(staging.time, "sleep", lambda delay: None)
+    with pytest.raises(RuntimeError, match="Earthdata"):
+        staging.repackage("burst2safe", ("fixture",), tmp_path)
+    assert len(seen) == 2
+
+
+class PopenFixture:
+    def __init__(self, returncode, error=""):
+        self.returncode = returncode
+        self.error = error
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return None
+
+    def communicate(self):
+        return None, self.error
+
+
+def test_b0_real_adapter_chain_with_mocked_external_tools(raw_plan, monkeypatch):
+    raw, config = raw_plan
+    monkeypatch.setenv("EARTHDATA_USERNAME", "fixture")
+    monkeypatch.setenv("EARTHDATA_PASSWORD", "fixture")
+    monkeypatch.setattr(runner, "os", SimpleNamespace(name="posix"))
+    monkeypatch.setattr(staging.shutil, "which", lambda name: name)
+    monkeypatch.setattr(
+        staging,
+        "query_sar_inventory",
+        lambda city: SimpleNamespace(
+            catalog={
+                "features": [
+                    {"properties": {"sceneName": value}}
+                    for group in raw["burst_groups"]
+                    for value in group
+                ]
+            },
+            gaps=(),
+            nominal_days=12,
+        ),
+    )
+
+    def create_file(path, content="fake tool output"):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+
+    def burst_command(args, **kwargs):
+        root = Path(args[-1]) / "fixture.SAFE"
+        assert args[0] == "burst2safe"
+        create_file(root / "manifest.safe")
+        create_file(root / "measurement" / "test.tiff")
+        create_file(root / "annotation" / "test.xml")
+        return PopenFixture(0)
+
+    monkeypatch.setattr(
+        staging,
+        "subprocess",
+        SimpleNamespace(Popen=burst_command, DEVNULL=subprocess.DEVNULL, PIPE=subprocess.PIPE),
+    )
+    monkeypatch.setattr(tops_stack, "safe_shell_path", lambda path: True)
+
+    def tops_command(args, cwd, **kwargs):
+        if args[0] == "stackSentinel.py":
+            assert args[args.index("-W") + 1] == "slc"
+            assert args[args.index("-C") + 1] == "NESD"
+            create_file(cwd / "run_files" / "run_01")
+        else:
+            assert args[:2] == ["bash", "-e"]
+            for stamp in ("20200101", "20200113", "20200125"):
+                name = cwd / "merged" / "SLC" / stamp / f"{stamp}.slc.full"
+                create_file(name)
+                create_file(Path(str(name) + ".xml"))
+                if stamp != "20200101":
+                    pair = f"20200101_{stamp}"
+                    create_file(cwd / "baselines" / pair / f"{pair}.txt", "Bperp (average): 10")
+                    for axis in ("azimuth", "range"):
+                        create_file(cwd / "misreg" / axis / "dates" / f"{stamp}.txt", "0.1")
+            for name in ("lat", "lon", "hgt", "los"):
+                for suffix in (".rdr.full", ".rdr.full.xml"):
+                    create_file(cwd / "merged" / "geom_reference" / (name + suffix))
+        return subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setattr(
+        tops_stack, "subprocess", SimpleNamespace(run=tops_command, STDOUT=subprocess.STDOUT)
+    )
+
+    def unwrap(stack, network, config, work_dir, ledger):
+        assert stack.transform is None and stack.crs_epsg is None
+        assert [epoch.perp_baseline_m for epoch in stack.epochs] == [0, 10, 10]
+        return stack
+
+    def invert(unwrapped, config, work_dir, ledger):
+        product = work_dir / "mock_los_product.json"
+        create_file(product)
+        return SimpleNamespace(
+            artifact_paths={"mock_product": product},
+            geometry="LOS",
+            units="mm/yr",
+            crs_epsg=config.city.utm_epsg,
+            transform=(25, 0, 500000, 0, -25, 3200000),
+        )
+
+    for name, symbol, function in (
+        ("interferometry.network", "build_pair_network", lambda epochs, pipeline: tuple(epochs)),
+        ("interferometry.unwrap", "run_interferometry_and_unwrap", unwrap),
+        ("deformation.velocity", "estimate_deformation", invert),
+    ):
+        name = "dhara_drishti." + name
+        module = ModuleType(name)
+        setattr(module, symbol, function)
+        monkeypatch.setitem(sys.modules, name, module)
+
+    result = runner.run_single_experiment(config)
+    assert result.status == "COMPLETED", result.error_message
+    assert result.cost_ledger.download_time_sec is None
+    assert result.cost_ledger.combined_staging_sec > 0
+    assert not result.cost_ledger.transfer_repackaging_separated
+    assert result.cost_ledger.raw_download_gb is None
+    assert result.cost_ledger.compute_wall_sec > 0
+    assert (result.work_dir / "safe" / "acquisition_manifest.json").is_file()
+    assert (result.work_dir / "tops_stack" / "coreg_stack_manifest.json").is_file()

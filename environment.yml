@@ -1,0 +1,15 @@
+name: dhara-drishti
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - numpy
+  - scipy
+  - pyyaml
+  - psutil
+  - pytest
+  - ruff
+  - pydantic>=2
+  - pip:
+      - -e .

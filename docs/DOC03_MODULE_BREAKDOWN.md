@@ -1,7 +1,7 @@
 # DOC03 — Module Breakdown
 
 **Project:** Dhara-Drishti (`EYICPS#50`)  
-**Document Version:** 0.2 | **Status:** `PROPOSED` (Provisional Stack Aligned; Implementation Not Started) | **Last Updated:** 2026-12-07
+**Document Version:** 0.2 | **Status:** `PROPOSED` (Provisional Stack Aligned; Initial Modules Implemented) | **Last Updated:** 2026-12-07
 
 ---
 
@@ -82,6 +82,7 @@ All Python interfaces below are **`PROPOSED`** and **`TO VERIFY`** during `PH-01
 ---
 
 ### `MOD-01` — Configuration and Schema Validation (`dhara_drishti.config`)
+- **Implementation status:** City/run validation, YAML/JSON loaders, CLI pipeline overrides, canonical hashing and immutable sweep grids for supported network, multilook and coherence fields are implemented. Backend-specific levers await toolchain and sweep approval. WS-C owns the current numerical gate loader. The shared gate location and threshold calibration remain open.
 - **Module ID:** `MOD-01` | **Module Name:** `config` | **Architecture:** `ARC-01`
 - **Purpose:** Load, validate, and deterministically hash city profiles, pipeline configs, and pre-registered quality gates.
 - **Responsibilities:**
@@ -106,6 +107,7 @@ def compute_config_hash(config: RunConfig) -> str: ...
 ---
 
 ### `MOD-02` — Telemetry, Profiling, and Reporting (`dhara_drishti.telemetry`)
+- **Implementation status:** Persistent JSONL stage events, host/WSL/conda provenance, sampled child CPU/RSS, independent storage totals, and atomic CSV/JSON telemetry are implemented. A loopback HTTP transfer plus local archive trace verifies separate timing and byte counts. Verified, fully declared pre-staged coregistration is labeled warm; forced cold requires raw input. Live ASF transport and repackaging remain combined in burst2safe and are explicitly flagged. Polling can miss short-lived processes or files.
 - **Module ID:** `MOD-02` | **Module Name:** `telemetry` | **Architecture:** `ARC-10`
 - **Purpose:** Measure stage-by-stage wall-clock time, CPU time, recursive child-process `peak RSS`, and 3-tier storage footprints.
 - **Responsibilities:**
@@ -129,6 +131,7 @@ def profile_stage(stage_name: str, work_dir: Path, ledger: CostLedger) -> Iterat
 ---
 
 ### `MOD-03` — Data Acquisition and Catalog Staging (`dhara_drishti.acquisition`)
+- **Implementation status:** ASF metadata audit, authenticated burst2safe adapter, checksummed SAFE and local DEM/orbit/calibration staging are exercised with mocked external tools. Live authenticated staging and automatic auxiliary retrieval remain open.
 - **Module ID:** `MOD-03` | **Module Name:** `acquisition` | **Architecture:** `ARC-02`
 - **Purpose:** Query SAR catalogs, diagnose 12-day acquisition gaps, download burst-level SLCs (`asf_search` + `burst2safe`), stage orbits/DEM, and fetch validation/context datasets.
 - **Responsibilities:**
@@ -152,6 +155,7 @@ def stage_city_inputs(inventory: AcquisitionInventory, dest_dir: Path, ledger: C
 ---
 
 ### `MOD-04` — Preprocessing and Co-registration (`dhara_drishti.preprocessing`)
+- **Implementation status:** Pre-coregistered and synthetic handoffs plus the opt-in ISCE2 SLC command adapter are implemented. Script order, NESD mode, radar geometry, baseline extraction and estimated offsets are exercised with mocked tools. A live run and residual offset QC remain open.
 - **Module ID:** `MOD-04` | **Module Name:** `preprocessing` | **Architecture:** `ARC-03`
 - **Purpose:** Subset study bursts/AOI and execute co-registration to a unified radar stack geometry.
 - **Responsibilities:**
@@ -219,6 +223,7 @@ def estimate_deformation(unwrapped: UnwrappedStackManifest, config: RunConfig, w
 ---
 
 ### `MOD-07` — Pipeline Runner and Budget Experiment Orchestrator (`dhara_drishti.orchestrator`)
+- **Implementation status:** WS-A's runner and result schema are implemented for fresh isolated workspaces. Real-input dispatch and failure artifacts are tested with mocked external tools. Verified cache reuse, the WS-B disk-to-MintPy bridge and the approved pilot CPU run remain open.
 - **Module ID:** `MOD-07` | **Module Name:** `orchestrator` | **Architecture:** `ARC-07`
 - **Purpose:** Execute both baseline (`B0`) and budgeted sweeps (`D3`) through one unified pipeline while enforcing workspace isolation and an explicit boundary between baseline execution and parameter sweeps.
 - **Ownership & Sub-Module Division (`DEC-17`):**
