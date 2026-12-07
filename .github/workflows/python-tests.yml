@@ -34,12 +34,11 @@ jobs:
 
   conda-environment:
     runs-on: ubuntu-latest
-    env:
-      MAMBA_ROOT_PREFIX: ${{ runner.temp }}/dhara-mamba
     steps:
       - uses: actions/checkout@v4
       - name: Verify the conda-forge CPU environment
         run: |
+          export MAMBA_ROOT_PREFIX="$RUNNER_TEMP/dhara-mamba"
           curl --fail --silent --show-error --location https://micro.mamba.pm/api/micromamba/linux-64/latest --output "$RUNNER_TEMP/micromamba.tar.bz2"
           tar -xjf "$RUNNER_TEMP/micromamba.tar.bz2" -C "$RUNNER_TEMP" bin/micromamba
           mamba="$RUNNER_TEMP/bin/micromamba"
