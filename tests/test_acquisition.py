@@ -166,3 +166,22 @@ def test_discover_precise_orbit_checks_product_and_spacecraft(monkeypatch, prefi
     else:
         with pytest.raises(ValueError):
             aux_data.discover_precise_asf_orbit(scene)
+
+
+@pytest.mark.parametrize("bad_member", ["manifest", "annotation", "measurement"])
+def test_safe_validation_rejects_wrong_payload(tmp_path, bad_member):
+    from dhara_drishti.acquisition.burst_staging import _validate_safe_product
+
+    (tmp_path / "annotation").mkdir()
+    (tmp_path / "measurement").mkdir()
+    members = {
+        "manifest": tmp_path / "manifest.safe",
+        "annotation": tmp_path / "annotation" / "burst.xml",
+        "measurement": tmp_path / "measurement" / "burst.tiff",
+    }
+    for kind, path in members.items():
+        path.write_bytes(b"II*\x00fixture" if kind == "measurement" else b"<fixture/>")
+    _validate_safe_product(tmp_path)
+    members[bad_member].write_bytes(b"unparseable member")
+    with pytest.raises(ValueError, match="Malformed XML|Invalid TIFF"):
+        _validate_safe_product(tmp_path)

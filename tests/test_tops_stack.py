@@ -57,7 +57,15 @@ def test_rejects_non_burst_or_noncontiguous_groups(raw_plan, replacement):
 
 def test_burst_retries_http_5xx_but_not_auth(tmp_path, monkeypatch):
     seen = []
-    statuses = iter([(1, "503 Server Error"), (1, "401 Client Error")])
+    statuses = iter(
+        [
+            (1, "503 Server Error"),
+            (
+                1,
+                "aiohttp.client_exceptions.ClientResponseError: 401, url=fixture?code=private-marker",
+            ),
+        ]
+    )
 
     def popen(args, **kwargs):
         seen.append(args)
@@ -66,9 +74,10 @@ def test_burst_retries_http_5xx_but_not_auth(tmp_path, monkeypatch):
 
     monkeypatch.setattr(staging.subprocess, "Popen", popen)
     monkeypatch.setattr(staging.time, "sleep", lambda delay: None)
-    with pytest.raises(RuntimeError, match="Earthdata"):
+    with pytest.raises(RuntimeError, match="HTTP 401.*Earthdata") as error:
         staging.repackage("burst2safe", ("fixture",), tmp_path)
     assert len(seen) == 2
+    assert "private-marker" not in str(error.value)
 
 
 class PopenFixture:
@@ -82,7 +91,7 @@ class PopenFixture:
     def __exit__(self, *args):
         return None
 
-    def communicate(self):
+    def communicate(self, timeout=None):
         return None, self.error
 
 
@@ -135,9 +144,11 @@ def test_b0_real_adapter_chain_with_mocked_external_tools(raw_plan, monkeypatch,
     def burst_command(args, **kwargs):
         root = Path(args[-1]) / "fixture.SAFE"
         assert args[0] == "burst2safe"
-        create_file(root / "manifest.safe")
-        create_file(root / "measurement" / "test.tiff")
-        create_file(root / "annotation" / "test.xml")
+        create_file(root / "manifest.safe", "<manifest/>")
+        measurement = root / "measurement" / "test.tiff"
+        measurement.parent.mkdir(parents=True)
+        measurement.write_bytes(b"II*\x00fixture")
+        create_file(root / "annotation" / "test.xml", "<annotation/>")
         return PopenFixture(0)
 
     monkeypatch.setattr(
@@ -212,3 +223,24 @@ def test_b0_real_adapter_chain_with_mocked_external_tools(raw_plan, monkeypatch,
         assert manifest["auxiliary_transfer_bytes"] == len(b"test fixture")
         assert (result.work_dir / "auxiliary_inputs" / "orbits" / "orbit.EOF").is_file()
     assert (result.work_dir / "tops_stack" / "coreg_stack_manifest.json").is_file()
+
+
+def test_burst_timeout_kills_child_and_publishes_no_product(tmp_path, monkeypatch):
+    class HungProcess(PopenFixture):
+        killed = False
+
+        def communicate(self, timeout=None):
+            if not self.killed:
+                raise subprocess.TimeoutExpired("fixture", timeout)
+            return None, "private-marker"
+
+        def kill(self):
+            self.killed = True
+
+    process = HungProcess(1)
+    monkeypatch.setattr(staging.subprocess, "Popen", lambda *args, **kwargs: process)
+    with pytest.raises(RuntimeError, match="timed out") as error:
+        staging.repackage("burst2safe", ("fixture",), tmp_path, timeout=1)
+    assert process.killed
+    assert "private-marker" not in str(error.value)
+    assert not list(tmp_path.iterdir())

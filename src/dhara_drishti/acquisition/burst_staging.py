@@ -12,6 +12,7 @@ from datetime import date, datetime
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from xml.etree import ElementTree
 
 from dhara_drishti.config import CityConfig
 from dhara_drishti.telemetry.manifest import write_json
@@ -109,7 +110,39 @@ def earthdata_configured() -> bool:
         return False
 
 
-def repackage(executable: str, granules: tuple[str, ...], target: Path) -> Path:
+def _http_statuses(stderr: str) -> set[int]:
+    matches = re.findall(
+        r"\b(?:HTTP(?: Error)?[ /:]+|ClientResponseError:\s*|status[=: ]+)([45]\d{2})\b"
+        r"|(\b[45]\d{2})\s+(?:Unauthorized|Forbidden|Client Error|Server Error|Service Unavailable|Bad Gateway|Gateway Timeout)",
+        stderr,
+        re.IGNORECASE,
+    )
+    return {int(first or second) for first, second in matches}
+
+
+def _validate_safe_product(safe: Path) -> None:
+    manifest = safe / "manifest.safe"
+    measurements = [*(safe / "measurement").glob("*.tif"), *(safe / "measurement").glob("*.tiff")]
+    annotations = list((safe / "annotation").glob("*.xml"))
+    if not manifest.is_file() or not measurements or not annotations:
+        raise ValueError(
+            "Burst SAFE is missing manifest.safe, TIFF measurements, or annotation XML"
+        )
+    for xml_path in (manifest, *annotations):
+        try:
+            ElementTree.parse(xml_path)
+        except ElementTree.ParseError as exc:
+            raise ValueError(f"Malformed XML in SAFE member {xml_path.name}") from exc
+    for measurement in measurements:
+        with measurement.open("rb") as stream:
+            signature = stream.read(4)
+        if signature not in (b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+"):
+            raise ValueError(f"Invalid TIFF signature in SAFE member {measurement.name}")
+
+
+def repackage(
+    executable: str, granules: tuple[str, ...], target: Path, *, timeout: float | None = None
+) -> Path:
     for attempt in range(3):
         with TemporaryDirectory(dir=target) as attempt_dir:
             with subprocess.Popen(
@@ -119,25 +152,32 @@ def repackage(executable: str, granules: tuple[str, ...], target: Path) -> Path:
                 text=True,
                 errors="replace",
             ) as process:
-                _, stderr = process.communicate()
+                try:
+                    _, stderr = process.communicate(timeout=timeout)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.communicate()
+                    raise RuntimeError("burst2safe timed out before producing a SAFE") from None
             if process.returncode == 0:
                 safes = list(Path(attempt_dir).glob("*.SAFE"))
-                if len(safes) != 1 or not (safes[0] / "manifest.safe").is_file():
-                    raise ValueError("Expected one SAFE with manifest.safe per acquisition")
-                if not list((safes[0] / "measurement").glob("*.tiff")) or not list(
-                    (safes[0] / "annotation").glob("*.xml")
-                ):
-                    raise ValueError("Burst SAFE is missing measurement TIFFs or annotation XML")
+                if len(safes) != 1 or not safes[0].is_dir() or safes[0].is_symlink():
+                    raise ValueError("Expected one SAFE directory per acquisition")
+                _validate_safe_product(safes[0])
                 final = target / safes[0].name
                 safes[0].rename(final)
                 return final
-            if not re.search(
-                r"\b5\d\d (?:Server Error|Service Unavailable|Bad Gateway|Gateway Timeout)",
-                stderr,
-                re.I,
-            ):
+
+            # OAuth URLs and upstream diagnostics may contain session details.
+            statuses = _http_statuses(stderr)
+            if denied := statuses & {401, 403}:
+                codes = ", ".join(str(code) for code in sorted(denied))
                 raise RuntimeError(
-                    f"burst2safe exited {process.returncode}; check Earthdata access and burst IDs"
+                    f"ASF burst access denied (HTTP {codes}); check Earthdata credentials, "
+                    "ASF Data Access authorization, and the ASF EULA"
+                )
+            if not statuses or any(code < 500 for code in statuses):
+                raise RuntimeError(
+                    f"burst2safe exited {process.returncode}; check burst IDs and tool setup"
                 )
             if attempt == 2:
                 raise RuntimeError("burst2safe HTTP 5xx persisted after three attempts")
