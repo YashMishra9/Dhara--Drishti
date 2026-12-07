@@ -82,7 +82,7 @@ All Python interfaces below are **`PROPOSED`** and **`TO VERIFY`** during `PH-01
 ---
 
 ### `MOD-01` — Configuration and Schema Validation (`dhara_drishti.config`)
-- **Implementation status:** City and run validation, SHA-256 hashing, and file loading are implemented. Numerical gate thresholds and sweep schema approval remain pending.
+- **Implementation status:** City/run validation, YAML/JSON loaders, CLI pipeline overrides, canonical hashing and immutable sweep grids for supported network, multilook and coherence fields are implemented. Backend-specific levers await toolchain and sweep approval. WS-C owns the current numerical gate loader. The shared gate location and threshold calibration remain open.
 - **Module ID:** `MOD-01` | **Module Name:** `config` | **Architecture:** `ARC-01`
 - **Purpose:** Load, validate, and deterministically hash city profiles, pipeline configs, and pre-registered quality gates.
 - **Responsibilities:**
@@ -107,7 +107,7 @@ def compute_config_hash(config: RunConfig) -> str: ...
 ---
 
 ### `MOD-02` — Telemetry, Profiling, and Reporting (`dhara_drishti.telemetry`)
-- **Implementation status:** Stage sampling, JSON logs, hardware inventory and CSV/JSON telemetry are implemented. Polling estimates peak RSS and disk use and can miss short-lived processes or files.
+- **Implementation status:** Persistent JSONL stage events, host/WSL/conda provenance, sampled child CPU/RSS, independent storage totals, and atomic CSV/JSON telemetry are implemented. A loopback HTTP transfer plus local archive trace verifies separate timing and byte counts. Verified, fully declared pre-staged coregistration is labeled warm; forced cold requires raw input. Live ASF transport and repackaging remain combined in burst2safe and are explicitly flagged. Polling can miss short-lived processes or files.
 - **Module ID:** `MOD-02` | **Module Name:** `telemetry` | **Architecture:** `ARC-10`
 - **Purpose:** Measure stage-by-stage wall-clock time, CPU time, recursive child-process `peak RSS`, and 3-tier storage footprints.
 - **Responsibilities:**
