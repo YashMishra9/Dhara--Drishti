@@ -1,0 +1,381 @@
+"""Differential interferogram generation, multilooking, coherence, and masking (MOD-05).
+
+Provides CPU-first array operations on deterministic SLC/phase stacks alongside
+sub-process command builders for ISCE2/GMTSAR differential interferogram wrappers.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from dhara_drishti.interferometry.network import PairNetwork
+
+LOGGER = logging.getLogger("dhara_drishti.interferometry.ifg")
+
+
+class InterferogramError(RuntimeError):
+    """Raised when interferogram formation or coherence masking fails."""
+
+
+@dataclass(frozen=True)
+class InterferogramStack:
+    """In-memory or staged stack of wrapped differential interferograms and coherence."""
+
+    pair_ids: tuple[str, ...]
+    wrapped_phase_rad: np.ndarray  # shape: (n_pairs, height, width), values in [-pi, pi)
+    coherence: np.ndarray          # shape: (n_pairs, height, width), values in [0, 1]
+    pre_unwrap_mask: np.ndarray    # boolean mask (height, width) or (n_pairs, height, width)
+    multilook_looks: tuple[int, int] = (1, 1)
+
+    @property
+    def valid_fraction(self) -> float:
+        """Fraction of pixel observations retained by pre_unwrap_mask."""
+        if self.pre_unwrap_mask.size == 0:
+            return 0.0
+        return float(np.mean(self.pre_unwrap_mask))
+
+
+def wrap_phase(phase_rad: np.ndarray) -> np.ndarray:
+    """Wrap continuous phase values into [-pi, pi) radians."""
+    arr = np.asarray(phase_rad, dtype=np.float64)
+    return np.angle(np.exp(1j * arr)).astype(np.float32)
+
+
+def multilook_complex(array: np.ndarray, range_looks: int, azimuth_looks: int) -> np.ndarray:
+    """Boxcar-average complex or real 2D/3D SLC/interferogram rasters by integer looks."""
+    if range_looks < 1 or azimuth_looks < 1:
+        raise InterferogramError(
+            f"Multilook factors must be >= 1; got range={range_looks}, azimuth={azimuth_looks}."
+        )
+    arr = np.asarray(array)
+    if arr.ndim not in (2, 3):
+        raise InterferogramError(f"Expected 2D or 3D raster for multilooking; got ndim={arr.ndim}.")
+    if range_looks == 1 and azimuth_looks == 1:
+        return arr
+
+    h, w = arr.shape[-2], arr.shape[-1]
+    h_trim = (h // azimuth_looks) * azimuth_looks
+    w_trim = (w // range_looks) * range_looks
+    if h_trim == 0 or w_trim == 0:
+        raise InterferogramError(
+            f"Raster shape ({h}, {w}) is smaller than multilook window ({azimuth_looks}, {range_looks})."
+        )
+
+    cropped = arr[..., :h_trim, :w_trim]
+    new_h = h_trim // azimuth_looks
+    new_w = w_trim // range_looks
+    if arr.ndim == 2:
+        reshaped = cropped.reshape(new_h, azimuth_looks, new_w, range_looks)
+        return np.nanmean(reshaped, axis=(1, 3))
+    reshaped = cropped.reshape(arr.shape[0], new_h, azimuth_looks, new_w, range_looks)
+    return np.nanmean(reshaped, axis=(2, 4))
+
+
+def _box_sum(arr: np.ndarray, win_y: int, win_x: int) -> np.ndarray:
+    """Compute centered window sum via uniform convolution over the last two axes."""
+    from scipy.ndimage import uniform_filter
+
+    scale = float(win_y * win_x)
+    if np.iscomplexobj(arr):
+        real_mean = uniform_filter(arr.real.astype(np.float64), size=(win_y, win_x), mode="nearest")
+        imag_mean = uniform_filter(arr.imag.astype(np.float64), size=(win_y, win_x), mode="nearest")
+        return (real_mean + 1j * imag_mean) * scale
+    return uniform_filter(arr.astype(np.float64), size=(win_y, win_x), mode="nearest") * scale
+
+
+def compute_complex_coherence(
+    primary_slc: np.ndarray,
+    secondary_slc: np.ndarray,
+    window_size: tuple[int, int] = (5, 5),
+) -> tuple[np.ndarray, np.ndarray]:
+    """Compute wrapped differential interferogram (rad) and spatial coherence gamma in [0, 1]."""
+    win_y, win_x = window_size
+    if win_y < 1 or win_x < 1:
+        raise InterferogramError(f"Coherence window dimensions must be >= 1; got {window_size}.")
+
+    s1 = np.asarray(primary_slc, dtype=np.complex128)
+    s2 = np.asarray(secondary_slc, dtype=np.complex128)
+    if s1.shape != s2.shape or s1.ndim != 2:
+        raise InterferogramError(
+            f"SLC inputs must share identical 2D shape; got {s1.shape} and {s2.shape}."
+        )
+
+    cross = np.conj(s1) * s2
+    num = _box_sum(cross, win_y, win_x)
+    p1 = _box_sum(np.abs(s1) ** 2, win_y, win_x)
+    p2 = _box_sum(np.abs(s2) ** 2, win_y, win_x)
+
+    denom = np.sqrt(np.maximum(p1 * p2, 0.0))
+    coherence = np.zeros_like(denom, dtype=np.float32)
+    valid = denom > 1e-12
+    coherence[valid] = np.clip(np.abs(num[valid]) / denom[valid], 0.0, 1.0).astype(np.float32)
+
+    wrapped = np.angle(num).astype(np.float32)
+    return wrapped, coherence
+
+
+def apply_pre_unwrap_coherence_mask(
+    coherence: np.ndarray,
+    min_coherence: float,
+    water_mask: np.ndarray | None = None,
+) -> np.ndarray:
+    """Build pixel reliability mask prior to unwrapping and reject empty masks loudly."""
+    if not (0.0 <= min_coherence <= 1.0):
+        raise InterferogramError(f"pre_unwrap_coherence_min must lie in [0, 1]; got {min_coherence}.")
+
+    coh = np.asarray(coherence, dtype=np.float32)
+    finite = np.isfinite(coh)
+    mask = finite & (coh >= min_coherence)
+
+    if water_mask is not None:
+        wmask = np.asarray(water_mask, dtype=bool)
+        mask = mask & (~wmask)
+
+    if int(np.count_nonzero(mask)) == 0:
+        raise InterferogramError(
+            f"Pre-unwrap masking with threshold {min_coherence:.3f} left 0 valid pixels."
+        )
+    return mask
+
+
+def generate_interferograms_from_slc_cube(
+    slc_cube: np.ndarray,
+    network: PairNetwork,
+    multilook_looks: tuple[int, int] = (1, 1),
+    coherence_window: tuple[int, int] = (5, 5),
+    pre_unwrap_coherence_min: float = 0.0,
+    water_mask: np.ndarray | None = None,
+) -> InterferogramStack:
+    """Form wrapped interferograms and coherence directly from a co-registered complex SLC cube.
+
+    Intended for pure-CPU synthetic verification and lightweight local stacks.
+    Never treats wrapped phase as calibrated LOS deformation velocity.
+    """
+    cube = np.asarray(slc_cube)
+    if cube.ndim != 3:
+        raise InterferogramError(f"Expected 3D SLC cube (n_epochs, h, w); got shape {cube.shape}.")
+    if cube.shape[0] != len(network.epochs):
+        raise InterferogramError(
+            f"SLC epoch count {cube.shape[0]} does not match PairNetwork epochs {len(network.epochs)}."
+        )
+
+    rng_looks, az_looks = multilook_looks
+    h_raw, w_raw = cube.shape[1], cube.shape[2]
+    h_out = h_raw // az_looks
+    w_out = w_raw // rng_looks
+    if h_out == 0 or w_out == 0:
+        raise InterferogramError("Multilook looks exceed SLC spatial dimensions.")
+
+    n_pairs = len(network.edges)
+    wrapped_stack = np.empty((n_pairs, h_out, w_out), dtype=np.float32)
+    coherence_stack = np.empty((n_pairs, h_out, w_out), dtype=np.float32)
+
+    for idx, edge in enumerate(network.edges):
+        s1 = cube[edge.primary_idx]
+        s2 = cube[edge.secondary_idx]
+        cross_full = np.conj(s1) * s2
+        if rng_looks > 1 or az_looks > 1:
+            cross_ml = multilook_complex(cross_full, range_looks=rng_looks, azimuth_looks=az_looks)
+            p1_ml = multilook_complex(np.abs(s1) ** 2, range_looks=rng_looks, azimuth_looks=az_looks)
+            p2_ml = multilook_complex(np.abs(s2) ** 2, range_looks=rng_looks, azimuth_looks=az_looks)
+            cross_sum = _box_sum(cross_ml, coherence_window[0], coherence_window[1])
+            p1_sum = _box_sum(p1_ml, coherence_window[0], coherence_window[1])
+            p2_sum = _box_sum(p2_ml, coherence_window[0], coherence_window[1])
+            denom = np.sqrt(np.maximum(p1_sum * p2_sum, 0.0))
+            coh = np.zeros_like(denom, dtype=np.float32)
+            valid = denom > 1e-12
+            coh[valid] = np.clip(np.abs(cross_sum[valid]) / denom[valid], 0.0, 1.0).astype(np.float32)
+            wrapped = np.angle(cross_sum).astype(np.float32)
+        else:
+            wrapped, coh = compute_complex_coherence(s1, s2, window_size=coherence_window)
+
+        wrapped_stack[idx] = wrapped
+        coherence_stack[idx] = coh
+
+    mask_water = None
+    if water_mask is not None:
+        if rng_looks > 1 or az_looks > 1:
+            w_float = multilook_complex(water_mask.astype(np.float32), range_looks=rng_looks, azimuth_looks=az_looks)
+            mask_water = w_float >= 0.5
+        else:
+            mask_water = np.asarray(water_mask, dtype=bool)
+
+    pre_mask = apply_pre_unwrap_coherence_mask(
+        coherence_stack,
+        min_coherence=pre_unwrap_coherence_min,
+        water_mask=mask_water,
+    )
+
+    return InterferogramStack(
+        pair_ids=tuple(edge.pair_id for edge in network.edges),
+        wrapped_phase_rad=wrapped_stack,
+        coherence=coherence_stack,
+        pre_unwrap_mask=pre_mask,
+        multilook_looks=multilook_looks,
+    )
+
+
+def goldstein_filter_2d(
+    wrapped_phase: np.ndarray,
+    alpha: float = 0.5,
+    patch_size: int = 16,
+) -> np.ndarray:
+    """Apply simplified block FFT adaptive Goldstein phase filtering on 2D wrapped phase.
+
+    When `alpha == 0.0`, returns the input wrapped phase unchanged (recommended when
+    testing steep urban subsidence gradients where smoothing risks dilution).
+    """
+    if not (0.0 <= alpha <= 1.0):
+        raise InterferogramError(f"Goldstein alpha must lie in [0, 1]; got {alpha}.")
+    if patch_size < 4:
+        raise InterferogramError(f"patch_size must be >= 4; got {patch_size}.")
+
+    phi = np.asarray(wrapped_phase, dtype=np.float64)
+    if phi.ndim != 2:
+        raise InterferogramError(f"Expected 2D wrapped phase array; got shape {phi.shape}.")
+    if alpha == 0.0:
+        return phi.astype(np.float32)
+
+    valid = np.isfinite(phi)
+    cpx = np.where(valid, np.exp(1j * phi), 0.0 + 0.0j)
+    rows, cols = cpx.shape
+    step = max(2, patch_size // 2)
+    accum = np.zeros_like(cpx)
+    weights = np.zeros((rows, cols), dtype=np.float64)
+
+    win_y = min(patch_size, rows)
+    win_x = min(patch_size, cols)
+    # Trim endpoints of Hanning (N+2) so edge pixels keep strictly positive weights.
+    wy = np.hanning(win_y + 2)[1:-1]
+    wx = np.hanning(win_x + 2)[1:-1]
+    taper = np.outer(wy, wx)
+
+    r_starts = list(range(0, max(1, rows - win_y + 1), step))
+    if r_starts[-1] != max(0, rows - win_y):
+        r_starts.append(max(0, rows - win_y))
+    c_starts = list(range(0, max(1, cols - win_x + 1), step))
+    if c_starts[-1] != max(0, cols - win_x):
+        c_starts.append(max(0, cols - win_x))
+
+    for r0 in r_starts:
+        for c0 in c_starts:
+            patch = cpx[r0 : r0 + win_y, c0 : c0 + win_x]
+            spec = np.fft.fft2(patch)
+            mag = np.abs(spec)
+            max_mag = float(np.max(mag))
+            if max_mag > 1e-12:
+                weight = (mag / max_mag) ** alpha
+                filtered_patch = np.fft.ifft2(spec * weight)
+            else:
+                filtered_patch = patch
+            accum[r0 : r0 + win_y, c0 : c0 + win_x] += filtered_patch * taper
+            weights[r0 : r0 + win_y, c0 : c0 + win_x] += taper
+
+    out = np.full((rows, cols), np.nan, dtype=np.float32)
+    ok = valid & (weights > 1e-12)
+    out[ok] = np.angle(accum[ok] / weights[ok]).astype(np.float32)
+    return out
+
+
+@dataclass(frozen=True)
+class DiskPairSpec:
+    """File-level contract for one on-disk topsStack interferogram & unwrap pair."""
+
+    pair_id: str
+    primary_date: str
+    secondary_date: str
+    primary_slc: Path
+    secondary_slc: Path
+    pair_dir: Path
+    int_path: Path
+    cor_path: Path
+    unw_path: Path
+    conncomp_path: Path
+
+
+def validate_tops_stack_coreg_dir(coreg_dir: Path, network: PairNetwork) -> dict[str, Path]:
+    """Validate WS-A MOD-04 topsStack radar-geometry directory before pair processing."""
+    root = Path(coreg_dir)
+    merged = root / "merged"
+    geom_dir = merged / "geom_reference"
+    slc_dir = merged / "SLC"
+
+    if not geom_dir.is_dir():
+        raise InterferogramError(f"Missing topsStack geom_reference directory: {geom_dir}")
+    for name in ("lat", "lon", "hgt", "los"):
+        rdr = geom_dir / f"{name}.rdr.full"
+        xml = geom_dir / f"{name}.rdr.full.xml"
+        if not rdr.is_file() or rdr.stat().st_size == 0:
+            raise InterferogramError(f"Missing or empty radar geometry file: {rdr}")
+        if not xml.is_file() or xml.stat().st_size == 0:
+            raise InterferogramError(f"Missing or empty radar geometry XML: {xml}")
+
+    if not slc_dir.is_dir():
+        raise InterferogramError(f"Missing topsStack SLC directory: {slc_dir}")
+    for ep in network.epochs:
+        stamp = ep.acquisition_date.strftime("%Y%m%d")
+        slc = slc_dir / stamp / f"{stamp}.slc.full"
+        xml = slc_dir / stamp / f"{stamp}.slc.full.xml"
+        if not slc.is_file() or slc.stat().st_size == 0:
+            raise InterferogramError(f"Missing or empty co-registered SLC for {stamp}: {slc}")
+        if not xml.is_file() or xml.stat().st_size == 0:
+            raise InterferogramError(f"Missing or empty SLC XML for {stamp}: {xml}")
+
+    return {"coreg_dir": root, "merged_dir": merged, "geom_reference_dir": geom_dir, "slc_dir": slc_dir}
+
+
+def prepare_disk_pair_specs(
+    coreg_dir: Path,
+    work_dir: Path,
+    network: PairNetwork,
+) -> tuple[DiskPairSpec, ...]:
+    """Build deterministic pair paths inside `work_dir/interferograms/<pair_id>`."""
+    validated = validate_tops_stack_coreg_dir(coreg_dir, network)
+    slc_dir = validated["slc_dir"]
+    specs: list[DiskPairSpec] = []
+    for edge in network.edges:
+        p1 = edge.primary_date.strftime("%Y%m%d")
+        p2 = edge.secondary_date.strftime("%Y%m%d")
+        pair_dir = Path(work_dir) / "interferograms" / edge.pair_id
+        specs.append(
+            DiskPairSpec(
+                pair_id=edge.pair_id,
+                primary_date=p1,
+                secondary_date=p2,
+                primary_slc=slc_dir / p1 / f"{p1}.slc.full",
+                secondary_slc=slc_dir / p2 / f"{p2}.slc.full",
+                pair_dir=pair_dir,
+                int_path=pair_dir / "filt_fine.int",
+                cor_path=pair_dir / "filt_fine.cor",
+                unw_path=pair_dir / "filt_fine.unw",
+                conncomp_path=pair_dir / "filt_fine.unw.conncomp",
+            )
+        )
+    return tuple(specs)
+
+
+def build_isce2_ifg_command(
+    coreg_stack_dir: Path,
+    work_dir: Path,
+    network: PairNetwork,
+    multilook_looks: tuple[int, int] = (20, 4),
+) -> list[str]:
+    """Construct reproducible ISCE2 topsStack interferogram stage command arguments."""
+    rng_looks, az_looks = multilook_looks
+    return [
+        "run_files_isce2",
+        "--stack-dir",
+        str(coreg_stack_dir),
+        "--work-dir",
+        str(work_dir),
+        "--num-pairs",
+        str(len(network.edges)),
+        "--range-looks",
+        str(rng_looks),
+        "--azimuth-looks",
+        str(az_looks),
+    ]
