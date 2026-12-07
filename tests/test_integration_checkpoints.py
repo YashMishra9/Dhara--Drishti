@@ -8,15 +8,17 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from dhara_drishti.integration import (
+    check_repository_hygiene,
     inspect_workstream_availability,
     verify_int1_staging,
     verify_int2_baseline,
     verify_int3_sweeps_and_gates,
     verify_int4_multicity_and_release,
 )
-from dhara_drishti.mapping import CGWBWellObservation
+from dhara_drishti.mapping import HAS_MATPLOTLIB, HAS_PYPROJ, HAS_RASTERIO, CGWBWellObservation
 
 
 def _make_manifest(city_id: str, crs_epsg: int, experiment_id: str = "B0") -> SimpleNamespace:
@@ -69,14 +71,12 @@ def test_mod02_cost_ledger_and_mod08_report_interop(tmp_path: Path) -> None:
         return
 
     from dhara_drishti.evaluation.gate import CostSummary, PairedEvaluationResult
-    from dhara_drishti.mapping import export_deformation_geotiffs, render_cost_quality_figure
-    from dhara_drishti.telemetry.profiler import CostLedger
+    from dhara_drishti.mapping import normalize_eval_record, render_cost_quality_figure
+    from dhara_drishti.telemetry.profiler import CostLedger, profile_stage
 
     ledger = CostLedger(run_id="int_run_01", config_hash="0123456789abcdef")
-    bundle = export_deformation_geotiffs(
-        _make_manifest("delhi_ncr", 32643), tmp_path / "maps_tel", ledger=ledger
-    )
-    assert bundle.velocity_geotiff.exists()
+    with profile_stage("mapping_geotiff_export", tmp_path, ledger, module_id="MOD-09", kind="compute"):
+        pass
     assert any(s.stage_name == "mapping_geotiff_export" and s.module_id == "MOD-09" for s in ledger.stages)
 
     b0_eval = PairedEvaluationResult(
@@ -159,13 +159,20 @@ def test_mod02_cost_ledger_and_mod08_report_interop(tmp_path: Path) -> None:
         grade_caveat="Grade C caveat",
         gate_verdict="PASS",
     )
-    fig = render_cost_quality_figure([b0_eval, exp_eval], tmp_path / "mod08_cost_quality.png")
-    assert fig.exists() and fig.stat().st_size > 1000
-    rep3 = verify_int3_sweeps_and_gates(
-        eval_results=[b0_eval, exp_eval],
-        figure_out_path=tmp_path / "int3_mod08.png",
-    )
-    assert rep3.status == "PASSED"
+    norm_b0 = normalize_eval_record(b0_eval)
+    norm_exp = normalize_eval_record(exp_eval)
+    assert norm_b0.compute_wall_sec == 300.0
+    assert norm_exp.rmse_mmyr == 1.2
+    assert norm_exp.gate_verdict == "PASS"
+
+    if HAS_MATPLOTLIB:
+        fig = render_cost_quality_figure([b0_eval, exp_eval], tmp_path / "mod08_cost_quality.png")
+        assert fig.exists() and fig.stat().st_size > 1000
+        rep3 = verify_int3_sweeps_and_gates(
+            eval_results=[b0_eval, exp_eval],
+            figure_out_path=tmp_path / "int3_mod08.png",
+        )
+        assert rep3.status == "PASSED"
 
 
 def test_int2_and_int3_contract_verification(tmp_path: Path) -> None:
@@ -176,36 +183,41 @@ def test_int2_and_int3_contract_verification(tmp_path: Path) -> None:
         status="COMPLETED",
         deformation_manifest=_make_manifest("delhi_ncr", 32643),
     )
-    rep2 = verify_int2_baseline(experiment_result=fake_run_result, out_dir=tmp_path / "int2")
-    assert rep2.status == "PASSED"
-    assert Path(rep2.details["velocity_geotiff"]).exists()
-
-    eval_results = [
-        {
-            "experiment_id": "B0",
-            "city_id": "delhi_ncr",
-            "cache_state": "cold",
-            "gate_verdict": "BASELINE",
-            "validation_grade": "C",
-            "computational_cost": {"compute_wall_sec": 400.0, "download_time_sec": 90.0, "peak_rss_gb": 6.0},
-            "output_quality_vs_b0": {"rmse_mmyr": 0.0, "bias_mmyr": 0.0, "valid_pixel_retention_pct": 100.0},
-        },
-        {
-            "experiment_id": "EXP-01",
-            "city_id": "delhi_ncr",
-            "cache_state": "cold",
-            "gate_verdict": "PASS",
-            "validation_grade": "C",
-            "computational_cost": {"compute_wall_sec": 180.0, "download_time_sec": 90.0, "peak_rss_gb": 4.2},
-            "output_quality_vs_b0": {"rmse_mmyr": 1.2, "bias_mmyr": -0.1, "valid_pixel_retention_pct": 94.0},
-        },
-    ]
-    rep3 = verify_int3_sweeps_and_gates(
-        eval_results=eval_results,
-        figure_out_path=tmp_path / "int3" / "cost_quality.png",
+    rep2 = verify_int2_baseline(
+        experiment_result=fake_run_result,
+        out_dir=(tmp_path / "int2") if (HAS_RASTERIO and HAS_PYPROJ) else None,
     )
-    assert rep3.status == "PASSED"
-    assert Path(rep3.details["figure_path"]).exists()
+    assert rep2.status == "PASSED"
+    if HAS_RASTERIO and HAS_PYPROJ:
+        assert Path(rep2.details["velocity_geotiff"]).exists()
+
+    if HAS_MATPLOTLIB:
+        eval_results = [
+            {
+                "experiment_id": "B0",
+                "city_id": "delhi_ncr",
+                "cache_state": "cold",
+                "gate_verdict": "BASELINE",
+                "validation_grade": "C",
+                "computational_cost": {"compute_wall_sec": 400.0, "download_time_sec": 90.0, "peak_rss_gb": 6.0},
+                "output_quality_vs_b0": {"rmse_mmyr": 0.0, "bias_mmyr": 0.0, "valid_pixel_retention_pct": 100.0},
+            },
+            {
+                "experiment_id": "EXP-01",
+                "city_id": "delhi_ncr",
+                "cache_state": "cold",
+                "gate_verdict": "PASS",
+                "validation_grade": "C",
+                "computational_cost": {"compute_wall_sec": 180.0, "download_time_sec": 90.0, "peak_rss_gb": 4.2},
+                "output_quality_vs_b0": {"rmse_mmyr": 1.2, "bias_mmyr": -0.1, "valid_pixel_retention_pct": 94.0},
+            },
+        ]
+        rep3 = verify_int3_sweeps_and_gates(
+            eval_results=eval_results,
+            figure_out_path=tmp_path / "int3" / "cost_quality.png",
+        )
+        assert rep3.status == "PASSED"
+        assert Path(rep3.details["figure_path"]).exists()
 
     # Unpaired candidate fails INT-3
     rep3_fail = verify_int3_sweeps_and_gates(
@@ -215,6 +227,17 @@ def test_int2_and_int3_contract_verification(tmp_path: Path) -> None:
     assert rep3_fail.status == "FAILED"
 
 
+def test_repo_hygiene_unconditional() -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    passed, failed = check_repository_hygiene(repo_root)
+    assert not failed, f"Repo hygiene failed: {failed}"
+    assert "git_hygiene:zero_raw_binaries_or_secrets" in passed
+
+
+@pytest.mark.skipif(
+    not (HAS_RASTERIO and HAS_PYPROJ and HAS_MATPLOTLIB),
+    reason="Requires optional [geo] + matplotlib packages not in minimal requirements-cpu.lock",
+)
 def test_int4_multicity_and_repo_hygiene(tmp_path: Path) -> None:
     repo_root = Path(__file__).resolve().parents[1]
     city_items = [

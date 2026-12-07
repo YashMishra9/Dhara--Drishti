@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import logging
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -20,9 +21,14 @@ from dhara_drishti.mapping.schemas import (
 )
 
 LOGGER = logging.getLogger("dhara_drishti.mapping.plots")
+HAS_MATPLOTLIB = importlib.util.find_spec("matplotlib") is not None
 
 
 def _load_plt():
+    if not HAS_MATPLOTLIB:
+        raise MappingError(
+            "MOD-09 figure rendering requires 'matplotlib'. Install matplotlib in your environment."
+        )
     ensure_writable_mplconfigdir()
     import matplotlib
 

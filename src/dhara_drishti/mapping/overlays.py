@@ -2,15 +2,32 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import logging
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 import numpy as np
-import rasterio
-from pyproj import Transformer
-from rasterio.warp import Resampling, reproject
+
+try:
+    import rasterio
+    from rasterio.warp import Resampling, reproject
+
+    HAS_RASTERIO = True
+except ImportError:  # pragma: no cover - optional in minimal CPU lock environment
+    rasterio = None  # type: ignore[assignment]
+    Resampling = None  # type: ignore[assignment]
+    reproject = None  # type: ignore[assignment]
+    HAS_RASTERIO = False
+
+try:
+    from pyproj import Transformer
+
+    HAS_PYPROJ = True
+except ImportError:  # pragma: no cover - optional in minimal CPU lock environment
+    Transformer = None  # type: ignore[assignment]
+    HAS_PYPROJ = False
 
 from dhara_drishti.mapping.schemas import (
     CGWBWellObservation,
@@ -22,9 +39,14 @@ from dhara_drishti.mapping.schemas import (
 )
 
 LOGGER = logging.getLogger("dhara_drishti.mapping.overlays")
+HAS_MATPLOTLIB = importlib.util.find_spec("matplotlib") is not None
 
 
 def _load_plt():
+    if not HAS_MATPLOTLIB:
+        raise MappingError(
+            "MOD-09 overlay plotting requires 'matplotlib'. Install matplotlib in your environment."
+        )
     ensure_writable_mplconfigdir()
     import matplotlib
 
@@ -33,6 +55,22 @@ def _load_plt():
     from matplotlib.colors import TwoSlopeNorm
 
     return plt, TwoSlopeNorm
+
+
+def _require_overlay_deps() -> None:
+    missing = [
+        name
+        for name, ok in (
+            ("rasterio", HAS_RASTERIO),
+            ("pyproj", HAS_PYPROJ),
+            ("matplotlib", HAS_MATPLOTLIB),
+        )
+        if not ok
+    ]
+    if missing:
+        raise MappingError(
+            f"MOD-09 overlays require optional package(s): {', '.join(missing)}."
+        )
 
 X1_CAVEAT = (
     "X1 NISAR spatial pattern cross-check only (post-21 Oct 2026 L-band GUNW); "
@@ -91,10 +129,13 @@ def overlay_nisar_spatial_check(
     out_dir: Path,
     *,
     min_valid_overlap_pct: float = 10.0,
-    resampling: Resampling = Resampling.bilinear,
+    resampling: Any = None,
     ledger: Any = None,
 ) -> OverlayResult:
     """Align an optional NISAR L-band GUNW raster onto the InSAR UTM grid and compare patterns (`X1`)."""
+    _require_overlay_deps()
+    if resampling is None:
+        resampling = Resampling.bilinear
     insar_path = Path(insar_geotiff_path)
     nisar_path = Path(nisar_raster_path)
     if not insar_path.exists():
@@ -264,6 +305,7 @@ def overlay_cgwb_groundwater(
     ledger: Any = None,
 ) -> OverlayResult:
     """Project CGWB monitoring wells (`EPSG:4326`) onto InSAR UTM map for attribution (`X2`)."""
+    _require_overlay_deps()
     insar_path = Path(insar_geotiff_path)
     if not insar_path.exists():
         raise MappingError(f"InSAR GeoTIFF not found: {insar_path}")

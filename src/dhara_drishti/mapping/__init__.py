@@ -1,8 +1,14 @@
 """MOD-09: Map Generation, Cost-Quality Visualisation, and Optional Overlays."""
 
-from dhara_drishti.mapping.geotiff import export_deformation_geotiffs, read_geotiff_with_tags
+from dhara_drishti.mapping.geotiff import (
+    HAS_PYPROJ,
+    HAS_RASTERIO,
+    export_deformation_geotiffs,
+    read_geotiff_with_tags,
+)
 from dhara_drishti.mapping.overlays import overlay_cgwb_groundwater, overlay_nisar_spatial_check
 from dhara_drishti.mapping.plots import (
+    HAS_MATPLOTLIB,
     compute_pareto_frontier_ids,
     render_city_deformation_figure,
     render_cost_quality_figure,
@@ -25,6 +31,9 @@ __all__ = [
     "CGWBWellObservation",
     "DeformationProductLike",
     "GRADE_DISCLAIMERS",
+    "HAS_MATPLOTLIB",
+    "HAS_PYPROJ",
+    "HAS_RASTERIO",
     "MapBundlePaths",
     "MappingError",
     "NormalizedEvalRecord",

@@ -9,20 +9,36 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-import rasterio
-from rasterio.transform import from_bounds
 
 from dhara_drishti.mapping import (
+    HAS_MATPLOTLIB,
+    HAS_PYPROJ,
+    HAS_RASTERIO,
     CGWBWellObservation,
     MappingError,
     compute_pareto_frontier_ids,
     export_deformation_geotiffs,
+    get_validation_disclaimer,
+    normalize_eval_record,
     overlay_cgwb_groundwater,
     overlay_nisar_spatial_check,
     read_geotiff_with_tags,
     render_city_deformation_figure,
     render_cost_quality_figure,
     render_multi_city_comparison_grid,
+)
+
+REQUIRE_GEO = pytest.mark.skipif(
+    not (HAS_RASTERIO and HAS_PYPROJ),
+    reason="Requires optional [geo] extras (rasterio, pyproj) not in minimal requirements-cpu.lock",
+)
+REQUIRE_PLOT = pytest.mark.skipif(
+    not HAS_MATPLOTLIB,
+    reason="Requires optional matplotlib package not in minimal requirements-cpu.lock",
+)
+REQUIRE_GEO_AND_PLOT = pytest.mark.skipif(
+    not (HAS_RASTERIO and HAS_PYPROJ and HAS_MATPLOTLIB),
+    reason="Requires optional [geo] + matplotlib packages not in minimal requirements-cpu.lock",
 )
 
 
@@ -87,6 +103,7 @@ def _synthetic_product(
     )
 
 
+@REQUIRE_GEO
 def test_export_geotiffs_preserves_crs_nodata_and_tags(tmp_path: Path) -> None:
     city = _synthetic_city()
     product = _synthetic_product()
@@ -124,6 +141,7 @@ def test_export_geotiffs_preserves_crs_nodata_and_tags(tmp_path: Path) -> None:
     assert manifest_data["summary_stats"]["velocity_min_mmyr"] < -30.0
 
 
+@REQUIRE_GEO
 def test_export_geotiffs_rejects_invalid_inputs(tmp_path: Path) -> None:
     city = _synthetic_city()
 
@@ -162,6 +180,62 @@ def test_export_geotiffs_rejects_invalid_inputs(tmp_path: Path) -> None:
         )
 
 
+def test_pareto_and_paired_eval_normalization_pure_cpu() -> None:
+    grade, disc = get_validation_disclaimer("C")
+    assert grade == "C"
+    assert "not absolute accuracy" in disc
+
+    records = [
+        normalize_eval_record(
+            {
+                "experiment_id": "B0",
+                "city_id": "delhi_ncr",
+                "gate_verdict": "BASELINE",
+                "computational_cost": {"compute_wall_sec": 1200.0, "download_time_sec": 180.0},
+            }
+        ),
+        normalize_eval_record(
+            {
+                "experiment_id": "EXP-01",
+                "city_id": "delhi_ncr",
+                "gate_verdict": "PASS",
+                "computational_cost": {"compute_wall_sec": 520.0},
+                "output_quality_vs_b0": {
+                    "rmse_mmyr": 1.6,
+                    "bias_mmyr": -0.2,
+                    "valid_pixel_retention_pct": 93.0,
+                },
+            }
+        ),
+        normalize_eval_record(
+            {
+                "experiment_id": "EXP-02",
+                "city_id": "delhi_ncr",
+                "gate_verdict": "FAIL",
+                "computational_cost": {"compute_wall_sec": 650.0},
+                "output_quality_vs_b0": {
+                    "rmse_mmyr": 4.9,
+                    "bias_mmyr": 1.1,
+                    "valid_pixel_retention_pct": 72.0,
+                },
+            }
+        ),
+    ]
+    pareto_ids = compute_pareto_frontier_ids(records)
+    assert pareto_ids == {"B0", "EXP-01"}
+
+    with pytest.raises(MappingError, match="paired cost-quality"):
+        normalize_eval_record(
+            {
+                "experiment_id": "EXP-BAD",
+                "city_id": "delhi_ncr",
+                "gate_verdict": "PASS",
+                "computational_cost": {"compute_wall_sec": 300.0},
+            }
+        )
+
+
+@REQUIRE_PLOT
 def test_render_cost_quality_figure_and_pareto(tmp_path: Path) -> None:
     eval_records = [
         {
@@ -240,6 +314,7 @@ def test_render_cost_quality_figure_and_pareto(tmp_path: Path) -> None:
         render_cost_quality_figure(unpaired, tmp_path / "bad.png")
 
 
+@REQUIRE_PLOT
 def test_render_city_and_multi_city_figures(tmp_path: Path) -> None:
     p_delhi = _synthetic_product(city_id="delhi_ncr", crs_epsg=32643)
     p_ahm = _synthetic_product(city_id="ahmedabad", crs_epsg=32643)
@@ -264,7 +339,11 @@ def test_render_city_and_multi_city_figures(tmp_path: Path) -> None:
     assert grid_fig.exists() and grid_fig.stat().st_size > 1000
 
 
+@REQUIRE_GEO_AND_PLOT
 def test_optional_x1_nisar_and_x2_cgwb_overlays(tmp_path: Path) -> None:
+    import rasterio
+    from rasterio.transform import from_bounds
+
     city = _synthetic_city()
     product = _synthetic_product(shape=(40, 40))
     bundle = export_deformation_geotiffs(product, tmp_path / "maps", city=city)
@@ -327,6 +406,7 @@ def test_optional_x1_nisar_and_x2_cgwb_overlays(tmp_path: Path) -> None:
         )
 
 
+@REQUIRE_GEO
 def test_geotiff_overwrite_guard_and_validation_grades(tmp_path: Path) -> None:
     city = _synthetic_city()
     product = _synthetic_product()
@@ -345,7 +425,11 @@ def test_geotiff_overwrite_guard_and_validation_grades(tmp_path: Path) -> None:
         )
 
 
+@REQUIRE_GEO_AND_PLOT
 def test_x1_nisar_rejects_disjoint_extent(tmp_path: Path) -> None:
+    import rasterio
+    from rasterio.transform import from_bounds
+
     city = _synthetic_city()
     product = _synthetic_product(shape=(24, 24))
     bundle = export_deformation_geotiffs(product, tmp_path / "maps_s1", city=city)

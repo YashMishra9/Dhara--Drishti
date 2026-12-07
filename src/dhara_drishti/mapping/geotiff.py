@@ -9,10 +9,27 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import rasterio
-from affine import Affine
-from pyproj import CRS, Transformer
-from rasterio.transform import from_bounds
+
+try:
+    import rasterio
+    from affine import Affine
+    from rasterio.transform import from_bounds
+
+    HAS_RASTERIO = True
+except ImportError:  # pragma: no cover - optional in minimal CPU lock environment
+    Affine = None  # type: ignore[assignment]
+    rasterio = None  # type: ignore[assignment]
+    from_bounds = None  # type: ignore[assignment]
+    HAS_RASTERIO = False
+
+try:
+    from pyproj import CRS, Transformer
+
+    HAS_PYPROJ = True
+except ImportError:  # pragma: no cover - optional in minimal CPU lock environment
+    CRS = None  # type: ignore[assignment]
+    Transformer = None  # type: ignore[assignment]
+    HAS_PYPROJ = False
 
 from dhara_drishti.mapping.schemas import (
     MapBundlePaths,
@@ -28,7 +45,21 @@ LOGGER = logging.getLogger("dhara_drishti.mapping.geotiff")
 BYTES_PER_GB = float(1024**3)
 
 
+def _require_geo_deps() -> None:
+    if not HAS_RASTERIO or not HAS_PYPROJ:
+        missing = [
+            name
+            for name, ok in (("rasterio", HAS_RASTERIO), ("pyproj", HAS_PYPROJ))
+            if not ok
+        ]
+        raise MappingError(
+            f"MOD-09 GeoTIFF export requires optional geospatial package(s): {', '.join(missing)}. "
+            "Install with `pip install -e .[geo]` or conda-forge."
+        )
+
+
 def _resolve_crs_epsg(product: Any, city: Any) -> int:
+    _require_geo_deps()
     raw_epsg = (
         extract_field(product, "crs_epsg", None)
         or extract_field(city, "utm_epsg", None)
@@ -409,6 +440,7 @@ def export_deformation_geotiffs(
 
 def read_geotiff_with_tags(path: Path) -> tuple[np.ndarray, dict[str, str], dict[str, Any]]:
     """Read a single-band GeoTIFF array, metadata tags, and spatial profile."""
+    _require_geo_deps()
     tif_path = Path(path)
     if not tif_path.exists():
         raise MappingError(f"GeoTIFF does not exist: {tif_path}")
