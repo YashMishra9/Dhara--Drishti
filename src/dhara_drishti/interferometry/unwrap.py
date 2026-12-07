@@ -9,13 +9,14 @@ Implements:
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-from dataclasses import dataclass, field
+import json
 import logging
-from pathlib import Path
 import shutil
 import subprocess
 import time
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Iterator, Literal
 
 import numpy as np
@@ -24,8 +25,10 @@ from scipy.fft import dctn, idctn
 from dhara_drishti.interferometry.ifg import (
     InterferogramError,
     InterferogramStack,
+    build_isce2_ifg_command,
     generate_interferograms_from_slc_cube,
     goldstein_filter_2d,
+    prepare_disk_pair_specs,
     wrap_phase,
 )
 from dhara_drishti.interferometry.network import EpochMeta, PairNetwork, save_pair_network_manifest
@@ -166,6 +169,38 @@ def _check_external_unwrapper(backend: Literal["snaphu", "tophu"]) -> str:
     )
 
 
+def _build_unwrapper_command(
+    exe: str,
+    backend: Literal["snaphu", "tophu"],
+    pair_spec: Any,
+    multilook_looks: tuple[int, int],
+    pre_unwrap_coherence_min: float,
+) -> list[str]:
+    """Build explicit CLI arguments for external `snaphu` or permissive `tophu` unwrapper."""
+    base_cmd = exe.split()
+    return [
+        *base_cmd,
+        "--backend",
+        backend,
+        "--pair-id",
+        pair_spec.pair_id,
+        "--int",
+        str(pair_spec.int_path),
+        "--cor",
+        str(pair_spec.cor_path),
+        "--unw",
+        str(pair_spec.unw_path),
+        "--conncomp",
+        str(pair_spec.conncomp_path),
+        "--range-looks",
+        str(multilook_looks[0]),
+        "--azimuth-looks",
+        str(multilook_looks[1]),
+        "--min-coherence",
+        f"{pre_unwrap_coherence_min:.4f}",
+    ]
+
+
 def _run_external_unwrapper_cmd(cmd: list[str], work_dir: Path, timeout_sec: int = 3600) -> subprocess.CompletedProcess[str]:
     """Execute external unwrapper subprocess and fail loudly with stderr diagnostics."""
     proc = subprocess.run(
@@ -258,15 +293,84 @@ def run_interferometry_and_unwrap(
             )
         elif isinstance(stack, InterferogramStack):
             ifg_stack = stack
+        else:
+            coreg_dir = _extract_attr(stack, "coreg_dir", None)
+            if coreg_dir is None:
+                raise UnwrappingError("CoregStackManifest requires coreg_dir or slc_cube for unwrapping.")
+            if backend not in ("snaphu", "tophu"):
+                raise UnwrappingError(
+                    f"Real on-disk topsStack stacks require 'snaphu' or 'tophu', got {backend!r}."
+                )
+            coreg_path = Path(coreg_dir)
+            pair_specs = prepare_disk_pair_specs(coreg_path, work_path, network)
+            for spec in pair_specs:
+                spec.pair_dir.mkdir(parents=True, exist_ok=True)
+            ifg_cmd = build_isce2_ifg_command(
+                coreg_stack_dir=coreg_path,
+                work_dir=work_path,
+                network=network,
+                multilook_looks=multilook_looks,
+            )
+            _run_external_unwrapper_cmd(ifg_cmd, work_dir=work_path)
 
     with stage_profiler("filtering_unwrapping", work_path, ledger, module_id="MOD-05", run_id=run_id, config_hash=config_hash):
         if backend in ("snaphu", "tophu") and ifg_stack is None:
             exe = _check_external_unwrapper(backend)  # type: ignore[arg-type]
-            coreg_dir = _extract_attr(stack, "coreg_dir", None)
-            if coreg_dir is None:
-                raise UnwrappingError("CoregStackManifest requires coreg_dir or slc_cube for unwrapping.")
-            cmd = [exe, "--work-dir", str(work_path), "--coreg-dir", str(coreg_dir)]
-            _run_external_unwrapper_cmd(cmd, work_dir=work_path)
+            coreg_path = Path(_extract_attr(stack, "coreg_dir"))
+            pair_specs = prepare_disk_pair_specs(coreg_path, work_path, network)
+            failed_pairs: list[str] = []
+            pair_records: list[dict[str, Any]] = []
+            for spec in pair_specs:
+                cmd = _build_unwrapper_command(
+                    exe=exe,
+                    backend=backend,  # type: ignore[arg-type]
+                    pair_spec=spec,
+                    multilook_looks=multilook_looks,
+                    pre_unwrap_coherence_min=coh_min,
+                )
+                _run_external_unwrapper_cmd(cmd, work_dir=spec.pair_dir)
+                if (
+                    not spec.unw_path.is_file()
+                    or spec.unw_path.stat().st_size == 0
+                    or not spec.cor_path.is_file()
+                    or spec.cor_path.stat().st_size == 0
+                ):
+                    failed_pairs.append(spec.pair_id)
+                pair_records.append(
+                    {
+                        "pair_id": spec.pair_id,
+                        "primary_date": spec.primary_date,
+                        "secondary_date": spec.secondary_date,
+                        "int_path": str(spec.int_path),
+                        "cor_path": str(spec.cor_path),
+                        "unw_path": str(spec.unw_path),
+                        "conncomp_path": str(spec.conncomp_path),
+                    }
+                )
+            if len(failed_pairs) == len(pair_specs):
+                raise UnwrappingError(
+                    f"Unwrapping failed for all {len(pair_specs)} pairs (backend={backend})."
+                )
+
+            manifest_path = work_path / "unwrapped_stack_manifest.json"
+            geom_ref_dir = coreg_path / "merged" / "geom_reference"
+            manifest_path.write_text(
+                json.dumps(
+                    {
+                        "geometry": "radar",
+                        "coreg_dir": str(coreg_path),
+                        "geom_reference_dir": str(geom_ref_dir),
+                        "unwrapper_backend": backend,
+                        "multilook_looks": list(multilook_looks),
+                        "pre_unwrap_coherence_min": coh_min,
+                        "goldstein_alpha": goldstein_alpha,
+                        "pairs": pair_records,
+                        "failed_pairs": failed_pairs,
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
             return UnwrappedStackManifest(
                 pair_ids=tuple(edge.pair_id for edge in network.edges),
                 epochs=network.epochs,
@@ -278,8 +382,16 @@ def run_interferometry_and_unwrap(
                 unwrapper_backend=backend,
                 crs_epsg=crs_epsg,
                 transform=out_transform,
-                unwrapped_dir=work_path / "unwrapped",
-                metadata={"mode": "external_subprocess", "multilook_looks": multilook_looks},
+                failed_pairs=tuple(failed_pairs),
+                unwrapped_dir=work_path,
+                metadata={
+                    "mode": "external_subprocess",
+                    "geometry": "radar",
+                    "coreg_dir": str(coreg_path),
+                    "geom_reference_dir": str(geom_ref_dir),
+                    "unwrapped_manifest_json": str(manifest_path),
+                    "multilook_looks": multilook_looks,
+                },
             )
 
         if ifg_stack is None:

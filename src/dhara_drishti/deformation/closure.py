@@ -7,8 +7,8 @@ equating closure or coherence alone with absolute geophysical accuracy.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import logging
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np

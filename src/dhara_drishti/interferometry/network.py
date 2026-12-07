@@ -7,12 +7,12 @@ and matrix rank before generating interferograms.
 
 from __future__ import annotations
 
-from collections import deque
 import csv
-from dataclasses import dataclass, field
-from datetime import date
 import json
 import logging
+from collections import deque
+from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Any, Iterable, Literal
 

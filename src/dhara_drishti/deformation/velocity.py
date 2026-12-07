@@ -7,10 +7,12 @@ and optionally delegates to MintPy (`smallbaselineApp.py`) when configured.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import date
 import json
 import logging
+import shutil
+import subprocess
+from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +22,7 @@ from dhara_drishti.deformation.closure import PhaseClosureReport, evaluate_phase
 from dhara_drishti.deformation.inversion import (
     SENTINEL1_C_BAND_WAVELENGTH_M,
     InversionError,
+    build_mintpy_config_text,
     invert_sbas_network,
 )
 from dhara_drishti.interferometry.unwrap import UnwrappedStackManifest, stage_profiler
@@ -177,6 +180,246 @@ def _extract_attr(obj: Any, name: str, default: Any = None) -> Any:
     return getattr(obj, name, default)
 
 
+def _read_geotiff_or_array(
+    geo_dir: Path,
+    expected_crs_epsg: int | None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, int, tuple[float, float, float, float, float, float]]:
+    """Read geocoded MintPy GeoTIFF/sidecar products and validate UTM EPSG + 6-tuple affine."""
+    vel_tif = next(
+        (p for p in (geo_dir / "geo_velocity_los_mmyr.tif", geo_dir / "geo_velocity.tif") if p.is_file()),
+        None,
+    )
+    meta_json = geo_dir / "geo_metadata.json"
+    npz_file = geo_dir / "geo_products.npz"
+
+    crs_epsg: int | None = None
+    transform: tuple[float, float, float, float, float, float] | None = None
+
+    if vel_tif is not None:
+        try:
+            import rasterio  # type: ignore
+        except ImportError:
+            rasterio = None  # type: ignore
+
+        if rasterio is not None:
+            with rasterio.open(vel_tif) as src:
+                vel_arr = src.read(1).astype(np.float32)
+                if src.crs is not None:
+                    crs_epsg = src.crs.to_epsg()
+                t = tuple(src.transform)[:6]
+                transform = (float(t[0]), float(t[1]), float(t[2]), float(t[3]), float(t[4]), float(t[5]))
+                if src.nodata is not None and not np.isnan(src.nodata):
+                    vel_arr = np.where(vel_arr == src.nodata, np.nan, vel_arr).astype(np.float32)
+
+            def _read_opt(name: str, default_val: float) -> np.ndarray:
+                cand = geo_dir / name
+                if cand.is_file():
+                    with rasterio.open(cand) as src:
+                        return src.read(1).astype(np.float32)
+                return np.full_like(vel_arr, default_val, dtype=np.float32)
+
+            std_arr = _read_opt("geo_velocityStd.tif", np.nan)
+            coh_arr = _read_opt("geo_temporalCoherence.tif", 1.0)
+            mask_path = geo_dir / "geo_maskTempCoh.tif"
+            if mask_path.is_file():
+                with rasterio.open(mask_path) as src:
+                    qmask = src.read(1).astype(bool) & np.isfinite(vel_arr)
+            else:
+                qmask = np.isfinite(vel_arr)
+        elif npz_file.is_file():
+            with np.load(npz_file) as data:
+                vel_arr = data["velocity_los_mmyr"].astype(np.float32)
+                std_arr = data["velocity_std_mmyr"].astype(np.float32)
+                coh_arr = data["temporal_coherence"].astype(np.float32)
+                qmask = data["quality_mask"].astype(bool) & np.isfinite(vel_arr)
+        else:
+            raise InversionError(
+                f"Found GeoTIFF {vel_tif} without rasterio installed and no geo_products.npz fallback."
+            )
+    elif npz_file.is_file():
+        with np.load(npz_file) as data:
+            vel_arr = data["velocity_los_mmyr"].astype(np.float32)
+            std_arr = data["velocity_std_mmyr"].astype(np.float32)
+            coh_arr = data["temporal_coherence"].astype(np.float32)
+            qmask = data["quality_mask"].astype(bool) & np.isfinite(vel_arr)
+    else:
+        raise InversionError(
+            f"MintPy geocoded outputs missing in {geo_dir}; expected geo_velocity*.tif or geo_products.npz."
+        )
+
+    if meta_json.is_file():
+        meta = json.loads(meta_json.read_text(encoding="utf-8"))
+        if crs_epsg is None and meta.get("crs_epsg") is not None:
+            crs_epsg = int(meta["crs_epsg"])
+        if transform is None and meta.get("transform") is not None and len(meta["transform"]) >= 6:
+            t = [float(v) for v in meta["transform"][:6]]
+            transform = (t[0], t[1], t[2], t[3], t[4], t[5])
+
+    if crs_epsg is None:
+        raise InversionError("Geocoded MintPy output is missing UTM crs_epsg metadata.")
+    if expected_crs_epsg is not None and crs_epsg != int(expected_crs_epsg):
+        raise InversionError(
+            f"Geocoded MintPy CRS EPSG:{crs_epsg} does not match target city EPSG:{expected_crs_epsg}."
+        )
+    if transform is None:
+        raise InversionError("Geocoded MintPy output is missing 6-tuple affine transform.")
+    if int(np.count_nonzero(qmask)) == 0:
+        raise InversionError("Geocoded MintPy output has zero valid finite pixels.")
+
+    return vel_arr, std_arr, coh_arr, qmask, crs_epsg, transform
+
+
+def _run_disk_mintpy_bridge(
+    unwrapped: UnwrappedStackManifest,
+    work_path: Path,
+    city_cfg: Any,
+    pipeline_cfg: Any,
+    *,
+    run_id: str,
+    city_id: str,
+    experiment_id: str,
+    config_hash: str,
+    wavelength_m: float,
+    min_temp_coh: float,
+    coherence_weights: bool,
+    ref_latlon: tuple[float, float] | None,
+    crs_epsg_target: int | None,
+) -> DeformationProductManifest:
+    """Execute MintPy (`smallbaselineApp.py`) + geocoding export for on-disk radar stacks."""
+    exe = shutil.which("smallbaselineApp.py")
+    if exe is None:
+        raise InversionError(
+            "Missing external MintPy CLI `smallbaselineApp.py` on PATH; verify PH-01/PH-02 WSL2 setup."
+        )
+    if unwrapped.unwrapped_dir is None:
+        raise InversionError("UnwrappedStackManifest requires `unwrapped_dir` for on-disk MintPy runs.")
+
+    unw_dir = Path(unwrapped.unwrapped_dir)
+    manifest_json = unw_dir / "unwrapped_stack_manifest.json"
+    coreg_dir: Path | None = None
+    geom_dir: Path | None = None
+    if manifest_json.is_file():
+        meta = json.loads(manifest_json.read_text(encoding="utf-8"))
+        if meta.get("coreg_dir"):
+            coreg_dir = Path(meta["coreg_dir"])
+        if meta.get("geom_reference_dir"):
+            geom_dir = Path(meta["geom_reference_dir"])
+    elif unwrapped.metadata.get("coreg_dir"):
+        coreg_dir = Path(unwrapped.metadata["coreg_dir"])
+        if unwrapped.metadata.get("geom_reference_dir"):
+            geom_dir = Path(unwrapped.metadata["geom_reference_dir"])
+
+    cfg_text = build_mintpy_config_text(
+        unw_dir,
+        coreg_dir=coreg_dir,
+        geom_reference_dir=geom_dir,
+        reference_latlon=ref_latlon,
+        min_temporal_coherence=min_temp_coh,
+        network_inversion_weight="var" if coherence_weights else "no",
+        utm_epsg=int(crs_epsg_target) if crs_epsg_target is not None else None,
+    )
+    cfg_path = work_path / "smallbaselineApp.cfg"
+    cfg_path.write_text(cfg_text, encoding="utf-8")
+
+    proc = subprocess.run(
+        [exe, str(cfg_path)],
+        cwd=str(work_path),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise InversionError(
+            f"MintPy smallbaselineApp.py failed (rc={proc.returncode}):\nSTDERR: {proc.stderr.strip()}"
+        )
+
+    vel_h5 = work_path / "velocity.h5"
+    geo_dir = work_path / "geo"
+    geo_dir.mkdir(exist_ok=True)
+    if vel_h5.is_file() and not (geo_dir / "geo_velocity_los_mmyr.tif").is_file() and not (geo_dir / "geo_velocity.tif").is_file():
+        save_gdal = shutil.which("save_gdal.py")
+        if save_gdal is not None:
+            gdal_proc = subprocess.run(
+                [save_gdal, str(vel_h5), "-o", str(geo_dir / "geo_velocity_los_mmyr.tif")],
+                cwd=str(work_path),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if gdal_proc.returncode != 0:
+                raise InversionError(
+                    f"MintPy save_gdal.py export failed (rc={gdal_proc.returncode}): {gdal_proc.stderr.strip()}"
+                )
+
+    vel_arr, std_arr, coh_arr, qmask, crs_epsg, transform = _read_geotiff_or_array(
+        geo_dir,
+        expected_crs_epsg=int(crs_epsg_target) if crs_epsg_target is not None else None,
+    )
+
+    arrays_path = work_path / "deformation_products.npz"
+    np.savez_compressed(
+        arrays_path,
+        velocity_los_mmyr=vel_arr,
+        velocity_std_mmyr=std_arr,
+        temporal_coherence=coh_arr,
+        quality_mask=qmask,
+    )
+
+    epoch_dates = tuple(ep.acquisition_date for ep in unwrapped.epochs)
+    summary_path = work_path / "reference_closure_summary.json"
+    summary_payload = {
+        "run_id": run_id,
+        "city_id": city_id,
+        "experiment_id": experiment_id,
+        "config_hash": config_hash,
+        "geometry": "LOS",
+        "units": "mm/yr",
+        "mode": "mintpy_disk_bridge",
+        "phase_sign_convention": "positive_los_toward_satellite_negative_subsidence",
+        "reference_latlon": list(ref_latlon) if ref_latlon is not None else None,
+        "crs_epsg": crs_epsg,
+        "transform": list(transform),
+        "valid_pixel_count": int(np.count_nonzero(qmask)),
+        "median_velocity_std_mmyr": float(np.nanmedian(std_arr[qmask])) if np.any(np.isfinite(std_arr[qmask])) else None,
+        "median_temporal_coherence": float(np.nanmedian(coh_arr[qmask])) if np.any(np.isfinite(coh_arr[qmask])) else None,
+    }
+    summary_path.write_text(json.dumps(summary_payload, indent=2), encoding="utf-8")
+
+    artifact_paths: dict[str, Path] = {"arrays_npz": arrays_path, "summary_json": summary_path, "mintpy_cfg": cfg_path}
+    for key, fname in (
+        ("velocity_los_mmyr_tif", "geo_velocity_los_mmyr.tif"),
+        ("velocity_tif", "geo_velocity.tif"),
+    ):
+        cand = geo_dir / fname
+        if cand.is_file():
+            artifact_paths[key] = cand
+            break
+
+    return DeformationProductManifest(
+        run_id=run_id,
+        city_id=city_id,
+        experiment_id=experiment_id,
+        config_hash=config_hash,
+        geometry="LOS",
+        units="mm/yr",
+        wavelength_m=wavelength_m,
+        epoch_dates=epoch_dates,
+        reference_rc=(0, 0),
+        velocity_los_mmyr=vel_arr,
+        velocity_std_mmyr=std_arr,
+        temporal_coherence=coh_arr,
+        quality_mask=qmask,
+        displacement_los_mm=np.empty((0, *vel_arr.shape), dtype=np.float32),
+        crs_epsg=crs_epsg,
+        transform=transform,
+        reference_latlon=(float(ref_latlon[0]), float(ref_latlon[1])) if ref_latlon is not None else None,
+        closure_report=None,
+        product_dir=work_path,
+        artifact_paths=artifact_paths,
+        metadata=summary_payload,
+    )
+
+
 def estimate_deformation(
     unwrapped: UnwrappedStackManifest,
     config: Any,
@@ -218,9 +461,20 @@ def estimate_deformation(
 
     with stage_profiler("inversion_velocity", work_path, ledger, module_id="MOD-06", run_id=run_id, config_hash=config_hash):
         if unwrapped.unwrapped_phase_rad is None:
-            raise InversionError(
-                "External MintPy directory-only execution is not yet wired to disk loaders; "
-                "stage unwrapped arrays or connect MintPy bridge in PH-04."
+            return _run_disk_mintpy_bridge(
+                unwrapped=unwrapped,
+                work_path=work_path,
+                city_cfg=city_cfg,
+                pipeline_cfg=pipeline_cfg,
+                run_id=run_id,
+                city_id=city_id,
+                experiment_id=experiment_id,
+                config_hash=config_hash,
+                wavelength_m=wavelength_m,
+                min_temp_coh=min_temp_coh,
+                coherence_weights=coherence_weights,
+                ref_latlon=(float(ref_latlon[0]), float(ref_latlon[1])) if ref_latlon is not None else None,
+                crs_epsg_target=int(crs_epsg) if crs_epsg is not None else None,
             )
 
         closure_report = evaluate_phase_closure(

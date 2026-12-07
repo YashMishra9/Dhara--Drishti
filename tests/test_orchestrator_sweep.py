@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
 import pytest
+from pydantic import BaseModel, ConfigDict
 
 from dhara_drishti.orchestrator.sweep import (
     OrchestratorDependencyError,
@@ -140,7 +140,12 @@ def test_run_budget_sweep_delegates_to_runner_and_handles_failures(tmp_path: Pat
     assert len(seen_calls) == 2
 
 
-def test_run_budget_sweep_requires_wsa_runner_when_not_injected() -> None:
+def test_run_budget_sweep_requires_wsa_runner_when_not_injected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import sys
+
+    monkeypatch.setitem(sys.modules, "dhara_drishti.orchestrator.runner", None)
     base = _RunConfigPydantic()
     sweep = {"levers": {"pre_unwrap_coherence_min": [0.4]}}
     with pytest.raises(OrchestratorDependencyError, match="run_single_experiment"):
@@ -177,6 +182,7 @@ def test_write_sweep_manifest_records_planned_and_executed_states(tmp_path: Path
 def test_wsb_outputs_integrate_with_mod08_dual_scale_evaluation(tmp_path: Path) -> None:
     """Verify MOD-05 -> MOD-06 -> MOD-07 sweep feeds directly into WS-C MOD-08 dual-scale gate."""
     from datetime import date, timedelta
+
     import numpy as np
 
     from dhara_drishti.deformation import SENTINEL1_C_BAND_WAVELENGTH_M, estimate_deformation
@@ -299,3 +305,127 @@ def test_wsb_outputs_integrate_with_mod08_dual_scale_evaluation(tmp_path: Path) 
     assert paired.rmse_mmyr < 5.0
     assert paired.spatial_corr_block_pearson > 0.9
     assert paired.compute_time_delta_pct < 0.0
+
+
+def test_real_wsa_runner_and_sweep_config_with_mod08_gate(tmp_path: Path) -> None:
+    """Exercise full unmocked WS-A (MOD-01/02/04/07 runner) -> WS-B (MOD-05/06/sweep) -> WS-C (MOD-08)."""
+    import json
+    from datetime import date, timedelta
+    from hashlib import sha256
+
+    import numpy as np
+
+    from dhara_drishti.config import (
+        CityConfig,
+        PipelineConfig,
+        RunConfig,
+        SweepConfig,
+        compute_config_hash,
+    )
+    from dhara_drishti.deformation import SENTINEL1_C_BAND_WAVELENGTH_M
+    from dhara_drishti.evaluation import GateConfig, evaluate_against_baseline
+    from dhara_drishti.orchestrator.runner import run_single_experiment
+
+    t0 = date(2024, 1, 1)
+    epoch_dates = [t0 + timedelta(days=36 * i) for i in range(9)]
+    yy, xx = np.mgrid[0:32, 0:32]
+    vel_mmyr = -35.0 * np.exp(-((yy - 16.0) ** 2 + (xx - 16.0) ** 2) / (2 * 5.0**2))
+    vel_rel = vel_mmyr - vel_mmyr[0, 0]
+    speckle = np.random.default_rng(77).uniform(-np.pi, np.pi, size=(32, 32))
+    wavelength = SENTINEL1_C_BAND_WAVELENGTH_M
+
+    slc_cube = np.stack(
+        [
+            np.exp(
+                1j
+                * (
+                    speckle
+                    - (4.0 * np.pi / wavelength) * ((vel_rel * ((d - t0).days / 365.25)) / 1000.0)
+                )
+            )
+            for d in epoch_dates
+        ],
+        axis=0,
+    ).astype(np.complex64)
+
+    cube_path = tmp_path / "slc_cube.npy"
+    np.save(cube_path, slc_cube)
+    inputs_path = tmp_path / "inputs.json"
+    inputs_path.write_text(
+        json.dumps(
+            {
+                "mode": "synthetic",
+                "product_type": "SYNTHETIC_SLC",
+                "city_id": "delhi_synth",
+                "relative_orbit": 27,
+                "direction": "ascending",
+                "crs_epsg": 32643,
+                "transform": [25.0, 0.0, 700000.0, 0.0, -25.0, 3170000.0],
+                "epochs": [
+                    {"epoch_id": f"E{i:02d}", "acquisition_date": d.isoformat(), "perp_baseline_m": 0.0}
+                    for i, d in enumerate(epoch_dates)
+                ],
+                "slc_cube_path": cube_path.name,
+                "artifacts": [{"path": cube_path.name, "sha256": sha256(cube_path.read_bytes()).hexdigest()}],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    city = CityConfig(
+        city_id="delhi_synth",
+        aoi_bounds=(77.00, 28.48, 77.13, 28.62),
+        utm_epsg=32643,
+        relative_orbit=27,
+        direction="ascending",
+        start_date=epoch_dates[0],
+        end_date=epoch_dates[-1],
+        reference_latlon=(28.55, 77.10),
+        reference_rc=(0, 0),
+    )
+    pipeline = PipelineConfig(
+        unwrapper="poisson_dct_synthetic",
+        max_temporal_days=72,
+        max_perp_baseline_m=150.0,
+        network_strategy="dense_sbas",
+        multilook_looks=(1, 1),
+        pre_unwrap_coherence_min=0.4,
+        coherence_window=(3, 3),
+    )
+    base_cfg = RunConfig(city=city, pipeline=pipeline, input_manifest=inputs_path, output_dir=tmp_path / "runs")
+    base_cfg = type(base_cfg)(
+        city=base_cfg.city,
+        pipeline=base_cfg.pipeline,
+        input_manifest=base_cfg.input_manifest,
+        output_dir=base_cfg.output_dir,
+        experiment_id="B0",
+        config_hash=compute_config_hash(base_cfg),
+    )
+
+    b0_result = run_single_experiment(base_cfg, force_cold_cache=True)
+    assert b0_result.status == "COMPLETED", b0_result.error_message
+
+    sweep_cfg = SweepConfig(levers={"multilook_looks": [(2, 2)]})
+    # No runner= mock: calls real WS-A run_single_experiment end-to-end!
+    sweep_results = run_budget_sweep(base_cfg, sweep_cfg, force_cold_cache=True)
+    assert len(sweep_results) == 1
+    exp_result = sweep_results[0]
+    assert exp_result.status == "COMPLETED", exp_result.error_message
+    assert exp_result.deformation_manifest is not None
+    assert exp_result.deformation_manifest.crs_epsg == 32643
+    assert exp_result.deformation_manifest.transform == (50.0, 0.0, 700000.0, 0.0, -50.0, 3170000.0)
+    assert exp_result.cost_ledger.compute_wall_sec > 0.0
+
+    gate = GateConfig(
+        status="LOCKED",
+        min_coverage_pct=85.0,
+        max_rmse_mmyr=5.0,
+        max_abs_bias_mmyr=2.0,
+        min_spatial_r=0.9,
+        min_hotspot_f1=0.8,
+        block_spacing_m=200.0,
+        hotspot_threshold_mmyr=10.0,
+    )
+    paired = evaluate_against_baseline(b0_result, exp_result, gate)
+    assert paired.gate_verdict == "PASS"
+    assert paired.rmse_mmyr < 5.0

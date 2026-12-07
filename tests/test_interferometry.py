@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import subprocess
 from datetime import date, timedelta
 from pathlib import Path
-import subprocess
 
 import numpy as np
 import pytest
@@ -22,12 +22,17 @@ from dhara_drishti.interferometry import (
     generate_interferograms_from_slc_cube,
     goldstein_filter_2d,
     multilook_complex,
+    prepare_disk_pair_specs,
     run_interferometry_and_unwrap,
     save_pair_network_manifest,
     unwrap_phase_2d_poisson_synthetic,
+    validate_tops_stack_coreg_dir,
     wrap_phase,
 )
-from dhara_drishti.interferometry.unwrap import _check_external_unwrapper, _run_external_unwrapper_cmd
+from dhara_drishti.interferometry.unwrap import (
+    _check_external_unwrapper,
+    _run_external_unwrapper_cmd,
+)
 
 
 def _make_epochs(day_offsets: list[int], baselines: list[float] | None = None) -> list[EpochMeta]:
@@ -215,3 +220,58 @@ def test_save_pair_network_manifest_and_goldstein_filter(tmp_path: Path) -> None
     err_before = np.mean(np.abs(wrap_phase(noisy - clean)))
     err_after = np.mean(np.abs(wrap_phase(filtered - clean)))
     assert err_after < err_before
+
+
+def test_disk_tops_stack_interferometry_and_unwrapping_mocked(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    epochs = _make_epochs([0, 12, 24])
+    net = build_pair_network(epochs, NetworkConfig(strategy="dense_sbas", max_temporal_days=24))
+    coreg = tmp_path / "tops_stack"
+
+    # Missing geom_reference fails loudly pre-flight.
+    with pytest.raises(InterferogramError, match="Missing topsStack geom_reference"):
+        validate_tops_stack_coreg_dir(coreg, net)
+
+    for gname in ("lat", "lon", "hgt", "los"):
+        for suffix in (".rdr.full", ".rdr.full.xml"):
+            p = coreg / "merged" / "geom_reference" / f"{gname}{suffix}"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("geom")
+    for ep in epochs:
+        stamp = ep.acquisition_date.strftime("%Y%m%d")
+        for suffix in (".slc.full", ".slc.full.xml"):
+            p = coreg / "merged" / "SLC" / stamp / f"{stamp}{suffix}"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("slc")
+
+    specs = prepare_disk_pair_specs(coreg, tmp_path / "unw_out", net)
+    assert len(specs) == 3
+
+    import dhara_drishti.interferometry.unwrap as unw_mod
+
+    monkeypatch.setattr(unw_mod.shutil, "which", lambda tool: f"/usr/bin/{tool}")
+
+    def _fake_subprocess(cmd, cwd=None, capture_output=True, text=True, timeout=3600, check=False):  # type: ignore[no-untyped-def]
+        if "--unw" in cmd:
+            unw_path = Path(cmd[cmd.index("--unw") + 1])
+            cor_path = Path(cmd[cmd.index("--cor") + 1])
+            conn_path = Path(cmd[cmd.index("--conncomp") + 1])
+            int_path = Path(cmd[cmd.index("--int") + 1])
+            for target in (int_path, cor_path, unw_path, conn_path):
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(b"data")
+        return subprocess.CompletedProcess(args=cmd, returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(unw_mod.subprocess, "run", _fake_subprocess)
+    cfg = {"run_id": "DISK_TEST", "pipeline": {"unwrapper": "tophu", "multilook_looks": (4, 2)}}
+    manifest = run_interferometry_and_unwrap(
+        stack={"coreg_dir": coreg, "epochs": epochs},
+        network=net,
+        config=cfg,
+        work_dir=tmp_path / "unw_out",
+    )
+    assert manifest.unwrapper_backend == "tophu"
+    assert manifest.unwrapped_phase_rad is None
+    assert (tmp_path / "unw_out" / "unwrapped_stack_manifest.json").is_file()
+    assert manifest.failed_pairs == ()

@@ -7,8 +7,8 @@ reference pixel and preserving NoData masks strictly.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import logging
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -228,25 +228,39 @@ def invert_sbas_network(
 def build_mintpy_config_text(
     unwrapped_dir: Path,
     *,
+    coreg_dir: Path | None = None,
+    geom_reference_dir: Path | None = None,
     reference_latlon: tuple[float, float] | None = None,
     min_temporal_coherence: float = 0.5,
     tropospheric_delay_method: str = "no",
     network_inversion_weight: str = "var",
+    utm_epsg: int | None = None,
 ) -> str:
     """Render reproducible MintPy `smallbaselineApp.cfg` parameters for ISCE2 stacks."""
     ref_lalo = f"{reference_latlon[0]:.6f}, {reference_latlon[1]:.6f}" if reference_latlon else "auto"
-    meta_file = Path(unwrapped_dir) / "reference" / "IW*.xml"
-    return "\n".join(
-        [
-            "mintpy.load.processor        = isce",
-            f"mintpy.load.metaFile         = {meta_file}",
-            f"mintpy.load.unwFile          = {Path(unwrapped_dir) / 'merged' / 'interferograms' / '*' / 'filt_*.unw'}",
-            f"mintpy.load.corFile          = {Path(unwrapped_dir) / 'merged' / 'interferograms' / '*' / 'filt_*.cor'}",
-            f"mintpy.load.connCompFile     = {Path(unwrapped_dir) / 'merged' / 'interferograms' / '*' / 'filt_*.unw.conncomp'}",
-            f"mintpy.reference.lalo        = {ref_lalo}",
-            f"mintpy.networkInversion.weightFunc = {network_inversion_weight}",
-            f"mintpy.networkInversion.minTempCoh = {min_temporal_coherence}",
-            f"mintpy.troposphericDelay.method    = {tropospheric_delay_method}",
-            "mintpy.deramp                = linear",
-        ]
-    )
+    stack_root = Path(coreg_dir) if coreg_dir is not None else Path(unwrapped_dir)
+    geom_root = Path(geom_reference_dir) if geom_reference_dir is not None else stack_root / "merged" / "geom_reference"
+    meta_file = stack_root / "reference" / "IW*.xml"
+    unw_glob = Path(unwrapped_dir) / "interferograms" / "*" / "filt_*.unw"
+    cor_glob = Path(unwrapped_dir) / "interferograms" / "*" / "filt_*.cor"
+    conn_glob = Path(unwrapped_dir) / "interferograms" / "*" / "filt_*.unw.conncomp"
+    lines = [
+        "mintpy.load.processor        = isce",
+        f"mintpy.load.metaFile         = {meta_file}",
+        f"mintpy.load.unwFile          = {unw_glob}",
+        f"mintpy.load.corFile          = {cor_glob}",
+        f"mintpy.load.connCompFile     = {conn_glob}",
+        f"mintpy.load.demFile          = {geom_root / 'hgt.rdr.full'}",
+        f"mintpy.load.lookupYFile      = {geom_root / 'lat.rdr.full'}",
+        f"mintpy.load.lookupXFile      = {geom_root / 'lon.rdr.full'}",
+        f"mintpy.load.incAngleFile     = {geom_root / 'los.rdr.full'}",
+        f"mintpy.reference.lalo        = {ref_lalo}",
+        f"mintpy.networkInversion.weightFunc = {network_inversion_weight}",
+        f"mintpy.networkInversion.minTempCoh = {min_temporal_coherence}",
+        f"mintpy.troposphericDelay.method    = {tropospheric_delay_method}",
+        "mintpy.deramp                = linear",
+        "mintpy.geocode               = yes",
+    ]
+    if utm_epsg is not None:
+        lines.append(f"# target_comparison_crs      = EPSG:{int(utm_epsg)}")
+    return "\n".join(lines)

@@ -8,11 +8,11 @@ Never imports or duplicates stage logic from MOD-03..MOD-06 or evaluation (MOD-0
 from __future__ import annotations
 
 import copy
-from dataclasses import asdict, is_dataclass, replace
 import hashlib
 import itertools
 import json
 import logging
+from dataclasses import asdict, is_dataclass, replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Protocol, runtime_checkable
@@ -85,7 +85,9 @@ def _compute_hash(config: Any) -> str:
         # Exclude derived run/experiment IDs so identical parameter settings hash identically.
         if isinstance(payload, dict):
             payload = {
-                k: v for k, v in payload.items() if k not in ("config_hash", "run_id", "experiment_id")
+                k: v
+                for k, v in payload.items()
+                if k not in ("config_hash", "run_id", "experiment_id", "output_dir")
             }
         encoded = json.dumps(payload, sort_keys=True, default=str).encode("utf-8")
         return hashlib.sha256(encoded).hexdigest()
@@ -178,7 +180,7 @@ def _apply_lever_overrides(base_config: Any, overrides: dict[str, Any], exp_id: 
 
     city_obj = _get_field(updated, "city", None)
     city_id = _get_field(city_obj, "city_id", _get_field(updated, "city_id", "city"))
-    if _has_field(updated, "run_id"):
+    if _has_field(updated, "run_id") and _get_field(updated, "run_id", None) is not None:
         root_updates["run_id"] = f"{city_id}_{exp_id}"
 
     candidate = _clone_and_update(updated, root_updates)

@@ -1,6 +1,7 @@
 """MOD-05 Interferometry, Coherence, and Phase Unwrapping package (`WS-B`)."""
 
 from dhara_drishti.interferometry.ifg import (
+    DiskPairSpec,
     InterferogramError,
     InterferogramStack,
     apply_pre_unwrap_coherence_mask,
@@ -9,6 +10,8 @@ from dhara_drishti.interferometry.ifg import (
     generate_interferograms_from_slc_cube,
     goldstein_filter_2d,
     multilook_complex,
+    prepare_disk_pair_specs,
+    validate_tops_stack_coreg_dir,
     wrap_phase,
 )
 from dhara_drishti.interferometry.network import (
@@ -28,6 +31,7 @@ from dhara_drishti.interferometry.unwrap import (
 )
 
 __all__ = [
+    "DiskPairSpec",
     "EpochMeta",
     "InterferogramError",
     "InterferogramStack",
@@ -44,8 +48,10 @@ __all__ = [
     "generate_interferograms_from_slc_cube",
     "goldstein_filter_2d",
     "multilook_complex",
+    "prepare_disk_pair_specs",
     "run_interferometry_and_unwrap",
     "save_pair_network_manifest",
     "unwrap_phase_2d_poisson_synthetic",
+    "validate_tops_stack_coreg_dir",
     "wrap_phase",
 ]

@@ -6,8 +6,8 @@ sub-process command builders for ISCE2/GMTSAR differential interferogram wrapper
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import logging
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -279,6 +279,83 @@ def goldstein_filter_2d(
     ok = valid & (weights > 1e-12)
     out[ok] = np.angle(accum[ok] / weights[ok]).astype(np.float32)
     return out
+
+
+@dataclass(frozen=True)
+class DiskPairSpec:
+    """File-level contract for one on-disk topsStack interferogram & unwrap pair."""
+
+    pair_id: str
+    primary_date: str
+    secondary_date: str
+    primary_slc: Path
+    secondary_slc: Path
+    pair_dir: Path
+    int_path: Path
+    cor_path: Path
+    unw_path: Path
+    conncomp_path: Path
+
+
+def validate_tops_stack_coreg_dir(coreg_dir: Path, network: PairNetwork) -> dict[str, Path]:
+    """Validate WS-A MOD-04 topsStack radar-geometry directory before pair processing."""
+    root = Path(coreg_dir)
+    merged = root / "merged"
+    geom_dir = merged / "geom_reference"
+    slc_dir = merged / "SLC"
+
+    if not geom_dir.is_dir():
+        raise InterferogramError(f"Missing topsStack geom_reference directory: {geom_dir}")
+    for name in ("lat", "lon", "hgt", "los"):
+        rdr = geom_dir / f"{name}.rdr.full"
+        xml = geom_dir / f"{name}.rdr.full.xml"
+        if not rdr.is_file() or rdr.stat().st_size == 0:
+            raise InterferogramError(f"Missing or empty radar geometry file: {rdr}")
+        if not xml.is_file() or xml.stat().st_size == 0:
+            raise InterferogramError(f"Missing or empty radar geometry XML: {xml}")
+
+    if not slc_dir.is_dir():
+        raise InterferogramError(f"Missing topsStack SLC directory: {slc_dir}")
+    for ep in network.epochs:
+        stamp = ep.acquisition_date.strftime("%Y%m%d")
+        slc = slc_dir / stamp / f"{stamp}.slc.full"
+        xml = slc_dir / stamp / f"{stamp}.slc.full.xml"
+        if not slc.is_file() or slc.stat().st_size == 0:
+            raise InterferogramError(f"Missing or empty co-registered SLC for {stamp}: {slc}")
+        if not xml.is_file() or xml.stat().st_size == 0:
+            raise InterferogramError(f"Missing or empty SLC XML for {stamp}: {xml}")
+
+    return {"coreg_dir": root, "merged_dir": merged, "geom_reference_dir": geom_dir, "slc_dir": slc_dir}
+
+
+def prepare_disk_pair_specs(
+    coreg_dir: Path,
+    work_dir: Path,
+    network: PairNetwork,
+) -> tuple[DiskPairSpec, ...]:
+    """Build deterministic pair paths inside `work_dir/interferograms/<pair_id>`."""
+    validated = validate_tops_stack_coreg_dir(coreg_dir, network)
+    slc_dir = validated["slc_dir"]
+    specs: list[DiskPairSpec] = []
+    for edge in network.edges:
+        p1 = edge.primary_date.strftime("%Y%m%d")
+        p2 = edge.secondary_date.strftime("%Y%m%d")
+        pair_dir = Path(work_dir) / "interferograms" / edge.pair_id
+        specs.append(
+            DiskPairSpec(
+                pair_id=edge.pair_id,
+                primary_date=p1,
+                secondary_date=p2,
+                primary_slc=slc_dir / p1 / f"{p1}.slc.full",
+                secondary_slc=slc_dir / p2 / f"{p2}.slc.full",
+                pair_dir=pair_dir,
+                int_path=pair_dir / "filt_fine.int",
+                cor_path=pair_dir / "filt_fine.cor",
+                unw_path=pair_dir / "filt_fine.unw",
+                conncomp_path=pair_dir / "filt_fine.unw.conncomp",
+            )
+        )
+    return tuple(specs)
 
 
 def build_isce2_ifg_command(

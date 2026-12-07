@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
 import json
+from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -196,12 +196,87 @@ def test_end_to_end_synthetic_slc_to_los_subsidence_velocity(tmp_path: Path) -> 
 def test_build_mintpy_config_text_and_zero_pixel_mask_error(tmp_path: Path) -> None:
     cfg_txt = build_mintpy_config_text(
         tmp_path,
+        coreg_dir=tmp_path / "tops_stack",
         reference_latlon=(28.581, 77.091),
         min_temporal_coherence=0.6,
+        utm_epsg=32643,
     )
     assert "mintpy.load.processor        = isce" in cfg_txt
     assert "28.581000, 77.091000" in cfg_txt
     assert "mintpy.troposphericDelay.method    = no" in cfg_txt
+    assert "mintpy.load.lookupYFile" in cfg_txt
+    assert "EPSG:32643" in cfg_txt
+
+
+def test_disk_mintpy_bridge_executes_and_validates_utm_outputs(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import subprocess
+
+    import dhara_drishti.deformation.velocity as vel_mod
+
+    epochs = _make_epochs([0, 12, 24, 36])
+    net = build_pair_network(epochs, NetworkConfig(strategy="dense_sbas", max_temporal_days=24))
+    unw_dir = tmp_path / "interferometry"
+    unw_dir.mkdir()
+    (unw_dir / "unwrapped_stack_manifest.json").write_text(
+        json.dumps({"coreg_dir": str(tmp_path / "tops_stack"), "geom_reference_dir": str(tmp_path / "geom")}),
+        encoding="utf-8",
+    )
+    unwrapped = UnwrappedStackManifest(
+        pair_ids=tuple(e.pair_id for e in net.edges),
+        epochs=net.epochs,
+        network=net,
+        unwrapped_phase_rad=None,
+        coherence=None,
+        connected_components=None,
+        valid_mask=None,
+        unwrapper_backend="snaphu",
+        unwrapped_dir=unw_dir,
+    )
+
+    monkeypatch.setattr(vel_mod.shutil, "which", lambda tool: f"/usr/bin/{tool}" if tool == "smallbaselineApp.py" else None)
+
+    def _fake_mintpy(cmd, cwd=None, capture_output=True, text=True, check=False):  # type: ignore[no-untyped-def]
+        geo = Path(cwd) / "geo"
+        geo.mkdir(exist_ok=True)
+        vel = np.full((6, 6), -18.0, dtype=np.float32)
+        std = np.full((6, 6), 1.2, dtype=np.float32)
+        coh = np.full((6, 6), 0.92, dtype=np.float32)
+        qmask = np.ones((6, 6), dtype=bool)
+        np.savez_compressed(
+            geo / "geo_products.npz",
+            velocity_los_mmyr=vel,
+            velocity_std_mmyr=std,
+            temporal_coherence=coh,
+            quality_mask=qmask,
+        )
+        (geo / "geo_metadata.json").write_text(
+            json.dumps({"crs_epsg": 32643, "transform": [25.0, 0.0, 700000.0, 0.0, -25.0, 3170000.0]}),
+            encoding="utf-8",
+        )
+        return subprocess.CompletedProcess(args=cmd, returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(vel_mod.subprocess, "run", _fake_mintpy)
+    cfg = {
+        "run_id": "MINTPY_B0",
+        "experiment_id": "B0",
+        "config_hash": "hash123",
+        "city": {"city_id": "delhi_ncr", "utm_epsg": 32643, "reference_latlon": [28.55, 77.10]},
+        "pipeline": {"min_temporal_coherence": 0.5},
+    }
+    product = estimate_deformation(unwrapped, config=cfg, work_dir=tmp_path / "deformation")
+    assert product.geometry == "LOS"
+    assert product.units == "mm/yr"
+    assert product.crs_epsg == 32643
+    assert product.transform == (25.0, 0.0, 700000.0, 0.0, -25.0, 3170000.0)
+    assert product.artifact_paths["summary_json"].is_file()
+    assert product.artifact_paths["mintpy_cfg"].is_file()
+
+    # Missing smallbaselineApp.py fails loudly.
+    monkeypatch.setattr(vel_mod.shutil, "which", lambda tool: None)
+    with pytest.raises(InversionError, match="smallbaselineApp.py"):
+        estimate_deformation(unwrapped, config=cfg, work_dir=tmp_path / "deformation_fail")
 
 
 def test_seasonal_harmonic_velocity_separates_groundwater_cycle() -> None:
