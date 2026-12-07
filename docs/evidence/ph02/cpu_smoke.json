@@ -1,0 +1,227 @@
+{
+  "run_id": "a4bb104af10a44eb8a13eb41c937ec3c",
+  "config_sha256": "5d75986bcbeda15b2b87dc196e02ae761cd5cd8e13141411dc9d9f9839492424",
+  "platform": "Ubuntu WSL2 CPU",
+  "tools": {
+    "micromamba": "2.10.0",
+    "isce2": "2.6.5",
+    "burst2safe": "2.0.3",
+    "asf_search": "14.1.1",
+    "gdal": "3.10.3",
+    "mintpy": "1.6.4",
+    "snaphu_cli": "2.0.7",
+    "tophu": "0.2.1"
+  },
+  "inputs": [
+    {
+      "epoch": "2021-01-03",
+      "safe": "S1A_IW_SLC__1SSV_20210103T125528_20210103T125531_035974_0436E3_22B3.SAFE",
+      "granules": [
+        "S1_056011_IW2_20210103T125528_VV_D83B-BURST",
+        "S1_056012_IW2_20210103T125531_VV_D83B-BURST"
+      ],
+      "file_count": 16,
+      "safe_bytes": 307083211,
+      "checkpoint_sha256": "8b68d6f72fc77abd6fddcb7b88c141b4a42847cffa1d5e314e4652d3bad0357a"
+    },
+    {
+      "epoch": "2021-01-15",
+      "safe": "S1A_IW_SLC__1SSV_20210115T125527_20210115T125530_036149_043D07_43C1.SAFE",
+      "granules": [
+        "S1_056011_IW2_20210115T125527_VV_E749-BURST",
+        "S1_056012_IW2_20210115T125530_VV_E749-BURST"
+      ],
+      "file_count": 16,
+      "safe_bytes": 307082733,
+      "checkpoint_sha256": "89a714d97862778dccd7891373c4161ad0f1775e4b8d8fc9a7ff565a55f235cf"
+    }
+  ],
+  "reused_epoch_checkpoints": [
+    "2021-01-03",
+    "2021-01-15"
+  ],
+  "runtime_disk_bytes": {
+    "c_free_bytes": {
+      "min": 5389115392,
+      "max": 5445734400
+    },
+    "e_free_bytes": {
+      "min": 45852893184,
+      "max": 49173147648
+    }
+  },
+  "range_recovery_disk_bytes": {
+    "c_free_bytes": {
+      "min": 3593289728,
+      "max": 3642216448
+    },
+    "e_free_bytes": {
+      "min": 50402082816,
+      "max": 50907287552
+    }
+  },
+  "stage_metrics": [
+    {
+      "stage_name": "asf_catalog",
+      "module_id": "MOD-03",
+      "kind": "compute",
+      "wall_sec": 2.247574296000039,
+      "cpu_sec": 0.7000000000000001,
+      "peak_rss_bytes": 79233024,
+      "peak_disk_bytes": 0,
+      "peak_raw_bytes": 614173586,
+      "peak_retained_bytes": null,
+      "transferred_bytes": null,
+      "status": "COMPLETED",
+      "incomplete_samples": 0
+    },
+    {
+      "stage_name": "verify_staged_epoch",
+      "module_id": "MOD-03",
+      "kind": "compute",
+      "wall_sec": 3.110695787000168,
+      "cpu_sec": 0.7199999999999998,
+      "peak_rss_bytes": 80101376,
+      "peak_disk_bytes": 0,
+      "peak_raw_bytes": 614173586,
+      "peak_retained_bytes": null,
+      "transferred_bytes": null,
+      "status": "COMPLETED",
+      "incomplete_samples": 0
+    },
+    {
+      "stage_name": "verify_staged_epoch",
+      "module_id": "MOD-03",
+      "kind": "compute",
+      "wall_sec": 3.4823071010000604,
+      "cpu_sec": 0.7799999999999998,
+      "peak_rss_bytes": 80424960,
+      "peak_disk_bytes": 0,
+      "peak_raw_bytes": 614173586,
+      "peak_retained_bytes": null,
+      "transferred_bytes": null,
+      "status": "COMPLETED",
+      "incomplete_samples": 0
+    },
+    {
+      "stage_name": "write_acquisition_manifest",
+      "module_id": "MOD-03",
+      "kind": "compute",
+      "wall_sec": 0.18899233100000856,
+      "cpu_sec": 0.10000000000000009,
+      "peak_rss_bytes": 78880768,
+      "peak_disk_bytes": 0,
+      "peak_raw_bytes": 614185361,
+      "peak_retained_bytes": null,
+      "transferred_bytes": null,
+      "status": "COMPLETED",
+      "incomplete_samples": 0
+    },
+    {
+      "stage_name": "tops_stack",
+      "module_id": "MOD-04",
+      "kind": "compute",
+      "wall_sec": 380.57014408899977,
+      "cpu_sec": 662.45,
+      "peak_rss_bytes": 633581568,
+      "peak_disk_bytes": 3315748250,
+      "peak_raw_bytes": 614185361,
+      "peak_retained_bytes": null,
+      "transferred_bytes": null,
+      "status": "FAILED",
+      "incomplete_samples": 0
+    }
+  ],
+  "coregistration": {
+    "geometry": "radar",
+    "reference_date": "20210103",
+    "coregistration": "NESD",
+    "slc_dir": "merged/SLC",
+    "geometry_dir": "merged/geom_reference",
+    "baseline_dir": "merged/baselines",
+    "estimated_misregistration_px": {
+      "20210115": {
+        "azimuth": [
+          -0.00024988305102685224
+        ],
+        "range": [
+          -0.07279881825442763
+        ]
+      }
+    },
+    "epochs": [
+      {
+        "epoch_id": "20210103",
+        "acquisition_date": "2021-01-03",
+        "perp_baseline_m": 0.0
+      },
+      {
+        "epoch_id": "20210115",
+        "acquisition_date": "2021-01-15",
+        "perp_baseline_m": -17.411694555876437
+      }
+    ],
+    "residual_offset_qc": "PENDING"
+  },
+  "resumed_stages": [
+    {
+      "stage": "run_07_pairs_misreg",
+      "wall_sec": 32.486383159999605,
+      "exit_code": 0
+    },
+    {
+      "stage": "run_08_timeseries_misreg",
+      "wall_sec": 0.9820365559999118,
+      "exit_code": 0
+    },
+    {
+      "stage": "run_09_fullBurst_geo2rdr",
+      "wall_sec": 174.68128774900015,
+      "exit_code": 0
+    },
+    {
+      "stage": "run_10_fullBurst_resample",
+      "wall_sec": 93.63085538199994,
+      "exit_code": 0
+    },
+    {
+      "stage": "run_11_extract_stack_valid_region",
+      "wall_sec": 3.2876998490000915,
+      "exit_code": 0
+    },
+    {
+      "stage": "run_12_merge_reference_secondary_slc",
+      "wall_sec": 198.29357715000015,
+      "exit_code": 0
+    },
+    {
+      "stage": "run_13_grid_baseline",
+      "wall_sec": 11.051810364000175,
+      "exit_code": 0
+    }
+  ],
+  "resume_disk_bytes": {
+    "c_free_bytes": {
+      "min": 5385437184,
+      "max": 5561823232
+    },
+    "e_free_bytes": {
+      "min": 40384659456,
+      "max": 45852889088
+    }
+  },
+  "merged_product_sampling": {
+    "raster_size": [
+      25389,
+      2847
+    ],
+    "sample_size": [
+      256,
+      128
+    ],
+    "finite_nonzero_aoi_slc_samples_by_epoch": {
+      "20210103": 1731,
+      "20210115": 1731
+    }
+  }
+}

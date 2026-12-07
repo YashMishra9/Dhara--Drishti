@@ -71,7 +71,7 @@ def main():
         hardware_snapshot(attempt),
         event_path=attempt / "stage_events.jsonl",
         raw_dir=workspace / "safe",
-        scratch_dirs=(attempt / "tops"),
+        scratch_dirs=(attempt / "tops",),
     )
     write_json(attempt / "smoke_inputs.json", provenance)
     print(f"PH-02 smoke evidence directory: {attempt}", flush=True)
