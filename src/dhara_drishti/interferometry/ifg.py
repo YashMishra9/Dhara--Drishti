@@ -29,8 +29,8 @@ class InterferogramStack:
 
     pair_ids: tuple[str, ...]
     wrapped_phase_rad: np.ndarray  # shape: (n_pairs, height, width), values in [-pi, pi)
-    coherence: np.ndarray          # shape: (n_pairs, height, width), values in [0, 1]
-    pre_unwrap_mask: np.ndarray    # boolean mask (height, width) or (n_pairs, height, width)
+    coherence: np.ndarray  # shape: (n_pairs, height, width), values in [0, 1]
+    pre_unwrap_mask: np.ndarray  # boolean mask (height, width) or (n_pairs, height, width)
     multilook_looks: tuple[int, int] = (1, 1)
 
     @property
@@ -127,7 +127,9 @@ def apply_pre_unwrap_coherence_mask(
 ) -> np.ndarray:
     """Build pixel reliability mask prior to unwrapping and reject empty masks loudly."""
     if not (0.0 <= min_coherence <= 1.0):
-        raise InterferogramError(f"pre_unwrap_coherence_min must lie in [0, 1]; got {min_coherence}.")
+        raise InterferogramError(
+            f"pre_unwrap_coherence_min must lie in [0, 1]; got {min_coherence}."
+        )
 
     coh = np.asarray(coherence, dtype=np.float32)
     finite = np.isfinite(coh)
@@ -182,15 +184,21 @@ def generate_interferograms_from_slc_cube(
         cross_full = np.conj(s1) * s2
         if rng_looks > 1 or az_looks > 1:
             cross_ml = multilook_complex(cross_full, range_looks=rng_looks, azimuth_looks=az_looks)
-            p1_ml = multilook_complex(np.abs(s1) ** 2, range_looks=rng_looks, azimuth_looks=az_looks)
-            p2_ml = multilook_complex(np.abs(s2) ** 2, range_looks=rng_looks, azimuth_looks=az_looks)
+            p1_ml = multilook_complex(
+                np.abs(s1) ** 2, range_looks=rng_looks, azimuth_looks=az_looks
+            )
+            p2_ml = multilook_complex(
+                np.abs(s2) ** 2, range_looks=rng_looks, azimuth_looks=az_looks
+            )
             cross_sum = _box_sum(cross_ml, coherence_window[0], coherence_window[1])
             p1_sum = _box_sum(p1_ml, coherence_window[0], coherence_window[1])
             p2_sum = _box_sum(p2_ml, coherence_window[0], coherence_window[1])
             denom = np.sqrt(np.maximum(p1_sum * p2_sum, 0.0))
             coh = np.zeros_like(denom, dtype=np.float32)
             valid = denom > 1e-12
-            coh[valid] = np.clip(np.abs(cross_sum[valid]) / denom[valid], 0.0, 1.0).astype(np.float32)
+            coh[valid] = np.clip(np.abs(cross_sum[valid]) / denom[valid], 0.0, 1.0).astype(
+                np.float32
+            )
             wrapped = np.angle(cross_sum).astype(np.float32)
         else:
             wrapped, coh = compute_complex_coherence(s1, s2, window_size=coherence_window)
@@ -201,7 +209,9 @@ def generate_interferograms_from_slc_cube(
     mask_water = None
     if water_mask is not None:
         if rng_looks > 1 or az_looks > 1:
-            w_float = multilook_complex(water_mask.astype(np.float32), range_looks=rng_looks, azimuth_looks=az_looks)
+            w_float = multilook_complex(
+                water_mask.astype(np.float32), range_looks=rng_looks, azimuth_looks=az_looks
+            )
             mask_water = w_float >= 0.5
         else:
             mask_water = np.asarray(water_mask, dtype=bool)
@@ -327,7 +337,12 @@ def validate_tops_stack_coreg_dir(coreg_dir: Path, network: PairNetwork) -> dict
         if not xml.is_file() or xml.stat().st_size == 0:
             raise InterferogramError(f"Missing or empty SLC XML for {stamp}: {xml}")
 
-    return {"coreg_dir": root, "merged_dir": merged, "geom_reference_dir": geom_dir, "slc_dir": slc_dir}
+    return {
+        "coreg_dir": root,
+        "merged_dir": merged,
+        "geom_reference_dir": geom_dir,
+        "slc_dir": slc_dir,
+    }
 
 
 def prepare_disk_pair_specs(
@@ -438,3 +453,127 @@ def build_isce2_ifg_command(
         "--azimuth-looks",
         str(az_looks),
     ]
+
+
+def generate_merged_slc_pair_rasters(
+    spec: DiskPairSpec,
+    *,
+    multilook_looks: tuple[int, int] = (20, 4),
+    goldstein_alpha: float = 0.5,
+    coherence_window: tuple[int, int] = (5, 5),
+) -> tuple[Path, Path]:
+    """Form multilooked interferogram and coherence rasters from merged ISCE2 `.slc.full(.vrt)` files.
+
+    `ISCE2 topsStack`'s `generateIgram.py` requires burst-level `IW*` subdirectories, whereas
+    `stackSentinel.py -W slc` produces merged `merged/SLC/YYYYMMDD/YYYYMMDD.slc.full(.vrt)`
+    rasters. This helper streams/reads those merged GDAL-compatible SLCs in line blocks to keep
+    laptop RAM bounded, computes multilooked interferometric phase and coherence, optionally applies
+    Goldstein filtering, and writes GeoTIFF `int_path` (`complex64`) and `cor_path` (`float32`).
+    """
+    try:
+        import rasterio  # type: ignore
+        from rasterio.transform import Affine  # type: ignore
+        from rasterio.windows import Window  # type: ignore
+    except ImportError as exc:
+        raise InterferogramError(
+            "Merged-SLC pair formation requires `rasterio` in the active environment."
+        ) from exc
+
+    rng_looks, az_looks = int(multilook_looks[0]), int(multilook_looks[1])
+    if rng_looks < 1 or az_looks < 1:
+        raise InterferogramError(
+            f"multilook_looks must be positive integers; got {multilook_looks}."
+        )
+
+    def _open_slc_path(slc_path: Path) -> Path:
+        vrt = Path(f"{slc_path}.vrt")
+        if vrt.is_file():
+            return vrt
+        if slc_path.is_file():
+            return slc_path
+        raise InterferogramError(f"Missing merged SLC raster: {slc_path}")
+
+    p_src_path = _open_slc_path(spec.primary_slc)
+    s_src_path = _open_slc_path(spec.secondary_slc)
+    spec.pair_dir.mkdir(parents=True, exist_ok=True)
+
+    with rasterio.open(p_src_path) as src_p, rasterio.open(s_src_path) as src_s:
+        if (src_p.height, src_p.width) != (src_s.height, src_s.width):
+            raise InterferogramError(
+                f"Merged SLC shape mismatch: {(src_p.height, src_p.width)} vs {(src_s.height, src_s.width)}."
+            )
+        height, width = int(src_p.height), int(src_p.width)
+        out_rows = height // az_looks
+        out_cols = width // rng_looks
+        if out_rows < 2 or out_cols < 2:
+            raise InterferogramError(
+                f"Multilook factor {multilook_looks} collapses {(height, width)} below 2x2."
+            )
+
+        # Stream strips aligned to azimuth looks so memory stays bounded on large merged SLCs.
+        strip_out_rows = max(16, 256 // az_looks)
+        used_width = out_cols * rng_looks
+        igram_ml = np.empty((out_rows, out_cols), dtype=np.complex64)
+        p1_ml = np.empty((out_rows, out_cols), dtype=np.float32)
+        p2_ml = np.empty((out_rows, out_cols), dtype=np.float32)
+
+        for out_r0 in range(0, out_rows, strip_out_rows):
+            n_out = min(strip_out_rows, out_rows - out_r0)
+            in_r0 = out_r0 * az_looks
+            in_h = n_out * az_looks
+            win = Window(0, in_r0, used_width, in_h)
+            arr1 = src_p.read(1, window=win).astype(np.complex64, copy=False)
+            arr2 = src_s.read(1, window=win).astype(np.complex64, copy=False)
+            igram_ml[out_r0 : out_r0 + n_out] = multilook_complex(
+                np.conj(arr1) * arr2, rng_looks, az_looks
+            )
+            p1_ml[out_r0 : out_r0 + n_out] = multilook_complex(
+                (arr1.real * arr1.real + arr1.imag * arr1.imag).astype(np.complex64),
+                rng_looks,
+                az_looks,
+            ).real
+            p2_ml[out_r0 : out_r0 + n_out] = multilook_complex(
+                (arr2.real * arr2.real + arr2.imag * arr2.imag).astype(np.complex64),
+                rng_looks,
+                az_looks,
+            ).real
+
+        src_crs = src_p.crs
+        src_transform = src_p.transform
+
+    win_y, win_x = int(coherence_window[0]), int(coherence_window[1])
+    num = _box_sum(igram_ml.astype(np.complex128), win_y, win_x)
+    denom = np.sqrt(
+        np.maximum(
+            _box_sum(p1_ml.astype(np.float64), win_y, win_x)
+            * _box_sum(p2_ml.astype(np.float64), win_y, win_x),
+            0.0,
+        )
+    )
+    coh = np.zeros_like(denom, dtype=np.float32)
+    valid_coh = denom > 1e-12
+    coh[valid_coh] = np.clip(np.abs(num[valid_coh]) / denom[valid_coh], 0.0, 1.0).astype(np.float32)
+    phase = np.angle(igram_ml).astype(np.float32)
+    if goldstein_alpha > 0.0:
+        phase = goldstein_filter_2d(phase, alpha=goldstein_alpha)
+    amp = np.abs(igram_ml).astype(np.float32)
+    out_igram = np.where(np.isfinite(phase), amp * np.exp(1j * phase), 0.0 + 0.0j).astype(
+        np.complex64
+    )
+
+    out_transform = (
+        src_transform * Affine.scale(rng_looks, az_looks) if src_transform is not None else None
+    )
+    meta = {
+        "driver": "GTiff",
+        "height": out_rows,
+        "width": out_cols,
+        "count": 1,
+        "crs": src_crs,
+        "transform": out_transform,
+    }
+    with rasterio.open(spec.int_path, "w", dtype="complex64", **meta) as dst:
+        dst.write(out_igram, 1)
+    with rasterio.open(spec.cor_path, "w", dtype="float32", nodata=np.nan, **meta) as dst:
+        dst.write(coh, 1)
+    return spec.int_path, spec.cor_path
