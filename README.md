@@ -165,7 +165,15 @@ python -m pytest
 python scripts/hardware_snapshot.py
 ```
 
-On Linux or WSL2, `conda env create -f environment.yml` provisions the CPU Python dependencies. The external SAR binaries require separate installation and verification.
+On Linux or WSL2, run these commands from the repository root with a conda-forge-compatible environment manager. Use `conda env create -f environment.yml` or `micromamba create --yes --file environment.yml --override-channels -c conda-forge`. For the conda path, run these M1 checks:
+
+```sh
+conda run -n dhara-drishti python -m pip check
+conda run -n dhara-drishti python scripts/hardware_snapshot.py
+conda run -n dhara-drishti python -m pytest -q
+```
+
+With Micromamba, replace `conda run` with `micromamba run`. For the team laptop check, report your OS or WSL version, CPU/core count, RAM, free SSD space, Python version, and the results of `python -m pytest tests/test_config.py tests/test_telemetry.py` in GitHub issue #1. External SAR binaries have a separate verification step.
 
 To run the catalog audit, install `python -m pip install -e ".[catalog]"` and run `python scripts/audit_sar_catalog.py CITY.yaml outputs/catalog.json`. The city profile supplies `city_id`, WGS84 `aoi_bounds` in west/south/east/north order, `utm_epsg`, `relative_orbit`, `direction`, `start_date`, and `end_date`. Gaps are measured between observed dates for each burst and polarization using an explicit nominal cadence. The auditor uses the [ASF Search API](https://docs.asf.alaska.edu/asf_search/searching/).
 
