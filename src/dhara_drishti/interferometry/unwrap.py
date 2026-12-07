@@ -9,10 +9,13 @@ Implements:
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import logging
+import os
 import shutil
 import subprocess
+import sys
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -26,9 +29,11 @@ from dhara_drishti.interferometry.ifg import (
     InterferogramError,
     InterferogramStack,
     build_isce2_ifg_command,
+    build_tops_stack_pair_commands,
     generate_interferograms_from_slc_cube,
     goldstein_filter_2d,
     prepare_disk_pair_specs,
+    resolve_tops_stack_script,
     wrap_phase,
 )
 from dhara_drishti.interferometry.network import EpochMeta, PairNetwork, save_pair_network_manifest
@@ -151,18 +156,123 @@ def unwrap_phase_2d_poisson_synthetic(wrapped_phase: np.ndarray, mask: np.ndarra
     return unwrapped.astype(np.float32)
 
 
+def _run_tophu_snaphu_callback(
+    igram: np.ndarray,
+    coherence: np.ndarray,
+    nlooks: float,
+    scratchdir: Path,
+) -> tuple[np.ndarray, np.ndarray]:
+    """UnwrapCallback adapter delegating to `snaphu.unwrap` (snaphu-py) without isce3.unwrap.snaphu."""
+    import snaphu  # type: ignore
+
+    unw, conncomp = snaphu.unwrap(
+        np.asanyarray(igram, dtype=np.complex64),
+        np.asanyarray(coherence, dtype=np.float32),
+        nlooks=nlooks,
+        cost="smooth",
+        init="mcf",
+        scratchdir=scratchdir,
+    )
+    return np.asarray(unw, dtype=np.float32), np.asarray(conncomp, dtype=np.uint32)
+
+
+def unwrap_raster_with_tophu(
+    int_path: Path,
+    cor_path: Path,
+    unw_path: Path,
+    conncomp_path: Path,
+    *,
+    multilook_looks: tuple[int, int] = (4, 2),
+    downsample_factor: tuple[int, int] = (2, 2),
+    ntiles: tuple[int, int] = (1, 1),
+    callback: Literal["icu", "snaphu"] = "snaphu",
+    min_coherence: float = 0.1,
+) -> tuple[Path, Path]:
+    """Unwrap on-disk complex interferogram + coherence rasters using `tophu` (`0.2+`).
+
+    Note: `callback="icu"` uses ISCE3's permissive ICU algorithm; `callback="snaphu"`
+    uses `snaphu.unwrap` (`snaphu-py` wrapper) to avoid conda-forge `isce3.unwrap.snaphu` gaps.
+    """
+    try:
+        import rasterio  # type: ignore
+        import tophu  # type: ignore
+    except ImportError as exc:
+        raise UnwrappingError(
+            "On-disk tophu unwrapping requires `tophu` and `rasterio` in the active environment."
+        ) from exc
+
+    # Required by modern GDAL when tophu/isce3 passes MEM:::DATAPOINTER buffers.
+    os.environ.setdefault("GDAL_MEM_ENABLE_OPEN", "YES")
+
+    int_file, cor_file = Path(int_path), Path(cor_path)
+    unw_file, cc_file = Path(unw_path), Path(conncomp_path)
+    if not int_file.is_file() or not cor_file.is_file():
+        raise UnwrappingError(f"Missing input interferogram/coherence rasters: {int_file}, {cor_file}")
+
+    with rasterio.open(int_file) as src:
+        height, width = int(src.height), int(src.width)
+        crs = src.crs
+        transform = src.transform
+        driver = src.driver or "GTiff"
+
+    unw_file.parent.mkdir(parents=True, exist_ok=True)
+    cc_file.parent.mkdir(parents=True, exist_ok=True)
+
+    igram_reader = tophu.RasterBand(int_file)
+    coh_reader = tophu.RasterBand(cor_file)
+    unw_writer = tophu.RasterBand(
+        unw_file,
+        height=height,
+        width=width,
+        dtype=np.float32,
+        driver=driver,
+        crs=crs,
+        transform=transform,
+    )
+    cc_writer = tophu.RasterBand(
+        cc_file,
+        height=height,
+        width=width,
+        dtype=np.uint32,
+        driver=driver,
+        crs=crs,
+        transform=transform,
+    )
+
+    nlooks = float(max(1, multilook_looks[0] * multilook_looks[1]))
+    if callback == "icu":
+        unwrap_func = tophu.ICUUnwrap(min_coherence=min_coherence)
+    elif importlib.util.find_spec("snaphu") is not None:
+        unwrap_func = _run_tophu_snaphu_callback
+    else:
+        unwrap_func = tophu.SnaphuUnwrap()
+
+    tophu.multiscale_unwrap(
+        unw_writer,
+        cc_writer,
+        igram_reader,
+        coh_reader,
+        nlooks=nlooks,
+        unwrap_func=unwrap_func,
+        downsample_factor=downsample_factor,
+        ntiles=ntiles,
+    )
+    return unw_file, cc_file
+
+
 def _check_external_unwrapper(backend: Literal["snaphu", "tophu"]) -> str:
     """Verify external binary or module availability before spawning long SAR jobs."""
     exe = shutil.which(backend)
     if exe is not None:
         return exe
-    if backend == "tophu":
-        try:
-            import tophu  # noqa: F401  # type: ignore
-
-            return "python -m tophu"
-        except ImportError:
-            pass
+    if backend == "snaphu":
+        unwrap_script = resolve_tops_stack_script("unwrap.py")
+        if unwrap_script is not None and importlib.util.find_spec("snaphu") is not None:
+            return str(unwrap_script)
+        if importlib.util.find_spec("snaphu") is not None:
+            return f"{sys.executable} -m snaphu"
+    if backend == "tophu" and importlib.util.find_spec("tophu") is not None:
+        return "python -m tophu"
     raise UnwrappingError(
         f"Requested unwrapper backend {backend!r} is unavailable on this host PATH/environment. "
         "Verify PH-01/PH-02 WSL2/Linux InSAR toolchain setup before running real unwrapping."
@@ -176,7 +286,24 @@ def _build_unwrapper_command(
     multilook_looks: tuple[int, int],
     pre_unwrap_coherence_min: float,
 ) -> list[str]:
-    """Build explicit CLI arguments for external `snaphu` or permissive `tophu` unwrapper."""
+    """Build explicit CLI arguments for external `snaphu` / topsStack `unwrap.py` or `tophu`."""
+    if backend == "snaphu" and exe.endswith("unwrap.py"):
+        return [
+            sys.executable,
+            exe,
+            "-i",
+            str(pair_spec.int_path),
+            "-u",
+            str(pair_spec.unw_path),
+            "-c",
+            str(pair_spec.cor_path),
+            "-r",
+            str(multilook_looks[0]),
+            "-a",
+            str(multilook_looks[1]),
+            "-m",
+            "snaphu",
+        ]
     base_cmd = exe.split()
     return [
         *base_cmd,
@@ -305,13 +432,23 @@ def run_interferometry_and_unwrap(
             pair_specs = prepare_disk_pair_specs(coreg_path, work_path, network)
             for spec in pair_specs:
                 spec.pair_dir.mkdir(parents=True, exist_ok=True)
-            ifg_cmd = build_isce2_ifg_command(
-                coreg_stack_dir=coreg_path,
-                work_dir=work_path,
-                network=network,
-                multilook_looks=multilook_looks,
-            )
-            _run_external_unwrapper_cmd(ifg_cmd, work_dir=work_path)
+            if resolve_tops_stack_script("generateIgram.py") is not None and shutil.which("run_files_isce2") is None:
+                for spec in pair_specs:
+                    gen_cmd, filt_cmd = build_tops_stack_pair_commands(
+                        spec,
+                        multilook_looks=multilook_looks,
+                        goldstein_alpha=goldstein_alpha if goldstein_alpha > 0 else 0.5,
+                    )
+                    _run_external_unwrapper_cmd(gen_cmd, work_dir=spec.pair_dir)
+                    _run_external_unwrapper_cmd(filt_cmd, work_dir=spec.pair_dir)
+            else:
+                ifg_cmd = build_isce2_ifg_command(
+                    coreg_stack_dir=coreg_path,
+                    work_dir=work_path,
+                    network=network,
+                    multilook_looks=multilook_looks,
+                )
+                _run_external_unwrapper_cmd(ifg_cmd, work_dir=work_path)
 
     with stage_profiler("filtering_unwrapping", work_path, ledger, module_id="MOD-05", run_id=run_id, config_hash=config_hash):
         if backend in ("snaphu", "tophu") and ifg_stack is None:
@@ -321,14 +458,30 @@ def run_interferometry_and_unwrap(
             failed_pairs: list[str] = []
             pair_records: list[dict[str, Any]] = []
             for spec in pair_specs:
-                cmd = _build_unwrapper_command(
-                    exe=exe,
-                    backend=backend,  # type: ignore[arg-type]
-                    pair_spec=spec,
-                    multilook_looks=multilook_looks,
-                    pre_unwrap_coherence_min=coh_min,
-                )
-                _run_external_unwrapper_cmd(cmd, work_dir=spec.pair_dir)
+                if (
+                    backend == "tophu"
+                    and exe == "python -m tophu"
+                    and importlib.util.find_spec("tophu") is not None
+                    and spec.int_path.is_file()
+                    and spec.cor_path.is_file()
+                ):
+                    unwrap_raster_with_tophu(
+                        spec.int_path,
+                        spec.cor_path,
+                        spec.unw_path,
+                        spec.conncomp_path,
+                        multilook_looks=multilook_looks,
+                        min_coherence=max(0.05, coh_min),
+                    )
+                else:
+                    cmd = _build_unwrapper_command(
+                        exe=exe,
+                        backend=backend,  # type: ignore[arg-type]
+                        pair_spec=spec,
+                        multilook_looks=multilook_looks,
+                        pre_unwrap_coherence_min=coh_min,
+                    )
+                    _run_external_unwrapper_cmd(cmd, work_dir=spec.pair_dir)
                 if (
                     not spec.unw_path.is_file()
                     or spec.unw_path.stat().st_size == 0

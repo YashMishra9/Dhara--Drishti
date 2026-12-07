@@ -18,11 +18,13 @@ from dhara_drishti.interferometry import (
     apply_pre_unwrap_coherence_mask,
     build_isce2_ifg_command,
     build_pair_network,
+    build_tops_stack_pair_commands,
     compute_complex_coherence,
     generate_interferograms_from_slc_cube,
     goldstein_filter_2d,
     multilook_complex,
     prepare_disk_pair_specs,
+    resolve_tops_stack_script,
     run_interferometry_and_unwrap,
     save_pair_network_manifest,
     unwrap_phase_2d_poisson_synthetic,
@@ -30,6 +32,7 @@ from dhara_drishti.interferometry import (
     wrap_phase,
 )
 from dhara_drishti.interferometry.unwrap import (
+    _build_unwrapper_command,
     _check_external_unwrapper,
     _run_external_unwrapper_cmd,
 )
@@ -135,7 +138,9 @@ def test_coherence_multilook_and_empty_mask_rejection() -> None:
         apply_pre_unwrap_coherence_mask(np.full((4, 4), 0.1, dtype=np.float32), min_coherence=0.8)
 
 
-def test_poisson_synthetic_unwrapper_and_mod05_pipeline(tmp_path: Path) -> None:
+def test_poisson_synthetic_unwrapper_and_mod05_pipeline(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     # Build smooth synthetic Gaussian bowl spanning > 2*pi radians.
     yy, xx = np.mgrid[0:32, 0:32]
     true_phase = -8.5 * np.exp(-((yy - 16.0) ** 2 + (xx - 16.0) ** 2) / (2 * 5.0**2))
@@ -181,6 +186,11 @@ def test_poisson_synthetic_unwrapper_and_mod05_pipeline(tmp_path: Path) -> None:
     cmd = build_isce2_ifg_command(tmp_path / "coreg", tmp_path / "ifg", net, multilook_looks=(10, 2))
     assert "--num-pairs" in cmd and str(len(net.edges)) in cmd
 
+    import dhara_drishti.interferometry.unwrap as unw_mod
+
+    monkeypatch.setattr(unw_mod.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(unw_mod.importlib.util, "find_spec", lambda _name: None)
+    monkeypatch.setattr(unw_mod, "resolve_tops_stack_script", lambda _name: None)
     with pytest.raises(UnwrappingError, match="unavailable"):
         _check_external_unwrapper("snaphu")
 
@@ -275,3 +285,45 @@ def test_disk_tops_stack_interferometry_and_unwrapping_mocked(
     assert manifest.unwrapped_phase_rad is None
     assert (tmp_path / "unw_out" / "unwrapped_stack_manifest.json").is_file()
     assert manifest.failed_pairs == ()
+
+
+def test_conda_forge_tops_stack_script_resolution_and_pair_commands(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import dhara_drishti.interferometry.ifg as ifg_mod
+
+    tops_dir = tmp_path / "share" / "isce2" / "topsStack"
+    tops_dir.mkdir(parents=True)
+    for script in ("generateIgram.py", "FilterAndCoherence.py", "unwrap.py"):
+        (tops_dir / script).write_text("#!/usr/bin/env python\n")
+
+    monkeypatch.setattr(ifg_mod.shutil, "which", lambda name: None)
+    monkeypatch.setattr(ifg_mod.sys, "prefix", str(tmp_path))
+
+    assert resolve_tops_stack_script("generateIgram.py") == tops_dir / "generateIgram.py"
+
+    epochs = _make_epochs([0, 12])
+    net = build_pair_network(epochs, NetworkConfig(strategy="dense_sbas", max_temporal_days=24))
+    coreg = tmp_path / "coreg"
+    for gname in ("lat", "lon", "hgt", "los"):
+        for suffix in (".rdr.full", ".rdr.full.xml"):
+            p = coreg / "merged" / "geom_reference" / f"{gname}{suffix}"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("geom")
+    for ep in epochs:
+        stamp = ep.acquisition_date.strftime("%Y%m%d")
+        for suffix in (".slc.full", ".slc.full.xml"):
+            p = coreg / "merged" / "SLC" / stamp / f"{stamp}{suffix}"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("slc")
+
+    specs = prepare_disk_pair_specs(coreg, tmp_path / "unw", net)
+    gen_cmd, filt_cmd = build_tops_stack_pair_commands(specs[0], multilook_looks=(8, 2), goldstein_alpha=0.5)
+    assert gen_cmd[1].endswith("generateIgram.py")
+    assert "-m" in gen_cmd and "-s" in gen_cmd and "-f" in gen_cmd
+    assert filt_cmd[1].endswith("FilterAndCoherence.py")
+    assert "-r" in filt_cmd and "8" in filt_cmd and "-z" in filt_cmd and "2" in filt_cmd
+
+    snaphu_cmd = _build_unwrapper_command(str(tops_dir / "unwrap.py"), "snaphu", specs[0], (8, 2), 0.25)
+    assert snaphu_cmd[1].endswith("unwrap.py")
+    assert "-m" in snaphu_cmd and "snaphu" in snaphu_cmd

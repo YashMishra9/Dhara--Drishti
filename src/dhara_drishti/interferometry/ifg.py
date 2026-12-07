@@ -7,6 +7,8 @@ sub-process command builders for ISCE2/GMTSAR differential interferogram wrapper
 from __future__ import annotations
 
 import logging
+import shutil
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -356,6 +358,63 @@ def prepare_disk_pair_specs(
             )
         )
     return tuple(specs)
+
+
+def resolve_tops_stack_script(script_name: str) -> Path | None:
+    """Resolve an ISCE2 topsStack script on PATH or under `<sys.prefix>/share/isce2/topsStack`."""
+    on_path = shutil.which(script_name)
+    if on_path is not None:
+        return Path(on_path)
+    candidate = Path(sys.prefix) / "share" / "isce2" / "topsStack" / script_name
+    if candidate.is_file():
+        return candidate
+    return None
+
+
+def build_tops_stack_pair_commands(
+    spec: DiskPairSpec,
+    *,
+    multilook_looks: tuple[int, int] = (20, 4),
+    goldstein_alpha: float = 0.5,
+    python_executable: str | None = None,
+) -> tuple[list[str], list[str]]:
+    """Build real conda-forge ISCE2 topsStack `generateIgram.py` and `FilterAndCoherence.py` commands."""
+    py_exe = python_executable or sys.executable
+    gen_script = resolve_tops_stack_script("generateIgram.py")
+    filt_script = resolve_tops_stack_script("FilterAndCoherence.py")
+    if gen_script is None or filt_script is None:
+        raise InterferogramError(
+            "Missing ISCE2 topsStack scripts (generateIgram.py / FilterAndCoherence.py) on PATH or in share/isce2/topsStack."
+        )
+    raw_int = spec.pair_dir / "fine.int"
+    gen_cmd = [
+        py_exe,
+        str(gen_script),
+        "-m",
+        str(spec.primary_slc.parent),
+        "-s",
+        str(spec.secondary_slc.parent),
+        "-i",
+        str(raw_int),
+        "-f",
+    ]
+    filt_cmd = [
+        py_exe,
+        str(filt_script),
+        "-i",
+        str(raw_int),
+        "-f",
+        str(spec.int_path),
+        "-c",
+        str(spec.cor_path),
+        "-s",
+        f"{goldstein_alpha:.3f}",
+        "-r",
+        str(multilook_looks[0]),
+        "-z",
+        str(multilook_looks[1]),
+    ]
+    return gen_cmd, filt_cmd
 
 
 def build_isce2_ifg_command(
