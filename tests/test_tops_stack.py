@@ -86,8 +86,28 @@ class PopenFixture:
         return None, self.error
 
 
-def test_b0_real_adapter_chain_with_mocked_external_tools(raw_plan, monkeypatch):
+@pytest.mark.parametrize("remote", [False, True])
+def test_b0_real_adapter_chain_with_mocked_external_tools(raw_plan, monkeypatch, remote):
     raw, config = raw_plan
+    if remote:
+        from io import BytesIO
+
+        from dhara_drishti.acquisition import aux_data
+
+        class Response(BytesIO):
+            def geturl(self):
+                return "https://example.org/orbit.EOF"
+
+        source = raw["orbits"][0]
+        raw["orbits"] = [
+            {
+                "url": "https://example.org/orbit.EOF",
+                "filename": source["path"],
+                "sha256": source["sha256"],
+            }
+        ]
+        config.input_manifest.write_text(json.dumps(raw))
+        monkeypatch.setattr(aux_data, "urlopen", lambda *args, **kwargs: Response(b"test fixture"))
     monkeypatch.setenv("EARTHDATA_USERNAME", "fixture")
     monkeypatch.setenv("EARTHDATA_PASSWORD", "fixture")
     monkeypatch.setattr(runner, "os", SimpleNamespace(name="posix"))
@@ -185,5 +205,10 @@ def test_b0_real_adapter_chain_with_mocked_external_tools(raw_plan, monkeypatch)
     assert not result.cost_ledger.transfer_repackaging_separated
     assert result.cost_ledger.raw_download_gb is None
     assert result.cost_ledger.compute_wall_sec > 0
-    assert (result.work_dir / "safe" / "acquisition_manifest.json").is_file()
+    manifest_path = result.work_dir / "safe" / "acquisition_manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    assert manifest["relative_orbit"] == config.city.relative_orbit
+    if remote:
+        assert manifest["auxiliary_transfer_bytes"] == len(b"test fixture")
+        assert (result.work_dir / "auxiliary_inputs" / "orbits" / "orbit.EOF").is_file()
     assert (result.work_dir / "tops_stack" / "coreg_stack_manifest.json").is_file()

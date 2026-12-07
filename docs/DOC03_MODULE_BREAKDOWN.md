@@ -131,7 +131,7 @@ def profile_stage(stage_name: str, work_dir: Path, ledger: CostLedger) -> Iterat
 ---
 
 ### `MOD-03` — Data Acquisition and Catalog Staging (`dhara_drishti.acquisition`)
-- **Implementation status:** ASF metadata audit, authenticated burst2safe adapter, checksummed SAFE and local DEM/orbit/calibration staging are exercised with mocked external tools. Live authenticated staging and automatic auxiliary retrieval remain open.
+- **Implementation status:** ASF metadata audit, exact window filtering, checksummed SAFE checkpoints and typed handoff are implemented. Local and opt-in checksum-pinned HTTPS DEM, orbit and calibration inputs are supported. Public ASF orbit retrieval was smoke-tested; authenticated SAFE staging, pilot inventories and automatic auxiliary discovery remain open.
 - **Module ID:** `MOD-03` | **Module Name:** `acquisition` | **Architecture:** `ARC-02`
 - **Purpose:** Query SAR catalogs, diagnose 12-day acquisition gaps, download burst-level SLCs (`asf_search` + `burst2safe`), stage orbits/DEM, and fetch validation/context datasets.
 - **Responsibilities:**

@@ -1,9 +1,17 @@
+import io
 import sys
 from datetime import date
+from hashlib import sha256
+from pathlib import Path
 from types import SimpleNamespace
+from urllib.error import HTTPError
 
+import pytest
+
+from dhara_drishti.acquisition import aux_data
 from dhara_drishti.acquisition.sentinel1 import query_sar_inventory
 from dhara_drishti.config import CityConfig
+from dhara_drishti.telemetry.profiler import CostLedger
 
 
 def test_catalog_gaps_are_per_burst(monkeypatch):
@@ -21,6 +29,15 @@ def test_catalog_gaps_are_per_burst(monkeypatch):
             }
         )
 
+    features.append(
+        {
+            "properties": {
+                "sceneName": "outside-window",
+                "startTime": "2020-03-02T00:00:00Z",
+            }
+        }
+    )
+
     def fake_search(**query):
         assert query["processingLevel"] == ["BURST"]
         assert query["relativeOrbit"] == 1
@@ -37,3 +54,93 @@ def test_catalog_gaps_are_per_burst(monkeypatch):
     )
     inventory = query_sar_inventory(city)
     assert [(gap.burst_id, gap.days) for gap in inventory.gaps] == [("1_IW1_VV", 24)]
+    assert len(inventory.catalog["features"]) == 4
+    assert inventory.observed_dates_by_burst["1_IW1_VV"] == (date(2020, 1, 1), date(2020, 1, 25))
+
+
+class PublicResponse(io.BytesIO):
+    def geturl(self):
+        return "https://example.org/orbit.EOF"
+
+
+def test_public_auxiliary_transfer_retries_then_checks_digest(monkeypatch, tmp_path):
+    content = b"synthetic EOF fixture"
+    source = aux_data.parse_auxiliary(
+        {
+            "url": "https://example.org/orbit.EOF",
+            "filename": "orbit.EOF",
+            "sha256": sha256(content).hexdigest(),
+        },
+        tmp_path,
+    )
+    responses = iter([503, 200])
+
+    def open_fixture(url, timeout):
+        if next(responses) == 503:
+            raise HTTPError(url, 503, "test retry", {}, None)
+        return PublicResponse(content)
+
+    monkeypatch.setattr(aux_data, "urlopen", open_fixture)
+    monkeypatch.setattr(aux_data.time, "sleep", lambda _: None)
+    ledger = CostLedger("fixture", "hash")
+    result = aux_data.stage_auxiliary(source, tmp_path / "orbits", ledger)
+    assert result.path.read_bytes() == content
+    assert ledger.stages[0].transferred_bytes == len(content)
+    aux_data.stage_auxiliary(source, result.path.parent, ledger)
+    assert ledger.transfer_bytes == len(content)
+
+
+@pytest.mark.parametrize("outcome", ["bad_checksum", "unauthorized"])
+def test_auxiliary_failure_does_not_publish_or_retry(monkeypatch, tmp_path, outcome):
+    source = aux_data.RemoteAuxiliary(Path("orbit.EOF"), "0" * 64, "https://example.org/orbit.EOF")
+    calls = []
+
+    def open_fixture(url, timeout):
+        calls.append(url)
+        if outcome == "unauthorized":
+            raise HTTPError(url, 401, "fixture", {}, None)
+        return PublicResponse(b"wrong content")
+
+    monkeypatch.setattr(aux_data, "urlopen", open_fixture)
+    with pytest.raises((ValueError, RuntimeError), match="SHA-256|HTTP 401"):
+        aux_data.fetch_auxiliary(source, tmp_path / source.path, CostLedger("fixture", "hash"))
+    assert len(calls) == 1
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(
+    "url, filename",
+    [
+        ("http://example.org/orbit.EOF", "orbit.EOF"),
+        ("https://example.org/orbit.EOF?token=fixture", "orbit.EOF"),
+        ("https://example.org/orbit.EOF", "../orbit.EOF"),
+    ],
+)
+def test_auxiliary_spec_disallows_unsafe_sources(tmp_path, url, filename):
+    with pytest.raises(ValueError):
+        aux_data.parse_auxiliary({"url": url, "filename": filename, "sha256": "0" * 64}, tmp_path)
+
+
+def test_epoch_checkpoint_reuses_only_intact_matching_safe(tmp_path, monkeypatch):
+    from dhara_drishti.acquisition import burst_staging
+
+    calls = []
+
+    def fake_repackage(executable, group, root):
+        calls.append(group)
+        safe = root / "fixture.SAFE"
+        safe.mkdir()
+        (safe / "manifest.safe").write_bytes(b"synthetic SAFE")
+        return safe
+
+    monkeypatch.setattr(burst_staging, "repackage", fake_repackage)
+    target = tmp_path / "2020-01-01"
+    ledger = CostLedger("fixture", "hash")
+    first = burst_staging._stage_epoch("fixture", ("burst",), target, ledger)
+    cached = burst_staging._stage_epoch("fixture", ("burst",), target, ledger)
+    assert first == cached and len(calls) == 1
+    with pytest.raises(ValueError, match="inventory does not match"):
+        burst_staging._stage_epoch("fixture", ("another-burst",), target, ledger)
+    (target / "fixture.SAFE" / "manifest.safe").write_bytes(b"corrupt")
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        burst_staging._stage_epoch("fixture", ("burst",), target, ledger)
