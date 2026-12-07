@@ -144,3 +144,25 @@ def test_epoch_checkpoint_reuses_only_intact_matching_safe(tmp_path, monkeypatch
     (target / "fixture.SAFE" / "manifest.safe").write_bytes(b"corrupt")
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         burst_staging._stage_epoch("fixture", ("burst",), target, ledger)
+
+
+@pytest.mark.parametrize(
+    "prefix, satellite", [("AUX_POEORB", "S1A"), ("AUX_RESORB", "S1A"), ("AUX_POEORB", "S1B")]
+)
+def test_discover_precise_orbit_checks_product_and_spacecraft(monkeypatch, prefix, satellite):
+    filename = (
+        f"{satellite}_OPER_AUX_POEORB_OPOD_20230816T080815_V20230726T225942_20230728T005942.EOF"
+    )
+    url = f"https://s1-orbits.s3.amazonaws.com/{prefix}/{filename}"
+
+    class Response(io.BytesIO):
+        def geturl(self):
+            return url
+
+    monkeypatch.setattr(aux_data, "urlopen", lambda *args, **kwargs: Response())
+    scene = "S1A_IW_SLC__1SDV_20230727T075102_20230727T075131_049606_05F70A_AE0A"
+    if prefix == "AUX_POEORB" and satellite == "S1A":
+        assert aux_data.discover_precise_asf_orbit(scene) == {"filename": filename, "url": url}
+    else:
+        with pytest.raises(ValueError):
+            aux_data.discover_precise_asf_orbit(scene)

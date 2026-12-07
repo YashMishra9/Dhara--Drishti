@@ -3,12 +3,13 @@
 import re
 import time
 from dataclasses import dataclass
+from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 from dhara_drishti.telemetry.profiler import CostLedger, profile_stage
 
@@ -105,3 +106,40 @@ def stage_auxiliary(source: Artifact, directory: Path, ledger: CostLedger) -> Ar
     ):
         path = fetch_auxiliary(source, directory / source.path.name, ledger)
     return Artifact(path, source.sha256)
+
+
+def discover_precise_asf_orbit(scene_id: str) -> dict[str, str]:
+    """Resolve a full Sentinel-1 SLC scene to its public, covering POEORB object."""
+    scene = re.fullmatch(
+        r"(S1[A-D])_IW_SLC__[A-Z0-9]{4}_(\d{8}T\d{6})_(\d{8}T\d{6})_\d{6}_[A-F0-9]{6}_[A-F0-9]{4}",
+        scene_id,
+    )
+    if scene is None:
+        raise ValueError("Expected a full Sentinel-1 IW SLC scene ID")
+    endpoint = f"https://s1-orbits.asf.alaska.edu/scene/{scene_id}"
+    with urlopen(Request(endpoint, method="HEAD"), timeout=20) as response:
+        url = response.geturl()
+    parts = urlsplit(url)
+    orbit = re.fullmatch(
+        r"/AUX_POEORB/((S1[A-D])_OPER_AUX_POEORB_[A-Z0-9]+_\d{8}T\d{6}_V(\d{8}T\d{6})_(\d{8}T\d{6})\.EOF)",
+        parts.path,
+    )
+    if (
+        not public_https_url(url)
+        or parts.hostname
+        not in (
+            "s1-orbits.s3.amazonaws.com",
+            "s1-orbits.s3.us-west-2.amazonaws.com",
+        )
+        or orbit is None
+    ):
+        raise ValueError("ASF did not return a public precise POEORB file")
+    filename, spacecraft, orbit_start, orbit_stop = orbit.groups()
+    mission, scene_start, scene_stop = scene.groups()
+    timestamps = [
+        datetime.strptime(value, "%Y%m%dT%H%M%S")
+        for value in (orbit_start, scene_start, scene_stop, orbit_stop)
+    ]
+    if mission != spacecraft or timestamps != sorted(timestamps):
+        raise ValueError("ASF orbit does not cover the spacecraft and full sensing interval")
+    return {"filename": filename, "url": url}
