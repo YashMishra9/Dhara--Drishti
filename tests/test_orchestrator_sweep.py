@@ -172,3 +172,130 @@ def test_write_sweep_manifest_records_planned_and_executed_states(tmp_path: Path
     done_path = write_sweep_manifest(configs, tmp_path / "done.json", results=results)
     done_data = json.loads(done_path.read_text(encoding="utf-8"))
     assert [e["status"] for e in done_data["experiments"]] == ["COMPLETED", "COMPLETED"]
+
+
+def test_wsb_outputs_integrate_with_mod08_dual_scale_evaluation(tmp_path: Path) -> None:
+    """Verify MOD-05 -> MOD-06 -> MOD-07 sweep feeds directly into WS-C MOD-08 dual-scale gate."""
+    from datetime import date, timedelta
+    import numpy as np
+
+    from dhara_drishti.deformation import SENTINEL1_C_BAND_WAVELENGTH_M, estimate_deformation
+    from dhara_drishti.evaluation import GateConfig, evaluate_against_baseline
+    from dhara_drishti.interferometry import (
+        EpochMeta,
+        NetworkConfig,
+        build_pair_network,
+        run_interferometry_and_unwrap,
+    )
+
+    t0 = date(2024, 1, 1)
+    epochs = [EpochMeta(f"E{i:02d}", t0 + timedelta(days=36 * i)) for i in range(9)]
+    net = build_pair_network(epochs, NetworkConfig(strategy="dense_sbas", max_temporal_days=72))
+
+    # Build synthetic 32x32 UTM 25m SLC stack with a -35 mm/yr subsidence bowl.
+    yy, xx = np.mgrid[0:32, 0:32]
+    vel_mmyr = -35.0 * np.exp(-((yy - 16.0) ** 2 + (xx - 16.0) ** 2) / (2 * 5.0**2))
+    vel_rel = vel_mmyr - vel_mmyr[0, 0]
+    rng = np.random.default_rng(77)
+    speckle = rng.uniform(-np.pi, np.pi, size=(32, 32))
+    wavelength = SENTINEL1_C_BAND_WAVELENGTH_M
+
+    slc_cube = np.stack(
+        [
+            np.exp(
+                1j
+                * (
+                    speckle
+                    - (4.0 * np.pi / wavelength) * ((vel_rel * ((ep.acquisition_date - t0).days / 365.25)) / 1000.0)
+                )
+            )
+            for ep in epochs
+        ],
+        axis=0,
+    )
+    base_transform = (25.0, 0.0, 700000.0, 0.0, -25.0, 3170000.0)
+
+    def _run_synthetic(cfg: Any, force_cold_cache: bool = False) -> dict[str, Any]:
+        run_dir = tmp_path / cfg["experiment_id"]
+        unw = run_interferometry_and_unwrap(
+            stack={"slc_cube": slc_cube, "crs_epsg": 32643, "transform": base_transform},
+            network=net,
+            config=cfg,
+            work_dir=run_dir / "mod05",
+        )
+        prod = estimate_deformation(unw, config=cfg, work_dir=run_dir / "mod06")
+        ml = cfg["pipeline"]["multilook_looks"]
+        compute_sec = 100.0 if ml == (1, 1) else 35.0
+        return {
+            "run_id": cfg["run_id"],
+            "city_id": cfg["city"]["city_id"],
+            "experiment_id": cfg["experiment_id"],
+            "config_hash": cfg["config_hash"],
+            "status": "COMPLETED",
+            "cache_state": "cold" if force_cold_cache else "warm_coreg",
+            "held_constant": {
+                "track": "T071",
+                "direction": "DESCENDING",
+                "date_range": ["2024-01-01", "2024-10-15"],
+                "reference_point_latlon": [28.55, 77.15],
+            },
+            "cost_ledger": {
+                "download_time_sec": 12.0,
+                "compute_wall_sec": compute_sec,
+                "peak_rss_gb": 1.2 if ml == (1, 1) else 0.7,
+                "peak_scratch_gb": 2.0,
+                "retained_output_gb": 0.1,
+            },
+            "deformation_manifest": prod,
+        }
+
+    base_cfg = {
+        "run_id": "delhi_synth_B0",
+        "experiment_id": "B0",
+        "config_hash": "b0hash",
+        "city": {
+            "city_id": "delhi_ncr_synth",
+            "utm_epsg": 32643,
+            "transform": base_transform,
+            "reference_rc": [0, 0],
+            "reference_latlon": [28.55, 77.15],
+        },
+        "pipeline": {
+            "unwrapper": "poisson_dct_synthetic",
+            "multilook_looks": (1, 1),
+            "pre_unwrap_coherence_min": 0.4,
+            "coherence_window": (3, 3),
+            "min_temporal_coherence": 0.8,
+            "wavelength_m": wavelength,
+            "coherence_weights": True,
+        },
+    }
+
+    b0_result = _run_synthetic(base_cfg, force_cold_cache=True)
+    sweep_results = run_budget_sweep(
+        base_cfg,
+        {"levers": {"multilook_looks": [(2, 2)]}},
+        force_cold_cache=True,
+        runner=_run_synthetic,
+    )
+    assert len(sweep_results) == 1
+    cand = sweep_results[0]
+    assert cand["deformation_manifest"].crs_epsg == 32643
+    assert cand["deformation_manifest"].transform == (50.0, 0.0, 700000.0, 0.0, -50.0, 3170000.0)
+
+    gate = GateConfig(
+        status="LOCKED",
+        min_coverage_pct=85.0,
+        max_rmse_mmyr=5.0,
+        max_abs_bias_mmyr=2.0,
+        min_spatial_r=0.9,
+        min_hotspot_f1=0.8,
+        block_spacing_m=200.0,
+        hotspot_threshold_mmyr=10.0,
+    )
+    paired = evaluate_against_baseline(b0_result, cand, gate)
+    assert paired.gate_verdict == "PASS"
+    assert paired.validation_grade == "C"
+    assert paired.rmse_mmyr < 5.0
+    assert paired.spatial_corr_block_pearson > 0.9
+    assert paired.compute_time_delta_pct < 0.0
