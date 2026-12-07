@@ -25,9 +25,10 @@ from dhara_drishti.interferometry.ifg import (
     InterferogramError,
     InterferogramStack,
     generate_interferograms_from_slc_cube,
+    goldstein_filter_2d,
     wrap_phase,
 )
-from dhara_drishti.interferometry.network import EpochMeta, PairNetwork
+from dhara_drishti.interferometry.network import EpochMeta, PairNetwork, save_pair_network_manifest
 
 LOGGER = logging.getLogger("dhara_drishti.interferometry.unwrap")
 
@@ -217,6 +218,9 @@ def run_interferometry_and_unwrap(
     coh_min = float(_extract_attr(pipeline_cfg, "pre_unwrap_coherence_min", 0.0))
     coherence_win = _extract_attr(pipeline_cfg, "coherence_window", (5, 5))
     coherence_win_tuple = (int(coherence_win[0]), int(coherence_win[1]))
+    goldstein_alpha = float(_extract_attr(pipeline_cfg, "goldstein_alpha", 0.0))
+    goldstein_patch = int(_extract_attr(pipeline_cfg, "goldstein_patch_size", 16))
+    save_pair_network_manifest(network, work_path)
 
     slc_cube = _extract_attr(stack, "slc_cube", None)
     water_mask = _extract_attr(stack, "water_mask", None)
@@ -275,7 +279,16 @@ def run_interferometry_and_unwrap(
             pair_mask = ifg_stack.pre_unwrap_mask[idx] if ifg_stack.pre_unwrap_mask.ndim == 3 else ifg_stack.pre_unwrap_mask
             if int(np.count_nonzero(pair_mask)) == 0:
                 raise InterferogramError(f"Pair {ifg_stack.pair_ids[idx]} has zero valid pixels to unwrap.")
-            unwrapped_cube[idx] = unwrap_phase_2d_poisson_synthetic(ifg_stack.wrapped_phase_rad[idx], mask=pair_mask)
+            wrapped_pair = (
+                goldstein_filter_2d(
+                    ifg_stack.wrapped_phase_rad[idx],
+                    alpha=goldstein_alpha,
+                    patch_size=goldstein_patch,
+                )
+                if goldstein_alpha > 0.0
+                else ifg_stack.wrapped_phase_rad[idx]
+            )
+            unwrapped_cube[idx] = unwrap_phase_2d_poisson_synthetic(wrapped_pair, mask=pair_mask)
             conn_comp[idx, pair_mask] = 1
 
         common_valid = np.all(np.isfinite(unwrapped_cube), axis=0)

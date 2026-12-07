@@ -18,6 +18,7 @@ from dhara_drishti.deformation.velocity import (
     DeformationProductManifest,
     estimate_deformation,
     estimate_los_velocity,
+    estimate_los_velocity_with_seasonality,
 )
 
 __all__ = [
@@ -30,6 +31,7 @@ __all__ = [
     "build_mintpy_config_text",
     "estimate_deformation",
     "estimate_los_velocity",
+    "estimate_los_velocity_with_seasonality",
     "evaluate_phase_closure",
     "find_closure_triplets",
     "invert_sbas_network",

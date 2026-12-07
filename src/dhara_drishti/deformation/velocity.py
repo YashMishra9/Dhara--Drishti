@@ -114,6 +114,63 @@ def estimate_los_velocity(
     return velocity, velocity_std
 
 
+def estimate_los_velocity_with_seasonality(
+    displacement_los_mm: np.ndarray,
+    epoch_dates: tuple[date, ...],
+    valid_mask: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Fit `d(t) = v*t + c + a*sin(2*pi*t) + b*cos(2*pi*t)` for seasonal aliasing diagnostics.
+
+    Requires at least 5 epochs (`dof = n_epochs - 4 >= 1`) so trend and annual harmonic
+    amplitudes are statistically identifiable. Returns `(velocity_mmyr, seasonal_amp_mm, std_mmyr)`.
+    """
+    if len(epoch_dates) < 5:
+        raise InversionError(
+            f"Seasonal harmonic fit requires >= 5 epochs; got {len(epoch_dates)}."
+        )
+    disp = np.asarray(displacement_los_mm, dtype=np.float64)
+    if disp.ndim != 3 or disp.shape[0] != len(epoch_dates):
+        raise InversionError(
+            f"Expected (n_epochs={len(epoch_dates)}, H, W) displacements; got {disp.shape}."
+        )
+
+    t0 = epoch_dates[0]
+    t_years = np.array([(d - t0).days / DAYS_PER_JULIAN_YEAR for d in epoch_dates], dtype=np.float64)
+    design = np.column_stack(
+        [
+            t_years,
+            np.ones_like(t_years),
+            np.sin(2.0 * np.pi * t_years),
+            np.cos(2.0 * np.pi * t_years),
+        ]
+    )
+    if np.linalg.matrix_rank(design) < 4:
+        raise InversionError("Epoch temporal sampling is degenerate for seasonal harmonic decomposition.")
+
+    mask = np.asarray(valid_mask, dtype=bool) & np.all(np.isfinite(disp), axis=0)
+    _, height, width = disp.shape
+    vel = np.full((height, width), np.nan, dtype=np.float32)
+    amp = np.full((height, width), np.nan, dtype=np.float32)
+    vel_std = np.full((height, width), np.nan, dtype=np.float32)
+
+    valid_idx = np.flatnonzero(mask.ravel())
+    if valid_idx.size == 0:
+        raise InversionError("No valid finite pixels for seasonal velocity estimation.")
+
+    y_valid = disp.reshape(len(epoch_dates), -1)[:, valid_idx]
+    pinv = np.linalg.pinv(design)
+    beta = pinv @ y_valid  # (4, n_valid)
+    resid = y_valid - design @ beta
+    dof = float(len(epoch_dates) - 4)
+    sigma2 = np.sum(resid * resid, axis=0) / dof
+    cov00 = float(np.linalg.inv(design.T @ design)[0, 0])
+
+    vel.ravel()[valid_idx] = beta[0].astype(np.float32)
+    amp.ravel()[valid_idx] = np.hypot(beta[2], beta[3]).astype(np.float32)
+    vel_std.ravel()[valid_idx] = np.sqrt(sigma2 * cov00).astype(np.float32)
+    return vel, amp, vel_std
+
+
 def _extract_attr(obj: Any, name: str, default: Any = None) -> Any:
     if isinstance(obj, dict):
         return obj.get(name, default)

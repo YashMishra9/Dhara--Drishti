@@ -8,8 +8,10 @@ and matrix rank before generating interferograms.
 from __future__ import annotations
 
 from collections import deque
+import csv
 from dataclasses import dataclass, field
 from datetime import date
+import json
 import logging
 from pathlib import Path
 from typing import Any, Iterable, Literal
@@ -165,6 +167,64 @@ class PairNetwork:
             "triangle_count": self.triangle_count,
             "max_gap_days": max(self.acquisition_gaps_days, default=0),
         }
+
+
+def save_pair_network_manifest(network: PairNetwork, out_dir: Path) -> tuple[Path, Path]:
+    """Persist PairNetwork edge list CSV and summary JSON (`DOC03` tracked manifest)."""
+    target_dir = Path(out_dir)
+    target_dir.mkdir(parents=True, exist_ok=True)
+    csv_path = target_dir / "pair_network.csv"
+    json_path = target_dir / "pair_network.json"
+
+    with csv_path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(
+            [
+                "pair_id",
+                "primary_id",
+                "secondary_id",
+                "primary_date",
+                "secondary_date",
+                "temporal_baseline_days",
+                "perp_baseline_m",
+            ]
+        )
+        for edge in network.edges:
+            writer.writerow(
+                [
+                    edge.pair_id,
+                    edge.primary_id,
+                    edge.secondary_id,
+                    edge.primary_date.isoformat(),
+                    edge.secondary_date.isoformat(),
+                    edge.temporal_baseline_days,
+                    f"{edge.perp_baseline_m:.3f}",
+                ]
+            )
+
+    payload = {
+        **network.summary_dict(),
+        "epochs": [
+            {
+                "epoch_id": ep.epoch_id,
+                "acquisition_date": ep.acquisition_date.isoformat(),
+                "perp_baseline_m": ep.perp_baseline_m,
+            }
+            for ep in network.epochs
+        ],
+        "pairs": [
+            {
+                "pair_id": e.pair_id,
+                "primary_id": e.primary_id,
+                "secondary_id": e.secondary_id,
+                "temporal_baseline_days": e.temporal_baseline_days,
+                "perp_baseline_m": e.perp_baseline_m,
+            }
+            for e in network.edges
+        ],
+    }
+    json_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    return json_path, csv_path
 
 
 def _find_connected_components(n_nodes: int, edges: Iterable[PairEdge], epochs: list[EpochMeta]) -> list[tuple[str, ...]]:

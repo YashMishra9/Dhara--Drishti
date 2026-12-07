@@ -13,6 +13,7 @@ import hashlib
 import itertools
 import json
 import logging
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Protocol, runtime_checkable
 
@@ -310,3 +311,36 @@ def run_budget_sweep(
             break
 
     return results
+
+
+def write_sweep_manifest(
+    configs: list[Any],
+    out_path: Path,
+    results: list[Any] | None = None,
+) -> Path:
+    """Write tracked sweep matrix manifest JSON indexing experiments, hashes, and statuses."""
+    result_by_exp: dict[str, Any] = {}
+    if results is not None:
+        for res in results:
+            exp_id = str(_get_field(res, "experiment_id", ""))
+            if exp_id:
+                result_by_exp[exp_id] = res
+
+    entries: list[dict[str, Any]] = []
+    for cfg in configs:
+        exp_id = str(_get_field(cfg, "experiment_id", ""))
+        res = result_by_exp.get(exp_id)
+        entry: dict[str, Any] = {
+            "experiment_id": exp_id,
+            "run_id": str(_get_field(cfg, "run_id", "")),
+            "config_hash": str(_get_field(cfg, "config_hash", "")),
+            "pipeline": _to_serializable(_get_field(cfg, "pipeline", {})),
+            "status": str(_get_field(res, "status", "PLANNED")) if res is not None else "PLANNED",
+            "cache_state": str(_get_field(res, "cache_state", "")) if res is not None else None,
+        }
+        entries.append(entry)
+
+    target = Path(out_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps({"n_experiments": len(entries), "experiments": entries}, indent=2), encoding="utf-8")
+    return target

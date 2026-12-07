@@ -20,8 +20,10 @@ from dhara_drishti.interferometry import (
     build_pair_network,
     compute_complex_coherence,
     generate_interferograms_from_slc_cube,
+    goldstein_filter_2d,
     multilook_complex,
     run_interferometry_and_unwrap,
+    save_pair_network_manifest,
     unwrap_phase_2d_poisson_synthetic,
     wrap_phase,
 )
@@ -192,3 +194,24 @@ def test_generate_interferograms_shape_mismatch() -> None:
     net = build_pair_network(epochs, NetworkConfig(strategy="dense_sbas", max_temporal_days=24))
     with pytest.raises(InterferogramError, match="does not match PairNetwork"):
         generate_interferograms_from_slc_cube(np.ones((2, 8, 8), dtype=np.complex64), net)
+
+
+def test_save_pair_network_manifest_and_goldstein_filter(tmp_path: Path) -> None:
+    epochs = _make_epochs([0, 12, 24, 36])
+    net = build_pair_network(epochs, NetworkConfig(strategy="dense_sbas", max_temporal_days=24))
+    json_path, csv_path = save_pair_network_manifest(net, tmp_path)
+    assert json_path.exists() and csv_path.exists()
+    csv_lines = csv_path.read_text(encoding="utf-8").strip().splitlines()
+    assert len(csv_lines) == 1 + len(net.edges)
+
+    yy, xx = np.mgrid[0:32, 0:32]
+    clean = wrap_phase(0.25 * yy + 0.15 * xx)
+    # alpha=0.0 is an exact pass-through.
+    assert np.allclose(goldstein_filter_2d(clean, alpha=0.0), clean)
+    # Noisy phase becomes smoother after Goldstein spectral weighting.
+    rng = np.random.default_rng(9)
+    noisy = wrap_phase(clean + rng.normal(0.0, 0.45, size=clean.shape))
+    filtered = goldstein_filter_2d(noisy, alpha=0.6, patch_size=16)
+    err_before = np.mean(np.abs(wrap_phase(noisy - clean)))
+    err_after = np.mean(np.abs(wrap_phase(filtered - clean)))
+    assert err_after < err_before

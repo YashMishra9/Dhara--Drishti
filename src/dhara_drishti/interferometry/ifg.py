@@ -219,6 +219,68 @@ def generate_interferograms_from_slc_cube(
     )
 
 
+def goldstein_filter_2d(
+    wrapped_phase: np.ndarray,
+    alpha: float = 0.5,
+    patch_size: int = 16,
+) -> np.ndarray:
+    """Apply simplified block FFT adaptive Goldstein phase filtering on 2D wrapped phase.
+
+    When `alpha == 0.0`, returns the input wrapped phase unchanged (recommended when
+    testing steep urban subsidence gradients where smoothing risks dilution).
+    """
+    if not (0.0 <= alpha <= 1.0):
+        raise InterferogramError(f"Goldstein alpha must lie in [0, 1]; got {alpha}.")
+    if patch_size < 4:
+        raise InterferogramError(f"patch_size must be >= 4; got {patch_size}.")
+
+    phi = np.asarray(wrapped_phase, dtype=np.float64)
+    if phi.ndim != 2:
+        raise InterferogramError(f"Expected 2D wrapped phase array; got shape {phi.shape}.")
+    if alpha == 0.0:
+        return phi.astype(np.float32)
+
+    valid = np.isfinite(phi)
+    cpx = np.where(valid, np.exp(1j * phi), 0.0 + 0.0j)
+    rows, cols = cpx.shape
+    step = max(2, patch_size // 2)
+    accum = np.zeros_like(cpx)
+    weights = np.zeros((rows, cols), dtype=np.float64)
+
+    win_y = min(patch_size, rows)
+    win_x = min(patch_size, cols)
+    # Trim endpoints of Hanning (N+2) so edge pixels keep strictly positive weights.
+    wy = np.hanning(win_y + 2)[1:-1]
+    wx = np.hanning(win_x + 2)[1:-1]
+    taper = np.outer(wy, wx)
+
+    r_starts = list(range(0, max(1, rows - win_y + 1), step))
+    if r_starts[-1] != max(0, rows - win_y):
+        r_starts.append(max(0, rows - win_y))
+    c_starts = list(range(0, max(1, cols - win_x + 1), step))
+    if c_starts[-1] != max(0, cols - win_x):
+        c_starts.append(max(0, cols - win_x))
+
+    for r0 in r_starts:
+        for c0 in c_starts:
+            patch = cpx[r0 : r0 + win_y, c0 : c0 + win_x]
+            spec = np.fft.fft2(patch)
+            mag = np.abs(spec)
+            max_mag = float(np.max(mag))
+            if max_mag > 1e-12:
+                weight = (mag / max_mag) ** alpha
+                filtered_patch = np.fft.ifft2(spec * weight)
+            else:
+                filtered_patch = patch
+            accum[r0 : r0 + win_y, c0 : c0 + win_x] += filtered_patch * taper
+            weights[r0 : r0 + win_y, c0 : c0 + win_x] += taper
+
+    out = np.full((rows, cols), np.nan, dtype=np.float32)
+    ok = valid & (weights > 1e-12)
+    out[ok] = np.angle(accum[ok] / weights[ok]).astype(np.float32)
+    return out
+
+
 def build_isce2_ifg_command(
     coreg_stack_dir: Path,
     work_dir: Path,

@@ -15,6 +15,7 @@ from dhara_drishti.deformation import (
     build_mintpy_config_text,
     estimate_deformation,
     estimate_los_velocity,
+    estimate_los_velocity_with_seasonality,
     evaluate_phase_closure,
     find_closure_triplets,
     invert_sbas_network,
@@ -201,3 +202,23 @@ def test_build_mintpy_config_text_and_zero_pixel_mask_error(tmp_path: Path) -> N
     assert "mintpy.load.processor        = isce" in cfg_txt
     assert "28.581000, 77.091000" in cfg_txt
     assert "mintpy.troposphericDelay.method    = no" in cfg_txt
+
+
+def test_seasonal_harmonic_velocity_separates_groundwater_cycle() -> None:
+    dates = tuple(date(2024, 1, 1) + timedelta(days=30 * i) for i in range(13))
+    t_yr = np.array([(d - dates[0]).days / 365.25 for d in dates])
+    true_rate = -25.0
+    true_amp = 8.0
+    signal = true_rate * t_yr + true_amp * np.sin(2.0 * np.pi * t_yr)
+    disp = np.broadcast_to(signal[:, None, None], (len(dates), 4, 4)).copy()
+    mask = np.ones((4, 4), dtype=bool)
+    mask[0, 0] = False
+
+    vel, amp, std = estimate_los_velocity_with_seasonality(disp, dates, mask)
+    assert np.isnan(vel[0, 0])
+    assert float(vel[2, 2]) == pytest.approx(true_rate, abs=1e-4)
+    assert float(amp[2, 2]) == pytest.approx(true_amp, abs=1e-4)
+    assert float(std[2, 2]) < 1e-4
+
+    with pytest.raises(InversionError, match=">= 5 epochs"):
+        estimate_los_velocity_with_seasonality(disp[:4], dates[:4], mask)

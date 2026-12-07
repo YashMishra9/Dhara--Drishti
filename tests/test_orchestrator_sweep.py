@@ -14,6 +14,7 @@ from dhara_drishti.orchestrator.sweep import (
     SweepValidationError,
     build_sweep_configs,
     run_budget_sweep,
+    write_sweep_manifest,
 )
 
 
@@ -144,3 +145,30 @@ def test_run_budget_sweep_requires_wsa_runner_when_not_injected() -> None:
     sweep = {"levers": {"pre_unwrap_coherence_min": [0.4]}}
     with pytest.raises(OrchestratorDependencyError, match="run_single_experiment"):
         run_budget_sweep(base, sweep)
+
+
+def test_write_sweep_manifest_records_planned_and_executed_states(tmp_path: Path) -> None:
+    import json
+
+    base = _RunConfigPydantic()
+    configs = build_sweep_configs(base, {"levers": {"scatterer_mode": ["ps_ds", "ps_only"]}})
+    planned_path = write_sweep_manifest(configs, tmp_path / "planned.json")
+    planned_data = json.loads(planned_path.read_text(encoding="utf-8"))
+    assert planned_data["n_experiments"] == 2
+    assert [e["status"] for e in planned_data["experiments"]] == ["PLANNED", "PLANNED"]
+
+    results = run_budget_sweep(
+        base,
+        {"levers": {"scatterer_mode": ["ps_ds", "ps_only"]}},
+        runner=lambda cfg, force_cold_cache=False: _FakeResult(
+            run_id=cfg.run_id,
+            experiment_id=cfg.experiment_id,
+            config_hash=cfg.config_hash,
+            status="COMPLETED",
+            cache_state="cold",
+            work_dir=tmp_path / cfg.experiment_id,
+        ),
+    )
+    done_path = write_sweep_manifest(configs, tmp_path / "done.json", results=results)
+    done_data = json.loads(done_path.read_text(encoding="utf-8"))
+    assert [e["status"] for e in done_data["experiments"]] == ["COMPLETED", "COMPLETED"]
