@@ -36,10 +36,11 @@ class InputManifest:
     coreg_dir: Path | None = None
 
 
-def load_input_manifest(path: Path, city: CityConfig) -> InputManifest:
+def load_input_manifest(path: Path, city: CityConfig, *, raw: dict | None = None) -> InputManifest:
     """Resolve paths relative to the input manifest and validate the city/stack contract."""
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
+        if raw is None:
+            raw = json.loads(path.read_text(encoding="utf-8"))
         if raw["city_id"] != city.city_id or raw["crs_epsg"] != city.utm_epsg:
             raise ValueError("manifest city and UTM CRS must match the run configuration")
         if raw["relative_orbit"] != city.relative_orbit or raw["direction"] != city.direction:
@@ -85,7 +86,11 @@ def load_input_manifest(path: Path, city: CityConfig) -> InputManifest:
 
 
 def verify_inputs(inputs: InputManifest) -> None:
-    for item in inputs.artifacts:
+    verify_artifacts(inputs.artifacts)
+
+
+def verify_artifacts(artifacts: tuple[Artifact, ...]) -> None:
+    for item in artifacts:
         with item.path.open("rb") as file:
             digest = sha256()
             for block in iter(lambda: file.read(1024 * 1024), b""):

@@ -3,12 +3,16 @@
 from dataclasses import asdict, replace
 import json
 from pathlib import Path
+import os
+import shutil
 from uuid import uuid4
 
+from dhara_drishti.acquisition.burst_staging import earthdata_configured, load_burst_plan, stage_bursts
 from dhara_drishti.acquisition.manifest import load_input_manifest, verify_inputs
 from dhara_drishti.config import RunConfig, compute_config_hash
 from dhara_drishti.config.loader import config_payload
-from dhara_drishti.preprocessing.coregister import prepare_and_coregister
+from dhara_drishti.preprocessing.coregister import CoregStackManifest, prepare_and_coregister
+from dhara_drishti.preprocessing.tops_stack import run_tops_stack
 from dhara_drishti.telemetry.manifest import hardware_snapshot, write_json, write_telemetry
 from dhara_drishti.telemetry.profiler import CostLedger, directory_bytes, profile_stage
 
@@ -24,7 +28,16 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
         raise ValueError("Config hash does not match the supplied configuration")
 
     city = config.city
-    inputs = load_input_manifest(config.input_manifest, city)
+    raw = json.loads(config.input_manifest.read_text(encoding="utf-8"))
+    mode = raw.get("mode")
+    inputs = None
+    if mode == "asf_tops_stack":
+        if config.experiment_id != "B0" or config.pipeline.network_strategy != "dense_sbas":
+            raise ValueError("Real pilot execution currently requires B0 and the dense_sbas network")
+        if config.pipeline.unwrapper == "poisson_dct_synthetic":
+            raise ValueError("Real pilot execution requires a real unwrapper")
+    else:
+        inputs = load_input_manifest(config.input_manifest, city, raw=raw)
     run_id = config.run_id or f"{city.city_id}_{config.experiment_id}_{config_hash[:12]}_{uuid4().hex[:12]}"
     config = replace(config, config_hash=config_hash, run_id=run_id)
     work_dir = config.output_dir / city.city_id / config.experiment_id / config_hash / run_id
@@ -32,17 +45,39 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
 
     ledger = CostLedger(run_id, config_hash, hardware_snapshot(work_dir))
     write_json(work_dir / "run_config.json", config_payload(config))
-    write_json(work_dir / "input_manifest.json", json.loads(json.dumps(asdict(inputs), default=str)))
+    write_json(work_dir / "input_manifest.json", raw if inputs is None else json.loads(json.dumps(asdict(inputs), default=str)))
 
     stage = "verify_inputs"
     products = None
+    artifacts = {}
     failed_stage = error = None
     try:
-        with profile_stage(stage, work_dir, ledger, module_id="MOD-03"):
-            verify_inputs(inputs)
-        stage = "prepare_and_coregister"
-        with profile_stage(stage, work_dir, ledger, module_id="MOD-04"):
-            stack = prepare_and_coregister(inputs, config, work_dir, ledger)
+        if mode == "asf_tops_stack":
+            stage = "pilot_preflight"
+            with profile_stage(stage, work_dir, ledger, module_id="MOD-03"):
+                missing = []
+                if not earthdata_configured():
+                    missing.append("Earthdata username/password or ~/.netrc")
+                if os.name != "posix":
+                    missing.append("Linux/WSL2 runtime")
+                missing.extend(tool for tool in ("burst2safe", "stackSentinel.py", "bash", config.pipeline.unwrapper, "smallbaselineApp.py") if not shutil.which(tool))
+                if missing:
+                    raise RuntimeError("Missing pilot prerequisites: " + ", ".join(missing))
+                plan = load_burst_plan(raw, config.input_manifest, city)
+                write_json(work_dir / "resolved_burst_plan.json", json.loads(json.dumps(asdict(plan), default=str)))
+            stage = "stage_asf_bursts"
+            staged = stage_bursts(plan, city, work_dir.resolve() / "safe", ledger)
+            stage = "prepare_and_coregister"
+            with profile_stage(stage, work_dir, ledger, module_id="MOD-04"):
+                coreg = work_dir.resolve() / "tops_stack"
+                epochs = run_tops_stack(plan, city, staged, coreg)
+                stack = CoregStackManifest(epochs, None, None, coreg)
+        else:
+            with profile_stage(stage, work_dir, ledger, module_id="MOD-03"):
+                verify_inputs(inputs)
+            stage = "prepare_and_coregister"
+            with profile_stage(stage, work_dir, ledger, module_id="MOD-04"):
+                stack = prepare_and_coregister(inputs, config, work_dir, ledger)
         stage = "build_pair_network"
         with profile_stage(stage, work_dir, ledger, module_id="MOD-05"):
             from dhara_drishti.interferometry.network import build_pair_network
@@ -57,7 +92,18 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
         with profile_stage(stage, work_dir, ledger, module_id="MOD-06"):
             from dhara_drishti.deformation.velocity import estimate_deformation
 
-            products = estimate_deformation(unwrapped, config, work_dir / "deformation", ledger)
+            manifest = estimate_deformation(unwrapped, config, work_dir / "deformation", ledger)
+            artifacts = {
+                key: Path(path).resolve().relative_to(work_dir.resolve()).as_posix()
+                for key, path in manifest.artifact_paths.items()
+            }
+            if mode == "asf_tops_stack" and (
+                not artifacts or any(not (work_dir / path).is_file() for path in artifacts.values())
+                or manifest.geometry != "LOS" or manifest.units != "mm/yr"
+                or manifest.crs_epsg != city.utm_epsg or manifest.transform is None
+            ):
+                raise ValueError("Real B0 requires geocoded LOS products in mm/yr and verified local artifact paths")
+            products = manifest
     except Exception as exc:
         failed_stage, error = stage, f"{type(exc).__name__}: {exc}"
 
@@ -84,14 +130,11 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
         "status": status,
         "cache_state": result.cache_state,
         "force_cold_cache": force_cold_cache,
-        "input_mode": inputs.mode,
+        "input_mode": mode,
         "random_seed": None,
         "held_constant": held_constant,
         "failed_stage": failed_stage,
         "error_message": error,
-        "deformation_artifacts": {
-            key: Path(path).relative_to(work_dir).as_posix()
-            for key, path in (products.artifact_paths.items() if products is not None else ())
-        },
+        "deformation_artifacts": artifacts if products is not None else {},
     })
     return result

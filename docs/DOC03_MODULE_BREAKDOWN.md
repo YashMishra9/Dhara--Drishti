@@ -131,7 +131,7 @@ def profile_stage(stage_name: str, work_dir: Path, ledger: CostLedger) -> Iterat
 ---
 
 ### `MOD-03` — Data Acquisition and Catalog Staging (`dhara_drishti.acquisition`)
-- **Implementation status:** The ASF metadata audit and local SHA-256-verified staging manifest are implemented. Authenticated downloads, SAFE repackaging, orbit and DEM staging remain pending.
+- **Implementation status:** ASF metadata audit, authenticated burst2safe adapter, checksummed SAFE and local DEM/orbit/calibration staging are exercised with mocked external tools. Live authenticated staging and automatic auxiliary retrieval remain open.
 - **Module ID:** `MOD-03` | **Module Name:** `acquisition` | **Architecture:** `ARC-02`
 - **Purpose:** Query SAR catalogs, diagnose 12-day acquisition gaps, download burst-level SLCs (`asf_search` + `burst2safe`), stage orbits/DEM, and fetch validation/context datasets.
 - **Responsibilities:**
@@ -155,7 +155,7 @@ def stage_city_inputs(inventory: AcquisitionInventory, dest_dir: Path, ledger: C
 ---
 
 ### `MOD-04` — Preprocessing and Co-registration (`dhara_drishti.preprocessing`)
-- **Implementation status:** The pre-coregistered and synthetic stack handoff is implemented. Real burst co-registration and offset QC remain pending.
+- **Implementation status:** Pre-coregistered and synthetic handoffs plus the opt-in ISCE2 SLC command adapter are implemented. Script order, NESD mode, radar geometry, baseline extraction and estimated offsets are exercised with mocked tools. A live run and residual offset QC remain open.
 - **Module ID:** `MOD-04` | **Module Name:** `preprocessing` | **Architecture:** `ARC-03`
 - **Purpose:** Subset study bursts/AOI and execute co-registration to a unified radar stack geometry.
 - **Responsibilities:**
@@ -223,7 +223,7 @@ def estimate_deformation(unwrapped: UnwrappedStackManifest, config: RunConfig, w
 ---
 
 ### `MOD-07` — Pipeline Runner and Budget Experiment Orchestrator (`dhara_drishti.orchestrator`)
-- **Implementation status:** WS-A's runner and result schema are implemented for fresh isolated workspaces. Verified cache reuse and the complete real-data chain remain pending.
+- **Implementation status:** WS-A's runner and result schema are implemented for fresh isolated workspaces. Real-input dispatch and failure artifacts are tested with mocked external tools. Verified cache reuse, the WS-B disk-to-MintPy bridge and the approved pilot CPU run remain open.
 - **Module ID:** `MOD-07` | **Module Name:** `orchestrator` | **Architecture:** `ARC-07`
 - **Purpose:** Execute both baseline (`B0`) and budgeted sweeps (`D3`) through one unified pipeline while enforcing workspace isolation and an explicit boundary between baseline execution and parameter sweeps.
 - **Ownership & Sub-Module Division (`DEC-17`):**

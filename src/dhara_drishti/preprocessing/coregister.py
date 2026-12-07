@@ -14,8 +14,8 @@ from dhara_drishti.telemetry.profiler import CostLedger
 @dataclass(frozen=True)
 class CoregStackManifest:
     epochs: tuple[Epoch, ...]
-    crs_epsg: int
-    transform: tuple[float, float, float, float, float, float]
+    crs_epsg: int | None
+    transform: tuple[float, float, float, float, float, float] | None
     coreg_dir: Path | None
     slc_cube: np.ndarray | None = None
 

@@ -24,7 +24,7 @@
 - **Phase Convention (`DOC04` aligned):**
   - **Documentation Foundation (`Complete`):** Core architecture, module contracts, evaluation protocol, research comparison, and unresolved-items audit completed.
   - **`PH-01` ? Repository & Environment Setup (In Progress)** ? CPU Python package, config loader, profiler and hardware snapshot are available.
-- **Implementation Status:** WS-A added catalog audit, staged-input validation and a single-run orchestration contract. Live download/repackaging, physical co-registration, and a verified real `B0` run remain open.
+- **Implementation Status:** WS-A added catalog audit, staged-input validation and a single-run orchestration contract. Candidate authenticated burst2safe staging and ISCE2 topsStack co-registration run through the WS-A entry point in mocked integration tests. The real-input preflight probe exited before acquisition because Earthdata credentials and Linux/WSL2 SAR binaries are unavailable. The approved pilot dataset and WS-B disk-reader/MintPy handoff remain open.
 
 ---
 

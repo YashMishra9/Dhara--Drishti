@@ -243,3 +243,5 @@ Candidate tools perform **distinct roles** across the pipeline (`Input Packaging
 ## ASF catalog smoke check (2026-12-07)
 
 The `MOD-03` audit CLI retrieved 16 burst features on the track and footprint of the [ASF documentation example](https://docs.asf.alaska.edu/asf_search/BestPractices/) for 2023-04-17 through 2023-04-20. This exercised the public metadata request and burst grouping. Target-city gap counts, authenticated downloads and real SAR processing remain open.
+
+An opt-in burst2safe and ISCE2 topsStack adapter was exercised with mocked external processes. The local real-input preflight found no Earthdata credentials, Linux/WSL2 runtime, burst2safe, topsStack, Bash, SNAPHU or MintPy on PATH. No pilot acquisition or deformation result was produced.
