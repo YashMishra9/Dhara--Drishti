@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import yaml
 
-from .schemas import CityConfig, ConfigValidationError, PipelineConfig, RunConfig
+from .schemas import CityConfig, ConfigValidationError, PipelineConfig, RunConfig, SweepConfig
 
 
 def _read_mapping(path: Path) -> dict:
@@ -68,8 +68,33 @@ def load_run_config(
         pipeline = PipelineConfig(**(raw.pop("pipeline") | (overrides or {})))
         for name in ("input_manifest", "output_dir"):
             if name in raw:
+                if not isinstance(raw[name], str) or not raw[name].strip():
+                    raise ConfigValidationError(f"{name} must be a non-empty path")
                 raw[name] = (experiment_path.parent / raw[name]).resolve()
         config = RunConfig(city=city, pipeline=pipeline, **raw)
     except (TypeError, ValueError, KeyError) as exc:
         raise ConfigValidationError(f"{city_path} / {experiment_path}: {exc}") from exc
     return replace(config, config_hash=compute_config_hash(config))
+
+
+def load_sweep_config(sweep_path: Path) -> SweepConfig:
+    """Load and validate a parameter sweep without expanding or executing runs."""
+    path = Path(sweep_path)
+    try:
+        return SweepConfig(**_read_mapping(path))
+    except (TypeError, ValueError) as exc:
+        raise ConfigValidationError(f"{path}: {exc}") from exc
+
+
+def parse_pipeline_overrides(assignments: list[str]) -> dict:
+    """Convert repeated CLI FIELD=VALUE arguments into pipeline overrides."""
+    overrides = {}
+    for assignment in assignments:
+        field, separator, raw = assignment.partition("=")
+        if not separator or not field or not raw or field in overrides:
+            raise ConfigValidationError(f"Expected one FIELD=VALUE per override: {assignment!r}")
+        try:
+            overrides[field] = yaml.safe_load(raw)
+        except yaml.YAMLError as exc:
+            raise ConfigValidationError(f"Invalid value for {field}: {exc}") from exc
+    return overrides

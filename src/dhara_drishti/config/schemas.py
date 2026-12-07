@@ -1,6 +1,7 @@
 """Immutable configuration for the single-track LOS pipeline."""
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 from math import isfinite
@@ -14,6 +15,63 @@ class ConfigValidationError(ValueError):
 def validate_id(value: str, name: str) -> None:
     if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", value):
         raise ConfigValidationError(f"Invalid {name}: {value!r}")
+
+
+NETWORK_STRATEGIES = ("dense_sbas", "redundant_k", "sparse_long_baseline")
+
+
+def _sequence(value, length: int, name: str) -> tuple:
+    if not isinstance(value, (tuple, list)) or len(value) != length:
+        raise ConfigValidationError(f"{name} must contain exactly {length} values")
+    return tuple(value)
+
+
+def _number(value, name: str):
+    if type(value) not in (int, float) or not isfinite(value):
+        raise ConfigValidationError(f"{name} must be a finite number")
+    return value
+
+
+def _positive_int(value, name: str) -> int:
+    if type(value) is not int or value < 1:
+        raise ConfigValidationError(f"{name} must be a positive integer")
+    return value
+
+
+def _looks(value, name: str) -> tuple[int, int]:
+    first, second = _sequence(value, 2, name)
+    return _positive_int(first, name), _positive_int(second, name)
+
+
+def _max_perp(value):
+    value = _number(value, "max_perp_baseline_m")
+    if value <= 0:
+        raise ConfigValidationError("max_perp_baseline_m must be positive")
+    return value
+
+
+def _coherence(value, *, sweep: bool = False):
+    value = _number(value, "pre_unwrap_coherence_min")
+    if not 0 <= value <= 1 or (sweep and value == 1):
+        domain = "[0, 1)" if sweep else "[0, 1]"
+        raise ConfigValidationError(f"pre_unwrap_coherence_min must lie in {domain}")
+    return value
+
+
+def _strategy(value):
+    if value not in NETWORK_STRATEGIES:
+        raise ConfigValidationError("Unsupported network_strategy")
+    return value
+
+
+SWEEP_LEVERS = {
+    "network_strategy": _strategy,
+    "max_perp_baseline_m": _max_perp,
+    "max_temporal_days": lambda value: _positive_int(value, "max_temporal_days"),
+    "redundant_k": lambda value: _positive_int(value, "redundant_k"),
+    "multilook_looks": lambda value: _looks(value, "multilook_looks"),
+    "pre_unwrap_coherence_min": lambda value: _coherence(value, sweep=True),
+}
 
 
 @dataclass(frozen=True)
@@ -30,8 +88,11 @@ class CityConfig:
 
     def __post_init__(self) -> None:
         validate_id(self.city_id, "city_id")
-        object.__setattr__(self, "aoi_bounds", tuple(self.aoi_bounds))
-        west, south, east, north = self.aoi_bounds
+        bounds = tuple(
+            _number(v, "aoi_bounds") for v in _sequence(self.aoi_bounds, 4, "aoi_bounds")
+        )
+        object.__setattr__(self, "aoi_bounds", bounds)
+        west, south, east, north = bounds
         if not (-180 <= west < east <= 180 and -80 <= south < north <= 84):
             raise ConfigValidationError(
                 "AOI must be an ordered WGS84 west/south/east/north box in UTM latitudes"
@@ -47,9 +108,12 @@ class CityConfig:
             raise ConfigValidationError("direction must be ascending or descending")
         for field in ("start_date", "end_date"):
             value = getattr(self, field)
-            object.__setattr__(
-                self, field, date.fromisoformat(value) if isinstance(value, str) else value
-            )
+            if isinstance(value, str):
+                try:
+                    value = date.fromisoformat(value)
+                except ValueError as exc:
+                    raise ConfigValidationError(f"{field} must be an ISO date") from exc
+            object.__setattr__(self, field, value)
         if (
             type(self.start_date) is not date
             or type(self.end_date) is not date
@@ -57,12 +121,15 @@ class CityConfig:
         ):
             raise ConfigValidationError("start_date must precede end_date")
         if self.reference_latlon is not None:
-            lat, lon = self.reference_latlon
+            lat, lon = (
+                _number(v, "reference_latlon")
+                for v in _sequence(self.reference_latlon, 2, "reference_latlon")
+            )
             if not (south <= lat <= north and west <= lon <= east):
                 raise ConfigValidationError("reference_latlon must be inside the AOI")
             object.__setattr__(self, "reference_latlon", (lat, lon))
         if self.reference_rc is not None:
-            row, col = self.reference_rc
+            row, col = _sequence(self.reference_rc, 2, "reference_rc")
             if any(type(v) is not int or v < 0 for v in (row, col)):
                 raise ConfigValidationError("reference_rc must contain two non-negative integers")
             object.__setattr__(self, "reference_rc", (row, col))
@@ -85,21 +152,56 @@ class PipelineConfig:
             raise ConfigValidationError("Single-track runs support LOS only")
         if self.unwrapper not in ("snaphu", "tophu", "poisson_dct_synthetic"):
             raise ConfigValidationError("Unsupported unwrapper")
-        if self.network_strategy not in ("dense_sbas", "redundant_k", "sparse_long_baseline"):
-            raise ConfigValidationError("Unsupported network_strategy")
-        if not 0 <= self.pre_unwrap_coherence_min <= 1:
-            raise ConfigValidationError("pre_unwrap_coherence_min must lie in [0, 1]")
-        if not isfinite(self.max_perp_baseline_m) or self.max_perp_baseline_m <= 0:
-            raise ConfigValidationError("max_perp_baseline_m must be positive and finite")
+        _strategy(self.network_strategy)
+        _coherence(self.pre_unwrap_coherence_min)
+        _max_perp(self.max_perp_baseline_m)
         for name in ("multilook_looks", "coherence_window"):
-            values = tuple(getattr(self, name))
-            if len(values) != 2 or any(type(v) is not int or v < 1 for v in values):
-                raise ConfigValidationError(f"{name} must contain two positive integers")
-            object.__setattr__(self, name, values)
-        if any(type(v) is not int or v < 1 for v in (self.max_temporal_days, self.redundant_k)):
-            raise ConfigValidationError(
-                "max_temporal_days and redundant_k must be positive integers"
-            )
+            object.__setattr__(self, name, _looks(getattr(self, name), name))
+        _positive_int(self.max_temporal_days, "max_temporal_days")
+        _positive_int(self.redundant_k, "redundant_k")
+
+
+@dataclass(frozen=True, init=False)
+class SweepConfig:
+    """Validated lever grid with a fresh dictionary for the sweep runner."""
+
+    _levers: tuple[tuple[str, tuple], ...]
+    mode: str
+    experiment_prefix: str
+    halt_on_error: bool
+
+    def __init__(
+        self,
+        levers: Mapping,
+        mode: str = "one_at_a_time",
+        experiment_prefix: str = "EXP",
+        halt_on_error: bool = False,
+    ) -> None:
+        if not isinstance(levers, Mapping) or not levers:
+            raise ConfigValidationError("levers must be a non-empty mapping")
+        if mode not in ("one_at_a_time", "cartesian"):
+            raise ConfigValidationError("mode must be one_at_a_time or cartesian")
+        validate_id(experiment_prefix, "experiment_prefix")
+        if type(halt_on_error) is not bool:
+            raise ConfigValidationError("halt_on_error must be a boolean")
+        grid = []
+        for name, values in levers.items():
+            if not isinstance(name, str) or name not in SWEEP_LEVERS:
+                raise ConfigValidationError(f"Unsupported sweep lever: {name!r}")
+            if not isinstance(values, (list, tuple)) or not values:
+                raise ConfigValidationError(f"{name} must have a non-empty list of candidates")
+            candidates = tuple(SWEEP_LEVERS[name](value) for value in values)
+            if len(set(candidates)) != len(candidates):
+                raise ConfigValidationError(f"{name} has duplicate candidates")
+            grid.append((name, candidates))
+        object.__setattr__(self, "_levers", tuple(sorted(grid)))
+        object.__setattr__(self, "mode", mode)
+        object.__setattr__(self, "experiment_prefix", experiment_prefix)
+        object.__setattr__(self, "halt_on_error", halt_on_error)
+
+    @property
+    def levers(self) -> dict[str, tuple]:
+        return dict(self._levers)
 
 
 @dataclass(frozen=True)
@@ -113,8 +215,13 @@ class RunConfig:
     config_hash: str | None = None
 
     def __post_init__(self) -> None:
+        if not isinstance(self.city, CityConfig) or not isinstance(self.pipeline, PipelineConfig):
+            raise ConfigValidationError("RunConfig requires validated city and pipeline objects")
         validate_id(self.experiment_id, "experiment_id")
         if self.run_id is not None:
             validate_id(self.run_id, "run_id")
-        object.__setattr__(self, "input_manifest", Path(self.input_manifest))
-        object.__setattr__(self, "output_dir", Path(self.output_dir))
+        for field in ("input_manifest", "output_dir"):
+            value = getattr(self, field)
+            if not isinstance(value, (str, Path)) or (isinstance(value, str) and not value.strip()):
+                raise ConfigValidationError(f"{field} must be a non-empty path")
+            object.__setattr__(self, field, Path(value))
