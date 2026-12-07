@@ -119,3 +119,40 @@ def test_grd_rejected_before_workspace_creation(run_config):
     with pytest.raises(ValueError, match="pre-coregistered SLC"):
         run_single_experiment(run_config)
     assert not run_config.output_dir.exists()
+
+
+@pytest.mark.parametrize("case", ["verified", "force_cold", "undeclared", "corrupt"])
+def test_prestaged_coreg_cache_label_requires_verified_inventory(run_config, monkeypatch, case):
+    cache = run_config.input_manifest.parent / "coreg"
+    cache.mkdir()
+    slc = cache / "fixture.slc"
+    slc.write_bytes(b"synthetic cache fixture")
+    manifest = json.loads(run_config.input_manifest.read_text())
+    manifest.pop("slc_cube_path")
+    manifest.update(
+        mode="staged_coreg",
+        product_type="SLC",
+        coreg_dir=cache.name,
+        artifacts=[
+            {"path": "coreg/fixture.slc", "sha256": sha256(slc.read_bytes()).hexdigest()},
+        ],
+    )
+    run_config.input_manifest.write_text(json.dumps(manifest))
+    if case == "undeclared":
+        (cache / "extra.slc").write_bytes(b"undeclared fixture")
+    if case == "corrupt":
+        slc.write_bytes(b"changed")
+    monkeypatch.setattr(
+        "dhara_drishti.orchestrator.runner.prepare_and_coregister",
+        lambda *args: (_ for _ in ()).throw(RuntimeError("processing boundary fixture")),
+    )
+    result = run_single_experiment(run_config, force_cold_cache=(case == "force_cold"))
+    summary = json.loads(result.run_summary_path.read_text())
+    if case == "verified":
+        assert summary["cache_state"] == "warm_coreg"
+        assert summary["verified_coreg_source"] == str(cache)
+        assert result.failed_stage == "prepare_and_coregister"
+    else:
+        assert summary["cache_state"] == "cold"
+        assert summary["verified_coreg_source"] is None
+        assert result.failed_stage == "verify_inputs"

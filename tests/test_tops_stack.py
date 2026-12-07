@@ -180,7 +180,9 @@ def test_b0_real_adapter_chain_with_mocked_external_tools(raw_plan, monkeypatch)
 
     result = runner.run_single_experiment(config)
     assert result.status == "COMPLETED", result.error_message
-    assert result.cost_ledger.download_time_sec > 0
+    assert result.cost_ledger.download_time_sec is None
+    assert result.cost_ledger.combined_staging_sec > 0
+    assert not result.cost_ledger.transfer_repackaging_separated
     assert result.cost_ledger.raw_download_gb is None
     assert result.cost_ledger.compute_wall_sec > 0
     assert (result.work_dir / "safe" / "acquisition_manifest.json").is_file()
