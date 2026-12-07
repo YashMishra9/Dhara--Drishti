@@ -156,10 +156,11 @@ Dhara-Drishti/
 
 **Status:** Pending — implementation and environment initialization have not started yet.
 
-Create a Python 3.10+ environment and install the CPU package from the repository root.
+Create a Python 3.11 environment and install the locked CPU dependencies from the repository root.
 
 ```sh
-python -m pip install -e ".[test]"
+python -m pip install -r requirements-cpu.lock
+python -m pip install --no-deps -e .
 python -m pytest
 python scripts/hardware_snapshot.py
 ```

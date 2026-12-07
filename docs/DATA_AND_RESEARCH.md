@@ -239,3 +239,7 @@ Candidate tools perform **distinct roles** across the pipeline (`Input Packaging
 | Cross-Sensor Pattern Check (`X1`) | NISAR L2 `GUNW` (post-21 Oct 2026) | `UNDER EVALUATION` (Optional post-core) | `PH-09` |
 
 *(For the centralized register of all open technical, research, team, and experimental `TBD`/`TO VERIFY` items, see [PROJECT_STATUS.md](PROJECT_STATUS.md#8-central-unresolved-items-register-part-8).)*
+
+## ASF catalog smoke check (2026-12-07)
+
+The `MOD-03` audit CLI retrieved 16 burst features on the track and footprint of the [ASF documentation example](https://docs.asf.alaska.edu/asf_search/BestPractices/) for 2023-04-17 through 2023-04-20. This exercised the public metadata request and burst grouping. Target-city gap counts, authenticated downloads and real SAR processing remain open.
