@@ -26,6 +26,39 @@ The [source and checksum register](../configs/proposals/delhi_ncr/sources.json) 
 
 ## Team decisions
 
+WS-B and WS-D gave conditional technical approval for the 2021–2022 ascending track 27 inventory, single-track LOS, conventional SBAS and the unlocked gate. WS-C reference review and team DEC-09/M2 and DEC-10/11/15 sign-off remain open. The proposal keeps the AOI, date window, track, polarization and exact burst groups fixed for B0 and later sweeps. The existing [unlocked gate](../configs/gates/quality_gate.yaml) carries null thresholds pending PH-06. [WS-B technical review](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7488868421) · [WS-D technical review](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7489420819)
+
+### Stable-reference candidates
+
+The existing two-epoch amplitude-correlation QC supports screening the northern interior candidate at **28.58900669° N, 77.05948187° E** (correlation 0.4562) and a northern alternate at **28.61767377° N, 77.03389746° E** (0.4694). These coordinates come from accepted matched chips. Temporal stability remains unverified. Before locking the reference, WS-B and WS-C should confirm exclusion from the published deformation zones, persistent valid coherent coverage across the selected epochs, and agreement with nearby candidate references. The city reference fields remain unset pending review. [Existing chip observations](https://github.com/YashMishra9/Dhara--Drishti/blob/a6f7681/docs/evidence/ph02/residual_offsets.csv)
+
+### Staging commands after approval
+
+The 61-epoch inventory has no observed gaps inside its acquisition span. The local plan builder verifies all auxiliary checksums and removes remote auxiliary URLs from the runtime plan. The two existing smoke epoch checkpoints can seed staging. The stage command rechecks their file hashes before reuse.
+
+WSL reported 40,384,040,960 bytes free on the E: volume during PH-03 preparation. Extrapolating from the two verified SAFEs gives about 18.73 GB for all 61 epochs before scratch. The existing 25 GiB start/resume check could block a later resume at the current capacity. For a capacity plan that preserves the existing floor after projected growth, budget roughly 45.6 GB free before staging, plus transfer scratch. No co-registration storage claim is implied.
+
+```bash
+cd /mnt/e/Dhara--Drishti-ph03
+export MAMBA_ROOT_PREFIX="$HOME/.local/share/dhara-mamba"
+m="$HOME/.local/bin/micromamba"
+envdir="$MAMBA_ROOT_PREFIX/envs/dhara-mod03"
+export PYTHONPATH="$PWD/src"
+export PROJ_DATA="$envdir/share/proj" GDAL_DATA="$envdir/share/gdal"
+proposal=configs/proposals/delhi_ncr
+work=outputs/ph03-delhi
+cache=/mnt/e/Dhara--Drishti-mod03/outputs/delhi_candidate_assets
+smoke=/mnt/e/Dhara--Drishti-ph02/outputs/ph02/safe
+df -B1 /mnt/e /mnt/c
+"$m" run -n dhara-mod03 python "$proposal/prepare_staging.py" "$cache" "$work/staging.local.json"
+mkdir -p "$work/safe"
+cp -an "$smoke/2021-01-03" "$smoke/2021-01-15" "$work/safe/"
+"$m" run -n dhara-mod03 python scripts/stage_asf_inputs.py \
+  "$proposal/city.yaml" "$work/staging.local.json" "$work"
+```
+
+Inspect the generated attempt summary, cost ledger and `$work/safe/acquisition_manifest.json` for all 61 epochs, validated file digests, and the observed gaps. Commit the manifest when staging and review pass.
+
 1. **PH-02 / DEC-09:** Sign off the candidate CPU InSAR stack after the two-burst toolchain check, and disposition the remaining comparative city, CGWB reference, and license checks.
 2. **PH-03 / DEC-10 and DEC-11:** Approve this compact Delhi AOI, fixed track, date window, complete burst inventory, single-track LOS and the proposed auxiliary sources. Explicitly accept the GNSS limitation or request a different study window.
 3. **Baseline / DEC-15:** Approve the conventional SBAS design, reference screening rule and stable-area reference, posting, network parameters and laptop capacity plan. Confirm the existing quality-gate structure. Numerical gate tolerances remain a PH-06 decision under DEC-12.
