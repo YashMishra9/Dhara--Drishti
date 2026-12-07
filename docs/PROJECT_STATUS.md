@@ -14,7 +14,7 @@
 | **Initial Target Cities** | Delhi NCR (`PROPOSED` Pilot), Kolkata, Ahmedabad (`CONFIRMED` target list) |
 | **Provisional Stack** | `asf_search` + `burst2safe` -> `ISCE2 topsStack` + `SNAPHU`/`tophu` -> `MintPy` (`PROPOSED`; `GMTSAR` fallback) |
 | **Team Members** | Yash Mishra (`WS-B`), Sohan (`WS-A`), Saksham (`WS-C`), Shivani (`WS-D`); PR reviewers & secondary support `TBD` |
-| **Repo & Env Setup (`PH-01`)** | **Not Started** (documentation exists; `src/`/`configs/`/`tests/`/`pyproject.toml` do not exist yet) |
+| **Repo & Env Setup (`PH-01`)** | **In Progress** (Python CPU setup and tests verified on Windows; Linux/WSL2 and team laptop verification pending) |
 | **Experimental Results** | **None** (zero baseline runs or benchmarks exist) |
 
 ---
@@ -23,8 +23,8 @@
 
 - **Phase Convention (`DOC04` aligned):**
   - **Documentation Foundation (`Complete`):** Core architecture, module contracts, evaluation protocol, research comparison, and unresolved-items audit completed.
-  - **`PH-01` — Repository & Environment Setup (`Pending` / Next):** Creating Python package layout, CPU `conda-forge` environment (`Linux`/`WSL2`), and `MOD-01`/`MOD-02` base utilities. **Repository setup is NOT complete merely because documentation exists.**
-- **Implementation Status:** Zero code modules or scripts exist. First coding begins in `PH-01` (config/telemetry + verification scripts), while the first major SAR pipeline milestone is `PH-04` (`B0` baseline).
+  - **`PH-01` ? Repository & Environment Setup (In Progress)** ? CPU Python package, config loader, profiler and hardware snapshot are available.
+- **Implementation Status:** WS-A added catalog audit, staged-input validation and a single-run orchestration contract. Live download/repackaging, physical co-registration, and a verified real `B0` run remain open.
 
 ---
 
@@ -53,7 +53,7 @@ Locked in [DECISION_LOG.md](DECISION_LOG.md):
 
 ## 5. Work in Progress
 
-- **None currently active.** Foundation documentation and research recommendations are ready for team review prior to starting `PH-01` and `PH-02`.
+- **WS-A:** Verify the real SAR toolchain on Linux/WSL2 and complete the catalog and pilot checks for `PH-02`?`PH-03`. Native Windows on the current host supports the Python test suite.
 
 ---
 
@@ -61,7 +61,7 @@ Locked in [DECISION_LOG.md](DECISION_LOG.md):
 
 | Phase | Key Pending Work | Status |
 |---|---|---|
-| `PH-01` | Initialize Python CPU env (`WSL2`/`Linux`), package layout, `MOD-01` config loader, and `MOD-02` telemetry profiler | `PROPOSED` (Next) |
+| `PH-01` | Initialize Python CPU env (`WSL2`/`Linux`), package layout, `MOD-01` config loader, and `MOD-02` telemetry profiler | `IN PROGRESS` |
 | `PH-02` | Execute live `asf_search` gap audits, `DELH` GNSS & `CGWB` span checks, `LiCSAR` portal checks, and local 2-burst `ISCE2`/`burst2safe`/`MintPy`/`tophu` CPU smoke tests | `PROPOSED` |
 | `PH-03` | Team approval of `PROPOSED` pilot (`Delhi NCR`, `Ahmedabad` backup), baseline method (`SBAS`), geometry scope (`DEC-11`), and stage pilot `InputManifest` | `PROPOSED` |
 | **`PH-04`** | **First Major Coding Milestone (`M4`):** Implement `MOD-04`–`MOD-07` minimum viable baseline and run `B0` reproducibly on pilot city | `PROPOSED` |
