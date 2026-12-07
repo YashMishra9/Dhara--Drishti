@@ -5,11 +5,11 @@
 | Acceptance item | Evidence or remaining dependency |
 | --- | --- |
 | ASF/CDSE three-city exact inventory | Complete for the audit boxes and 2021-01-01 through 2026-12-07 UTC snapshot. [Burst records](evidence/ph02/bursts.csv) and [gap records](evidence/ph02/gaps.csv) include provider, platform, track and date. |
-| COMET-LiCSAR and HyP3 feasibility | COMET polygons and public epoch directories checked. HyP3 public quota and unit costs checked. The team's available balance and B2 job selection require the account owner. |
-| Documented CPU stack and WS-A smoke | Prior WSL2 imports/tool checks covered ISCE2 2.6.5, asf_search 14.1.1, burst2safe 2.0.3, sentineleof 0.13.1 and GDAL 3.10.3. Authenticated one-burst SAFE staging passed earlier (128,913,631 bytes). The two-epoch smoke selected four catalog burst IDs and verified the DEM, its XML/VRT, two precise orbits and calibration archive by SHA-256 on Windows. The WSL2 MintPy/SNAPHU installation failed when C: reached zero free bytes and the distro filesystem became read-only. A subsequent `/bin/true` returned I/O error. Real topsStack execution and MintPy CLI verification remain pending. |
-| Unwrapping and fallback | Yash owns the SNAPHU/tophu CPU comparison and the fallback check if needed. WS-A will hand off the smoke workspace's verified radar SLCs and geometries. |
+| COMET-LiCSAR and HyP3 feasibility | COMET polygons and public epoch directories checked. HyP3 public quota and unit costs checked. An authenticated read-only balance check returned 8,000 remaining credits on the local Earthdata account. B2 job selection stays with the team. |
+| Documented CPU stack and WS-A smoke | WSL2 recovered on E:. The existing ISCE2 2.6.5, topsStack, asf_search 14.1.1, burst2safe 2.0.3, sentineleof 0.13.1 and GDAL 3.10.3 were reused. The interrupted Micromamba transaction was repaired. The primary environment passed `pip check`, and MintPy 1.6.4 and standalone SNAPHU 2.0.7 passed CLI startup checks. Authenticated one-burst SAFE staging passed earlier (128,913,631 bytes). The two-epoch test reconfirmed the exact ASF catalog inventory and DEM, XML/VRT, two precise orbits and AUX_CAL checksums. |
+| Unwrapping and fallback | Standalone SNAPHU 2.0.7 passed a 64 × 64 synthetic phase ramp. tophu 0.2.1 imports with an isolated CPU-only ISCE3 0.25.7 build. WS-B fixed the upstream callback and entry-point incompatibilities in PR #13 and exercised both tophu callbacks on synthetic rasters. A comparison on the real pair remains with WS-B. [WS-B receipt](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7490781707) |
 | References | Saksham owns DELH/DELI span, alternate GNSS, CGWB coverage and the optional NISAR availability audit. |
-| M1 and sign-off | Sohan and Yash posted verification. Shivani posted her hardware receipt and DEC-09 technical approval. Shivani's DEL-01/M1 acknowledgement and Saksham's laptop/DEL-01 receipt remain requested. Final DEC-09/M2 review follows the live smoke and shared evidence. [Issue #1](https://github.com/YashMishra9/Dhara--Drishti/issues/1) |
+| M1 and sign-off | Sohan and Yash posted verification. Shivani posted her DEL-01/M1 acknowledgement and hardware receipt. Her CPU checks passed except for the sandbox-blocked loopback test. Saksham's laptop/DEL-01 receipt and final DEC-09/M2 sign-off remain pending. [Shivani's receipt](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7490107367) |
 
 ## Catalog results
 
@@ -25,28 +25,32 @@ The inventory contains 2,348 ASF and 2,350 CDSE burst records. Secondary partial
 
 COMET lists two full-box frames for Delhi (`027A_06190_131313`, `136D_06053_131313`) and one for Kolkata (`012A_06687_181919`). Kolkata `150D_06725_151616` intersects only part of the box. No mapped frame intersects the Ahmedabad box. The [frame table](evidence/ph02/licsar_frames.csv) captures portal counts and the [epoch table](evidence/ph02/licsar_epochs.csv) captures 945 dates across four public frame directories. Both the epoch and interferogram listings returned HTTP 200 for all four frames. Portal totals and visible directories can cover different archive partitions. [COMET portal](https://cometarchive.leeds.ac.uk/licsar/LiCSAR_portal.html)
 
-HyP3 Basic publishes 8,000 free credits per user per month. A small B2 Burst InSAR product at 40 m uses one credit for 1–3 burst pairs and five credits for 4–9 pairs. Sign into Vertex and use `GET /user` in the HyP3 Basic API UI to confirm `remaining_credits` for the submitting account. The audit submitted zero jobs. [HyP3 credits and pricing](https://hyp3-docs.asf.alaska.edu/using/credits/) · [HyP3 API](https://hyp3-docs.asf.alaska.edu/using/api/)
+HyP3 Basic publishes 8,000 free credits per user per month. A small B2 Burst InSAR product at 40 m uses one credit for 1–3 burst pairs and five credits for 4–9 pairs. The local Earthdata account's authenticated `GET /user` returned HTTP 200 and `remaining_credits: 8000` on 2026-12-07. The audit submitted zero jobs. [HyP3 credits and pricing](https://hyp3-docs.asf.alaska.edu/using/credits/) · [HyP3 API](https://hyp3-docs.asf.alaska.edu/using/api/)
 
 ## DEC-09 candidate and license review
+
+The recovered WSL2 host verified the CPU tools and the local HyP3 balance. The four planned burst TIFFs and two extractor XMLs were retrieved via authenticated ASF byte ranges after the initial combined staging attempt failed. The recovery checked range bounds and lengths and reused matching existing partial files. `burst2safe` 2.0.3's `local2safe` assembled the same two planned epochs using explicit PROJ/GDAL data directories. Each SAFE contains 16 checksum-verified files. The 2021-01-03 SAFE is 307,083,211 bytes and the 2021-01-15 SAFE is 307,082,733 bytes. The resumed smoke verified both local checkpoints.
 
 Keep `asf_search → burst2safe → ISCE2 topsStack → SNAPHU or tophu → MintPy` provisional. Run the tools as external dependencies with their upstream licenses. The SNAPHU distribution README includes evaluation-only terms for the incorporated IG Systems code. Any commercial use or bundling needs review of the applicable component terms. MintPy is GPL-3.0-or-later, ISCE2 Apache-2.0, burst2safe BSD-2-Clause, and tophu BSD-3-Clause or Apache-2.0. The tophu candidate still needs the WS-B comparison. [ISCE2](https://github.com/isce-framework/isce2) · [burst2safe](https://github.com/ASFHyP3/burst2safe) · [SNAPHU distribution README](https://web.stanford.edu/group/radar/softwareandlinks/sw/snaphu/README) · [MintPy](https://github.com/insarlab/MintPy) · [tophu](https://github.com/isce-framework/tophu)
 
 ## Resume the WSL2 smoke
 
-Free space on Windows C:, then run `wsl --terminate Ubuntu` and `wsl -d Ubuntu -e /bin/true` in PowerShell. If the command still reports I/O errors, repair or use another healthy WSL2/Linux host. Keep raw outputs on E: with at least 25 GiB free and use the existing Earthdata `~/.netrc` (mode 600).
+Ubuntu now runs from `E:\WSL\Ubuntu\ext4.vhdx` (WSL version 2). Keep raw outputs on E: with at least 25 GiB free, monitor both physical host volumes, and use the existing Earthdata `~/.netrc` (mode 600).
 
-In Ubuntu, use the existing Micromamba installation and a fresh environment if the failed transaction left the original environment inconsistent.
+In Ubuntu, activate the repaired Micromamba environment and expose the installed topsStack tools.
 
 ```bash
 export MAMBA_ROOT_PREFIX="$HOME/.local/share/dhara-mamba"
 eval "$("$HOME/.local/bin/micromamba" shell hook -s bash)"
-micromamba create -y -n dhara-ph02 -c conda-forge python=3.11 isce2=2.6.5 mintpy snaphu gdal
-micromamba activate dhara-ph02
+micromamba activate dhara-mod03
 cd /mnt/e/Dhara--Drishti-ph02
-python -m pip install -e '.[catalog]' burst2safe==2.0.3 sentineleof==0.13.1 tophu
+export PATH="$CONDA_PREFIX/share/isce2/topsStack:$HOME/.local/share/dhara-ph02-extra/ubuntu/usr/bin:$PATH"
+export PYTHONPATH="$PWD/src:$CONDA_PREFIX/share/isce2"
+export PROJ_DATA="$CONDA_PREFIX/share/proj" GDAL_DATA="$CONDA_PREFIX/share/gdal"
+export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python -m pip check
 command -v burst2safe stackSentinel.py smallbaselineApp.py snaphu
-python -c 'import asf_search, isce, isceobj, mintpy, tophu'
+python -c 'import asf_search, isce, isceobj, mintpy'
 stackSentinel.py --help
 smallbaselineApp.py --help
 ```
