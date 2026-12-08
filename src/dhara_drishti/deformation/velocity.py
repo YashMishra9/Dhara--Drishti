@@ -432,6 +432,105 @@ def _read_geotiff_or_array(
     return vel_arr, std_arr, coh_arr, qmask, crs_epsg, transform
 
 
+def _parse_isce_xml_dims(xml_path: Path) -> tuple[int, int] | None:
+    """Extract `(width, length)` from an ISCE `.xml` sidecar without importing ISCE."""
+    if not xml_path.is_file():
+        return None
+    import xml.etree.ElementTree as ET
+
+    try:
+        root = ET.fromstring(xml_path.read_text(encoding="utf-8"))
+    except ET.ParseError:
+        return None
+    vals: dict[str, int] = {}
+    for prop in root.findall(".//property"):
+        name = prop.attrib.get("name")
+        if name in ("width", "length"):
+            val_el = prop.find("value")
+            if val_el is not None and val_el.text:
+                vals[name] = int(float(val_el.text.strip()))
+    if "width" in vals and "length" in vals:
+        return vals["width"], vals["length"]
+    return None
+
+
+def _ensure_matching_mintpy_geometry(
+    unw_dir: Path,
+    geom_dir: Path | None,
+    work_path: Path,
+) -> Path | None:
+    """Ensure `geom_reference/*.rdr` matches unwrapped interferogram dimensions for MintPy."""
+    if geom_dir is None or not geom_dir.is_dir():
+        return geom_dir
+    unw_files = sorted((unw_dir / "interferograms").glob("*/filt_*.unw"))
+    if not unw_files:
+        return geom_dir
+    target_dims = _parse_isce_xml_dims(Path(f"{unw_files[0]}.xml"))
+    if target_dims is None:
+        return geom_dir
+    target_w, target_h = target_dims
+
+    existing_dims = _parse_isce_xml_dims(geom_dir / "hgt.rdr.xml")
+    if existing_dims == (target_w, target_h) and (geom_dir / "hgt.rdr").is_file():
+        return geom_dir
+
+    full_dims = _parse_isce_xml_dims(geom_dir / "hgt.rdr.full.xml")
+    if full_dims is None:
+        return geom_dir
+    full_w, full_h = full_dims
+    if full_w == target_w and full_h == target_h and (geom_dir / "hgt.rdr.full").is_file():
+        return geom_dir
+
+    rng_looks = full_w // target_w if target_w > 0 else 0
+    az_looks = full_h // target_h if target_h > 0 else 0
+    if rng_looks < 1 or az_looks < 1:
+        return geom_dir
+
+    try:
+        import rasterio  # type: ignore
+        from rasterio.windows import Window  # type: ignore
+    except ImportError:
+        return geom_dir
+
+    matched_dir = work_path / "geom_matched"
+    matched_dir.mkdir(parents=True, exist_ok=True)
+    used_w = target_w * rng_looks
+    strip_out_rows = max(16, 256 // az_looks)
+
+    for stem in ("hgt", "lat", "lon", "los"):
+        src_full = geom_dir / f"{stem}.rdr.full"
+        src_vrt = geom_dir / f"{stem}.rdr.full.vrt"
+        src_open = src_vrt if src_vrt.is_file() else src_full
+        if not src_open.is_file():
+            continue
+        with rasterio.open(src_open) as src:
+            nbands = int(src.count)
+            out_arr = np.empty((nbands, target_h, target_w), dtype="<f4")
+            for out_r0 in range(0, target_h, strip_out_rows):
+                n_out = min(strip_out_rows, target_h - out_r0)
+                win = Window(0, out_r0 * az_looks, used_w, n_out * az_looks)
+                block = src.read(window=win).astype(np.float64, copy=False)
+                reshaped = block.reshape(nbands, n_out, az_looks, target_w, rng_looks)
+                out_arr[:, out_r0 : out_r0 + n_out, :] = np.nanmean(reshaped, axis=(2, 4)).astype(
+                    "<f4"
+                )
+        dst_bin = matched_dir / f"{stem}.rdr"
+        out_arr.tofile(dst_bin)
+        Path(f"{dst_bin}.xml").write_text(
+            "<imageFile>\n"
+            f'  <property name="width"><value>{target_w}</value></property>\n'
+            f'  <property name="length"><value>{target_h}</value></property>\n'
+            f'  <property name="number_bands"><value>{nbands}</value></property>\n'
+            '  <property name="data_type"><value>FLOAT</value></property>\n'
+            '  <property name="scheme"><value>BSQ</value></property>\n'
+            '  <property name="byte_order"><value>l</value></property>\n'
+            f'  <property name="file_name"><value>{dst_bin.name}</value></property>\n'
+            "</imageFile>\n",
+            encoding="utf-8",
+        )
+    return matched_dir
+
+
 def _run_disk_mintpy_bridge(
     unwrapped: UnwrappedStackManifest,
     work_path: Path,
@@ -473,6 +572,8 @@ def _run_disk_mintpy_bridge(
         coreg_dir = Path(unwrapped.metadata["coreg_dir"])
         if unwrapped.metadata.get("geom_reference_dir"):
             geom_dir = Path(unwrapped.metadata["geom_reference_dir"])
+
+    geom_dir = _ensure_matching_mintpy_geometry(unw_dir, geom_dir, work_path)
 
     cfg_text = build_mintpy_config_text(
         unw_dir,
