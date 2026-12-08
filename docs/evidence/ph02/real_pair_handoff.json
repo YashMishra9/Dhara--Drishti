@@ -1,0 +1,296 @@
+{
+  "pair_id": "20210103_20210115",
+  "city_id": "delhi_ncr",
+  "track": 27,
+  "direction": "ascending",
+  "swath": "IW2",
+  "polarization": "VV",
+  "granules": [
+    "S1_056011_IW2_20210103T125528_VV_D83B-BURST",
+    "S1_056012_IW2_20210103T125531_VV_D83B-BURST",
+    "S1_056011_IW2_20210115T125527_VV_E749-BURST",
+    "S1_056012_IW2_20210115T125530_VV_E749-BURST"
+  ],
+  "coreg_attempt_id": "0e31c4fb2dea436ca470cb9f8d781763",
+  "coreg_manifest": {
+    "geometry": "radar",
+    "reference_date": "20210103",
+    "coregistration": "NESD",
+    "slc_dir": "merged/SLC",
+    "geometry_dir": "merged/geom_reference",
+    "baseline_dir": "merged/baselines",
+    "estimated_misregistration_px": {
+      "20210115": {
+        "azimuth": [
+          -0.00024988305102685224
+        ],
+        "range": [
+          -0.07279881825442763
+        ]
+      }
+    },
+    "epochs": [
+      {
+        "epoch_id": "20210103",
+        "acquisition_date": "2021-01-03",
+        "perp_baseline_m": 0.0
+      },
+      {
+        "epoch_id": "20210115",
+        "acquisition_date": "2021-01-15",
+        "perp_baseline_m": -17.411694555876437
+      }
+    ],
+    "residual_offset_qc": "PENDING"
+  },
+  "coreg_stages": [
+    {
+      "module_id": "MOD-03",
+      "stage_name": "asf_catalog",
+      "wall_sec": 2.263,
+      "cpu_sec": 0.62,
+      "peak_rss_mb": 73.68,
+      "peak_disk_gb": 0.0,
+      "status": "COMPLETED"
+    },
+    {
+      "module_id": "MOD-03",
+      "stage_name": "verify_staged_epoch",
+      "wall_sec": 0.2686,
+      "cpu_sec": 0.28,
+      "peak_rss_mb": 75.66,
+      "peak_disk_gb": 0.0,
+      "status": "COMPLETED"
+    },
+    {
+      "module_id": "MOD-03",
+      "stage_name": "verify_staged_epoch",
+      "wall_sec": 0.231,
+      "cpu_sec": 0.24,
+      "peak_rss_mb": 75.96,
+      "peak_disk_gb": 0.0,
+      "status": "COMPLETED"
+    },
+    {
+      "module_id": "MOD-03",
+      "stage_name": "write_acquisition_manifest",
+      "wall_sec": 0.0017,
+      "cpu_sec": 0.01,
+      "peak_rss_mb": 73.52,
+      "peak_disk_gb": 0.0,
+      "status": "COMPLETED"
+    },
+    {
+      "module_id": "MOD-04",
+      "stage_name": "tops_stack",
+      "wall_sec": 386.4608,
+      "cpu_sec": 707.62,
+      "peak_rss_mb": 1176.46,
+      "peak_disk_gb": 8.7835,
+      "status": "COMPLETED"
+    }
+  ],
+  "multilook_looks": [
+    9,
+    3
+  ],
+  "radar_shape": [
+    949,
+    2821
+  ],
+  "utm_shape": [
+    1486,
+    2586
+  ],
+  "utm_epsg": 32643,
+  "runs": [
+    {
+      "variant": "snaphu",
+      "summary": {
+        "run_id": "ph02_real_e2e_snaphu",
+        "city_id": "delhi_ncr",
+        "experiment_id": "B0",
+        "config_hash": "e2e_snaphu",
+        "geometry": "LOS",
+        "units": "mm/yr",
+        "mintpy_source_unit": "m/year",
+        "unit_scale_applied": 1000.0,
+        "mode": "mintpy_disk_bridge",
+        "phase_sign_convention": "positive_los_toward_satellite_negative_subsidence",
+        "reference_latlon": null,
+        "crs_epsg": 32643,
+        "transform": [
+          38.71149263560521,
+          0.0,
+          655661.9087466177,
+          0.0,
+          -38.71149263560521,
+          3186731.2845972334
+        ],
+        "valid_pixel_count": 1352924,
+        "median_velocity_std_mmyr": null,
+        "median_temporal_coherence": 0.437147319316864
+      },
+      "stages": [
+        {
+          "module_id": "MOD-05",
+          "stage_name": "interferogram_coherence",
+          "wall_sec": 6.0172,
+          "cpu_sec": 6.02,
+          "peak_rss_mb": 844.09,
+          "status": "COMPLETED"
+        },
+        {
+          "module_id": "MOD-05",
+          "stage_name": "filtering_unwrapping",
+          "wall_sec": 86.0893,
+          "cpu_sec": 87.55,
+          "peak_rss_mb": 1521.06,
+          "status": "COMPLETED"
+        },
+        {
+          "module_id": "MOD-06",
+          "stage_name": "inversion_velocity",
+          "wall_sec": 14.3642,
+          "cpu_sec": 28.25,
+          "peak_rss_mb": 923.51,
+          "status": "COMPLETED"
+        }
+      ]
+    },
+    {
+      "variant": "tophu_icu",
+      "summary": {
+        "run_id": "ph02_real_e2e_tophu_icu",
+        "city_id": "delhi_ncr",
+        "experiment_id": "B0",
+        "config_hash": "e2e_tophu_icu",
+        "geometry": "LOS",
+        "units": "mm/yr",
+        "mintpy_source_unit": "m/year",
+        "unit_scale_applied": 1000.0,
+        "mode": "mintpy_disk_bridge",
+        "phase_sign_convention": "positive_los_toward_satellite_negative_subsidence",
+        "reference_latlon": null,
+        "crs_epsg": 32643,
+        "transform": [
+          38.71149263560521,
+          0.0,
+          655661.9087466177,
+          0.0,
+          -38.71149263560521,
+          3186731.2845972334
+        ],
+        "valid_pixel_count": 1380469,
+        "median_velocity_std_mmyr": null,
+        "median_temporal_coherence": 0.4364142119884491
+      },
+      "stages": [
+        {
+          "module_id": "MOD-05",
+          "stage_name": "interferogram_coherence",
+          "wall_sec": 5.5007,
+          "cpu_sec": 5.52,
+          "peak_rss_mb": 1002.28,
+          "status": "COMPLETED"
+        },
+        {
+          "module_id": "MOD-05",
+          "stage_name": "filtering_unwrapping",
+          "wall_sec": 2.8414,
+          "cpu_sec": 3.47,
+          "peak_rss_mb": 1080.2,
+          "status": "COMPLETED"
+        },
+        {
+          "module_id": "MOD-06",
+          "stage_name": "inversion_velocity",
+          "wall_sec": 16.3643,
+          "cpu_sec": 30.28,
+          "peak_rss_mb": 1457.88,
+          "status": "COMPLETED"
+        }
+      ]
+    },
+    {
+      "variant": "tophu_snaphu",
+      "summary": {
+        "run_id": "ph02_real_e2e_tophu_snaphu",
+        "city_id": "delhi_ncr",
+        "experiment_id": "B0",
+        "config_hash": "e2e_tophu_snaphu",
+        "geometry": "LOS",
+        "units": "mm/yr",
+        "mintpy_source_unit": "m/year",
+        "unit_scale_applied": 1000.0,
+        "mode": "mintpy_disk_bridge",
+        "phase_sign_convention": "positive_los_toward_satellite_negative_subsidence",
+        "reference_latlon": null,
+        "crs_epsg": 32643,
+        "transform": [
+          38.71149263560521,
+          0.0,
+          655661.9087466177,
+          0.0,
+          -38.71149263560521,
+          3186731.2845972334
+        ],
+        "valid_pixel_count": 1380469,
+        "median_velocity_std_mmyr": null,
+        "median_temporal_coherence": 0.4364142119884491
+      },
+      "stages": [
+        {
+          "module_id": "MOD-05",
+          "stage_name": "interferogram_coherence",
+          "wall_sec": 8.7759,
+          "cpu_sec": 8.86,
+          "peak_rss_mb": 1505.04,
+          "status": "COMPLETED"
+        },
+        {
+          "module_id": "MOD-05",
+          "stage_name": "filtering_unwrapping",
+          "wall_sec": 90.4298,
+          "cpu_sec": 106.3,
+          "peak_rss_mb": 2261.33,
+          "status": "COMPLETED"
+        },
+        {
+          "module_id": "MOD-06",
+          "stage_name": "inversion_velocity",
+          "wall_sec": 14.5244,
+          "cpu_sec": 28.5,
+          "peak_rss_mb": 1498.8,
+          "status": "COMPLETED"
+        }
+      ]
+    }
+  ],
+  "comparisons": {
+    "tophu_icu_vs_snaphu_phase_coh>=0.4": {
+      "n_pixels": 918825,
+      "median_abs_diff_rad": 0.0,
+      "within_pi_pct": 99.88,
+      "rmse_rad": 0.327,
+      "pearson_r": 0.996
+    },
+    "tophu_snaphu_vs_snaphu_phase_coh>=0.4": {
+      "n_pixels": 918825,
+      "median_abs_diff_rad": 0.0,
+      "within_pi_pct": 99.99,
+      "rmse_rad": 0.0528,
+      "pearson_r": 0.9999
+    },
+    "tophu_icu_vs_snaphu_utm_velocity": {
+      "n_pixels": 1352924,
+      "pearson_r": 0.9968,
+      "median_abs_diff_mmyr": 0.0
+    },
+    "tophu_snaphu_vs_snaphu_utm_velocity": {
+      "n_pixels": 1352924,
+      "pearson_r": 0.9999,
+      "median_abs_diff_mmyr": 0.0
+    }
+  }
+}

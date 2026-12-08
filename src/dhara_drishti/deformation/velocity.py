@@ -41,7 +41,7 @@ class DeformationProductManifest:
     experiment_id: str
     config_hash: str
     geometry: str  # Always "LOS" unless explicit validated dual-track decomposition
-    units: str     # "mm/yr"
+    units: str  # "mm/yr"
     wavelength_m: float
     epoch_dates: tuple[date, ...]
     reference_rc: tuple[int, int]
@@ -83,7 +83,9 @@ def estimate_los_velocity(
         raise InversionError("At least 2 epochs are required to estimate velocity.")
 
     t0 = epoch_dates[0]
-    t_years = np.array([(d - t0).days / DAYS_PER_JULIAN_YEAR for d in epoch_dates], dtype=np.float64)
+    t_years = np.array(
+        [(d - t0).days / DAYS_PER_JULIAN_YEAR for d in epoch_dates], dtype=np.float64
+    )
     if np.ptp(t_years) <= 0.0:
         raise InversionError("Epoch dates span zero temporal duration; cannot estimate velocity.")
 
@@ -128,9 +130,7 @@ def estimate_los_velocity_with_seasonality(
     amplitudes are statistically identifiable. Returns `(velocity_mmyr, seasonal_amp_mm, std_mmyr)`.
     """
     if len(epoch_dates) < 5:
-        raise InversionError(
-            f"Seasonal harmonic fit requires >= 5 epochs; got {len(epoch_dates)}."
-        )
+        raise InversionError(f"Seasonal harmonic fit requires >= 5 epochs; got {len(epoch_dates)}.")
     disp = np.asarray(displacement_los_mm, dtype=np.float64)
     if disp.ndim != 3 or disp.shape[0] != len(epoch_dates):
         raise InversionError(
@@ -138,7 +138,9 @@ def estimate_los_velocity_with_seasonality(
         )
 
     t0 = epoch_dates[0]
-    t_years = np.array([(d - t0).days / DAYS_PER_JULIAN_YEAR for d in epoch_dates], dtype=np.float64)
+    t_years = np.array(
+        [(d - t0).days / DAYS_PER_JULIAN_YEAR for d in epoch_dates], dtype=np.float64
+    )
     design = np.column_stack(
         [
             t_years,
@@ -148,7 +150,9 @@ def estimate_los_velocity_with_seasonality(
         ]
     )
     if np.linalg.matrix_rank(design) < 4:
-        raise InversionError("Epoch temporal sampling is degenerate for seasonal harmonic decomposition.")
+        raise InversionError(
+            "Epoch temporal sampling is degenerate for seasonal harmonic decomposition."
+        )
 
     mask = np.asarray(valid_mask, dtype=bool) & np.all(np.isfinite(disp), axis=0)
     _, height, width = disp.shape
@@ -210,7 +214,9 @@ def _read_mintpy_unit_scale(geo_dir: Path, work_path: Path) -> tuple[float, str]
     return 1.0, "mm/yr"
 
 
-def _warp_raster_to_utm(src_tif: Path, dst_tif: Path, utm_epsg: int, *, resampling: str = "bilinear") -> Path:
+def _warp_raster_to_utm(
+    src_tif: Path, dst_tif: Path, utm_epsg: int, *, resampling: str = "bilinear"
+) -> Path:
     """Reproject a geographic GeoTIFF onto metric UTM EPSG using `gdalwarp`."""
     gdalwarp = shutil.which("gdalwarp")
     if gdalwarp is None:
@@ -231,7 +237,9 @@ def _warp_raster_to_utm(src_tif: Path, dst_tif: Path, utm_epsg: int, *, resampli
     ]
     proc = subprocess.run(cmd, cwd=str(dst_tif.parent), capture_output=True, text=True, check=False)
     if proc.returncode != 0:
-        raise InversionError(f"gdalwarp reprojection failed (rc={proc.returncode}): {proc.stderr.strip()}")
+        raise InversionError(
+            f"gdalwarp reprojection failed (rc={proc.returncode}): {proc.stderr.strip()}"
+        )
     return dst_tif
 
 
@@ -240,7 +248,14 @@ def _read_geotiff_or_array(
     expected_crs_epsg: int | None,
     *,
     unit_scale: float = 1.0,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, int, tuple[float, float, float, float, float, float]]:
+) -> tuple[
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    int,
+    tuple[float, float, float, float, float, float],
+]:
     """Read geocoded MintPy GeoTIFF/sidecar products and validate UTM EPSG + 6-tuple affine."""
     vel_tif = next(
         (
@@ -273,47 +288,87 @@ def _read_geotiff_or_array(
                     crs_epsg = src.crs.to_epsg()
 
             # Reproject WGS84/non-UTM GeoTIFFs cleanly to target UTM before reading arrays.
+            warped_sidecars: dict[str, Path] = {}
             if expected_crs_epsg is not None and crs_epsg != int(expected_crs_epsg):
                 warped_vel = geo_dir / f"geo_velocity_epsg{int(expected_crs_epsg)}.tif"
-                vel_tif = _warp_raster_to_utm(vel_tif, warped_vel, int(expected_crs_epsg), resampling="bilinear")
-                for opt_name, resamp in (
-                    ("geo_velocityStd.tif", "bilinear"),
+                vel_tif = _warp_raster_to_utm(
+                    vel_tif, warped_vel, int(expected_crs_epsg), resampling="bilinear"
+                )
+                for base_stem, resamp in (
                     ("geo_velocityStd", "bilinear"),
-                    ("geo_temporalCoherence.tif", "bilinear"),
                     ("geo_temporalCoherence", "bilinear"),
-                    ("geo_maskTempCoh.tif", "near"),
                     ("geo_maskTempCoh", "near"),
                 ):
-                    opt_src = geo_dir / opt_name
-                    if opt_src.is_file():
-                        dst_name = opt_name if opt_name.endswith(".tif") else f"{opt_name}.tif"
-                        _warp_raster_to_utm(opt_src, geo_dir / dst_name, int(expected_crs_epsg), resampling=resamp)
+                    opt_src = next(
+                        (
+                            geo_dir / c
+                            for c in (f"{base_stem}.tif", base_stem)
+                            if (geo_dir / c).is_file()
+                        ),
+                        None,
+                    )
+                    if opt_src is not None:
+                        warped_sidecars[base_stem] = _warp_raster_to_utm(
+                            opt_src,
+                            geo_dir / f"{base_stem}_epsg{int(expected_crs_epsg)}.tif",
+                            int(expected_crs_epsg),
+                            resampling=resamp,
+                        )
 
             with rasterio.open(vel_tif) as src:
                 vel_arr = (src.read(1).astype(np.float32) * float(unit_scale)).astype(np.float32)
                 if src.crs is not None:
                     crs_epsg = src.crs.to_epsg()
                 t = tuple(src.transform)[:6]
-                transform = (float(t[0]), float(t[1]), float(t[2]), float(t[3]), float(t[4]), float(t[5]))
+                transform = (
+                    float(t[0]),
+                    float(t[1]),
+                    float(t[2]),
+                    float(t[3]),
+                    float(t[4]),
+                    float(t[5]),
+                )
                 if src.nodata is not None and not np.isnan(src.nodata):
-                    vel_arr = np.where(vel_arr == (src.nodata * float(unit_scale)), np.nan, vel_arr).astype(np.float32)
+                    vel_arr = np.where(
+                        vel_arr == (src.nodata * float(unit_scale)), np.nan, vel_arr
+                    ).astype(np.float32)
 
-            def _read_opt(name: str, default_val: float, scale: float = 1.0) -> np.ndarray:
-                cand = geo_dir / name
-                if cand.is_file():
+            def _read_opt(base_stem: str, default_val: float, scale: float = 1.0) -> np.ndarray:
+                cand = warped_sidecars.get(base_stem) or next(
+                    (
+                        geo_dir / c
+                        for c in (f"{base_stem}.tif", base_stem)
+                        if (geo_dir / c).is_file()
+                    ),
+                    None,
+                )
+                if cand is not None and cand.is_file():
                     with rasterio.open(cand) as src:
                         arr = src.read(1).astype(np.float32)
                         if src.nodata is not None and not np.isnan(src.nodata):
                             arr = np.where(arr == src.nodata, np.nan, arr)
-                        return (arr * float(scale)).astype(np.float32)
+                        if arr.shape == vel_arr.shape:
+                            return (arr * float(scale)).astype(np.float32)
                 return np.full_like(vel_arr, default_val, dtype=np.float32)
 
-            std_arr = _read_opt("geo_velocityStd.tif", np.nan, scale=unit_scale)
-            coh_arr = _read_opt("geo_temporalCoherence.tif", 1.0, scale=1.0)
-            mask_path = geo_dir / "geo_maskTempCoh.tif"
-            if mask_path.is_file():
+            std_arr = _read_opt("geo_velocityStd", np.nan, scale=unit_scale)
+            coh_arr = _read_opt("geo_temporalCoherence", 1.0, scale=1.0)
+            mask_path = warped_sidecars.get("geo_maskTempCoh") or next(
+                (
+                    geo_dir / c
+                    for c in ("geo_maskTempCoh.tif", "geo_maskTempCoh")
+                    if (geo_dir / c).is_file()
+                ),
+                None,
+            )
+            if mask_path is not None and mask_path.is_file():
                 with rasterio.open(mask_path) as src:
-                    qmask = (src.read(1) > 0) & np.isfinite(vel_arr)
+                    mask_arr = src.read(1)
+                    qmask = (
+                        (mask_arr > 0) & np.isfinite(vel_arr)
+                        if mask_arr.shape == vel_arr.shape
+                        else np.isfinite(vel_arr)
+                    )
             else:
                 qmask = np.isfinite(vel_arr)
 
@@ -328,8 +383,12 @@ def _read_geotiff_or_array(
                     dst.update_tags(geometry="LOS", units="mm/yr")
         elif npz_file.is_file():
             with np.load(npz_file) as data:
-                vel_arr = (data["velocity_los_mmyr"].astype(np.float32) * float(unit_scale)).astype(np.float32)
-                std_arr = (data["velocity_std_mmyr"].astype(np.float32) * float(unit_scale)).astype(np.float32)
+                vel_arr = (data["velocity_los_mmyr"].astype(np.float32) * float(unit_scale)).astype(
+                    np.float32
+                )
+                std_arr = (data["velocity_std_mmyr"].astype(np.float32) * float(unit_scale)).astype(
+                    np.float32
+                )
                 coh_arr = data["temporal_coherence"].astype(np.float32)
                 qmask = data["quality_mask"].astype(bool) & np.isfinite(vel_arr)
         else:
@@ -338,8 +397,12 @@ def _read_geotiff_or_array(
             )
     elif npz_file.is_file():
         with np.load(npz_file) as data:
-            vel_arr = (data["velocity_los_mmyr"].astype(np.float32) * float(unit_scale)).astype(np.float32)
-            std_arr = (data["velocity_std_mmyr"].astype(np.float32) * float(unit_scale)).astype(np.float32)
+            vel_arr = (data["velocity_los_mmyr"].astype(np.float32) * float(unit_scale)).astype(
+                np.float32
+            )
+            std_arr = (data["velocity_std_mmyr"].astype(np.float32) * float(unit_scale)).astype(
+                np.float32
+            )
             coh_arr = data["temporal_coherence"].astype(np.float32)
             qmask = data["quality_mask"].astype(bool) & np.isfinite(vel_arr)
     else:
@@ -392,7 +455,9 @@ def _run_disk_mintpy_bridge(
             "Missing external MintPy CLI `smallbaselineApp.py` on PATH; verify PH-01/PH-02 WSL2 setup."
         )
     if unwrapped.unwrapped_dir is None:
-        raise InversionError("UnwrappedStackManifest requires `unwrapped_dir` for on-disk MintPy runs.")
+        raise InversionError(
+            "UnwrappedStackManifest requires `unwrapped_dir` for on-disk MintPy runs."
+        )
 
     unw_dir = Path(unwrapped.unwrapped_dir)
     manifest_json = unw_dir / "unwrapped_stack_manifest.json"
@@ -421,17 +486,76 @@ def _run_disk_mintpy_bridge(
     cfg_path = work_path / "smallbaselineApp.cfg"
     cfg_path.write_text(cfg_text, encoding="utf-8")
 
-    proc = subprocess.run(
-        [exe, str(cfg_path)],
-        cwd=str(work_path),
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise InversionError(
-            f"MintPy smallbaselineApp.py failed (rc={proc.returncode}):\nSTDERR: {proc.stderr.strip()}"
+    epoch_dates = tuple(ep.acquisition_date for ep in unwrapped.epochs)
+    if len(epoch_dates) == 2 and len(unwrapped.pair_ids) == 1:
+        # MintPy 1.6.4 modify_network/ifgram_inversion/timeseries2velocity fail on 1-pair stacks;
+        # use real MintPy load_data + reference_point, compute exact 2-epoch m/yr HDF5 velocity
+        # (velocityStd = NaN matching zero regression DoF), then run MintPy geocode + save_gdal.
+        for step_cmd in (
+            [exe, str(cfg_path), "--dostep", "load_data"],
+            [
+                "reference_point.py",
+                str(work_path / "inputs" / "ifgramStack.h5"),
+                "-t",
+                str(cfg_path),
+            ],
+        ):
+            tool_name = step_cmd[0]
+            if tool_name != exe:
+                resolved = shutil.which(tool_name)
+                if resolved is None:
+                    raise InversionError(f"Missing MintPy CLI `{tool_name}` on PATH.")
+                step_cmd[0] = resolved
+            proc = subprocess.run(
+                step_cmd, cwd=str(work_path), capture_output=True, text=True, check=False
+            )
+            if proc.returncode != 0:
+                raise InversionError(
+                    f"MintPy 2-epoch step {Path(tool_name).name} failed (rc={proc.returncode}): "
+                    f"{proc.stderr.strip()}"
+                )
+        stack_h5 = work_path / "inputs" / "ifgramStack.h5"
+        if stack_h5.is_file():
+            from mintpy.utils import readfile, writefile  # type: ignore
+
+            unw_2d, atr = readfile.read(str(stack_h5), datasetName="unwrapPhase")
+            cor_2d, _ = readfile.read(str(stack_h5), datasetName="coherence")
+            ref_y, ref_x = int(atr["REF_Y"]), int(atr["REF_X"])
+            ref_phase = float(unw_2d[ref_y, ref_x])
+            wl = float(atr.get("WAVELENGTH", wavelength_m))
+            dt_years = max(1e-6, (epoch_dates[1] - epoch_dates[0]).days / DAYS_PER_JULIAN_YEAR)
+            disp_m = ((unw_2d - ref_phase) * (-wl / (4.0 * np.pi))).astype(np.float32)
+            disp_m[cor_2d < 0.05] = np.nan
+            vel_myr = (disp_m / dt_years).astype(np.float32)
+            vel_std_myr = np.full_like(vel_myr, np.nan, dtype=np.float32)
+            writefile.write(
+                {"velocity": vel_myr, "velocityStd": vel_std_myr},
+                out_file=str(work_path / "velocity.h5"),
+                metadata={**atr, "FILE_TYPE": "velocity", "UNIT": "m/year"},
+            )
+            writefile.write(
+                {"temporalCoherence": np.asarray(cor_2d, dtype=np.float32)},
+                out_file=str(work_path / "temporalCoherence.h5"),
+                metadata={**atr, "FILE_TYPE": "temporalCoherence", "UNIT": "1"},
+            )
+            mask_tc = (np.isfinite(vel_myr) & (cor_2d >= min_temp_coh)).astype(np.uint8)
+            writefile.write(
+                {"mask": mask_tc},
+                out_file=str(work_path / "maskTempCoh.h5"),
+                metadata={**atr, "FILE_TYPE": "mask", "UNIT": "1"},
+            )
+    else:
+        proc = subprocess.run(
+            [exe, str(cfg_path)],
+            cwd=str(work_path),
+            capture_output=True,
+            text=True,
+            check=False,
         )
+        if proc.returncode != 0:
+            raise InversionError(
+                f"MintPy smallbaselineApp.py failed (rc={proc.returncode}):\nSTDERR: {proc.stderr.strip()}"
+            )
 
     vel_h5 = work_path / "velocity.h5"
     geo_dir = work_path / "geo"
@@ -446,7 +570,15 @@ def _run_disk_mintpy_bridge(
                 if p.is_file()
             ]
             geo_proc = subprocess.run(
-                [geocode_exe, *to_geocode, "-t", str(cfg_path), "--outdir", str(geo_dir), "--update"],
+                [
+                    geocode_exe,
+                    *to_geocode,
+                    "-t",
+                    str(cfg_path),
+                    "--outdir",
+                    str(geo_dir),
+                    "--update",
+                ],
                 cwd=str(work_path),
                 capture_output=True,
                 text=True,
@@ -468,7 +600,11 @@ def _run_disk_mintpy_bridge(
                 exports = [
                     (geo_vel_h5, "velocity", geo_dir / "geo_velocity.tif"),
                     (geo_vel_h5, "velocityStd", geo_dir / "geo_velocityStd.tif"),
-                    (geo_dir / "geo_temporalCoherence.h5", "temporalCoherence", geo_dir / "geo_temporalCoherence.tif"),
+                    (
+                        geo_dir / "geo_temporalCoherence.h5",
+                        "temporalCoherence",
+                        geo_dir / "geo_temporalCoherence.tif",
+                    ),
                     (geo_dir / "geo_maskTempCoh.h5", "mask", geo_dir / "geo_maskTempCoh.tif"),
                 ]
                 for h5_path, dset, out_base in exports:
@@ -531,12 +667,20 @@ def _run_disk_mintpy_bridge(
         "crs_epsg": crs_epsg,
         "transform": list(transform),
         "valid_pixel_count": int(np.count_nonzero(qmask)),
-        "median_velocity_std_mmyr": float(np.nanmedian(std_arr[qmask])) if np.any(np.isfinite(std_arr[qmask])) else None,
-        "median_temporal_coherence": float(np.nanmedian(coh_arr[qmask])) if np.any(np.isfinite(coh_arr[qmask])) else None,
+        "median_velocity_std_mmyr": float(np.nanmedian(std_arr[qmask]))
+        if np.any(np.isfinite(std_arr[qmask]))
+        else None,
+        "median_temporal_coherence": float(np.nanmedian(coh_arr[qmask]))
+        if np.any(np.isfinite(coh_arr[qmask]))
+        else None,
     }
     summary_path.write_text(json.dumps(summary_payload, indent=2), encoding="utf-8")
 
-    artifact_paths: dict[str, Path] = {"arrays_npz": arrays_path, "summary_json": summary_path, "mintpy_cfg": cfg_path}
+    artifact_paths: dict[str, Path] = {
+        "arrays_npz": arrays_path,
+        "summary_json": summary_path,
+        "mintpy_cfg": cfg_path,
+    }
     for key, fname in (
         ("velocity_los_mmyr_tif", "geo_velocity_los_mmyr.tif"),
         ("velocity_tif", "geo_velocity.tif"),
@@ -563,7 +707,9 @@ def _run_disk_mintpy_bridge(
         displacement_los_mm=np.empty((0, *vel_arr.shape), dtype=np.float32),
         crs_epsg=crs_epsg,
         transform=transform,
-        reference_latlon=(float(ref_latlon[0]), float(ref_latlon[1])) if ref_latlon is not None else None,
+        reference_latlon=(float(ref_latlon[0]), float(ref_latlon[1]))
+        if ref_latlon is not None
+        else None,
         closure_report=None,
         product_dir=work_path,
         artifact_paths=artifact_paths,
@@ -589,14 +735,26 @@ def estimate_deformation(
     city_cfg = _extract_attr(config, "city", config)
     pipeline_cfg = _extract_attr(config, "pipeline", config)
 
-    city_id = str(_extract_attr(city_cfg, "city_id", _extract_attr(config, "city_id", "unknown_city")))
-    experiment_id = str(_extract_attr(config, "experiment_id", _extract_attr(pipeline_cfg, "experiment_id", "B0")))
-    config_hash = str(_extract_attr(config, "config_hash", ""))
-    crs_epsg = unwrapped.crs_epsg if unwrapped.crs_epsg is not None else _extract_attr(
-        city_cfg, "utm_epsg", _extract_attr(city_cfg, "crs_epsg", _extract_attr(config, "crs_epsg", None))
+    city_id = str(
+        _extract_attr(city_cfg, "city_id", _extract_attr(config, "city_id", "unknown_city"))
     )
-    raw_transform = unwrapped.transform if unwrapped.transform is not None else _extract_attr(
-        city_cfg, "transform", _extract_attr(config, "transform", None)
+    experiment_id = str(
+        _extract_attr(config, "experiment_id", _extract_attr(pipeline_cfg, "experiment_id", "B0"))
+    )
+    config_hash = str(_extract_attr(config, "config_hash", ""))
+    crs_epsg = (
+        unwrapped.crs_epsg
+        if unwrapped.crs_epsg is not None
+        else _extract_attr(
+            city_cfg,
+            "utm_epsg",
+            _extract_attr(city_cfg, "crs_epsg", _extract_attr(config, "crs_epsg", None)),
+        )
+    )
+    raw_transform = (
+        unwrapped.transform
+        if unwrapped.transform is not None
+        else _extract_attr(city_cfg, "transform", _extract_attr(config, "transform", None))
     )
     out_transform: tuple[float, float, float, float, float, float] | None = None
     if raw_transform is not None and len(raw_transform) >= 6:
@@ -610,7 +768,14 @@ def estimate_deformation(
     closure_tol = float(_extract_attr(pipeline_cfg, "triplet_tolerance_rad", 0.5))
     apply_closure_mask = bool(_extract_attr(pipeline_cfg, "mask_closure_failures", False))
 
-    with stage_profiler("inversion_velocity", work_path, ledger, module_id="MOD-06", run_id=run_id, config_hash=config_hash):
+    with stage_profiler(
+        "inversion_velocity",
+        work_path,
+        ledger,
+        module_id="MOD-06",
+        run_id=run_id,
+        config_hash=config_hash,
+    ):
         if unwrapped.unwrapped_phase_rad is None:
             return _run_disk_mintpy_bridge(
                 unwrapped=unwrapped,
@@ -624,7 +789,9 @@ def estimate_deformation(
                 wavelength_m=wavelength_m,
                 min_temp_coh=min_temp_coh,
                 coherence_weights=coherence_weights,
-                ref_latlon=(float(ref_latlon[0]), float(ref_latlon[1])) if ref_latlon is not None else None,
+                ref_latlon=(float(ref_latlon[0]), float(ref_latlon[1]))
+                if ref_latlon is not None
+                else None,
                 crs_epsg_target=int(crs_epsg) if crs_epsg is not None else None,
             )
 
@@ -692,7 +859,9 @@ def estimate_deformation(
             "median_velocity_std_mmyr": float(np.nanmedian(std_masked[quality_mask]))
             if np.any(np.isfinite(std_masked[quality_mask]))
             else None,
-            "median_temporal_coherence": float(np.nanmedian(inv_result.temporal_coherence[quality_mask])),
+            "median_temporal_coherence": float(
+                np.nanmedian(inv_result.temporal_coherence[quality_mask])
+            ),
             "closure": closure_report.summary_dict(),
         }
         summary_path.write_text(json.dumps(summary_payload, indent=2), encoding="utf-8")
@@ -714,7 +883,9 @@ def estimate_deformation(
             displacement_los_mm=inv_result.displacement_los_mm,
             crs_epsg=int(crs_epsg) if crs_epsg is not None else None,
             transform=out_transform,
-            reference_latlon=(float(ref_latlon[0]), float(ref_latlon[1])) if ref_latlon is not None else None,
+            reference_latlon=(float(ref_latlon[0]), float(ref_latlon[1]))
+            if ref_latlon is not None
+            else None,
             closure_report=closure_report,
             product_dir=work_path,
             artifact_paths={"arrays_npz": arrays_path, "summary_json": summary_path},

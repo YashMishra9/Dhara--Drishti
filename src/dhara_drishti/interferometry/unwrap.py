@@ -368,6 +368,43 @@ def unwrap_raster_with_snaphu(
     return unw_file, cc_file
 
 
+def _write_isce_binary_and_xml(raster_path: Path, isce_dtype: str) -> None:
+    """Convert an on-disk rasterio GeoTIFF into ISCE2 raw binary + `.xml` sidecar for MintPy."""
+    import rasterio  # type: ignore
+
+    if not raster_path.is_file():
+        return
+    with rasterio.open(raster_path) as src:
+        if src.driver == "ISCE":
+            return
+        arr = src.read(1)
+        height, width = int(src.height), int(src.width)
+
+    if isce_dtype == "BYTE":
+        out_arr = np.where(arr > 0, np.clip(arr, 1, 255), 0).astype(np.uint8)
+    elif isce_dtype == "FLOAT":
+        out_arr = np.asarray(arr, dtype="<f4")
+    else:
+        raise UnwrappingError(f"Unsupported ISCE sidecar dtype {isce_dtype!r}.")
+
+    tmp_bin = raster_path.with_suffix(raster_path.suffix + ".tmp_isce")
+    out_arr.tofile(tmp_bin)
+    tmp_bin.replace(raster_path)
+    xml_path = Path(f"{raster_path}.xml")
+    xml_path.write_text(
+        "<imageFile>\n"
+        f'  <property name="width"><value>{width}</value></property>\n'
+        f'  <property name="length"><value>{height}</value></property>\n'
+        '  <property name="number_bands"><value>1</value></property>\n'
+        f'  <property name="data_type"><value>{isce_dtype}</value></property>\n'
+        '  <property name="scheme"><value>BIL</value></property>\n'
+        '  <property name="byte_order"><value>l</value></property>\n'
+        f'  <property name="file_name"><value>{raster_path.name}</value></property>\n'
+        "</imageFile>\n",
+        encoding="utf-8",
+    )
+
+
 def _check_external_unwrapper(backend: Literal["snaphu", "tophu"]) -> str:
     """Verify external binary or module availability before spawning long SAR jobs."""
     if backend == "snaphu":
@@ -655,6 +692,10 @@ def run_interferometry_and_unwrap(
                         pre_unwrap_coherence_min=coh_min,
                     )
                     _run_external_unwrapper_cmd(cmd, work_dir=spec.pair_dir)
+                if used_merged_gdal:
+                    _write_isce_binary_and_xml(spec.unw_path, "FLOAT")
+                    _write_isce_binary_and_xml(spec.cor_path, "FLOAT")
+                    _write_isce_binary_and_xml(spec.conncomp_path, "BYTE")
                 if (
                     not spec.unw_path.is_file()
                     or spec.unw_path.stat().st_size == 0

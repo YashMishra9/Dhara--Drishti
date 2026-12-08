@@ -31,10 +31,10 @@ class InversionResult:
     """Epoch-resolved LOS displacement cube and inversion fit diagnostics."""
 
     epochs: tuple[EpochMeta, ...]
-    displacement_los_m: np.ndarray     # (n_epochs, H, W), NaN outside valid_mask
-    displacement_los_mm: np.ndarray    # (n_epochs, H, W), NaN outside valid_mask
-    residual_rms_rad: np.ndarray       # (H, W)
-    temporal_coherence: np.ndarray     # (H, W) in [0, 1]
+    displacement_los_m: np.ndarray  # (n_epochs, H, W), NaN outside valid_mask
+    displacement_los_mm: np.ndarray  # (n_epochs, H, W), NaN outside valid_mask
+    residual_rms_rad: np.ndarray  # (H, W)
+    temporal_coherence: np.ndarray  # (H, W) in [0, 1]
     reference_rc: tuple[int, int]
     valid_mask: np.ndarray
     matrix_rank: int
@@ -89,7 +89,7 @@ def _solve_chunked_wls(
 
     for start in range(0, n_px, chunk_size):
         end = min(start + chunk_size, n_px)
-        y_blk = y_valid[:, start:end]        # (M, K)
+        y_blk = y_valid[:, start:end]  # (M, K)
         w_blk = weights_valid[:, start:end]  # (M, K)
 
         # Normal matrices across K pixels: (K, E-1, E-1) and RHS (K, E-1)
@@ -167,7 +167,9 @@ def invert_sbas_network(
     valid_idx = np.flatnonzero(base_valid.ravel())
     y_valid = dphi_rel.reshape(n_pairs, -1)[:, valid_idx]  # (n_pairs, n_valid)
 
-    use_wls = coherence_weights and unwrapped.coherence is not None and len(network.edges) > n_epochs - 1
+    use_wls = (
+        coherence_weights and unwrapped.coherence is not None and len(network.edges) > n_epochs - 1
+    )
     if use_wls:
         coh = np.asarray(unwrapped.coherence, dtype=np.float64).reshape(n_pairs, -1)[:, valid_idx]
         weights = np.clip(coh, 0.05, 1.0) ** 2
@@ -237,23 +239,36 @@ def build_mintpy_config_text(
     utm_epsg: int | None = None,
 ) -> str:
     """Render reproducible MintPy `smallbaselineApp.cfg` parameters for ISCE2 stacks."""
-    ref_lalo = f"{reference_latlon[0]:.6f}, {reference_latlon[1]:.6f}" if reference_latlon else "auto"
+    ref_lalo = (
+        f"{reference_latlon[0]:.6f}, {reference_latlon[1]:.6f}" if reference_latlon else "auto"
+    )
     stack_root = Path(coreg_dir) if coreg_dir is not None else Path(unwrapped_dir)
-    geom_root = Path(geom_reference_dir) if geom_reference_dir is not None else stack_root / "merged" / "geom_reference"
+    geom_root = (
+        Path(geom_reference_dir)
+        if geom_reference_dir is not None
+        else stack_root / "merged" / "geom_reference"
+    )
     meta_file = stack_root / "reference" / "IW*.xml"
+    baseline_dir = stack_root / "baselines"
     unw_glob = Path(unwrapped_dir) / "interferograms" / "*" / "filt_*.unw"
     cor_glob = Path(unwrapped_dir) / "interferograms" / "*" / "filt_*.cor"
     conn_glob = Path(unwrapped_dir) / "interferograms" / "*" / "filt_*.unw.conncomp"
+
+    def _pick_geom(stem: str) -> Path:
+        multilooked = geom_root / f"{stem}.rdr"
+        return multilooked if multilooked.is_file() else geom_root / f"{stem}.rdr.full"
+
     lines = [
         "mintpy.load.processor        = isce",
         f"mintpy.load.metaFile         = {meta_file}",
+        f"mintpy.load.baselineDir      = {baseline_dir}",
         f"mintpy.load.unwFile          = {unw_glob}",
         f"mintpy.load.corFile          = {cor_glob}",
         f"mintpy.load.connCompFile     = {conn_glob}",
-        f"mintpy.load.demFile          = {geom_root / 'hgt.rdr.full'}",
-        f"mintpy.load.lookupYFile      = {geom_root / 'lat.rdr.full'}",
-        f"mintpy.load.lookupXFile      = {geom_root / 'lon.rdr.full'}",
-        f"mintpy.load.incAngleFile     = {geom_root / 'los.rdr.full'}",
+        f"mintpy.load.demFile          = {_pick_geom('hgt')}",
+        f"mintpy.load.lookupYFile      = {_pick_geom('lat')}",
+        f"mintpy.load.lookupXFile      = {_pick_geom('lon')}",
+        f"mintpy.load.incAngleFile     = {_pick_geom('los')}",
         f"mintpy.reference.lalo        = {ref_lalo}",
         f"mintpy.networkInversion.weightFunc = {network_inversion_weight}",
         f"mintpy.networkInversion.minTempCoh = {min_temporal_coherence}",

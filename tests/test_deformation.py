@@ -103,7 +103,9 @@ def test_velocity_formal_std_error_and_2_epoch_nan() -> None:
     # Two epochs -> valid velocity, NaN std error (dof=0, never invented zero!).
     d2 = np.zeros((2, 3, 3), dtype=np.float32)
     d2[1, :, :] = -20.0
-    v2, se2 = estimate_los_velocity(d2, (date(2024, 1, 1), date(2025, 1, 1)), np.ones((3, 3), dtype=bool))
+    v2, se2 = estimate_los_velocity(
+        d2, (date(2024, 1, 1), date(2025, 1, 1)), np.ones((3, 3), dtype=bool)
+    )
     assert np.isfinite(v2).all()
     assert np.isnan(se2).all()
 
@@ -202,10 +204,19 @@ def test_build_mintpy_config_text_and_zero_pixel_mask_error(tmp_path: Path) -> N
         utm_epsg=32643,
     )
     assert "mintpy.load.processor        = isce" in cfg_txt
+    assert "mintpy.load.baselineDir" in cfg_txt
+    assert "hgt.rdr.full" in cfg_txt
     assert "28.581000, 77.091000" in cfg_txt
     assert "mintpy.troposphericDelay.method    = no" in cfg_txt
     assert "mintpy.load.lookupYFile" in cfg_txt
     assert "EPSG:32643" in cfg_txt
+
+    geom_dir = tmp_path / "tops_stack" / "merged" / "geom_reference"
+    geom_dir.mkdir(parents=True)
+    for stem in ("hgt", "lat", "lon", "los"):
+        (geom_dir / f"{stem}.rdr").write_bytes(b"ml")
+    cfg_ml = build_mintpy_config_text(tmp_path, coreg_dir=tmp_path / "tops_stack", utm_epsg=32643)
+    assert "hgt.rdr\n" in cfg_ml and "hgt.rdr.full" not in cfg_ml
 
 
 def test_disk_mintpy_bridge_executes_and_validates_utm_outputs(
@@ -220,7 +231,12 @@ def test_disk_mintpy_bridge_executes_and_validates_utm_outputs(
     unw_dir = tmp_path / "interferometry"
     unw_dir.mkdir()
     (unw_dir / "unwrapped_stack_manifest.json").write_text(
-        json.dumps({"coreg_dir": str(tmp_path / "tops_stack"), "geom_reference_dir": str(tmp_path / "geom")}),
+        json.dumps(
+            {
+                "coreg_dir": str(tmp_path / "tops_stack"),
+                "geom_reference_dir": str(tmp_path / "geom"),
+            }
+        ),
         encoding="utf-8",
     )
     unwrapped = UnwrappedStackManifest(
@@ -235,7 +251,11 @@ def test_disk_mintpy_bridge_executes_and_validates_utm_outputs(
         unwrapped_dir=unw_dir,
     )
 
-    monkeypatch.setattr(vel_mod.shutil, "which", lambda tool: f"/usr/bin/{tool}" if tool == "smallbaselineApp.py" else None)
+    monkeypatch.setattr(
+        vel_mod.shutil,
+        "which",
+        lambda tool: f"/usr/bin/{tool}" if tool == "smallbaselineApp.py" else None,
+    )
 
     def _fake_mintpy(cmd, cwd=None, capture_output=True, text=True, check=False):  # type: ignore[no-untyped-def]
         geo = Path(cwd) / "geo"
@@ -252,7 +272,9 @@ def test_disk_mintpy_bridge_executes_and_validates_utm_outputs(
             quality_mask=qmask,
         )
         (geo / "geo_metadata.json").write_text(
-            json.dumps({"crs_epsg": 32643, "transform": [25.0, 0.0, 700000.0, 0.0, -25.0, 3170000.0]}),
+            json.dumps(
+                {"crs_epsg": 32643, "transform": [25.0, 0.0, 700000.0, 0.0, -25.0, 3170000.0]}
+            ),
             encoding="utf-8",
         )
         return subprocess.CompletedProcess(args=cmd, returncode=0, stdout="", stderr="")
@@ -335,7 +357,9 @@ def test_mintpy_meter_to_millimeter_unit_scaling_and_warp_guard(
     assert float(vel_arr[0, 0]) == pytest.approx(-25.0, abs=1e-4)
     assert float(std_arr[0, 0]) == pytest.approx(2.0, abs=1e-4)
 
-    monkeypatch.setattr(vel_mod.shutil, "which", lambda tool: "/usr/bin/gdalwarp" if tool == "gdalwarp" else None)
+    monkeypatch.setattr(
+        vel_mod.shutil, "which", lambda tool: "/usr/bin/gdalwarp" if tool == "gdalwarp" else None
+    )
     calls: list[list[str]] = []
 
     def _fake_warp(cmd, cwd=None, capture_output=True, text=True, check=False):  # type: ignore[no-untyped-def]

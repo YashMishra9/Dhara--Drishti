@@ -508,6 +508,10 @@ def test_merged_slc_vrt_to_mod05_unwrap_end_to_end_when_installed(tmp_path: Path
         assert manifest.failed_pairs == ()
         pair_dir = tmp_path / f"out_{backend}" / "interferograms" / net.edges[0].pair_id
         assert (pair_dir / "filt_fine.unw").is_file()
+        assert (pair_dir / "filt_fine.unw.xml").is_file()
+        assert (pair_dir / "filt_fine.cor.xml").is_file()
+        assert (pair_dir / "filt_fine.unw.conncomp.xml").is_file()
         with rasterio.open(pair_dir / "filt_fine.unw") as src:
+            assert src.driver == "ISCE"
             assert src.shape == (64, 64)
             assert np.any(np.isfinite(src.read(1)))
