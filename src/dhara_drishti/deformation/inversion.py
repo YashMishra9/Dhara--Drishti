@@ -275,6 +275,7 @@ def build_mintpy_config_text(
         f"mintpy.troposphericDelay.method    = {tropospheric_delay_method}",
         "mintpy.deramp                = linear",
         "mintpy.geocode               = yes",
+        "mintpy.plot                  = no",
     ]
     if utm_epsg is not None:
         lines.append(f"# target_comparison_crs      = EPSG:{int(utm_epsg)}")

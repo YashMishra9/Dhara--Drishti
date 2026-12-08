@@ -208,6 +208,7 @@ def test_build_mintpy_config_text_and_zero_pixel_mask_error(tmp_path: Path) -> N
     assert "hgt.rdr.full" in cfg_txt
     assert "28.581000, 77.091000" in cfg_txt
     assert "mintpy.troposphericDelay.method    = no" in cfg_txt
+    assert "mintpy.plot                  = no" in cfg_txt
     assert "mintpy.load.lookupYFile" in cfg_txt
     assert "EPSG:32643" in cfg_txt
 
@@ -217,6 +218,62 @@ def test_build_mintpy_config_text_and_zero_pixel_mask_error(tmp_path: Path) -> N
         (geom_dir / f"{stem}.rdr").write_bytes(b"ml")
     cfg_ml = build_mintpy_config_text(tmp_path, coreg_dir=tmp_path / "tops_stack", utm_epsg=32643)
     assert "hgt.rdr\n" in cfg_ml and "hgt.rdr.full" not in cfg_ml
+
+
+def test_ensure_matching_mintpy_geometry_resamples_for_custom_multilook(tmp_path: Path) -> None:
+    import importlib.util
+
+    if importlib.util.find_spec("rasterio") is None:
+        pytest.skip("Optional rasterio dependency not installed")
+
+    from dhara_drishti.deformation.velocity import (
+        _ensure_matching_mintpy_geometry,
+        _parse_isce_xml_dims,
+    )
+
+    unw_dir = tmp_path / "unw"
+    pdir = unw_dir / "interferograms" / "20210103_20210115"
+    pdir.mkdir(parents=True)
+    (pdir / "filt_fine.unw").write_bytes(b"\x00" * (4 * 6 * 4))
+    (pdir / "filt_fine.unw.xml").write_text(
+        '<imageFile><property name="width"><value>6</value></property>'
+        '<property name="length"><value>4</value></property></imageFile>\n',
+        encoding="utf-8",
+    )
+
+    geom_dir = tmp_path / "geom_reference"
+    geom_dir.mkdir(parents=True)
+    # Existing .rdr is 12x8 (mismatch against 6x4 target), .rdr.full is 24x16
+    (geom_dir / "hgt.rdr").write_bytes(b"\x00")
+    (geom_dir / "hgt.rdr.xml").write_text(
+        '<imageFile><property name="width"><value>12</value></property>'
+        '<property name="length"><value>8</value></property></imageFile>\n',
+        encoding="utf-8",
+    )
+
+    for stem, nbands in (("hgt", 1), ("lat", 1), ("lon", 1), ("los", 2)):
+        arr = np.ones((nbands, 16, 24), dtype="<f4") * (2.0 if nbands == 2 else 1.0)
+        bin_path = geom_dir / f"{stem}.rdr.full"
+        arr.tofile(bin_path)
+        (geom_dir / f"{stem}.rdr.full.xml").write_text(
+            "<imageFile>\n"
+            '  <property name="width"><value>24</value></property>\n'
+            '  <property name="length"><value>16</value></property>\n'
+            f'  <property name="number_bands"><value>{nbands}</value></property>\n'
+            '  <property name="data_type"><value>FLOAT</value></property>\n'
+            '  <property name="scheme"><value>BSQ</value></property>\n'
+            '  <property name="byte_order"><value>l</value></property>\n'
+            f'  <property name="file_name"><value>{bin_path.name}</value></property>\n'
+            "</imageFile>\n",
+            encoding="utf-8",
+        )
+
+    matched = _ensure_matching_mintpy_geometry(unw_dir, geom_dir, tmp_path / "def")
+    assert matched == tmp_path / "def" / "geom_matched"
+    assert _parse_isce_xml_dims(matched / "hgt.rdr.xml") == (6, 4)
+    los_data = np.fromfile(matched / "los.rdr", dtype="<f4")
+    assert los_data.shape == (2 * 4 * 6,)
+    assert np.allclose(los_data, 2.0)
 
 
 def test_disk_mintpy_bridge_executes_and_validates_utm_outputs(
