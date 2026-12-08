@@ -61,8 +61,8 @@ Locked in [DECISION_LOG.md](DECISION_LOG.md):
 
 | Phase | Key Pending Work | Status |
 |---|---|---|
-| `PH-01` | Initialize Python CPU env (`WSL2`/`Linux`), package layout, `MOD-01` config loader, and `MOD-02` telemetry profiler | `IN PROGRESS` |
-| `PH-02` | [Evidence](PH02_ACCEPTANCE.md): three-city ASF/CDSE inventory, COMET/HyP3 audit, CPU tool checks and two-burst ISCE2 co-registration passed. Pending real-pair WS-B handoff verification, WS-C reference/M1 receipts and DEC-09/M2 sign-off. | `PARTIAL` |
+| `PH-01` | CPU environment, package layout, configuration and telemetry are integrated. Sohan, Yash and Saksham supplied passing laptop receipts. Shivani supplied the hardware and DEL-01 receipt and passed 28 checks. Her sandbox blocked the remaining telemetry loopback test. [Saksham](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7510024904) · [Shivani](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7490107367) | `PARTIAL` |
+| `PH-02` | [Evidence](PH02_ACCEPTANCE.md): WS-A catalog and real CPU co-registration/QC complete. WS-B synthetic comparison integrated. Pending real-pair unwrapping/MintPy evidence, complete WS-C reference receipt and DEC-09/M2 sign-off. | `PARTIAL` |
 | `PH-03` | Team approval of `PROPOSED` pilot (`Delhi NCR`, `Ahmedabad` backup), baseline method (`SBAS`), geometry scope (`DEC-11`), and stage pilot `InputManifest` | `PROPOSED` |
 | **`PH-04`** | **First Major Coding Milestone (`M4`):** Implement `MOD-04`–`MOD-07` minimum viable baseline and run `B0` reproducibly on pilot city | `PROPOSED` |
 | `PH-05`–`PH-06` | Profile `B0` stage runtime/RAM/disk, run `B1`/`B2` sanity checks, diagnose actual bottlenecks, freeze numerical quality gates (`DEC-12`), confirm D3 vs D2/D1 path | `PROPOSED` |
