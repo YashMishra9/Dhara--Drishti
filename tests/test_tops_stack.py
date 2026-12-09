@@ -256,3 +256,71 @@ def test_burst_timeout_kills_child_and_publishes_no_product(tmp_path, monkeypatc
     assert process.killed
     assert "private-marker" not in str(error.value)
     assert not list(tmp_path.iterdir())
+
+
+def test_burst_retries_transient_empty_status_then_succeeds(tmp_path, monkeypatch):
+    seen = []
+
+    def popen(args, **kwargs):
+        seen.append(args)
+        if len(seen) < 2:
+            return PopenFixture(1, "TimeoutError: mid-stream drop")
+        root = Path(args[-1]) / "fixture.SAFE"
+        (root / "measurement").mkdir(parents=True)
+        (root / "annotation").mkdir(parents=True)
+        (root / "manifest.safe").write_text("<manifest/>")
+        (root / "annotation" / "test.xml").write_text("<annotation/>")
+        (root / "measurement" / "test.tiff").write_bytes(b"II*\x00fixture")
+        return PopenFixture(0)
+
+    monkeypatch.setattr(staging.subprocess, "Popen", popen)
+    monkeypatch.setattr(staging.time, "sleep", lambda _: None)
+    safe = staging.repackage("burst2safe", ("fixture",), tmp_path)
+    assert len(seen) == 2
+    assert safe.is_dir()
+
+
+def test_runner_preflight_uses_short_hash_python_unwrapper_and_staged_safe_dir(
+    raw_plan, tmp_path, monkeypatch
+):
+    from importlib.machinery import ModuleSpec
+
+    from dhara_drishti.preprocessing import coregister
+
+    raw, config = raw_plan
+    prestaged = tmp_path / "prestaged_safe"
+    prestaged.mkdir()
+    raw["staged_safe_dir"] = str(prestaged)
+    config.input_manifest.write_text(json.dumps(raw))
+    tophu_cfg = replace_unwrapper(config, "tophu")
+
+    monkeypatch.setattr(runner, "os", SimpleNamespace(name="posix"))
+    monkeypatch.delenv("EARTHDATA_USERNAME", raising=False)
+    monkeypatch.delenv("EARTHDATA_PASSWORD", raising=False)
+    monkeypatch.setattr(runner, "earthdata_configured", lambda: False)
+    monkeypatch.setattr(runner.shutil, "which", lambda name: None if name == "tophu" else name)
+    monkeypatch.setattr(
+        coregister.importlib.util,
+        "find_spec",
+        lambda name: ModuleSpec(name, None) if name == "tophu" else None,
+    )
+    seen_roots = []
+    monkeypatch.setattr(
+        runner,
+        "stage_bursts",
+        lambda plan, city, root, ledger: (
+            seen_roots.append(root) or (_ for _ in ()).throw(RuntimeError("stop after staging"))
+        ),
+    )
+
+    result = runner.run_single_experiment(tophu_cfg)
+    assert seen_roots == [prestaged.resolve()]
+    assert len(result.work_dir.parent.name) == 12
+    assert result.failed_stage == "stage_asf_bursts"
+    assert "stop after staging" in result.error_message
+
+
+def replace_unwrapper(config: RunConfig, unwrapper: str) -> RunConfig:
+    from dataclasses import replace
+
+    return replace(config, pipeline=replace(config.pipeline, unwrapper=unwrapper))

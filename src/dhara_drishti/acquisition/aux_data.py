@@ -7,7 +7,7 @@ from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
@@ -64,7 +64,7 @@ def fetch_auxiliary(source: RemoteAuxiliary, target: Path, ledger: CostLedger) -
         temporary = None
         try:
             with (
-                urlopen(source.url, timeout=30) as response,
+                urlopen(source.url, timeout=60) as response,
                 NamedTemporaryFile(dir=target.parent, delete=False) as stream,
             ):
                 temporary = Path(stream.name)
@@ -86,6 +86,12 @@ def fetch_auxiliary(source: RemoteAuxiliary, target: Path, ledger: CostLedger) -
             if attempt == 2 or not 500 <= exc.code <= 599:
                 raise RuntimeError(
                     f"Auxiliary download failed with HTTP {exc.code}: {target.name}"
+                ) from exc
+            time.sleep(2**attempt)
+        except (URLError, TimeoutError, OSError) as exc:
+            if attempt == 2:
+                raise RuntimeError(
+                    f"Auxiliary download failed after 3 attempts ({type(exc).__name__}): {target.name}"
                 ) from exc
             time.sleep(2**attempt)
         finally:

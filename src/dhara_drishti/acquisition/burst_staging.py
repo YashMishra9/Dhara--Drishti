@@ -175,12 +175,16 @@ def repackage(
                     f"ASF burst access denied (HTTP {codes}); check Earthdata credentials, "
                     "ASF Data Access authorization, and the ASF EULA"
                 )
-            if not statuses or any(code < 500 for code in statuses):
+            if any(code < 500 for code in statuses):
                 raise RuntimeError(
                     f"burst2safe exited {process.returncode}; check burst IDs and tool setup"
                 )
             if attempt == 2:
-                raise RuntimeError("burst2safe HTTP 5xx persisted after three attempts")
+                if statuses:
+                    raise RuntimeError("burst2safe HTTP 5xx persisted after three attempts")
+                raise RuntimeError(
+                    f"burst2safe exited {process.returncode} after three attempts; check burst IDs and network connectivity"
+                )
         time.sleep(2**attempt)
     raise AssertionError("burst2safe retry loop did not complete")
 

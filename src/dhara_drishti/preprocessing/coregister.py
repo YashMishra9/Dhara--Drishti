@@ -1,5 +1,6 @@
 """Validate the co-registered stack at the MOD-04/MOD-05 boundary."""
 
+import importlib.util
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -9,6 +10,11 @@ import numpy as np
 from dhara_drishti.acquisition.manifest import Epoch, InputManifest
 from dhara_drishti.config import RunConfig
 from dhara_drishti.telemetry.profiler import CostLedger
+
+
+def unwrapper_available(name: str) -> bool:
+    """Return True if an external CLI binary or Python package exists for ``name``."""
+    return shutil.which(name) is not None or importlib.util.find_spec(name) is not None
 
 
 @dataclass(frozen=True)
@@ -39,7 +45,7 @@ def prepare_and_coregister(
     else:
         if config.pipeline.unwrapper == "poisson_dct_synthetic":
             raise ValueError("Synthetic unwrapping is restricted to synthetic inputs")
-        if shutil.which(config.pipeline.unwrapper) is None:
+        if not unwrapper_available(config.pipeline.unwrapper):
             raise FileNotFoundError(f"Unwrapper not found on PATH: {config.pipeline.unwrapper}")
     return CoregStackManifest(
         inputs.epochs, inputs.crs_epsg, inputs.transform, inputs.coreg_dir, cube

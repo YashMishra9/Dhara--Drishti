@@ -431,3 +431,81 @@ def test_mintpy_meter_to_millimeter_unit_scaling_and_warp_guard(
     monkeypatch.setattr(vel_mod.shutil, "which", lambda tool: None)
     with pytest.raises(InversionError, match="gdalwarp"):
         vel_mod._warp_raster_to_utm(geo_dir / "in.tif", geo_dir / "out.tif", 32643)
+
+
+def test_disk_mintpy_bridge_resumes_from_zero_ambiguity_quick_overview_plot_bug(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import subprocess
+
+    import dhara_drishti.deformation.velocity as vel_mod
+
+    epochs = _make_epochs([0, 12, 24])
+    net = build_pair_network(epochs, NetworkConfig(strategy="dense_sbas", max_temporal_days=24))
+    unw_dir = tmp_path / "interferometry"
+    unw_dir.mkdir()
+    (unw_dir / "unwrapped_stack_manifest.json").write_text(
+        json.dumps(
+            {
+                "coreg_dir": str(tmp_path / "tops_stack"),
+                "geom_reference_dir": str(tmp_path / "geom"),
+            }
+        ),
+        encoding="utf-8",
+    )
+    unwrapped = UnwrappedStackManifest(
+        pair_ids=tuple(e.pair_id for e in net.edges),
+        epochs=net.epochs,
+        network=net,
+        unwrapped_phase_rad=None,
+        coherence=None,
+        connected_components=None,
+        valid_mask=None,
+        unwrapper_backend="snaphu",
+        unwrapped_dir=unw_dir,
+    )
+    monkeypatch.setattr(
+        vel_mod.shutil,
+        "which",
+        lambda tool: f"/usr/bin/{tool}" if tool == "smallbaselineApp.py" else None,
+    )
+    cmds: list[list[str]] = []
+
+    def _fake_mintpy(cmd, cwd=None, capture_output=True, text=True, check=False):  # type: ignore[no-untyped-def]
+        cmds.append(list(cmd))
+        if len(cmds) == 1:
+            return subprocess.CompletedProcess(
+                args=cmd,
+                returncode=1,
+                stdout="",
+                stderr="plot_num_triplet_with_nonzero_integer_ambiguity\nValueError: `bins` must be positive, when an integer",
+            )
+        geo = Path(cwd) / "geo"
+        geo.mkdir(exist_ok=True)
+        np.savez_compressed(
+            geo / "geo_products.npz",
+            velocity_los_mmyr=np.full((4, 4), -10.0, dtype=np.float32),
+            velocity_std_mmyr=np.full((4, 4), 0.5, dtype=np.float32),
+            temporal_coherence=np.full((4, 4), 0.9, dtype=np.float32),
+            quality_mask=np.ones((4, 4), dtype=bool),
+        )
+        (geo / "geo_metadata.json").write_text(
+            json.dumps(
+                {"crs_epsg": 32643, "transform": [25.0, 0.0, 700000.0, 0.0, -25.0, 3170000.0]}
+            ),
+            encoding="utf-8",
+        )
+        return subprocess.CompletedProcess(args=cmd, returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(vel_mod.subprocess, "run", _fake_mintpy)
+    cfg = {
+        "run_id": "MINTPY_RESUME",
+        "experiment_id": "B0",
+        "config_hash": "hash123",
+        "city": {"city_id": "delhi_ncr", "utm_epsg": 32643},
+        "pipeline": {"min_temporal_coherence": 0.5},
+    }
+    product = estimate_deformation(unwrapped, config=cfg, work_dir=tmp_path / "deformation")
+    assert len(cmds) == 2
+    assert cmds[1][-2:] == ["--start", "correct_unwrap_error"]
+    assert product.crs_epsg == 32643

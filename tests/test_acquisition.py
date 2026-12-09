@@ -244,3 +244,89 @@ def test_acquisition_only_command_records_attempt_without_preprocessing(
     summary = json.loads(report.read_text())
     assert summary["status"] == ("FAILED" if fail else "COMPLETED")
     assert (report.parent / "stage_metrics.json").is_file()
+
+
+def test_public_auxiliary_retries_transient_timeout_then_succeeds(monkeypatch, tmp_path):
+    content = b"synthetic orbit after transient timeout"
+    source = aux_data.parse_auxiliary(
+        {
+            "url": "https://example.org/orbit.EOF",
+            "filename": "orbit.EOF",
+            "sha256": sha256(content).hexdigest(),
+        },
+        tmp_path,
+    )
+    attempts = iter(["timeout", "ok"])
+
+    def open_fixture(url, timeout):
+        assert timeout >= 60
+        if next(attempts) == "timeout":
+            raise TimeoutError("transient read timeout")
+        return PublicResponse(content)
+
+    monkeypatch.setattr(aux_data, "urlopen", open_fixture)
+    monkeypatch.setattr(aux_data.time, "sleep", lambda _: None)
+    path = aux_data.fetch_auxiliary(source, tmp_path / "orbit.EOF", CostLedger("fixture", "hash"))
+    assert path.read_bytes() == content
+
+
+def test_load_input_manifest_allows_radar_geometry_staged_coreg(tmp_path):
+    import json
+
+    from dhara_drishti.acquisition.manifest import load_input_manifest
+
+    coreg = tmp_path / "tops"
+    slc = coreg / "merged" / "SLC" / "20200101" / "20200101.slc.full"
+    slc.parent.mkdir(parents=True)
+    slc.write_bytes(b"slc bytes")
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "mode": "staged_coreg",
+                "product_type": "SLC",
+                "geometry": "radar",
+                "city_id": "delhi_ncr",
+                "relative_orbit": 27,
+                "direction": "ascending",
+                "crs_epsg": 32643,
+                "transform": None,
+                "coreg_dir": "tops",
+                "epochs": [
+                    {
+                        "epoch_id": "20200101",
+                        "acquisition_date": "2020-01-01",
+                        "perp_baseline_m": 0.0,
+                    },
+                    {
+                        "epoch_id": "20200113",
+                        "acquisition_date": "2020-01-13",
+                        "perp_baseline_m": 12.0,
+                    },
+                    {
+                        "epoch_id": "20200125",
+                        "acquisition_date": "2020-01-25",
+                        "perp_baseline_m": -8.0,
+                    },
+                ],
+                "artifacts": [
+                    {
+                        "path": "tops/merged/SLC/20200101/20200101.slc.full",
+                        "sha256": sha256(slc.read_bytes()).hexdigest(),
+                    }
+                ],
+            }
+        )
+    )
+    city = CityConfig(
+        "delhi_ncr",
+        (77.0, 28.48, 77.13, 28.62),
+        32643,
+        27,
+        "ascending",
+        date(2020, 1, 1),
+        date(2020, 1, 30),
+    )
+    loaded = load_input_manifest(manifest_path, city)
+    assert loaded.transform is None
+    assert loaded.coreg_dir == coreg.resolve()
