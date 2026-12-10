@@ -455,6 +455,20 @@ def build_isce2_ifg_command(
     ]
 
 
+def isce_conjugate_cross_product(
+    primary_slc: np.ndarray,
+    secondary_slc: np.ndarray,
+) -> np.ndarray:
+    """Multiply ISCE2 SLCs as ``primary * conj(secondary)`` for MintPy compatibility.
+
+    Matches ISCE2 `topsStack/generateIgram.py` (`reference * np.conj(secondary)`),
+    where ground subsidence away from the sensor produces positive wrapped/unwrapped
+    interferometric phase that MintPy (`-wavelength / (4 * pi)`) converts to negative
+    Line-of-Sight displacement.
+    """
+    return np.asarray(primary_slc) * np.conj(secondary_slc)
+
+
 def generate_merged_slc_pair_rasters(
     spec: DiskPairSpec,
     *,
@@ -525,7 +539,7 @@ def generate_merged_slc_pair_rasters(
             arr1 = src_p.read(1, window=win).astype(np.complex64, copy=False)
             arr2 = src_s.read(1, window=win).astype(np.complex64, copy=False)
             igram_ml[out_r0 : out_r0 + n_out] = multilook_complex(
-                np.conj(arr1) * arr2, rng_looks, az_looks
+                isce_conjugate_cross_product(arr1, arr2), rng_looks, az_looks
             )
             p1_ml[out_r0 : out_r0 + n_out] = multilook_complex(
                 (arr1.real * arr1.real + arr1.imag * arr1.imag).astype(np.complex64),
