@@ -111,9 +111,13 @@ def verify_inputs(inputs: InputManifest) -> None:
 
 def verify_artifacts(artifacts: tuple[Artifact, ...]) -> None:
     for item in artifacts:
-        with item.path.open("rb") as file:
-            digest = sha256()
-            for block in iter(lambda: file.read(1024 * 1024), b""):
-                digest.update(block)
-        if digest.hexdigest() != item.sha256:
+        if sha256_file(item.path) != item.sha256:
             raise ValueError(f"SHA-256 mismatch: {item.path}")
+
+
+def sha256_file(path: Path) -> str:
+    digest = sha256()
+    with path.open("rb") as file:
+        for block in iter(lambda: file.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
