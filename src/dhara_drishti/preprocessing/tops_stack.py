@@ -10,10 +10,12 @@ from dataclasses import asdict
 from math import isfinite
 from pathlib import Path
 
-from dhara_drishti.acquisition.burst_staging import BurstPlan
+from dhara_drishti.acquisition.burst_staging import BurstPlan, _validate_safe_product
 from dhara_drishti.acquisition.manifest import Epoch
 from dhara_drishti.config import CityConfig
 from dhara_drishti.telemetry.manifest import write_json
+
+from .residual_qc import measure_stack_offsets
 
 
 def _nonempty(path: Path) -> None:
@@ -68,6 +70,7 @@ def expose_isce_environment() -> None:
 def run_tops_stack(
     plan: BurstPlan, city: CityConfig, staged: Path, work: Path
 ) -> tuple[Epoch, ...]:
+    expose_isce_environment()
     executable = shutil.which("stackSentinel.py")
     bash = shutil.which("bash")
     if not executable or not bash:
@@ -85,6 +88,8 @@ def run_tops_stack(
         )
     if shutil.disk_usage(work.parent).free < plan.min_free_bytes:
         raise OSError("Free space below min_free_bytes before co-registration")
+    for safe in safes:
+        _validate_safe_product(safe)
     work.mkdir()
     for name, artifacts in (("orbits", plan.orbits), ("aux", plan.aux)):
         folder = work / name
@@ -123,22 +128,29 @@ def run_tops_stack(
         "1",
     ]
     log = work / "topsstack.log"
+
+    def run_step(args, description, output):
+        if subprocess.run(args, cwd=work, stdout=output, stderr=subprocess.STDOUT).returncode:
+            output.flush()
+            with log.open("rb") as stream:
+                stream.seek(max(0, log.stat().st_size - 4096))
+                tail = stream.read().decode(errors="replace").strip()
+            raise RuntimeError(f"topsStack {description} failed; see {log}\n{tail}")
+
     with log.open("wb") as output:
-        if subprocess.run(command, cwd=work, stdout=output, stderr=subprocess.STDOUT).returncode:
-            raise RuntimeError(f"topsStack script generation failed; see {log}")
+        run_step(command, "script generation", output)
         scripts = sorted(path for path in (work / "run_files").glob("run_*") if path.is_file())
         if not scripts:
             raise ValueError("topsStack did not generate run scripts")
         for script in scripts:
-            if subprocess.run(
-                [bash, "-e", str(script)], cwd=work, stdout=output, stderr=subprocess.STDOUT
-            ).returncode:
-                raise RuntimeError(f"topsStack {script.name} failed; see {log}")
+            run_step([bash, "-e", str(script)], script.name, output)
 
-    return validate_tops_stack_products(plan, work)
+    return validate_tops_stack_products(plan, city, work)
 
 
-def validate_tops_stack_products(plan: BurstPlan, work: Path) -> tuple[Epoch, ...]:
+def validate_tops_stack_products(
+    plan: BurstPlan, city: CityConfig, work: Path
+) -> tuple[Epoch, ...]:
     """Validate outputs from a completed CPU or manually resumed topsStack run."""
     dates = [day.strftime("%Y%m%d") for day in plan.dates]
     nesd = len(plan.groups[0]) > 1
@@ -181,7 +193,7 @@ def validate_tops_stack_products(plan: BurstPlan, work: Path) -> tuple[Epoch, ..
                 {**asdict(epoch), "acquisition_date": epoch.acquisition_date.isoformat()}
                 for epoch in epochs
             ],
-            "residual_offset_qc": "PENDING",
+            "residual_offset_qc": measure_stack_offsets(merged, dates, city.aoi_bounds),
         },
     )
     return tuple(epochs)

@@ -161,7 +161,45 @@
         "perp_baseline_m": -17.411694555876437
       }
     ],
-    "residual_offset_qc": "PENDING"
+    "residual_offset_qc": {
+      "status": "MEASURED",
+      "method": "Normalized log-amplitude cross-correlation with parabolic peak interpolation",
+      "reference_date": "20210103",
+      "aoi_bounds_wsen": [
+        77.0,
+        28.48,
+        77.13,
+        28.62
+      ],
+      "grid_step_px": 128,
+      "chip_size_px": 128,
+      "search_radius_px": 4,
+      "min_chip_correlation": 0.35,
+      "pairs": {
+        "20210115": {
+          "status": "MEASURED",
+          "candidate_windows": 236,
+          "accepted_windows": 22,
+          "azimuth": {
+            "median_px": 0.004031511801587327,
+            "p95_absolute_px": 0.041025657491825386,
+            "max_absolute_px": 0.04600960338253946
+          },
+          "range": {
+            "median_px": -0.015634772700246456,
+            "p95_absolute_px": 0.043180166259603914,
+            "max_absolute_px": 0.05140491710658551
+          }
+        }
+      },
+      "provenance": {
+        "run_id": "a4bb104af10a44eb8a13eb41c937ec3c",
+        "source_manifest_sha256": "d65046caa474afaf1ba37b1d5dfb4b45ba2ecc532c4b843445cb437bcec13abd",
+        "original_status": "PENDING",
+        "verified_against_csv": "residual_offsets.csv",
+        "csv_sha256_normalized_lf": "2f278380500126b1bf184c33a78930df6e327a317ce6bcdec62973d3ab097fd9"
+      }
+    }
   },
   "resumed_stages": [
     {

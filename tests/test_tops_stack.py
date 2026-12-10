@@ -1,6 +1,8 @@
 """Deterministic command-boundary tests for real-data adapters."""
 
 import json
+import os
+import shutil
 import subprocess
 import sys
 from datetime import date
@@ -8,12 +10,15 @@ from hashlib import sha256
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
+import numpy as np
 import pytest
+from scipy.ndimage import shift
 
 from dhara_drishti.acquisition import burst_staging as staging
 from dhara_drishti.config import CityConfig, PipelineConfig, RunConfig
 from dhara_drishti.orchestrator import runner
 from dhara_drishti.preprocessing import tops_stack
+from dhara_drishti.preprocessing.residual_qc import iter_offset_samples, summarize_offsets
 
 
 @pytest.fixture
@@ -65,6 +70,123 @@ def test_nesd_preflight_requires_isce_looks_before_creating_outputs(raw_plan, mo
     with pytest.raises(RuntimeError, match="NESD requires looks.py"):
         tops_stack.run_tops_stack(plan, config.city, config.output_dir / "safe", work)
     assert not work.exists()
+
+
+@pytest.mark.parametrize("free", [0, 1])
+def test_topsstack_disk_floor_precedes_safe_validation(raw_plan, monkeypatch, free):
+    raw, config = raw_plan
+    plan = staging.load_burst_plan(raw, config.input_manifest, config.city)
+    staged = config.output_dir / "safe"
+    for day in plan.dates:
+        (staged / day.isoformat() / "invalid.SAFE").mkdir(parents=True)
+    work = config.output_dir / "tops"
+    monkeypatch.setattr(tops_stack.shutil, "which", lambda name: name)
+    monkeypatch.setattr(tops_stack, "safe_shell_path", lambda path: True)
+    monkeypatch.setattr(shutil, "disk_usage", lambda path: SimpleNamespace(free=free))
+    error = OSError if free == 0 else ValueError
+    message = "Free space below min_free_bytes" if free == 0 else "Burst SAFE is missing"
+    with pytest.raises(error, match=message):
+        tops_stack.run_tops_stack(plan, config.city, staged, work)
+    assert not work.exists()
+
+
+def test_isce_discovery_is_idempotent_and_keeps_explicit_proj_override(tmp_path, monkeypatch):
+    purelib = tmp_path / "purelib"
+    share = tmp_path / "share"
+    tops = share / "isce2" / "topsStack"
+    apps = purelib / "isce" / "applications"
+    for folder in (tops, apps, share / "gdal", share / "proj"):
+        folder.mkdir(parents=True)
+    monkeypatch.setattr(tops_stack.sys, "prefix", str(tmp_path))
+    monkeypatch.setattr(tops_stack.sysconfig, "get_path", lambda key: str(purelib))
+    monkeypatch.setenv("PATH", "existing-bin")
+    monkeypatch.setenv("PYTHONPATH", "existing-python")
+    monkeypatch.setenv("PROJ_DATA", "custom-proj")
+    monkeypatch.delenv("PROJ_LIB", raising=False)
+    monkeypatch.delenv("GDAL_DATA", raising=False)
+    for _ in range(2):
+        tops_stack.expose_isce_environment()
+    assert os.environ["PATH"].split(os.pathsep) == [str(tops), str(apps), "existing-bin"]
+    assert os.environ["PYTHONPATH"].split(os.pathsep) == [str(tops.parent), "existing-python"]
+    assert os.environ["PROJ_DATA"] == "custom-proj"
+    assert os.environ["PROJ_LIB"] == str(share / "proj")
+    assert os.environ["GDAL_DATA"] == str(share / "gdal")
+
+
+def test_single_burst_uses_geometry_and_reports_backend_failure(raw_plan, monkeypatch):
+    raw, config = raw_plan
+    raw["burst_groups"] = [group[:1] for group in raw["burst_groups"]]
+    plan = staging.load_burst_plan(raw, config.input_manifest, config.city)
+    staged = config.output_dir / "safe"
+    for day in plan.dates:
+        (staged / day.isoformat() / "fixture.SAFE").mkdir(parents=True)
+    work = config.output_dir / "tops"
+    monkeypatch.setattr(
+        tops_stack.shutil, "which", lambda name: None if name == "looks.py" else name
+    )
+    monkeypatch.setattr(tops_stack, "safe_shell_path", lambda path: True)
+    monkeypatch.setattr(tops_stack, "_validate_safe_product", lambda path: None)
+
+    def fail(args, *, cwd, stdout, stderr):
+        assert args[args.index("-C") + 1] == "geometry"
+        assert stderr == subprocess.STDOUT
+        stdout.write(b"fixture divergence")
+        return subprocess.CompletedProcess(args, 1)
+
+    monkeypatch.setattr(
+        tops_stack, "subprocess", SimpleNamespace(run=fail, STDOUT=subprocess.STDOUT)
+    )
+    with pytest.raises(RuntimeError, match="fixture divergence"):
+        tops_stack.run_tops_stack(plan, config.city, staged, work)
+    assert not (work / "coreg_stack_manifest.json").exists()
+
+
+def test_installed_isce_crops_to_intersecting_bursts(monkeypatch):
+    pytest.importorskip("isce")
+    import iscesys.Component
+    from isceobj.Sensor.TOPS.Sentinel1 import Sentinel1
+
+    inside = SimpleNamespace(getBbox=lambda: (28.1, 28.5, 77.0, 77.5))
+    outside = SimpleNamespace(getBbox=lambda: (28.0, 28.5, 78.0, 79.0))
+    touches_edge = SimpleNamespace(getBbox=lambda: (28.1, 28.5, 77.6, 78.0))
+    sensor = SimpleNamespace(
+        product=SimpleNamespace(bursts=[inside, outside, touches_edge]),
+        _tiffSrc=["inside", "outside", "touches"],
+        _elevationAngleVsTau=[None] * 3,
+    )
+    monkeypatch.setattr(iscesys.Component, "createTraitSeq", lambda name: [])
+    Sentinel1.crop(sensor, (28.0, 29.0, 77.0, 77.6))
+    assert sensor.product.bursts == [inside]
+    assert sensor.product.numberOfBursts == 1
+    assert sensor._tiffSrc == ["inside"]
+
+
+def test_residual_qc_selects_aoi_and_measures_signed_subpixel_offset():
+    class Raster:
+        def __init__(self, data):
+            self.RasterYSize, self.RasterXSize = data.shape
+            self.data = data
+
+        def ReadAsArray(self, x, y, width, height):
+            return self.data[y : y + height, x : x + width]
+
+    rng = np.random.default_rng(27)
+    image = rng.uniform(1, 5, size=(385, 385))
+    latitude = np.zeros_like(image)
+    latitude[128, 128] = 28.5
+    longitude = np.full_like(image, 77.05)
+    shifted = shift(image, (0.25, -0.35), order=3)
+    rows = list(
+        iter_offset_samples(
+            *map(Raster, (image, shifted, latitude, longitude)), (77.0, 28.48, 77.13, 28.62)
+        )
+    )
+    assert [(row, col) for row, col, *_ in rows] == [(128, 128)]
+    summary = summarize_offsets(rows)
+    assert summary["accepted_windows"] == 1
+    assert summary["azimuth"]["median_px"] == pytest.approx(0.25, abs=0.15)
+    assert summary["range"]["median_px"] == pytest.approx(-0.35, abs=0.15)
+    assert summarize_offsets([])["status"] == "INCONCLUSIVE"
 
 
 def test_burst_retries_http_5xx_but_not_auth(tmp_path, monkeypatch):
@@ -169,11 +291,15 @@ def test_b0_real_adapter_chain_with_mocked_external_tools(raw_plan, monkeypatch,
         SimpleNamespace(Popen=burst_command, DEVNULL=subprocess.DEVNULL, PIPE=subprocess.PIPE),
     )
     monkeypatch.setattr(tops_stack, "safe_shell_path", lambda path: True)
+    monkeypatch.setattr(
+        tops_stack, "measure_stack_offsets", lambda merged, dates, bounds: {"status": "MEASURED"}
+    )
 
     def tops_command(args, cwd, **kwargs):
         if args[0] == "stackSentinel.py":
             assert args[args.index("-W") + 1] == "slc"
             assert args[args.index("-C") + 1] == "NESD"
+            assert args[args.index("-b") + 1] == "28 29 76 78"
             create_file(cwd / "run_files" / "run_01")
         else:
             assert args[:2] == ["bash", "-e"]
@@ -234,7 +360,8 @@ def test_b0_real_adapter_chain_with_mocked_external_tools(raw_plan, monkeypatch,
     if remote:
         assert manifest["auxiliary_transfer_bytes"] == len(b"test fixture")
         assert (result.work_dir / "auxiliary_inputs" / "orbits" / "orbit.EOF").is_file()
-    assert (result.work_dir / "tops_stack" / "coreg_stack_manifest.json").is_file()
+    coreg_manifest = result.work_dir / "tops_stack" / "coreg_stack_manifest.json"
+    assert json.loads(coreg_manifest.read_text())["residual_offset_qc"]["status"] == "MEASURED"
 
 
 def test_burst_timeout_kills_child_and_publishes_no_product(tmp_path, monkeypatch):
