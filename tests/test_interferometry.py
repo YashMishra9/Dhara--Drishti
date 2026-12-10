@@ -33,6 +33,7 @@ from dhara_drishti.interferometry import (
     validate_tops_stack_coreg_dir,
     wrap_phase,
 )
+from dhara_drishti.interferometry.ifg import isce_conjugate_cross_product
 from dhara_drishti.interferometry.unwrap import (
     _build_unwrapper_command,
     _check_external_unwrapper,
@@ -444,6 +445,26 @@ def test_real_snaphu_and_tophu_geotiff_unwrap_when_installed(tmp_path: Path) -> 
             assert rmse < 0.05
 
 
+def test_isce_conjugate_cross_product_matches_mintpy_los_sign() -> None:
+    """ISCE2 merged-SLC interferograms must produce +phase for subsidence so MintPy yields < 0 LOS."""
+    rng = np.random.default_rng(11)
+    phi0 = rng.uniform(-np.pi, np.pi, size=(16, 16))
+    wavelength_m = 0.05546576
+    # Subsidence moves ground away from radar (+d_range > 0); ISCE2 SLC carrier phase drops.
+    delta_range_m = np.zeros((16, 16), dtype=np.float64)
+    delta_range_m[4:12, 4:12] = 0.010  # 10 mm range increase (subsidence)
+    phase_shift_rad = (4.0 * np.pi / wavelength_m) * delta_range_m
+
+    ref_slc = np.exp(1j * phi0).astype(np.complex64)
+    sec_slc = np.exp(1j * (phi0 - phase_shift_rad)).astype(np.complex64)
+    igram = isce_conjugate_cross_product(ref_slc, sec_slc)
+    wrapped = np.angle(igram)
+
+    assert np.mean(wrapped[4:12, 4:12]) > 2.0
+    disp_m = wrapped * (-wavelength_m / (4.0 * np.pi))
+    assert float(np.mean(disp_m[4:12, 4:12])) == pytest.approx(-0.010, abs=1e-4)
+
+
 def test_merged_slc_vrt_to_mod05_unwrap_end_to_end_when_installed(tmp_path: Path) -> None:
     import importlib.util
 
@@ -465,9 +486,8 @@ def test_merged_slc_vrt_to_mod05_unwrap_end_to_end_when_installed(tmp_path: Path
 
     rows, cols = 128, 128
     yy, xx = np.mgrid[0:rows, 0:cols]
-    true_phase = (-6.0 * np.exp(-(((yy - 64.0) ** 2 + (xx - 64.0) ** 2) / 500.0))).astype(
-        np.float32
-    )
+    # Simulate subsidence away from radar: positive ISCE2 delta_phase_rad -> negative MintPy LOS disp.
+    true_phase = (6.0 * np.exp(-(((yy - 64.0) ** 2 + (xx - 64.0) ** 2) / 500.0))).astype(np.float32)
     rng = np.random.default_rng(7)
     slc1 = np.exp(1j * rng.uniform(-np.pi, np.pi, size=(rows, cols))).astype(np.complex64)
     slc2 = (slc1 * np.exp(-1j * true_phase)).astype(np.complex64)
@@ -514,4 +534,7 @@ def test_merged_slc_vrt_to_mod05_unwrap_end_to_end_when_installed(tmp_path: Path
         with rasterio.open(pair_dir / "filt_fine.unw") as src:
             assert src.driver == "ISCE"
             assert src.shape == (64, 64)
-            assert np.any(np.isfinite(src.read(1)))
+            arr = src.read(1).astype(np.float64)
+            assert np.any(np.isfinite(arr))
+            # Verify unwrapped phase retains exact ISCE2 subsidence sign (+center relative to border).
+            assert float(arr[32, 32] - np.median(arr[0:6, 0:6])) > 4.5
