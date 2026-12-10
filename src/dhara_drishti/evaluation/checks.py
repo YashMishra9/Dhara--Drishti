@@ -10,20 +10,24 @@ Implements EVALUATION_PROTOCOL.md Sections 3, 5.2, 7, and 9:
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from datetime import date
-import math
 from pathlib import Path
 from typing import Literal, Sequence
 
 import numpy as np
+import yaml
 from scipy.stats import spearmanr
 
 from dhara_drishti.evaluation.align import (
+    HAS_PYPROJ,
     AlignedPairGrids,
     EvaluationContractError,
     RasterGrid,
+    Transformer,
     align_baseline_and_candidate,
+    validate_utm_epsg,
 )
 
 GRADE_A_CAVEAT = (
@@ -148,6 +152,26 @@ class CgwbCheckResult:
     pearson_r: float | None
     spearman_rho: float | None
     cgwb_correlation_note: str
+
+
+@dataclass(frozen=True)
+class ReferenceScreenResult:
+    """Pre-PH-07 screening diagnostics for locked stable reference coordinates."""
+
+    ref_latlon: tuple[float, float]
+    ref_utm_xy: tuple[float, float]
+    ref_row_col: tuple[int, int] | None
+    in_bounds: bool
+    is_interior: bool
+    is_valid_finite: bool
+    velocity_mmyr: float | None
+    temporal_coherence: float | None
+    backup_latlon: tuple[float, float] | None
+    backup_velocity_mmyr: float | None
+    backup_diff_mmyr: float | None
+    sigma_stable_mmyr: float | None
+    status: Literal["PASS", "WARN", "FAIL"]
+    notes: tuple[str, ...] = field(default_factory=tuple)
 
 
 @dataclass(frozen=True)
@@ -350,7 +374,9 @@ def check_b1_hotspots(
             )
         )
 
-    overall: Literal["PASS", "WARN", "FAIL"] = "FAIL" if any_fail else ("WARN" if any_warn else "PASS")
+    overall: Literal["PASS", "WARN", "FAIL"] = (
+        "FAIL" if any_fail else ("WARN" if any_warn else "PASS")
+    )
     return B1SanityReport(status=overall, zone_details=tuple(details))
 
 
@@ -362,10 +388,14 @@ def _decimal_year_to_date(dec_year: float) -> date:
     return date.fromordinal(date(year, 1, 1).toordinal() + ordinal)
 
 
-def _fit_wls_slope(t_years: np.ndarray, y_mm: np.ndarray, sig_mm: np.ndarray) -> tuple[float, float]:
+def _fit_wls_slope(
+    t_years: np.ndarray, y_mm: np.ndarray, sig_mm: np.ndarray
+) -> tuple[float, float]:
     n = t_years.size
     if n < 3:
-        raise EvaluationContractError(f"At least 3 GNSS epochs required to fit rate and std err; got {n}.")
+        raise EvaluationContractError(
+            f"At least 3 GNSS epochs required to fit rate and std err; got {n}."
+        )
     weights = np.where(np.isfinite(sig_mm) & (sig_mm > 0.0), 1.0 / (sig_mm**2), 1.0)
     w_sum = float(np.sum(weights))
     t_bar = float(np.sum(weights * t_years) / w_sum)
@@ -388,7 +418,9 @@ def parse_unr_tenv3(
     end_date: date | None = None,
 ) -> GnssVelocityEstimate:
     """Parse UNR NGL `.tenv3` text or file and estimate linear ENU velocities (`mm/yr`)."""
-    if isinstance(source, Path) or (isinstance(source, str) and "\n" not in source and Path(source).exists()):
+    if isinstance(source, Path) or (
+        isinstance(source, str) and "\n" not in source and Path(source).exists()
+    ):
         text = Path(source).read_text(encoding="utf-8")
     else:
         text = str(source)
@@ -567,9 +599,7 @@ def check_asc_desc_consistency(
     else:
         a_c = v_asc - np.mean(v_asc)
         d_c = v_desc - np.mean(v_desc)
-        r_val = float(
-            np.sum(a_c * d_c) / math.sqrt(float(np.sum(a_c**2)) * float(np.sum(d_c**2)))
-        )
+        r_val = float(np.sum(a_c * d_c) / math.sqrt(float(np.sum(a_c**2)) * float(np.sum(d_c**2))))
         r_val = max(-1.0, min(1.0, r_val))
         status = "OK"
 
@@ -654,7 +684,11 @@ def determine_validation_grade(
     has_b2_check: bool = False,
 ) -> tuple[Literal["A", "B", "C"], str]:
     """Stamp explicit Validation Evidence Grade (`A` / `B` / `C`) and mandatory caveat."""
-    if gnss_result is not None and gnss_result.n_stations > 0 and gnss_result.gnss_rmse_mmyr is not None:
+    if (
+        gnss_result is not None
+        and gnss_result.n_stations > 0
+        and gnss_result.gnss_rmse_mmyr is not None
+    ):
         return ("A", GRADE_A_CAVEAT)
 
     has_asc_desc = (
@@ -714,4 +748,241 @@ def run_independent_checks(
         cgwb_result=cgwb_res,
         validation_grade=grade,
         grade_caveat=caveat,
+    )
+
+
+def wgs84_to_utm_xy(lat_deg: float, lon_deg: float, utm_epsg: int) -> tuple[float, float]:
+    """Project WGS84 `(lat_deg, lon_deg)` to metric WGS84 UTM `(easting, northing)`."""
+    epsg = validate_utm_epsg(utm_epsg)
+    if HAS_PYPROJ and Transformer is not None:
+        transformer = Transformer.from_crs("EPSG:4326", f"EPSG:{epsg}", always_xy=True)
+        easting, northing = transformer.transform(float(lon_deg), float(lat_deg))
+        return (float(easting), float(northing))
+
+    is_north = 32601 <= epsg <= 32660
+    is_south = 32701 <= epsg <= 32760
+    if not (is_north or is_south):
+        raise EvaluationContractError(
+            f"Pure-Python UTM fallback requires WGS84 UTM EPSG (326xx/327xx); got EPSG:{epsg}."
+        )
+    zone = epsg % 100
+    lon0 = math.radians((zone - 1) * 6.0 - 180.0 + 3.0)
+    phi = math.radians(float(lat_deg))
+    lam = math.radians(float(lon_deg))
+
+    a = 6378137.0
+    f = 1.0 / 298.257223563
+    e2 = f * (2.0 - f)
+    ep2 = e2 / (1.0 - e2)
+    k0 = 0.9996
+
+    sin_phi = math.sin(phi)
+    cos_phi = math.cos(phi)
+    tan_phi = math.tan(phi)
+    n_val = a / math.sqrt(1.0 - e2 * sin_phi * sin_phi)
+    t_val = tan_phi * tan_phi
+    c_val = ep2 * cos_phi * cos_phi
+    a_val = cos_phi * (lam - lon0)
+
+    e4 = e2 * e2
+    e6 = e4 * e2
+    m_val = a * (
+        (1.0 - e2 / 4.0 - 3.0 * e4 / 64.0 - 5.0 * e6 / 256.0) * phi
+        - (3.0 * e2 / 8.0 + 3.0 * e4 / 32.0 + 45.0 * e6 / 1024.0) * math.sin(2.0 * phi)
+        + (15.0 * e4 / 256.0 + 45.0 * e6 / 1024.0) * math.sin(4.0 * phi)
+        - (35.0 * e6 / 3072.0) * math.sin(6.0 * phi)
+    )
+    easting = 500000.0 + k0 * n_val * (
+        a_val
+        + (1.0 - t_val + c_val) * (a_val**3) / 6.0
+        + (5.0 - 18.0 * t_val + t_val * t_val + 72.0 * c_val - 58.0 * ep2) * (a_val**5) / 120.0
+    )
+    northing = (0.0 if is_north else 10000000.0) + k0 * (
+        m_val
+        + n_val
+        * tan_phi
+        * (
+            0.5 * a_val * a_val
+            + (5.0 - t_val + 9.0 * c_val + 4.0 * c_val * c_val) * (a_val**4) / 24.0
+            + (61.0 - 58.0 * t_val + t_val * t_val + 600.0 * c_val - 330.0 * ep2)
+            * (a_val**6)
+            / 720.0
+        )
+    )
+    return (float(easting), float(northing))
+
+
+def wgs84_bbox_to_utm(
+    bounds_wsen: tuple[float, float, float, float],
+    utm_epsg: int,
+) -> tuple[float, float, float, float]:
+    """Project WGS84 `[west, south, east, north]` to UTM `[xmin, ymin, xmax, ymax]`."""
+    west, south, east, north = (float(v) for v in bounds_wsen)
+    corners = [
+        wgs84_to_utm_xy(south, west, utm_epsg),
+        wgs84_to_utm_xy(south, east, utm_epsg),
+        wgs84_to_utm_xy(north, west, utm_epsg),
+        wgs84_to_utm_xy(north, east, utm_epsg),
+    ]
+    xs = [pt[0] for pt in corners]
+    ys = [pt[1] for pt in corners]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def load_b1_hotspot_zones(
+    config_path: Path | str,
+    city_id: str,
+    *,
+    utm_epsg: int | None = None,
+    primary_only: bool = True,
+) -> tuple[PublishedHotspotZone, ...]:
+    """Load `PublishedHotspotZone` definitions for `city_id` from a B1 hotspot YAML."""
+    cfg_path = Path(config_path)
+    if not cfg_path.exists():
+        raise EvaluationContractError(f"B1 hotspot config not found: {cfg_path}")
+    raw = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict) or not isinstance(raw.get("cities"), dict):
+        raise EvaluationContractError(f"Invalid B1 hotspot YAML structure in {cfg_path}")
+    city_block = raw["cities"].get(city_id)
+    if not isinstance(city_block, dict):
+        raise EvaluationContractError(f"City '{city_id}' missing from B1 hotspot config {cfg_path}")
+
+    target_epsg = validate_utm_epsg(
+        utm_epsg if utm_epsg is not None else city_block.get("utm_epsg")
+    )
+    zones: list[PublishedHotspotZone] = []
+    for entry in city_block.get("zones", []):
+        is_primary = bool(entry.get("primary_subsidence_check", True))
+        if primary_only and not is_primary:
+            continue
+        wgs = entry.get("wgs84_bbox")
+        utm_raw = entry.get("utm_bbox")
+        if utm_raw is not None:
+            utm_box = tuple(float(v) for v in utm_raw[:4])
+            utm_bbox = (utm_box[0], utm_box[1], utm_box[2], utm_box[3])
+        elif wgs is not None and len(wgs) == 4:
+            utm_bbox = wgs84_bbox_to_utm(
+                (float(wgs[0]), float(wgs[1]), float(wgs[2]), float(wgs[3])), target_epsg
+            )
+        else:
+            raise EvaluationContractError(
+                f"B1 zone '{entry.get('name', '?')}' lacks `wgs84_bbox` or `utm_bbox`."
+            )
+        zones.append(
+            PublishedHotspotZone(
+                name=str(entry["name"]),
+                expected_sign=entry["expected_sign"],
+                min_abs_rate_mmyr=float(entry["min_abs_rate_mmyr"]),
+                max_abs_rate_mmyr=float(entry["max_abs_rate_mmyr"]),
+                citation=str(entry["citation"]),
+                utm_bbox=utm_bbox,
+            )
+        )
+    return tuple(zones)
+
+
+def screen_reference_point(
+    grid: RasterGrid,
+    ref_latlon: tuple[float, float],
+    *,
+    backup_latlon: tuple[float, float] | None = None,
+    min_temporal_coherence: float = 0.70,
+    min_edge_margin_px: int = 2,
+    sigma_stable_mmyr: float | None = None,
+) -> ReferenceScreenResult:
+    """Screen locked reference point for finite coverage, interior margin, and coherence."""
+    lat, lon = float(ref_latlon[0]), float(ref_latlon[1])
+    rx, ry = wgs84_to_utm_xy(lat, lon, grid.crs_epsg)
+    a, _, c, _, e, f = grid.transform
+    rows, cols = grid.shape
+    col = int(math.floor((rx - c) / a))
+    row = int(math.floor((ry - f) / e))
+    in_bounds = (0 <= row < rows) and (0 <= col < cols)
+
+    notes: list[str] = []
+    if not in_bounds:
+        return ReferenceScreenResult(
+            ref_latlon=(lat, lon),
+            ref_utm_xy=(rx, ry),
+            ref_row_col=None,
+            in_bounds=False,
+            is_interior=False,
+            is_valid_finite=False,
+            velocity_mmyr=None,
+            temporal_coherence=None,
+            backup_latlon=backup_latlon,
+            backup_velocity_mmyr=None,
+            backup_diff_mmyr=None,
+            sigma_stable_mmyr=sigma_stable_mmyr,
+            status="FAIL",
+            notes=("Locked reference coordinate falls outside raster grid bounds.",),
+        )
+
+    is_interior = (
+        min_edge_margin_px <= row < rows - min_edge_margin_px
+        and min_edge_margin_px <= col < cols - min_edge_margin_px
+    )
+    is_valid = bool(grid.effective_mask[row, col])
+    vel_val = float(grid.values[row, col]) if is_valid else None
+    coh_val: float | None = None
+    if grid.temporal_coherence is not None:
+        raw_coh = float(grid.temporal_coherence[row, col])
+        if math.isfinite(raw_coh):
+            coh_val = raw_coh
+
+    backup_vel: float | None = None
+    backup_diff: float | None = None
+    if backup_latlon is not None:
+        bx, by = wgs84_to_utm_xy(float(backup_latlon[0]), float(backup_latlon[1]), grid.crs_epsg)
+        bcol = int(math.floor((bx - c) / a))
+        brow = int(math.floor((by - f) / e))
+        if (0 <= brow < rows) and (0 <= bcol < cols) and bool(grid.effective_mask[brow, bcol]):
+            backup_vel = float(grid.values[brow, bcol])
+            if vel_val is not None:
+                backup_diff = abs(vel_val - backup_vel)
+
+    status: Literal["PASS", "WARN", "FAIL"] = "PASS"
+    if not is_valid or vel_val is None:
+        status = "FAIL"
+        notes.append("Reference pixel is masked or non-finite.")
+    if coh_val is not None and coh_val < min_temporal_coherence:
+        status = "FAIL"
+        notes.append(f"Reference temporal_coherence={coh_val:.3f} < {min_temporal_coherence:.2f}.")
+    if not is_interior:
+        if status == "PASS":
+            status = "WARN"
+        notes.append(
+            f"Reference pixel ({row}, {col}) lies within {min_edge_margin_px}px of grid edge."
+        )
+    if (
+        backup_diff is not None
+        and sigma_stable_mmyr is not None
+        and sigma_stable_mmyr > 0.0
+        and backup_diff > sigma_stable_mmyr
+    ):
+        if status == "PASS":
+            status = "WARN"
+        notes.append(
+            f"|v_ref - v_backup|={backup_diff:.2f} mm/yr exceeds 1.0*sigma_stable ({sigma_stable_mmyr:.2f})."
+        )
+    if not notes:
+        notes.append(
+            "Reference pixel passes interior, validity, coherence, and stability screening."
+        )
+
+    return ReferenceScreenResult(
+        ref_latlon=(lat, lon),
+        ref_utm_xy=(rx, ry),
+        ref_row_col=(row, col),
+        in_bounds=True,
+        is_interior=is_interior,
+        is_valid_finite=is_valid,
+        velocity_mmyr=vel_val,
+        temporal_coherence=coh_val,
+        backup_latlon=backup_latlon,
+        backup_velocity_mmyr=backup_vel,
+        backup_diff_mmyr=backup_diff,
+        sigma_stable_mmyr=sigma_stable_mmyr,
+        status=status,
+        notes=tuple(notes),
     )

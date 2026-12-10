@@ -12,9 +12,9 @@ Implements EVALUATION_PROTOCOL.md Sections 1, 7, and 10 and DOC03 MOD-08 outputs
 from __future__ import annotations
 
 import csv
-from dataclasses import dataclass, field
 import json
 import math
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -78,7 +78,9 @@ def validate_paired_reporting(result: PairedEvaluationResult) -> None:
 def identify_pareto_frontier(results: Sequence[PairedEvaluationResult]) -> ParetoSummary:
     """Compute non-dominated Pareto set in (compute_wall_sec, rmse_mmyr) space."""
     completed_exp = [
-        r for r in results if not r.is_baseline and r.status == "COMPLETED" and r.rmse_mmyr is not None
+        r
+        for r in results
+        if not r.is_baseline and r.status == "COMPLETED" and r.rmse_mmyr is not None
     ]
     if not completed_exp:
         return ParetoSummary(

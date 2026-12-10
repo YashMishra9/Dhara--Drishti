@@ -7,13 +7,13 @@ Compatible with both `pytest` and `python -m unittest`.
 from __future__ import annotations
 
 import csv
-from datetime import date
 import json
 import math
-from pathlib import Path
 import tempfile
-from types import SimpleNamespace
 import unittest
+from datetime import date
+from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import yaml
@@ -144,7 +144,11 @@ def _make_synthetic_run(
         deformation_manifest=manifest,
         varied_parameters=varied_parameters or {},
         held_constant=held_constant
-        or {"track": "T100", "date_range": ["2023-01-01", "2024-01-01"], "reference_point_latlon": [28.6, 77.1]},
+        or {
+            "track": "T100",
+            "date_range": ["2023-01-01", "2024-01-01"],
+            "reference_point_latlon": [28.6, 77.1],
+        },
         failed_stage="unwrap" if status == "FAILED" else None,
         error_message="Synthetic unwrapper failure" if status == "FAILED" else None,
     )
@@ -211,7 +215,9 @@ class TestGridAlignmentAndMasking(unittest.TestCase):
         self.assertAlmostEqual(out_vals[1, 1], 20.0, places=6)
 
     def test_dual_scale_alignment_intersection_mask_and_coverage(self) -> None:
-        b0_vel, b0_mask, b0_tf = _make_synthetic_bowl_grid(rows=16, cols=16, pixel_m=40.0, noise_std=0.0)
+        b0_vel, b0_mask, b0_tf = _make_synthetic_bowl_grid(
+            rows=16, cols=16, pixel_m=40.0, noise_std=0.0
+        )
         # Coarser 8x8 candidate at 80m, masking out 2 of 64 cells
         exp_vel_80, exp_mask_80, exp_tf = _make_synthetic_bowl_grid(
             rows=8, cols=8, pixel_m=80.0, noise_std=0.0
@@ -290,7 +296,7 @@ class TestIndependentChecksAndValidationGrades(unittest.TestCase):
             n_m = 0.0
             u_m = -0.020 * dt
             lines.append(
-                f"DELH 22JAN0{idx+1} {yr:.4f} 59580 2191 0 77.1 0 {e_m:.6f} 0 {n_m:.6f} 0 {u_m:.6f} 0 0.001 0.001 0.002"
+                f"DELH 22JAN0{idx + 1} {yr:.4f} 59580 2191 0 77.1 0 {e_m:.6f} 0 {n_m:.6f} 0 {u_m:.6f} 0 0.001 0.001 0.002"
             )
         tenv3_text = "\n".join(lines)
         est = parse_unr_tenv3(tenv3_text, start_date=date(2022, 1, 1), end_date=date(2024, 12, 31))
@@ -300,7 +306,9 @@ class TestIndependentChecksAndValidationGrades(unittest.TestCase):
 
         inc_deg = 39.0
         hdg_deg = -13.0
-        expected_los = project_enu_to_los(5.0, 0.0, -20.0, incidence_deg=inc_deg, heading_deg=hdg_deg)
+        expected_los = project_enu_to_los(
+            5.0, 0.0, -20.0, incidence_deg=inc_deg, heading_deg=hdg_deg
+        )
         # Positive uplift -> positive LOS; here subsidence dominates so expected_los < 0
         self.assertLess(expected_los, -15.0)
 
@@ -324,7 +332,9 @@ class TestIndependentChecksAndValidationGrades(unittest.TestCase):
         self.assertIn("point-to-pixel", gnss_cmp.caveat)
 
     def test_b1_sanity_cgwb_asc_desc_and_grades_b_c(self) -> None:
-        vel, mask, tf = _make_synthetic_bowl_grid(rows=20, cols=20, pixel_m=40.0, peak_mmyr=-40.0, noise_std=0.2)
+        vel, mask, tf = _make_synthetic_bowl_grid(
+            rows=20, cols=20, pixel_m=40.0, peak_mmyr=-40.0, noise_std=0.2
+        )
         grid = RasterGrid(vel, mask, crs_epsg=32643, transform=tf)
         zone = PublishedHotspotZone(
             name="Kapashera_Synthetic",
@@ -394,16 +404,26 @@ class TestQualityGateAndReporting(unittest.TestCase):
             uncalibrated = load_gate_config(gate_path)
             self.assertEqual(uncalibrated.status, "TO_BE_DEFINED_AFTER_BASELINE")
 
-            vel, mask, tf = _make_synthetic_bowl_grid(rows=24, cols=24, pixel_m=40.0, peak_mmyr=-40.0, noise_std=0.5)
+            vel, mask, tf = _make_synthetic_bowl_grid(
+                rows=24, cols=24, pixel_m=40.0, peak_mmyr=-40.0, noise_std=0.5
+            )
             stable_mask = np.zeros_like(mask)
             stable_mask[:5, :5] = True
-            b0_grid = RasterGrid(vel, mask, std_err=np.full_like(vel, 0.8), crs_epsg=32643, transform=tf)
+            b0_grid = RasterGrid(
+                vel, mask, std_err=np.full_like(vel, 0.8), crs_epsg=32643, transform=tf
+            )
             stats = compute_baseline_signal_stats(b0_grid, stable_mask)
             locked_gate = calibrate_gate_from_baseline(stats, block_spacing_m=160.0)
             self.assertEqual(locked_gate.status, "LOCKED")
 
             b0_run = _make_synthetic_run(
-                run_id="r0", experiment_id="B0", city_id="delhi_ncr", vel=vel, mask=mask, transform=tf, compute_wall_sec=100.0
+                run_id="r0",
+                experiment_id="B0",
+                city_id="delhi_ncr",
+                vel=vel,
+                mask=mask,
+                transform=tf,
+                compute_wall_sec=100.0,
             )
             cand_run = _make_synthetic_run(
                 run_id="r1",
@@ -429,7 +449,9 @@ class TestQualityGateAndReporting(unittest.TestCase):
             self.assertAlmostEqual(res.compute_time_delta_pct or 0.0, -60.0, places=4)
 
     def test_gate_pass_fail_pareto_and_report_exports(self) -> None:
-        vel, mask, tf = _make_synthetic_bowl_grid(rows=24, cols=24, pixel_m=40.0, peak_mmyr=-45.0, noise_std=0.3)
+        vel, mask, tf = _make_synthetic_bowl_grid(
+            rows=24, cols=24, pixel_m=40.0, peak_mmyr=-45.0, noise_std=0.3
+        )
         stable_mask = np.zeros_like(mask)
         stable_mask[:5, :5] = True
 
@@ -547,10 +569,22 @@ class TestQualityGateAndReporting(unittest.TestCase):
             block_spacing_m=160.0,
         )
         b0 = _make_synthetic_run(
-            run_id="b0", experiment_id="B0", city_id="delhi_ncr", vel=vel, mask=mask, transform=tf, compute_wall_sec=50.0
+            run_id="b0",
+            experiment_id="B0",
+            city_id="delhi_ncr",
+            vel=vel,
+            mask=mask,
+            transform=tf,
+            compute_wall_sec=50.0,
         )
         bad_city = _make_synthetic_run(
-            run_id="c1", experiment_id="EXP-1", city_id="kolkata", vel=vel, mask=mask, transform=tf, compute_wall_sec=20.0
+            run_id="c1",
+            experiment_id="EXP-1",
+            city_id="kolkata",
+            vel=vel,
+            mask=mask,
+            transform=tf,
+            compute_wall_sec=20.0,
         )
         with self.assertRaises(EvaluationContractError):
             evaluate_against_baseline(b0, bad_city, gate)
@@ -628,16 +662,40 @@ class TestQualityGateAndReporting(unittest.TestCase):
             block_spacing_m=160.0,
         )
         b0_del = _make_synthetic_run(
-            run_id="b0_d", experiment_id="B0", city_id="delhi_ncr", vel=vel, mask=mask, transform=tf, compute_wall_sec=100.0
+            run_id="b0_d",
+            experiment_id="B0",
+            city_id="delhi_ncr",
+            vel=vel,
+            mask=mask,
+            transform=tf,
+            compute_wall_sec=100.0,
         )
         exp_del = _make_synthetic_run(
-            run_id="e_d", experiment_id="EXP-1", city_id="delhi_ncr", vel=vel + 2.0, mask=mask, transform=tf, compute_wall_sec=40.0
+            run_id="e_d",
+            experiment_id="EXP-1",
+            city_id="delhi_ncr",
+            vel=vel + 2.0,
+            mask=mask,
+            transform=tf,
+            compute_wall_sec=40.0,
         )
         b0_kol = _make_synthetic_run(
-            run_id="b0_k", experiment_id="B0", city_id="kolkata", vel=vel * 0.2, mask=mask, transform=tf, compute_wall_sec=120.0
+            run_id="b0_k",
+            experiment_id="B0",
+            city_id="kolkata",
+            vel=vel * 0.2,
+            mask=mask,
+            transform=tf,
+            compute_wall_sec=120.0,
         )
         exp_kol = _make_synthetic_run(
-            run_id="e_k", experiment_id="EXP-1", city_id="kolkata", vel=vel * 0.2 + 1.5, mask=mask, transform=tf, compute_wall_sec=50.0
+            run_id="e_k",
+            experiment_id="EXP-1",
+            city_id="kolkata",
+            vel=vel * 0.2 + 1.5,
+            mask=mask,
+            transform=tf,
+            compute_wall_sec=50.0,
         )
 
         r_del = evaluate_against_baseline(b0_del, exp_del, gate)
@@ -653,7 +711,9 @@ class TestQualityGateAndReporting(unittest.TestCase):
             self.assertEqual([r["city_id"] for r in t_rows], ["delhi_ncr", "kolkata"])
 
     def test_validation_grades_a_b_c_inside_evaluate_against_baseline(self) -> None:
-        vel, mask, tf = _make_synthetic_bowl_grid(rows=16, cols=16, pixel_m=40.0, peak_mmyr=-35.0, noise_std=0.2)
+        vel, mask, tf = _make_synthetic_bowl_grid(
+            rows=16, cols=16, pixel_m=40.0, peak_mmyr=-35.0, noise_std=0.2
+        )
         stable_mask = np.zeros_like(mask)
         stable_mask[:4, :4] = True
         gate = GateConfig(
@@ -666,10 +726,22 @@ class TestQualityGateAndReporting(unittest.TestCase):
             block_spacing_m=160.0,
         )
         b0 = _make_synthetic_run(
-            run_id="b0", experiment_id="B0", city_id="delhi_ncr", vel=vel, mask=mask, transform=tf, compute_wall_sec=100.0
+            run_id="b0",
+            experiment_id="B0",
+            city_id="delhi_ncr",
+            vel=vel,
+            mask=mask,
+            transform=tf,
+            compute_wall_sec=100.0,
         )
         cand = _make_synthetic_run(
-            run_id="c1", experiment_id="EXP-1", city_id="delhi_ncr", vel=vel + 0.1, mask=mask, transform=tf, compute_wall_sec=50.0
+            run_id="c1",
+            experiment_id="EXP-1",
+            city_id="delhi_ncr",
+            vel=vel + 0.1,
+            mask=mask,
+            transform=tf,
+            compute_wall_sec=50.0,
         )
 
         # Grade C when no external geodetic/proxy evidence is passed
