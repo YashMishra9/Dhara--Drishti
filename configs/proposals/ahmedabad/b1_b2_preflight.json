@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "city_id": "ahmedabad",
+  "status": "PREFLIGHT_VERIFIED_PENDING_PH08_EXECUTION",
+  "b1_literature_reference": {
+    "citation": "Pandit et al., 2025 (ISPRS Annals of the Photogrammetry, Remote Sensing and Spatial Information Sciences)",
+    "title": "Mapping Land Subsidence in Ahmedabad City, India: Interpreting InSAR-Derived Land Subsidence with Auxiliary Data",
+    "method": "Sentinel-1 C-band SBAS-InSAR",
+    "documented_corridors": [
+      "Bopal",
+      "Vatva",
+      "Thaltej",
+      "Bodakdev",
+      "Sarkhej"
+    ],
+    "reported_peak_rate_mmyr_range": [-35.0, -30.0],
+    "geometry": "LOS",
+    "hotspot_polygons_status": "PENDING_FULL_PAPER_DIGITIZATION (exact WGS84/UTM bounds not invented)"
+  },
+  "b2_licsar_status": {
+    "covering_frame": null,
+    "note": "No active COMET-LiCSAR frame covering Ahmedabad track 34 in docs/evidence/ph02/licsar_frames.csv; verify HyP3 or regional frame separately if needed."
+  },
+  "dem_bundle_readiness": {
+    "sources_json": "sources.json",
+    "all_dem_sha256_pinned": true
+  }
+}

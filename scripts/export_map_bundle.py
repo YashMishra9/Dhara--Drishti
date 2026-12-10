@@ -34,7 +34,7 @@ def load_deformation_product_manifest(manifest_or_dir: Path) -> SimpleNamespace:
 
     work_dir = manifest_path.parent
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    artifacts = manifest.get("artifacts", {})
+    artifacts = manifest.get("artifacts") or manifest.get("artifact_paths") or {}
     npz_rel = artifacts.get("arrays_npz", "deformation_products.npz")
     npz_path = (work_dir / npz_rel).resolve()
     if not npz_path.is_file():

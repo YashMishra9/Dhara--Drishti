@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "city_id": "kolkata",
+  "status": "PREFLIGHT_VERIFIED_PENDING_PH08_EXECUTION",
+  "b1_literature_reference": {
+    "citation": "Thakur et al., 2026 (ISPRS Annals of the Photogrammetry, Remote Sensing and Spatial Information Sciences, July 2026)",
+    "title": "Spatiotemporal analysis and forecasting of ground deformation in Kolkata using PS-InSAR",
+    "method": "Sentinel-1 C-band PS-InSAR (122 SLC images, SARPROZ)",
+    "reported_mean_velocity_mmyr_range": [-5.5, -2.8],
+    "geometry": "LOS",
+    "hotspot_polygons_status": "PENDING_FULL_PAPER_DIGITIZATION (exact WGS84/UTM bounds not invented)"
+  },
+  "b2_licsar_status": {
+    "primary_frame": "012A_06687_181919",
+    "full_aoi": true,
+    "frame_url": "https://gws-access.jasmin.ac.uk/public/nceo_geohazards/LiCSAR_products/12/012A_06687_181919/",
+    "applied_dem": "CopernicusDEM_30m",
+    "master_date": "20221129",
+    "incidence_angle_deg": 39.7316,
+    "heading_deg": -10.636999,
+    "metadata_vlos_eur_note": "Inspected 012A_06687_181919.geo.vlos_eur.tif (-17.05 to -16.61 mm/yr across AOI) and 027A_06190_131313.geo.vlos_eur.tif (-18.17 to -17.81 mm/yr): these metadata layers represent smooth Eurasia plate LOS velocity, NOT local LiCSBAS subsidence maps. Generating B2 velocity maps requires running LiCSBAS on interferograms/ or ASF HyP3.",
+    "licsbas_unwrapped_count": 1386
+  },
+  "dem_bundle_readiness": {
+    "sources_json": "sources.json",
+    "all_dem_sha256_pinned": true
+  }
+}

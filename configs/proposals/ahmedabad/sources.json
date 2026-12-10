@@ -44,8 +44,8 @@
       "http_status": 200,
       "content_length_bytes": 45486996,
       "etag": "\"6d044dc59ac40c236d49b08fb1b3e2db\"",
-      "sha256": null,
-      "checksum_status": "PENDING_DOWNLOAD_AND_PINNING"
+      "sha256": "818f38fd8a2af8545d0ad7144c56a60ce10ef55537ea09e76c6d3e2f2d19542b",
+      "checksum_status": "VERIFIED"
     },
     {
       "filename": "Copernicus_DSM_COG_10_N23_00_E072_00_DEM.tif",
@@ -53,8 +53,8 @@
       "http_status": 200,
       "content_length_bytes": 44633600,
       "etag": "\"304214cf17da7bd2c237660fc6fc626d\"",
-      "sha256": null,
-      "checksum_status": "PENDING_DOWNLOAD_AND_PINNING"
+      "sha256": "61ee274dcc9ed9707372588d8f502e707e717e8b28fddcbe431822f91cffb26b",
+      "checksum_status": "VERIFIED"
     },
     {
       "filename": "us_nga_egm08_25.tif",
@@ -62,8 +62,8 @@
       "http_status": 200,
       "content_length_bytes": 80585622,
       "etag": "\"c873f04972c6df1749dc7295028a0882-10\"",
-      "sha256": null,
-      "checksum_status": "PENDING_DOWNLOAD_AND_PINNING"
+      "sha256": "4191d471eefebf24091b56dbc604353cb3b8cf8cc70e448bb9ae56a272bef17a",
+      "checksum_status": "VERIFIED"
     }
   ],
   "licsar_frames": [],
