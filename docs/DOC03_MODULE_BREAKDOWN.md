@@ -155,7 +155,7 @@ def stage_city_inputs(inventory: AcquisitionInventory, dest_dir: Path, ledger: C
 ---
 
 ### `MOD-04` — Preprocessing and Co-registration (`dhara_drishti.preprocessing`)
-- **Implementation status:** Pre-coregistered and synthetic handoffs plus the opt-in ISCE2 SLC command adapter are implemented. Script order, NESD mode, radar geometry, baseline extraction and estimated offsets are exercised with mocked tools. A live run and residual offset QC remain open.
+- **Implementation status:** Minimum viable ISCE2 scope verified with a live two-epoch, two-burst CPU stack and the MOD-05 handoff. The manifest records estimated NESD shifts and independently measured post-resampling residuals. [PH-02 evidence](PH02_ACCEPTANCE.md#residual-offset-qc)
 - **Module ID:** `MOD-04` | **Module Name:** `preprocessing` | **Architecture:** `ARC-03`
 - **Purpose:** Subset study bursts/AOI and execute co-registration to a unified radar stack geometry.
 - **Responsibilities:**
