@@ -13,6 +13,7 @@ from dhara_drishti.config import (
     load_run_config,
     load_sweep_config,
 )
+from dhara_drishti.config.loader import load_city_config
 
 CITY = """
 city_id: synthetic
@@ -43,6 +44,27 @@ def test_config_load_and_hash(tmp_path):
     assert config.config_hash == compute_config_hash(replace(config, experiment_id="EXP-1"))
     modified = load_run_config(city, run, overrides={"multilook_looks": [2, 2]})
     assert compute_config_hash(modified) != config.config_hash
+    overridden = load_run_config(city, run, input_manifest=tmp_path / "staged.json")
+    assert overridden.input_manifest == tmp_path / "staged.json"
+    assert overridden.config_hash != config.config_hash
+
+
+def test_config_rejects_duplicate_nested_keys(tmp_path):
+    city, run = tmp_path / "city.yaml", tmp_path / "run.yaml"
+    city.write_text(CITY)
+    run.write_text(RUN + "  max_temporal_days: 48\n")
+    with pytest.raises(ConfigValidationError, match="Duplicate configuration key"):
+        load_run_config(city, run)
+
+
+@pytest.mark.parametrize(
+    "city, track, direction", [("ahmedabad", 34, "descending"), ("kolkata", 12, "ascending")]
+)
+def test_ph02_catalog_config_candidates(city, track, direction):
+    path = Path(__file__).resolve().parents[1] / "configs" / "proposals" / city / "city.yaml"
+    config = load_city_config(path)
+    assert (config.city_id, config.relative_orbit, config.direction) == (city, track, direction)
+    assert config.reference_latlon is None
 
 
 @pytest.mark.parametrize(

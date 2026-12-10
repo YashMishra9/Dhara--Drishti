@@ -12,10 +12,26 @@ import yaml
 from .schemas import CityConfig, ConfigValidationError, PipelineConfig, RunConfig, SweepConfig
 
 
+class _ConfigLoader(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            if key_node.tag == "tag:yaml.org,2002:merge":
+                continue
+            key = self.construct_object(key_node, deep=deep)
+            try:
+                if key in seen:
+                    raise ConfigValidationError(f"Duplicate configuration key: {key!r}")
+                seen.add(key)
+            except TypeError as exc:
+                raise ConfigValidationError("Configuration mapping keys must be scalar") from exc
+        return super().construct_mapping(node, deep=deep)
+
+
 def _read_mapping(path: Path) -> dict:
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError) as exc:
+        data = yaml.load(path.read_text(encoding="utf-8"), Loader=_ConfigLoader)
+    except (OSError, yaml.YAMLError, ConfigValidationError) as exc:
         raise ConfigValidationError(f"{path}: {exc}") from exc
     if not isinstance(data, dict):
         raise ConfigValidationError(f"{path}: expected a configuration mapping")
@@ -58,7 +74,11 @@ def load_city_config(path: Path) -> CityConfig:
 
 
 def load_run_config(
-    city_path: Path, experiment_path: Path, *, overrides: dict | None = None
+    city_path: Path,
+    experiment_path: Path,
+    *,
+    overrides: dict | None = None,
+    input_manifest: Path | None = None,
 ) -> RunConfig:
     """Read a city and run config, resolving run paths from the experiment file."""
     city_path, experiment_path = Path(city_path), Path(experiment_path)
@@ -71,6 +91,8 @@ def load_run_config(
                 if not isinstance(raw[name], str) or not raw[name].strip():
                     raise ConfigValidationError(f"{name} must be a non-empty path")
                 raw[name] = (experiment_path.parent / raw[name]).resolve()
+        if input_manifest is not None:
+            raw["input_manifest"] = Path(input_manifest).resolve()
         config = RunConfig(city=city, pipeline=pipeline, **raw)
     except (TypeError, ValueError, KeyError) as exc:
         raise ConfigValidationError(f"{city_path} / {experiment_path}: {exc}") from exc
@@ -94,7 +116,7 @@ def parse_pipeline_overrides(assignments: list[str]) -> dict:
         if not separator or not field or not raw or field in overrides:
             raise ConfigValidationError(f"Expected one FIELD=VALUE per override: {assignment!r}")
         try:
-            overrides[field] = yaml.safe_load(raw)
+            overrides[field] = yaml.load(raw, Loader=_ConfigLoader)
         except yaml.YAMLError as exc:
             raise ConfigValidationError(f"Invalid value for {field}: {exc}") from exc
     return overrides

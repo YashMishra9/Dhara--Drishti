@@ -1,0 +1,8 @@
+# PH-02 catalog audit candidate. PH-08 track, window and reference remain subject to review.
+city_id: ahmedabad
+aoi_bounds: [72.50, 22.95, 72.65, 23.10]
+utm_epsg: 32643
+relative_orbit: 34
+direction: descending
+start_date: 2021-01-01
+end_date: 2026-12-07

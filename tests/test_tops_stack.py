@@ -19,6 +19,7 @@ from dhara_drishti.config import CityConfig, PipelineConfig, RunConfig
 from dhara_drishti.orchestrator import runner
 from dhara_drishti.preprocessing import tops_stack
 from dhara_drishti.preprocessing.residual_qc import iter_offset_samples, summarize_offsets
+from scripts.run_pipeline import check_staged_b0
 
 
 @pytest.fixture
@@ -58,6 +59,46 @@ def test_rejects_non_burst_or_noncontiguous_groups(raw_plan, replacement):
     raw["burst_groups"][0][1] = replacement
     with pytest.raises(ValueError):
         staging.load_burst_plan(raw, config.input_manifest, config.city)
+
+
+def test_dem_selection_requires_full_coverage_and_respects_priority(raw_plan):
+    raw, config = raw_plan
+    artifacts = {"dem": raw.pop("dem"), "dem_sidecars": raw.pop("dem_sidecars")}
+    candidates = [
+        {"source": "partial", "bounds_wsen": [76, 28, 77, 29], **artifacts},
+        {"source": "preferred", "bounds_wsen": [76, 28, 78, 29], **artifacts},
+        {"source": "fallback", "bounds_wsen": [75, 27, 79, 30], **artifacts},
+    ]
+    raw["dem_candidates"] = candidates
+    plan = staging.load_burst_plan(raw, config.input_manifest, config.city)
+    assert plan.dem_source == "preferred"
+    assert plan.dem.path.name == "dem.wgs84"
+    raw["dem_candidates"] = candidates[:1]
+    with pytest.raises(ValueError, match="No DEM candidate"):
+        staging.load_burst_plan(raw, config.input_manifest, config.city)
+
+
+def test_check_staged_b0_does_not_create_outputs(raw_plan, monkeypatch):
+    raw, config = raw_plan
+    raw["staged_safe_dir"] = "safe"
+    plan = staging.load_burst_plan(raw, config.input_manifest, config.city)
+    config.input_manifest.write_text(json.dumps(raw))
+    for day, group in zip(plan.dates, plan.groups):
+        epoch = config.input_manifest.parent / "safe" / day.isoformat()
+        safe = epoch / "fixture.SAFE"
+        safe.mkdir(parents=True)
+        (safe / "manifest.safe").touch()
+        checkpoint = epoch / "checkpoint.json"
+        checkpoint.write_text(json.dumps({"granules": group}))
+    assert check_staged_b0(config) == 3
+    assert not config.output_dir.exists()
+    with monkeypatch.context() as patch:
+        patch.setattr(shutil, "disk_usage", lambda path: SimpleNamespace(free=0))
+        with pytest.raises(ValueError, match="Free space below"):
+            check_staged_b0(config)
+    checkpoint.write_text(json.dumps({"granules": []}))
+    with pytest.raises(ValueError, match="checkpoint does not match"):
+        check_staged_b0(config)
 
 
 def test_nesd_preflight_requires_isce_looks_before_creating_outputs(raw_plan, monkeypatch):
