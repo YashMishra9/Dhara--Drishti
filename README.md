@@ -193,6 +193,14 @@ For this mode, the JSON supplies `mode: asf_tops_stack`, chronological `burst_gr
 
 An input plan can provide an ordered `dem_candidates` list in place of top-level `dem` and `dem_sidecars`. Each entry declares a unique `source`, verified coverage in WGS84 `bounds_wsen`, and the same checksum-pinned `dem` and `dem_sidecars` fields as the explicit form. Supply prepared ISCE WGS84 ellipsoid-height products. The planner takes the first source that covers the entire AOI, records its name, and stages only that source. Raw tile discovery and vertical-datum conversion are separate preparation steps.
 
+Discover the raw GLO-30 keys offline with `python scripts/prepare_dem.py CITY.yaml --list-tiles`. Use the same `--bounds WEST SOUTH EAST NORTH` for discovery and preparation when the DEM needs to cover a wider burst footprint. The bounds must include the full city AOI.
+
+```sh
+python scripts/prepare_dem.py CITY.yaml --sources SOURCES.json --cache RAW_CACHE --output NEW_DEM_BUNDLE
+```
+
+`SOURCES.json` lists the approved GLO-30 TIFFs and `us_nga_egm08_25.tif` under `dem_sources`, with a filename, public HTTPS URL, and SHA-256 for each. Preparation uses the cache by default. Add `--fetch` only when acquisition of missing pinned sources is approved. Use the CPU GDAL and ISCE2 environment. Preparation mosaics to the requested one-arcsecond window, adds EGM2008 geoid undulations to orthometric heights, and rejects missing coverage. The new bundle contains the checksummed DEM, ISCE XML, VRT, and source and processing provenance. When copying the provenance record's `candidate` into an input plan, make its file paths relative to that plan or use absolute paths. Keep the DEM bundle at its prepared location so the ISCE XML resolves the raw raster. [GLO-30 tile layout](https://copernicus-dem-30m.s3.amazonaws.com/readme.html) · [Copernicus height datums](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM.html)
+
 To inspect local B0 staging metadata without downloads or processing, use the approved local plan with its `staged_safe_dir`:
 
 ```sh
