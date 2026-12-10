@@ -16,7 +16,7 @@ Dhara-Drishti is executed by a four-member student team working on a single shar
 | **Saksham** | `WS-C` | Evaluation, reference data, GNSS validation, cross-city analysis | `TBD` | `MOD-08` | Assigned (`DEC-17`) |
 | **Shivani** | `WS-D` | Mapping, visualisation, cost accounting, integration | `TBD` | `MOD-09`, Integration (`INT-1`–`INT-4`) | Assigned (`DEC-17`) |
 
-**Governance Note (`DEC-17` / `UNR-06`):** Primary workstreams, module ownership, and cross-workstream peer-reviewer pairings (`WS-A ↔ WS-B`, `WS-C ↔ WS-D`) are confirmed (`Issue #1` comments `#7513281020`, `#7513595685`). Secondary backup support roles remain **`TBD`**.
+**Governance Note (`DEC-17` / `UNR-06`):** Primary workstreams, module ownership, and cross-workstream peer-reviewer pairings (`WS-A ↔ WS-B`, `WS-C ↔ WS-D`) are confirmed (`Issue #1` comments `#7513281020`, `#7513595685`). DEC-18 authorizes temporary backup coverage as described in Section 9. Other secondary support remains **`TBD`**.
 
 ---
 
@@ -109,6 +109,6 @@ Integration occurs explicitly at four dependency checkpoints coordinated under *
 ## 9. Remaining Role Governance (`TBD`)
 
 While primary workstream ownership (`WS-A`–`WS-D`), module ownership (`MOD-01`–`MOD-09`), integration coordination (`INT-1`–`INT-4`), and cross-workstream peer-reviewer pairings (`UNR-06`) are confirmed:
-1. **Peer Reviewer Pairings (`UNR-06`):** `WS-A ↔ WS-B` and `WS-C ↔ WS-D` confirmed in `Issue #1`. While `WS-D` (Shivani) is inactive, `DEC-18 [PROPOSED]` requests active-team approval for temporary backup peer review by `WS-A` (`Sohan`) or `WS-B` (`Yash Mishra`) on `WS-C` PRs and narrow `PH-01`/`M1` loopback verification reassignment to `WS-C` (`Saksham`), leaving `DEC-17` `MOD-09`/`INT-1..4` module ownership unchanged.
-2. **Secondary Support:** Backup/cross-training pairings in Section 1 remain `TBD` (apart from the narrow `DEC-18 [PROPOSED]` `PH-01`/`M1` & `UNR-06` delegation).
+1. **Peer Reviewer Pairings (`UNR-06`):** `WS-A ↔ WS-B` and `WS-C ↔ WS-D` confirmed in `Issue #1`. While `WS-D` (Shivani) is inactive, `DEC-18` authorizes temporary backup peer review by `WS-A` (`Sohan`) or `WS-B` (`Yash Mishra`) on `WS-C` PRs and narrow `PH-01`/`M1` loopback verification reassignment to `WS-C` (`Saksham`), leaving `DEC-17` `MOD-09`/`INT-1..4` module ownership unchanged.
+2. **Secondary Support:** Backup/cross-training pairings in Section 1 remain `TBD` (apart from the narrow `DEC-18` `PH-01`/`M1` & `UNR-06` delegation).
 3. **Modification Rule:** Any future transfer of workstream or module ownership requires updating this file and appending a superseding entry in [DECISION_LOG.md](DECISION_LOG.md).
