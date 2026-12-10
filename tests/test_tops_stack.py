@@ -255,6 +255,7 @@ def test_b0_real_adapter_chain_with_mocked_external_tools(raw_plan, monkeypatch,
     monkeypatch.setenv("EARTHDATA_PASSWORD", "fixture")
     monkeypatch.setattr(runner, "os", SimpleNamespace(name="posix"))
     monkeypatch.setattr(staging.shutil, "which", lambda name: name)
+    monkeypatch.setattr(staging, "split_staging_available", lambda: False)
     monkeypatch.setattr(
         staging,
         "query_sar_inventory",
@@ -357,6 +358,7 @@ def test_b0_real_adapter_chain_with_mocked_external_tools(raw_plan, monkeypatch,
     manifest_path = result.work_dir / "safe" / "acquisition_manifest.json"
     manifest = json.loads(manifest_path.read_text())
     assert manifest["relative_orbit"] == config.city.relative_orbit
+    assert manifest["download_bytes"] is None and manifest["burst_transfer_bytes"] is None
     if remote:
         assert manifest["auxiliary_transfer_bytes"] == len(b"test fixture")
         assert (result.work_dir / "auxiliary_inputs" / "orbits" / "orbit.EOF").is_file()

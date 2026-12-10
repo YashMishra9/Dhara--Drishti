@@ -68,6 +68,10 @@ class CostLedger:
         return sum(stage.wall_sec for stage in self.stages if stage.kind == "repackaging")
 
     @property
+    def download_bytes(self) -> int | None:
+        return None if self.raw_download_gb is None else (self.transfer_bytes or 0)
+
+    @property
     def transfer_repackaging_separated(self) -> bool:
         return all(stage.kind != "combined_staging" for stage in self.stages)
 
@@ -112,17 +116,24 @@ def distinct_file_bytes(paths) -> int:
     return sum(path.stat().st_size for path in {Path(value).resolve() for value in paths})
 
 
-def directory_bytes(path: Path) -> int:
+def directory_bytes(path: Path, *, exclude: Path | None = None) -> int:
     def report(error: OSError) -> None:
         if not isinstance(error, FileNotFoundError) or Path(error.filename) != path:
             raise error
 
-    return sum(
-        entry.stat().st_size
-        for root, _, files in walk(path, onerror=report)
-        for name in files
-        if not (entry := Path(root) / name).is_symlink() and entry.is_file()
-    )
+    size = 0
+    excluded = exclude.absolute() if exclude is not None else None
+    for root, directories, files in walk(path, onerror=report):
+        directory = Path(root)
+        if excluded is not None and directory.absolute() == excluded.parent:
+            if excluded.name in directories:
+                directories.remove(excluded.name)
+        size += sum(
+            entry.stat().st_size
+            for name in files
+            if not (entry := directory / name).is_symlink() and entry.is_file()
+        )
+    return size
 
 
 class WallClockLedger(Protocol):
@@ -137,6 +148,7 @@ def profile_stage(
     *,
     module_id: str | None = None,
     kind: str = "compute",
+    scratch_dir: Path | None = None,
 ):
     if module_id is None:
         module_id = "MOD-06" if stage_name == "inversion_velocity" else "MOD-05"
@@ -185,6 +197,8 @@ def profile_stage(
         if rss_observed:
             metrics.peak_rss_bytes = max(metrics.peak_rss_bytes or 0, rss)
         scratch = (Path(work_dir),) if ledger.scratch_dirs is None else ledger.scratch_dirs
+        if scratch_dir is not None and scratch_dir not in scratch:
+            scratch = (*scratch, scratch_dir)
         for field_name, roots in (
             ("peak_disk_bytes", scratch),
             ("peak_raw_bytes", (ledger.raw_dir,) if ledger.raw_dir is not None else None),
@@ -195,7 +209,8 @@ def profile_stage(
         ):
             if roots is not None:
                 try:
-                    size = sum(directory_bytes(root) for root in roots)
+                    exclude = scratch_dir if field_name == "peak_raw_bytes" else None
+                    size = sum(directory_bytes(root, exclude=exclude) for root in roots)
                     setattr(metrics, field_name, max(getattr(metrics, field_name) or 0, size))
                 except OSError:
                     metrics.incomplete_samples += 1

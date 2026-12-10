@@ -18,6 +18,7 @@ from dhara_drishti.config import CityConfig
 from dhara_drishti.telemetry.manifest import write_json
 from dhara_drishti.telemetry.profiler import CostLedger, profile_stage
 
+from .asf_transport import assemble_safe, split_staging_available
 from .aux_data import RemoteAuxiliary, parse_auxiliary, stage_auxiliary
 from .manifest import Artifact, verify_artifacts
 from .sentinel1 import query_sar_inventory
@@ -101,7 +102,9 @@ def load_burst_plan(raw: dict, path: Path, city: CityConfig) -> BurstPlan:
 
 
 def earthdata_configured() -> bool:
-    if os.getenv("EARTHDATA_USERNAME") and os.getenv("EARTHDATA_PASSWORD"):
+    if os.getenv("EARTHDATA_TOKEN") or (
+        os.getenv("EARTHDATA_USERNAME") and os.getenv("EARTHDATA_PASSWORD")
+    ):
         return True
     try:
         credentials = netrc.netrc().authenticators("urs.earthdata.nasa.gov")
@@ -219,16 +222,26 @@ def _stage_epoch(
     with TemporaryDirectory(dir=target.parent) as attempt_dir:
         epoch = Path(attempt_dir) / "epoch"
         epoch.mkdir()
-        ledger.raw_download_gb = None  # burst2safe does not expose transport byte totals.
+        if split_staging_available():
+            assemble_safe(group, epoch, ledger, _validate_safe_product)
+        else:
+            ledger.raw_download_gb = None  # Standalone CLI cannot expose transport bytes.
+            with profile_stage(
+                "authenticated_burst_staging",
+                epoch,
+                ledger,
+                module_id="MOD-03",
+                kind="combined_staging",
+                scratch_dir=Path(attempt_dir),
+            ):
+                repackage(executable, group, epoch)
         with profile_stage(
-            "authenticated_burst_staging",
+            "fingerprint_staged_bursts",
             epoch,
             ledger,
             module_id="MOD-03",
-            kind="combined_staging",
+            scratch_dir=Path(attempt_dir),
         ):
-            repackage(executable, group, epoch)
-        with profile_stage("fingerprint_staged_bursts", epoch, ledger, module_id="MOD-03"):
             rows = []
             for name, path in _safe_files(epoch).items():
                 if not path.stat().st_size:
@@ -257,7 +270,8 @@ def stage_bursts(
     missing_epoch = any(not (root / day.isoformat()).exists() for day in plan.dates)
     if missing_epoch and (not earthdata_configured() or executable is None):
         raise RuntimeError(
-            "Set Earthdata username/password or ~/.netrc and install burst2safe on PATH"
+            "Set Earthdata username/password, ~/.netrc or EARTHDATA_TOKEN "
+            "and install burst2safe on PATH"
         )
     if shutil.disk_usage(root.parent).free < plan.min_free_bytes:
         raise OSError("Free space below min_free_bytes")
@@ -286,6 +300,7 @@ def stage_bursts(
             stage_auxiliary(item, auxiliary_dir / "calibration", ledger) for item in plan.aux
         ),
     )
+    auxiliary_transfer_bytes = ledger.transfer_bytes
     files = []
     reused_epochs = []
     for day, group in zip(plan.dates, plan.groups):
@@ -322,15 +337,16 @@ def stage_bursts(
                 "observed_dates_by_burst": json.loads(
                     json.dumps(getattr(inventory, "observed_dates_by_burst", None), default=str)
                 ),
-                "auxiliary_transfer_bytes": ledger.transfer_bytes,
+                "auxiliary_transfer_bytes": auxiliary_transfer_bytes,
+                "burst_transfer_bytes": None
+                if ledger.download_bytes is None
+                else ledger.download_bytes - (auxiliary_transfer_bytes or 0),
                 "reused_epochs": reused_epochs,
                 "gaps": json.loads(
                     json.dumps([asdict(gap) for gap in inventory.gaps], default=str)
                 ),
                 "staged_bytes": sum((root / item["path"]).stat().st_size for item in files),
-                "download_bytes": None
-                if ledger.raw_download_gb is None
-                else ledger.transfer_bytes or 0,
+                "download_bytes": ledger.download_bytes,
             },
         )
     return StagedBurstInputs(root, plan, manifest_path)

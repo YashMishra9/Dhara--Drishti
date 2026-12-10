@@ -91,6 +91,7 @@ def write_telemetry(work_dir: Path, ledger: CostLedger) -> None:
                 "compute_wall_sec",
                 "peak_rss_gb",
                 "raw_download_gb",
+                "download_bytes",
                 "peak_scratch_gb",
                 "retained_output_gb",
                 "cloud_credits_or_cost",

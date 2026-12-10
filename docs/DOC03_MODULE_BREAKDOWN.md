@@ -107,7 +107,7 @@ def compute_config_hash(config: RunConfig) -> str: ...
 ---
 
 ### `MOD-02` — Telemetry, Profiling, and Reporting (`dhara_drishti.telemetry`)
-- **Implementation status:** Persistent JSONL stage events, host/WSL/conda provenance, sampled child CPU/RSS, independent storage totals, and atomic CSV/JSON telemetry are implemented. A loopback HTTP transfer plus local archive trace verifies separate timing and byte counts. Verified, fully declared pre-staged coregistration is labeled warm; forced cold requires raw input. Live ASF transport and repackaging remain combined in burst2safe and are explicitly flagged. Polling can miss short-lived processes or files.
+- **Implementation status:** Persistent JSONL stage events, host/WSL/conda provenance, sampled child CPU/RSS, independent storage totals, and atomic CSV/JSON telemetry are implemented. The ASF adapter profiles authenticated burst transfer and SAFE assembly separately when the burst2safe Python API and aiohttp raw-body counters are available. Transfer bytes cover encoded TIFF/XML request response bodies received by the client, including bytes received on retries. Catalog, login and redirect bodies and HTTP/TLS framing are outside this count. The standalone CLI path reports combined staging and unknown transfer totals. Verified pre-staged coregistration is labeled warm. Forced cold requires raw input. Polling can miss short-lived processes or files.
 - **Module ID:** `MOD-02` | **Module Name:** `telemetry` | **Architecture:** `ARC-10`
 - **Purpose:** Measure stage-by-stage wall-clock time, CPU time, recursive child-process `peak RSS`, and 3-tier storage footprints.
 - **Responsibilities:**
