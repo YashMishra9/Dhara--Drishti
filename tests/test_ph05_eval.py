@@ -190,6 +190,88 @@ class TestB1HotspotsAndPh05Eval(unittest.TestCase):
             repo_gate = load_gate_config(REPO_ROOT / "configs" / "gates" / "quality_gate.yaml")
             self.assertEqual(repo_gate.status, "TO_BE_DEFINED_AFTER_BASELINE")
 
+    def test_evaluate_baseline_bundle_supports_mod06_arrays_npz_and_mod02_ledger(self) -> None:
+        xmin, ymin, xmax, ymax = wgs84_bbox_to_utm((77.00, 28.48, 77.13, 28.62), 32643)
+        px = 80.0
+        cols = int((xmax - xmin) / px) + 1
+        rows = int((ymax - ymin) / px) + 1
+        tf = (px, 0.0, xmin, 0.0, -px, ymax)
+
+        kx, ky = wgs84_to_utm_xy(28.515, 77.080, 32643)
+        xs = xmin + (np.arange(cols, dtype=np.float64) + 0.5) * px
+        ys = ymax - (np.arange(rows, dtype=np.float64) + 0.5) * px
+        x_grid, y_grid = np.meshgrid(xs, ys)
+        vel = -90.0 * np.exp(-((x_grid - kx) ** 2 + (y_grid - ky) ** 2) / (2.0 * 1200.0**2))
+        for lat_p, lon_p in ((28.61767377, 77.03389746), (28.60867294, 77.07993722)):
+            px_x, px_y = wgs84_to_utm_xy(lat_p, lon_p, 32643)
+            vel[int((px_y - ymax) / -px), int((px_x - xmin) / px)] = 0.0
+        std = np.full((rows, cols), 0.7, dtype=np.float64)
+        coh = np.full((rows, cols), 0.85, dtype=np.float64)
+        mask = np.ones((rows, cols), dtype=bool)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            npz_path = tmp_dir / "deformation_products.npz"
+            np.savez(
+                npz_path,
+                velocity_los_mmyr=vel,
+                velocity_std_mmyr=std,
+                temporal_coherence=coh,
+                quality_mask=mask,
+            )
+            manifest_path = tmp_dir / "deformation_manifest.json"
+            manifest_path.write_text(
+                json.dumps(
+                    {
+                        "crs_epsg": 32643,
+                        "transform": list(tf),
+                        "units": "mm/yr",
+                        "geometry": "LOS",
+                        "artifacts": {"arrays_npz": npz_path.name},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            ledger_path = tmp_dir / "cost_ledger.csv"
+            with ledger_path.open("w", encoding="utf-8", newline="") as fh:
+                writer = csv.DictWriter(
+                    fh,
+                    fieldnames=["run_id", "download_time_sec", "compute_wall_sec", "peak_rss_gb"],
+                )
+                writer.writeheader()
+                writer.writerow(
+                    {
+                        "run_id": "b0",
+                        "download_time_sec": "42.5",
+                        "compute_wall_sec": "450.0",
+                        "peak_rss_gb": "1.25",
+                    }
+                )
+            (tmp_dir / "stage_metrics.json").write_text(
+                json.dumps(
+                    [
+                        {"stage_name": "download", "kind": "download", "wall_sec": 42.5},
+                        {"stage_name": "tops_stack", "kind": "compute", "wall_sec": 150.0},
+                        {"stage_name": "snaphu", "kind": "compute", "wall_sec": 300.0},
+                    ]
+                ),
+                encoding="utf-8",
+            )
+
+            out_dir = tmp_dir / "eval_out"
+            summary = ph05_mod.evaluate_baseline_bundle(
+                manifest_path=manifest_path,
+                city_config_path=REPO_ROOT / "configs" / "cities" / "delhi_ncr.yaml",
+                b1_config_path=REPO_ROOT / "configs" / "evaluation" / "b1_hotspots.yaml",
+                output_dir=out_dir,
+                cost_ledger_csv=ledger_path,
+                block_spacing_m=500.0,
+            )
+            self.assertEqual(summary["cost_summary"]["download_time_sec"], 42.5)
+            self.assertEqual(summary["cost_summary"]["compute_wall_sec"], 450.0)
+            self.assertEqual(summary["cost_summary"]["peak_rss_gb"], 1.25)
+            self.assertEqual(summary["cost_summary"]["stage_wall_sec"]["snaphu"], 300.0)
+
 
 if __name__ == "__main__":
     unittest.main()

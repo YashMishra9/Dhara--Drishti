@@ -54,16 +54,47 @@ def load_raster_grid_from_bundle(
     if not isinstance(payload, dict):
         raise EvaluationContractError(f"Expected JSON object in manifest {manifest_path}.")
 
-    artifact_paths = dict(payload.get("artifact_paths") or {})
-    npz_raw = artifact_paths.get("bundle_npz")
+    artifact_paths = dict(
+        payload.get("artifact_paths")
+        or payload.get("artifacts")
+        or payload.get("deformation_artifacts")
+        or {}
+    )
+    meta_extra: dict[str, Any] = {}
+    summary_raw = artifact_paths.get("summary_json")
+    if summary_raw:
+        summary_path = Path(str(summary_raw))
+        if not summary_path.is_absolute():
+            summary_path = (manifest_path.parent / summary_path).resolve()
+        if summary_path.is_file():
+            loaded_meta = json.loads(summary_path.read_text(encoding="utf-8"))
+            if isinstance(loaded_meta, dict):
+                meta_extra.update(loaded_meta)
+    for def_cand in (
+        manifest_path.parent / "deformation" / "deformation_manifest.json",
+        manifest_path.parent / "deformation_manifest.json",
+    ):
+        if def_cand.is_file() and def_cand != manifest_path:
+            loaded_def = json.loads(def_cand.read_text(encoding="utf-8"))
+            if isinstance(loaded_def, dict):
+                meta_extra = {**loaded_def, **meta_extra}
+                if not artifact_paths:
+                    artifact_paths = dict(
+                        loaded_def.get("artifacts") or loaded_def.get("artifact_paths") or {}
+                    )
+            break
+
+    npz_raw = artifact_paths.get("arrays_npz") or artifact_paths.get("bundle_npz")
     if npz_raw:
         npz_path = Path(str(npz_raw))
         if not npz_path.is_absolute():
             npz_path = (manifest_path.parent / npz_path).resolve()
         with np.load(npz_path) as arrays:
             manifest_dict = {
+                **meta_extra,
                 **payload,
-                "crs_epsg": payload.get("crs_epsg") or fallback_epsg,
+                "crs_epsg": payload.get("crs_epsg") or meta_extra.get("crs_epsg") or fallback_epsg,
+                "transform": payload.get("transform") or meta_extra.get("transform"),
                 "velocity_los_mmyr": arrays["velocity_los_mmyr"],
                 "velocity_std_mmyr": arrays["velocity_std_mmyr"]
                 if "velocity_std_mmyr" in arrays
@@ -163,10 +194,43 @@ def summarize_cost_ledger_csv(path: Path | None) -> dict[str, Any] | None:
         return None
     with path.open("r", encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
+    if not rows:
+        return None
+
+    # Standard MOD-02 summary ledger format (one row + optional sibling stage_metrics.json)
+    if "compute_wall_sec" in rows[0]:
+        row = rows[0]
+        dl_raw = row.get("download_time_sec")
+        download_sec = float(dl_raw) if dl_raw not in (None, "", "None") else 0.0
+        compute_sec = float(row.get("compute_wall_sec") or 0.0)
+        rss_raw = row.get("peak_rss_gb")
+        peak_rss_gb = float(rss_raw) if rss_raw not in (None, "", "None") else 0.0
+        stage_walls: dict[str, float] = {}
+        stage_metrics_path = path.parent / "stage_metrics.json"
+        if stage_metrics_path.is_file():
+            raw_stages = json.loads(stage_metrics_path.read_text(encoding="utf-8"))
+            if isinstance(raw_stages, list):
+                for st in raw_stages:
+                    sname = str(st.get("stage_name") or "unknown")
+                    wall = float(st.get("wall_sec") or 0.0)
+                    stage_walls[sname] = stage_walls.get(sname, 0.0) + wall
+        total = download_sec + compute_sec
+        stage_pct = {
+            k: round((v / total * 100.0) if total > 0.0 else 0.0, 2) for k, v in stage_walls.items()
+        }
+        return {
+            "rows": len(rows),
+            "download_time_sec": round(download_sec, 4),
+            "compute_wall_sec": round(compute_sec, 4),
+            "peak_rss_gb": round(peak_rss_gb, 4),
+            "stage_wall_sec": {k: round(v, 4) for k, v in stage_walls.items()},
+            "stage_share_pct": stage_pct,
+        }
+
     download_sec = 0.0
     compute_sec = 0.0
     peak_rss_mb = 0.0
-    stage_walls: dict[str, float] = {}
+    stage_walls = {}
     for row in rows:
         stage = str(row.get("stage_name") or row.get("stage") or "unknown")
         wall = float(row.get("wall_sec") or 0.0)
