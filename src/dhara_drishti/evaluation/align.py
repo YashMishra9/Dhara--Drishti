@@ -12,9 +12,9 @@ Implements EVALUATION_PROTOCOL.md Section 4:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import logging
 import math
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -419,7 +419,11 @@ def reproject_grid_to_utm(
             )
             std_vals = (
                 block_average_to_target(
-                    grid.std_err, grid.effective_mask, grid.transform, target_shape, target_transform
+                    grid.std_err,
+                    grid.effective_mask,
+                    grid.transform,
+                    target_shape,
+                    target_transform,
                 )[0]
                 if grid.std_err is not None
                 else None
@@ -441,7 +445,11 @@ def reproject_grid_to_utm(
             )
             std_vals = (
                 resample_nearest_to_target(
-                    grid.std_err, grid.effective_mask, grid.transform, target_shape, target_transform
+                    grid.std_err,
+                    grid.effective_mask,
+                    grid.transform,
+                    target_shape,
+                    target_transform,
                 )[0]
                 if grid.std_err is not None
                 else None
@@ -514,7 +522,9 @@ def reproject_grid_to_utm(
     if grid.temporal_coherence is not None:
         dst_coh = np.full(target_shape, np.nan, dtype=np.float64)
         reproject(
-            source=np.where(grid.effective_mask, grid.temporal_coherence, np.nan).astype(np.float64),
+            source=np.where(grid.effective_mask, grid.temporal_coherence, np.nan).astype(
+                np.float64
+            ),
             destination=dst_coh,
             src_transform=src_affine,
             src_crs=f"EPSG:{grid.crs_epsg}",
@@ -762,7 +772,9 @@ def align_baseline_and_candidate(
         b0_bulk=np.where(common_mask, b0_bulk, np.nan),
         exp_bulk=np.where(common_mask, exp_bulk, np.nan),
         b0_std_bulk=np.where(common_mask, b0_std_bulk, np.nan) if b0_std_bulk is not None else None,
-        exp_std_bulk=np.where(common_mask, exp_std_bulk, np.nan) if exp_std_bulk is not None else None,
+        exp_std_bulk=np.where(common_mask, exp_std_bulk, np.nan)
+        if exp_std_bulk is not None
+        else None,
         exp_coherence_bulk=np.where(common_mask, exp_coh_bulk, np.nan)
         if exp_coh_bulk is not None
         else None,

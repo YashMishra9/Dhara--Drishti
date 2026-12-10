@@ -10,9 +10,8 @@ Implements EVALUATION_PROTOCOL.md Sections 3.1 and 5.1:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import math
-from typing import Any
+from dataclasses import dataclass, field
 
 import numpy as np
 from scipy.stats import spearmanr

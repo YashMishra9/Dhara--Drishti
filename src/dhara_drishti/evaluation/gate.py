@@ -11,8 +11,8 @@ Implements EVALUATION_PROTOCOL.md Sections 2.5, 3, 6, and 9:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import math
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, Sequence
 
@@ -92,7 +92,9 @@ class GateConfig:
         assert self.min_hotspot_f1 is not None
 
         if not (0.0 <= self.min_coverage_pct <= 100.0):
-            raise GateConfigError(f"min_coverage_pct must be in [0, 100]; got {self.min_coverage_pct}.")
+            raise GateConfigError(
+                f"min_coverage_pct must be in [0, 100]; got {self.min_coverage_pct}."
+            )
         if self.max_rmse_mmyr <= 0.0:
             raise GateConfigError(f"max_rmse_mmyr must be > 0; got {self.max_rmse_mmyr}.")
         if self.max_abs_bias_mmyr <= 0.0:
@@ -102,15 +104,23 @@ class GateConfig:
         if not (0.0 <= self.min_hotspot_f1 <= 1.0):
             raise GateConfigError(f"min_hotspot_f1 must be in [0, 1]; got {self.min_hotspot_f1}.")
         if self.max_stable_std_mmyr is not None and self.max_stable_std_mmyr <= 0.0:
-            raise GateConfigError(f"max_stable_std_mmyr must be > 0; got {self.max_stable_std_mmyr}.")
+            raise GateConfigError(
+                f"max_stable_std_mmyr must be > 0; got {self.max_stable_std_mmyr}."
+            )
         if self.max_stable_std_ratio is not None and self.max_stable_std_ratio <= 0.0:
-            raise GateConfigError(f"max_stable_std_ratio must be > 0; got {self.max_stable_std_ratio}.")
+            raise GateConfigError(
+                f"max_stable_std_ratio must be > 0; got {self.max_stable_std_ratio}."
+            )
         if self.block_spacing_m <= 0.0 or self.hotspot_threshold_mmyr <= 0.0:
             raise GateConfigError("block_spacing_m and hotspot_threshold_mmyr must be > 0.")
 
 
 def _parse_optional_float(val: Any) -> float | None:
-    if val is None or val == UNSET_GATE_MARKER or str(val).strip().upper() in ("TBD", "NONE", "NULL", ""):
+    if (
+        val is None
+        or val == UNSET_GATE_MARKER
+        or str(val).strip().upper() in ("TBD", "NONE", "NULL", "")
+    ):
         return None
     return float(val)
 
@@ -122,7 +132,9 @@ def load_gate_config(path: Path | str) -> GateConfig:
         raise GateConfigError(f"Gate config file not found: {gate_path}")
     raw = yaml.safe_load(gate_path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
-        raise GateConfigError(f"Expected mapping in gate YAML {gate_path}; got {type(raw).__name__}.")
+        raise GateConfigError(
+            f"Expected mapping in gate YAML {gate_path}; got {type(raw).__name__}."
+        )
 
     status_raw = str(raw.get("status", UNSET_GATE_MARKER)).strip()
     status: Literal["TO_BE_DEFINED_AFTER_BASELINE", "LOCKED"] = (
@@ -329,9 +341,7 @@ def _check_run_completed(run_result: Any, role: str) -> Any:
         )
     manifest = _get_field(run_result, "deformation_manifest", None)
     if manifest is None:
-        raise EvaluationContractError(
-            f"{role} run '{run_id}' is missing `deformation_manifest`."
-        )
+        raise EvaluationContractError(f"{role} run '{run_id}' is missing `deformation_manifest`.")
     return manifest
 
 
@@ -529,9 +539,7 @@ def evaluate_against_baseline(
     rule_coverage = aligned.valid_pixel_retention_pct >= gate.min_coverage_pct
     rule_rmse = bulk.rmse_mmyr <= gate.max_rmse_mmyr
     rule_bias = abs(bulk.bias_mmyr) <= gate.max_abs_bias_mmyr
-    rule_spatial_r = (
-        block.pearson_r is not None and block.pearson_r >= gate.min_spatial_r
-    )
+    rule_spatial_r = block.pearson_r is not None and block.pearson_r >= gate.min_spatial_r
     rule_hotspot_f1 = hotspot.f1 is not None and hotspot.f1 >= gate.min_hotspot_f1
     rule_spatial_and_hotspot = rule_spatial_r and rule_hotspot_f1
 
@@ -625,7 +633,9 @@ def evaluate_against_baseline(
     )
 
 
-def build_failed_run_record(baseline: Any, candidate: Any, *, block_spacing_m: float = 500.0) -> PairedEvaluationResult:
+def build_failed_run_record(
+    baseline: Any, candidate: Any, *, block_spacing_m: float = 500.0
+) -> PairedEvaluationResult:
     """Record a FAILED candidate run explicitly as `FAIL` without fabricating zero-filled metrics."""
     b0_id = str(_get_field(baseline, "experiment_id", "B0"))
     cand_id = str(_get_field(candidate, "experiment_id", "EXP"))

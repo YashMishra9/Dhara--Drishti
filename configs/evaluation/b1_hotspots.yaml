@@ -1,0 +1,73 @@
+# Pre-encoded B1 published InSAR hotspot reference zones (PH-05 sanity verification)
+# Note: B1 literature studies use same-sensor Sentinel-1 InSAR (not independent ground truth).
+# WGS84 [west, south, east, north] bounds are projected at runtime onto the target UTM CRS.
+
+version: "1.0"
+cities:
+  delhi_ncr:
+    utm_epsg: 32643
+    primary_aoi_bounds: [77.00, 28.48, 77.13, 28.62]
+    reference_point:
+      latlon: [28.61767377, 77.03389746]
+      backup_latlon: [28.60867294, 77.07993722]
+      min_temporal_coherence: 0.70
+      min_interior_pixels: 2
+    zones:
+      - name: "Kapashera_Bijwasan_SW"
+        primary_subsidence_check: true
+        expected_sign: "negative"
+        min_abs_rate_mmyr: 30.0
+        max_abs_rate_mmyr: 175.0
+        wgs84_bbox: [77.05, 28.49, 77.11, 28.54]
+        citation: "Garg et al. (2022), Sci. Rep. doi:10.1038/s41598-021-04193-9 (>11-17 cm/yr LOS Kapashera hotspot)"
+        notes: "Sits inside locked SW Delhi pilot [77.00, 28.48, 77.13, 28.62] south of IGI boundary."
+      - name: "Dwarka_Reversal_Context"
+        primary_subsidence_check: false
+        expected_sign: "positive"
+        min_abs_rate_mmyr: 5.0
+        max_abs_rate_mmyr: 60.0
+        wgs84_bbox: [77.02, 28.56, 77.08, 28.61]
+        citation: "Garg et al. (2022), Sci. Rep. doi:10.1038/s41598-021-04193-9 (Dwarka subsidence-to-uplift reversal)"
+        notes: "Diagnostic context zone only (rate sign may vary over 2021-2022 depending on post-restriction groundwater rebound)."
+      - name: "Faridabad_Metro_Context"
+        primary_subsidence_check: false
+        expected_sign: "negative"
+        min_abs_rate_mmyr: 15.0
+        max_abs_rate_mmyr: 60.0
+        wgs84_bbox: [77.27, 28.39, 77.34, 28.45]
+        citation: "Garg et al. (2022), Sci. Rep. doi:10.1038/s41598-021-04193-9 (~3 cm/yr Faridabad)"
+        notes: "Outside compact SW Delhi pilot box; evaluated only on wider NCR metro stacks."
+
+  ahmedabad:
+    utm_epsg: 32643
+    primary_aoi_bounds: [72.50, 22.95, 72.65, 23.10]
+    zones:
+      - name: "Ahmedabad_SE_Vatwa_Corridor"
+        primary_subsidence_check: true
+        expected_sign: "negative"
+        min_abs_rate_mmyr: 20.0
+        max_abs_rate_mmyr: 35.0
+        wgs84_bbox: [72.59, 22.95, 72.65, 23.02]
+        citation: "Pandit et al. (2025), ISPRS Ann. X-G-2025, 613-622 (SE LOS -2.0 to -3.5 cm/yr)"
+        notes: "Covers Vatwa SE industrial corridor inside [72.50, 22.95, 72.65, 23.10]."
+      - name: "Ahmedabad_SW_Edge"
+        primary_subsidence_check: true
+        expected_sign: "negative"
+        min_abs_rate_mmyr: 15.0
+        max_abs_rate_mmyr: 35.0
+        wgs84_bbox: [72.50, 22.97, 72.56, 23.05]
+        citation: "Pandit et al. (2025), ISPRS Ann. X-G-2025, 613-622 (SW LOS -1.5 to -3.0 cm/yr, Bopal peak ~3.5 cm/yr)"
+        notes: "East edge of SW hotspot inside compact box; full Bopal corridor extends west to 72.45E in wider metro context."
+
+  kolkata:
+    utm_epsg: 32645
+    primary_aoi_bounds: [88.30, 22.47, 88.45, 22.63]
+    zones:
+      - name: "Kolkata_Core_Alluvial_Zone"
+        primary_subsidence_check: true
+        expected_sign: "negative"
+        min_abs_rate_mmyr: 2.8
+        max_abs_rate_mmyr: 36.0
+        wgs84_bbox: [88.32, 22.48, 88.44, 22.61]
+        citation: "Thakur et al. (2026), ISPRS Ann. XI-3-2026, 943-949 (mean -2.8 to -5.5 mm/yr; localized zones -35 to -36 mm/yr)"
+        notes: "Subtle mm/yr signal inside high-humidity deltaic core; spans overall mean to localized hotspot range."
