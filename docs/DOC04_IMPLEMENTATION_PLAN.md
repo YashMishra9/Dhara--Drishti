@@ -45,7 +45,7 @@ flowchart TD
 |---|---|---|---|---|---|---|
 | `M1` | `PH-01` | Reproducible Python CPU dev environment, package skeleton, and `MOD-01`/`MOD-02` core utilities | Foundation Docs (`DEL-01`) | `MOD-01`, `MOD-02` | Sohan (`WS-A`) | `COMPLETE` (2026-12-10) |
 | `M2` | `PH-02` | Live satellite gap inventories, `DELH`/`CGWB`/`LiCSAR` queries, & local CPU smoke test of provisional stack | `M1` | Research & `MOD-03` checks | Sohan (`WS-A`), Saksham (`WS-C`), Yash Mishra (`WS-B`) | `COMPLETE` (2026-12-10) |
-| `M3` | `PH-03` | Team approval of pilot city (`Delhi NCR [PROPOSED]`, `Ahmedabad` backup), fixed invariants, & gate schema | `M2` | `MOD-01`, `MOD-03` | Sohan (`WS-A`) + Team sign-off | `PROPOSED` |
+| `M3` | `PH-03` | Approved Southwest Delhi pilot, fixed invariants, preregistered gate schema and verified staged manifest | `M2` | `MOD-01`, `MOD-03` | Sohan (`WS-A`) + Team sign-off | `COMPLETE` (2026-12-10) |
 | **`M4` (First Major Coding Milestone)** | **`PH-04`** | **Reproducible conventional baseline (`B0`) running end-to-end on the pilot city** | **`M1`, `M2`, `M3`** | **`MOD-03`–`MOD-07`** | **Sohan (`WS-A`) & Yash Mishra (`WS-B`)** | **`PROPOSED`** |
 | `M5` | `PH-05` | Stage-by-stage CPU/RAM/storage profile of `B0` + sanity checks (`B1`, optional `B2`, stable-area floor) | `M4` | `MOD-02`, `MOD-08` | Sohan (`WS-A`) & Saksham (`WS-C`) | `PROPOSED` |
 | `M6` | `PH-06` | Bottleneck diagnosis, numerical quality-gate lock, and formal D3/D2/D1 go/no-go decision | `M5` | `DECISION_LOG.md`, `EVALUATION_PROTOCOL.md` | Yash Mishra (`WS-B`) & Saksham (`WS-C`) | `PROPOSED` |

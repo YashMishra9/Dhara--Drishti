@@ -55,7 +55,7 @@ Rather than splitting the four-member team into four incompatible personal proto
 |---|---|---|---|---|---|---|
 | `MOD-01` | `config` | `ARC-01` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `PROPOSED` |
 | `MOD-02` | `telemetry` | `ARC-10` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `PROPOSED` |
-| `MOD-03` | `acquisition` | `ARC-02` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `PROPOSED` |
+| `MOD-03` | `acquisition` | `ARC-02` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `COMPLETE` (minimum viable) |
 | `MOD-04` | `preprocessing` | `ARC-03` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `PROPOSED` |
 | `MOD-05` | `interferometry` | `ARC-04`, `ARC-05` | `WS-B` | **Yash Mishra** | **Sohan** (`WS-A`) | `PROPOSED` |
 | `MOD-06` | `deformation` | `ARC-06` | `WS-B` | **Yash Mishra** | **Sohan** (`WS-A`) | `PROPOSED` |
