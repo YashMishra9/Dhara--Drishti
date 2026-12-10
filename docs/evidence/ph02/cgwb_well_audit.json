@@ -1,0 +1,833 @@
+{
+  "schema_version": "1.0",
+  "source_portal": {
+    "primary_api_portal": "https://nwdp.nwic.gov.in",
+    "web_portal": "https://indiawris.gov.in/wris/",
+    "organization": "CGWB (Central Ground Water Board) via NWIC (Ministry of Jal Shakti, Govt. of India)",
+    "license_title": "Other (Open)",
+    "license_id": "other-open",
+    "isopen": true,
+    "copyright_policy_url": "https://nwdp.nwic.gov.in/footer/copyrightPolicy",
+    "data_unit": "m_bgl",
+    "tls_resolution_note": "indiawris.gov.in omits its Sectigo intermediate CA in the TLS handshake, causing strict certifi/OpenSSL verification failure (unable to get local issuer certificate) and returns HTTP 404 on /swagger-ui/index.html. NWIC National Water Data Portal (nwdp.nwic.gov.in) serves the same official CGWB CSV exports and CKAN API with a complete TLS chain verified by both certifi and OS trust stores."
+  },
+  "audit_boxes": [
+    {
+      "city": "delhi_ncr",
+      "box_id": "delhi_ncr_pilot_sw",
+      "scope": "pilot_aoi",
+      "west": 77.0,
+      "south": 28.48,
+      "east": 77.13,
+      "north": 28.62,
+      "states": [
+        "DL",
+        "HR"
+      ]
+    },
+    {
+      "city": "delhi_ncr",
+      "box_id": "delhi_ncr_metro",
+      "scope": "metro_context",
+      "west": 76.84,
+      "south": 28.4,
+      "east": 77.35,
+      "north": 28.88,
+      "states": [
+        "DL",
+        "HR"
+      ]
+    },
+    {
+      "city": "ahmedabad",
+      "box_id": "ahmedabad_audit",
+      "scope": "audit_box",
+      "west": 72.5,
+      "south": 22.95,
+      "east": 72.65,
+      "north": 23.1,
+      "states": [
+        "GJ"
+      ]
+    },
+    {
+      "city": "ahmedabad",
+      "box_id": "ahmedabad_metro",
+      "scope": "metro_context",
+      "west": 72.45,
+      "south": 22.9,
+      "east": 72.7,
+      "north": 23.15,
+      "states": [
+        "GJ"
+      ]
+    },
+    {
+      "city": "kolkata",
+      "box_id": "kolkata_audit",
+      "scope": "audit_box",
+      "west": 88.3,
+      "south": 22.47,
+      "east": 88.45,
+      "north": 22.63,
+      "states": [
+        "WB"
+      ]
+    },
+    {
+      "city": "kolkata",
+      "box_id": "kolkata_metro",
+      "scope": "metro_context",
+      "west": 88.25,
+      "south": 22.42,
+      "east": 88.5,
+      "north": 22.68,
+      "states": [
+        "WB"
+      ]
+    }
+  ],
+  "missing_resources": [],
+  "tls_probes": [
+    {
+      "probe": "indiawris_certifi",
+      "url": "https://indiawris.gov.in/wris/",
+      "trust_mode": "certifi",
+      "status": "ERROR",
+      "error_type": "URLError",
+      "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1081)>"
+    },
+    {
+      "probe": "indiawris_os_default",
+      "url": "https://indiawris.gov.in/wris/",
+      "trust_mode": "os_default",
+      "status": "HTTP_200"
+    },
+    {
+      "probe": "nwdp_certifi",
+      "url": "https://nwdp.nwic.gov.in/api/3/action/status_show",
+      "trust_mode": "certifi",
+      "status": "HTTP_200"
+    },
+    {
+      "probe": "nwdp_os_default",
+      "url": "https://nwdp.nwic.gov.in/api/3/action/status_show",
+      "trust_mode": "os_default",
+      "status": "HTTP_200"
+    }
+  ],
+  "resources": [
+    {
+      "resource_key": "manual_dl_2021_2025",
+      "mode": "manual_quarterly",
+      "state_code": "DL",
+      "url": "https://nwdp.nwic.gov.in/dataset/956add67-cba9-41a5-9d5c-96d73db44aef/resource/f9d6022f-934e-4835-a0ff-8abd30d20ed9/download/gwl_manual_quarterly_cgwb_dl_2021_2025.csv",
+      "package_id": "956add67-cba9-41a5-9d5c-96d73db44aef",
+      "resource_id": "f9d6022f-934e-4835-a0ff-8abd30d20ed9",
+      "filename": "manual_dl_2021_2025.csv",
+      "bytes": 81418,
+      "sha256": "18636a50b083e4b1a3248a363b802a493798f9b211515ac0ede4dd71e663fad4",
+      "total_rows": 591,
+      "invalid_coord_rows": 0,
+      "unique_geocoded_stations": 105,
+      "rows_by_year": {
+        "2021": 243,
+        "2022": 348
+      },
+      "boxes": {
+        "delhi_ncr_pilot_sw": {
+          "city": "delhi_ncr",
+          "scope": "pilot_aoi",
+          "bounds": [
+            77.0,
+            28.48,
+            77.13,
+            28.62
+          ],
+          "area_km2": 196.78,
+          "station_names": 10,
+          "unique_coord_clusters_4dp": 10,
+          "density_stations_per_100km2": 5.08,
+          "density_unique_coords_per_100km2": 5.08,
+          "active_2021_2022_stations": 10,
+          "active_2021_2022_unique_coords": 10,
+          "density_2021_2022_per_100km2": 5.08,
+          "active_2023_2025_stations": 0,
+          "valid_obs_total": 60,
+          "valid_obs_2021_2022": 60,
+          "valid_obs_2023_2025": 0
+        },
+        "delhi_ncr_metro": {
+          "city": "delhi_ncr",
+          "scope": "metro_context",
+          "bounds": [
+            76.84,
+            28.4,
+            77.35,
+            28.88
+          ],
+          "area_km2": 2644.59,
+          "station_names": 105,
+          "unique_coord_clusters_4dp": 103,
+          "density_stations_per_100km2": 3.97,
+          "density_unique_coords_per_100km2": 3.89,
+          "active_2021_2022_stations": 105,
+          "active_2021_2022_unique_coords": 103,
+          "density_2021_2022_per_100km2": 3.97,
+          "active_2023_2025_stations": 0,
+          "valid_obs_total": 591,
+          "valid_obs_2021_2022": 591,
+          "valid_obs_2023_2025": 0
+        }
+      }
+    },
+    {
+      "resource_key": "manual_hr_2021_2025",
+      "mode": "manual_quarterly",
+      "state_code": "HR",
+      "url": "https://nwdp.nwic.gov.in/dataset/956add67-cba9-41a5-9d5c-96d73db44aef/resource/62fe9597-ddd1-4372-a7f5-bd62481beab3/download/gwl_manual_quarterly_cgwb_hr_2021_2025.csv",
+      "package_id": "956add67-cba9-41a5-9d5c-96d73db44aef",
+      "resource_id": "62fe9597-ddd1-4372-a7f5-bd62481beab3",
+      "filename": "manual_hr_2021_2025.csv",
+      "bytes": 499493,
+      "sha256": "7fbb59270f681f0b434d81ab0b14c19a667ebd6fabf22d3d2738fc243012f844",
+      "total_rows": 3981,
+      "invalid_coord_rows": 0,
+      "unique_geocoded_stations": 1066,
+      "rows_by_year": {
+        "2021": 804,
+        "2022": 1794,
+        "2023": 1122,
+        "2024": 261
+      },
+      "boxes": {
+        "delhi_ncr_pilot_sw": {
+          "city": "delhi_ncr",
+          "scope": "pilot_aoi",
+          "bounds": [
+            77.0,
+            28.48,
+            77.13,
+            28.62
+          ],
+          "area_km2": 196.78,
+          "station_names": 0,
+          "unique_coord_clusters_4dp": 0,
+          "density_stations_per_100km2": 0.0,
+          "density_unique_coords_per_100km2": 0.0,
+          "active_2021_2022_stations": 0,
+          "active_2021_2022_unique_coords": 0,
+          "density_2021_2022_per_100km2": 0.0,
+          "active_2023_2025_stations": 0,
+          "valid_obs_total": 0,
+          "valid_obs_2021_2022": 0,
+          "valid_obs_2023_2025": 0
+        },
+        "delhi_ncr_metro": {
+          "city": "delhi_ncr",
+          "scope": "metro_context",
+          "bounds": [
+            76.84,
+            28.4,
+            77.35,
+            28.88
+          ],
+          "area_km2": 2644.59,
+          "station_names": 22,
+          "unique_coord_clusters_4dp": 21,
+          "density_stations_per_100km2": 0.83,
+          "density_unique_coords_per_100km2": 0.79,
+          "active_2021_2022_stations": 19,
+          "active_2021_2022_unique_coords": 18,
+          "density_2021_2022_per_100km2": 0.72,
+          "active_2023_2025_stations": 9,
+          "valid_obs_total": 80,
+          "valid_obs_2021_2022": 51,
+          "valid_obs_2023_2025": 29
+        }
+      }
+    },
+    {
+      "resource_key": "manual_gj_2021_2025",
+      "mode": "manual_quarterly",
+      "state_code": "GJ",
+      "url": "https://nwdp.nwic.gov.in/dataset/956add67-cba9-41a5-9d5c-96d73db44aef/resource/ef17ded9-be74-48e6-9359-f3a19daeea4a/download/gwl_manual_quarterly_cgwb_gj_2021_2025.csv",
+      "package_id": "956add67-cba9-41a5-9d5c-96d73db44aef",
+      "resource_id": "ef17ded9-be74-48e6-9359-f3a19daeea4a",
+      "filename": "manual_gj_2021_2025.csv",
+      "bytes": 848503,
+      "sha256": "0d008db9bde5ccc9d40db7ea2e7bc0837441b82b13b66879efb6023ad8426c60",
+      "total_rows": 6704,
+      "invalid_coord_rows": 0,
+      "unique_geocoded_stations": 1069,
+      "rows_by_year": {
+        "2021": 2557,
+        "2022": 3120,
+        "2023": 1027
+      },
+      "boxes": {
+        "ahmedabad_audit": {
+          "city": "ahmedabad",
+          "scope": "audit_box",
+          "bounds": [
+            72.5,
+            22.95,
+            72.65,
+            23.1
+          ],
+          "area_km2": 254.89,
+          "station_names": 4,
+          "unique_coord_clusters_4dp": 4,
+          "density_stations_per_100km2": 1.57,
+          "density_unique_coords_per_100km2": 1.57,
+          "active_2021_2022_stations": 3,
+          "active_2021_2022_unique_coords": 3,
+          "density_2021_2022_per_100km2": 1.18,
+          "active_2023_2025_stations": 4,
+          "valid_obs_total": 18,
+          "valid_obs_2021_2022": 12,
+          "valid_obs_2023_2025": 6
+        },
+        "ahmedabad_metro": {
+          "city": "ahmedabad",
+          "scope": "metro_context",
+          "bounds": [
+            72.45,
+            22.9,
+            72.7,
+            23.15
+          ],
+          "area_km2": 708.03,
+          "station_names": 7,
+          "unique_coord_clusters_4dp": 5,
+          "density_stations_per_100km2": 0.99,
+          "density_unique_coords_per_100km2": 0.71,
+          "active_2021_2022_stations": 6,
+          "active_2021_2022_unique_coords": 4,
+          "density_2021_2022_per_100km2": 0.85,
+          "active_2023_2025_stations": 6,
+          "valid_obs_total": 33,
+          "valid_obs_2021_2022": 25,
+          "valid_obs_2023_2025": 8
+        }
+      }
+    },
+    {
+      "resource_key": "manual_wb_2021_2025",
+      "mode": "manual_quarterly",
+      "state_code": "WB",
+      "url": "https://nwdp.nwic.gov.in/dataset/956add67-cba9-41a5-9d5c-96d73db44aef/resource/69032f56-0a2c-404b-ad55-b6ae8e1e0df5/download/gwl_manual_quarterly_cgwb_wb_2021_2025.csv",
+      "package_id": "956add67-cba9-41a5-9d5c-96d73db44aef",
+      "resource_id": "69032f56-0a2c-404b-ad55-b6ae8e1e0df5",
+      "filename": "manual_wb_2021_2025.csv",
+      "bytes": 1110405,
+      "sha256": "65a5169dcb37cf93edba04134c4ea83e31d76d090df2155d083f16928f9f59ba",
+      "total_rows": 7947,
+      "invalid_coord_rows": 0,
+      "unique_geocoded_stations": 2096,
+      "rows_by_year": {
+        "2021": 2356,
+        "2022": 3271,
+        "2023": 2320
+      },
+      "boxes": {
+        "kolkata_audit": {
+          "city": "kolkata",
+          "scope": "audit_box",
+          "bounds": [
+            88.3,
+            22.47,
+            88.45,
+            22.63
+          ],
+          "area_km2": 272.83,
+          "station_names": 39,
+          "unique_coord_clusters_4dp": 39,
+          "density_stations_per_100km2": 14.29,
+          "density_unique_coords_per_100km2": 14.29,
+          "active_2021_2022_stations": 17,
+          "active_2021_2022_unique_coords": 17,
+          "density_2021_2022_per_100km2": 6.23,
+          "active_2023_2025_stations": 36,
+          "valid_obs_total": 99,
+          "valid_obs_2021_2022": 44,
+          "valid_obs_2023_2025": 55
+        },
+        "kolkata_metro": {
+          "city": "kolkata",
+          "scope": "metro_context",
+          "bounds": [
+            88.25,
+            22.42,
+            88.5,
+            22.68
+          ],
+          "area_km2": 738.92,
+          "station_names": 59,
+          "unique_coord_clusters_4dp": 57,
+          "density_stations_per_100km2": 7.98,
+          "density_unique_coords_per_100km2": 7.71,
+          "active_2021_2022_stations": 24,
+          "active_2021_2022_unique_coords": 24,
+          "density_2021_2022_per_100km2": 3.25,
+          "active_2023_2025_stations": 53,
+          "valid_obs_total": 166,
+          "valid_obs_2021_2022": 82,
+          "valid_obs_2023_2025": 84
+        }
+      }
+    },
+    {
+      "resource_key": "tel_dl_2021_2025",
+      "mode": "telemetry_6hourly",
+      "state_code": "DL",
+      "url": "https://nwdp.nwic.gov.in/dataset/3782ba15-9b12-46a8-ae44-410b1f84020e/resource/9d2e7887-084c-458c-a6c8-29a280de2b19/download/gwl_tel_6_hourly_cgwb_dl_2021_2025.csv",
+      "package_id": "3782ba15-9b12-46a8-ae44-410b1f84020e",
+      "resource_id": "9d2e7887-084c-458c-a6c8-29a280de2b19",
+      "filename": "tel_dl_2021_2025.csv",
+      "bytes": 33943422,
+      "sha256": "30ecd97e19a3380489ede7f848674e87c495e3fdfc8bc6296dc6f2789a49bea3",
+      "total_rows": 257361,
+      "invalid_coord_rows": 0,
+      "unique_geocoded_stations": 91,
+      "rows_by_year": {
+        "2022": 1577,
+        "2023": 73759,
+        "2024": 117654,
+        "2025": 64371
+      },
+      "boxes": {
+        "delhi_ncr_pilot_sw": {
+          "city": "delhi_ncr",
+          "scope": "pilot_aoi",
+          "bounds": [
+            77.0,
+            28.48,
+            77.13,
+            28.62
+          ],
+          "area_km2": 196.78,
+          "station_names": 9,
+          "unique_coord_clusters_4dp": 9,
+          "density_stations_per_100km2": 4.57,
+          "density_unique_coords_per_100km2": 4.57,
+          "active_2021_2022_stations": 6,
+          "active_2021_2022_unique_coords": 6,
+          "density_2021_2022_per_100km2": 3.05,
+          "active_2023_2025_stations": 9,
+          "valid_obs_total": 31706,
+          "valid_obs_2021_2022": 824,
+          "valid_obs_2023_2025": 30882
+        },
+        "delhi_ncr_metro": {
+          "city": "delhi_ncr",
+          "scope": "metro_context",
+          "bounds": [
+            76.84,
+            28.4,
+            77.35,
+            28.88
+          ],
+          "area_km2": 2644.59,
+          "station_names": 91,
+          "unique_coord_clusters_4dp": 87,
+          "density_stations_per_100km2": 3.44,
+          "density_unique_coords_per_100km2": 3.29,
+          "active_2021_2022_stations": 13,
+          "active_2021_2022_unique_coords": 13,
+          "density_2021_2022_per_100km2": 0.49,
+          "active_2023_2025_stations": 91,
+          "valid_obs_total": 257361,
+          "valid_obs_2021_2022": 1577,
+          "valid_obs_2023_2025": 255784
+        }
+      }
+    },
+    {
+      "resource_key": "tel_gj_2021_2025",
+      "mode": "telemetry_6hourly",
+      "state_code": "GJ",
+      "url": "https://nwdp.nwic.gov.in/dataset/3782ba15-9b12-46a8-ae44-410b1f84020e/resource/6ea9ef6b-8a90-47d0-bd12-ac90272a2650/download/gwl_tel_6_hourly_cgwb_gj_2021_2025.csv",
+      "package_id": "3782ba15-9b12-46a8-ae44-410b1f84020e",
+      "resource_id": "6ea9ef6b-8a90-47d0-bd12-ac90272a2650",
+      "filename": "tel_gj_2021_2025.csv",
+      "bytes": 107474351,
+      "sha256": "1e5b24ffe030f1e4a39c2a4b8c60f8e1b81341da0c9441e20137c88fb3291572",
+      "total_rows": 890552,
+      "invalid_coord_rows": 0,
+      "unique_geocoded_stations": 402,
+      "rows_by_year": {
+        "2023": 123013,
+        "2024": 539353,
+        "2025": 228186
+      },
+      "boxes": {
+        "ahmedabad_audit": {
+          "city": "ahmedabad",
+          "scope": "audit_box",
+          "bounds": [
+            72.5,
+            22.95,
+            72.65,
+            23.1
+          ],
+          "area_km2": 254.89,
+          "station_names": 2,
+          "unique_coord_clusters_4dp": 2,
+          "density_stations_per_100km2": 0.78,
+          "density_unique_coords_per_100km2": 0.78,
+          "active_2021_2022_stations": 0,
+          "active_2021_2022_unique_coords": 0,
+          "density_2021_2022_per_100km2": 0.0,
+          "active_2023_2025_stations": 2,
+          "valid_obs_total": 5240,
+          "valid_obs_2021_2022": 0,
+          "valid_obs_2023_2025": 5240
+        },
+        "ahmedabad_metro": {
+          "city": "ahmedabad",
+          "scope": "metro_context",
+          "bounds": [
+            72.45,
+            22.9,
+            72.7,
+            23.15
+          ],
+          "area_km2": 708.03,
+          "station_names": 7,
+          "unique_coord_clusters_4dp": 6,
+          "density_stations_per_100km2": 0.99,
+          "density_unique_coords_per_100km2": 0.85,
+          "active_2021_2022_stations": 0,
+          "active_2021_2022_unique_coords": 0,
+          "density_2021_2022_per_100km2": 0.0,
+          "active_2023_2025_stations": 7,
+          "valid_obs_total": 16514,
+          "valid_obs_2021_2022": 0,
+          "valid_obs_2023_2025": 16514
+        }
+      }
+    },
+    {
+      "resource_key": "tel_wb_2021_2025",
+      "mode": "telemetry_6hourly",
+      "state_code": "WB",
+      "url": "https://nwdp.nwic.gov.in/dataset/3782ba15-9b12-46a8-ae44-410b1f84020e/resource/44852272-b1f8-46a9-8198-2d00c6afac12/download/gwl_tel_6_hourly_cgwb_wb_2021_2025.csv",
+      "package_id": "3782ba15-9b12-46a8-ae44-410b1f84020e",
+      "resource_id": "44852272-b1f8-46a9-8198-2d00c6afac12",
+      "filename": "tel_wb_2021_2025.csv",
+      "bytes": 54099685,
+      "sha256": "0a871bcddd55d7320a7a07632cc2daf8fc667e4e00ea192698d7e33d773e8ef3",
+      "total_rows": 426547,
+      "invalid_coord_rows": 0,
+      "unique_geocoded_stations": 205,
+      "rows_by_year": {
+        "2023": 86687,
+        "2024": 194031,
+        "2025": 145829
+      },
+      "boxes": {
+        "kolkata_audit": {
+          "city": "kolkata",
+          "scope": "audit_box",
+          "bounds": [
+            88.3,
+            22.47,
+            88.45,
+            22.63
+          ],
+          "area_km2": 272.83,
+          "station_names": 2,
+          "unique_coord_clusters_4dp": 2,
+          "density_stations_per_100km2": 0.73,
+          "density_unique_coords_per_100km2": 0.73,
+          "active_2021_2022_stations": 0,
+          "active_2021_2022_unique_coords": 0,
+          "density_2021_2022_per_100km2": 0.0,
+          "active_2023_2025_stations": 2,
+          "valid_obs_total": 3903,
+          "valid_obs_2021_2022": 0,
+          "valid_obs_2023_2025": 3903
+        },
+        "kolkata_metro": {
+          "city": "kolkata",
+          "scope": "metro_context",
+          "bounds": [
+            88.25,
+            22.42,
+            88.5,
+            22.68
+          ],
+          "area_km2": 738.92,
+          "station_names": 3,
+          "unique_coord_clusters_4dp": 3,
+          "density_stations_per_100km2": 0.41,
+          "density_unique_coords_per_100km2": 0.41,
+          "active_2021_2022_stations": 0,
+          "active_2021_2022_unique_coords": 0,
+          "density_2021_2022_per_100km2": 0.0,
+          "active_2023_2025_stations": 3,
+          "valid_obs_total": 5713,
+          "valid_obs_2021_2022": 0,
+          "valid_obs_2023_2025": 5713
+        }
+      }
+    }
+  ],
+  "city_box_summary": {
+    "delhi_ncr_pilot_sw": {
+      "city": "delhi_ncr",
+      "scope": "pilot_aoi",
+      "bounds": [
+        77.0,
+        28.48,
+        77.13,
+        28.62
+      ],
+      "area_km2": 196.78,
+      "by_mode": {
+        "manual_quarterly": {
+          "states_included": [
+            "DL",
+            "HR"
+          ],
+          "station_names": 10,
+          "unique_coord_clusters_4dp": 10,
+          "density_stations_per_100km2": 5.08,
+          "density_unique_coords_per_100km2": 5.08,
+          "active_2021_2022_stations": 10,
+          "active_2021_2022_unique_coords": 10,
+          "density_2021_2022_per_100km2": 5.08,
+          "active_2023_2025_stations": 0
+        },
+        "telemetry_6hourly": {
+          "states_included": [
+            "DL"
+          ],
+          "station_names": 9,
+          "unique_coord_clusters_4dp": 9,
+          "density_stations_per_100km2": 4.57,
+          "density_unique_coords_per_100km2": 4.57,
+          "active_2021_2022_stations": 6,
+          "active_2021_2022_unique_coords": 6,
+          "density_2021_2022_per_100km2": 3.05,
+          "active_2023_2025_stations": 9
+        }
+      },
+      "union_unique_coord_clusters_4dp": 15,
+      "union_density_coords_per_100km2": 7.62,
+      "union_2021_2022_coord_clusters": 14
+    },
+    "delhi_ncr_metro": {
+      "city": "delhi_ncr",
+      "scope": "metro_context",
+      "bounds": [
+        76.84,
+        28.4,
+        77.35,
+        28.88
+      ],
+      "area_km2": 2644.59,
+      "by_mode": {
+        "manual_quarterly": {
+          "states_included": [
+            "DL",
+            "HR"
+          ],
+          "station_names": 127,
+          "unique_coord_clusters_4dp": 124,
+          "density_stations_per_100km2": 4.8,
+          "density_unique_coords_per_100km2": 4.69,
+          "active_2021_2022_stations": 124,
+          "active_2021_2022_unique_coords": 121,
+          "density_2021_2022_per_100km2": 4.69,
+          "active_2023_2025_stations": 9
+        },
+        "telemetry_6hourly": {
+          "states_included": [
+            "DL"
+          ],
+          "station_names": 91,
+          "unique_coord_clusters_4dp": 87,
+          "density_stations_per_100km2": 3.44,
+          "density_unique_coords_per_100km2": 3.29,
+          "active_2021_2022_stations": 13,
+          "active_2021_2022_unique_coords": 13,
+          "density_2021_2022_per_100km2": 0.49,
+          "active_2023_2025_stations": 91
+        }
+      },
+      "union_unique_coord_clusters_4dp": 171,
+      "union_density_coords_per_100km2": 6.47,
+      "union_2021_2022_coord_clusters": 128
+    },
+    "ahmedabad_audit": {
+      "city": "ahmedabad",
+      "scope": "audit_box",
+      "bounds": [
+        72.5,
+        22.95,
+        72.65,
+        23.1
+      ],
+      "area_km2": 254.89,
+      "by_mode": {
+        "manual_quarterly": {
+          "states_included": [
+            "GJ"
+          ],
+          "station_names": 4,
+          "unique_coord_clusters_4dp": 4,
+          "density_stations_per_100km2": 1.57,
+          "density_unique_coords_per_100km2": 1.57,
+          "active_2021_2022_stations": 3,
+          "active_2021_2022_unique_coords": 3,
+          "density_2021_2022_per_100km2": 1.18,
+          "active_2023_2025_stations": 4
+        },
+        "telemetry_6hourly": {
+          "states_included": [
+            "GJ"
+          ],
+          "station_names": 2,
+          "unique_coord_clusters_4dp": 2,
+          "density_stations_per_100km2": 0.78,
+          "density_unique_coords_per_100km2": 0.78,
+          "active_2021_2022_stations": 0,
+          "active_2021_2022_unique_coords": 0,
+          "density_2021_2022_per_100km2": 0.0,
+          "active_2023_2025_stations": 2
+        }
+      },
+      "union_unique_coord_clusters_4dp": 5,
+      "union_density_coords_per_100km2": 1.96,
+      "union_2021_2022_coord_clusters": 3
+    },
+    "ahmedabad_metro": {
+      "city": "ahmedabad",
+      "scope": "metro_context",
+      "bounds": [
+        72.45,
+        22.9,
+        72.7,
+        23.15
+      ],
+      "area_km2": 708.03,
+      "by_mode": {
+        "manual_quarterly": {
+          "states_included": [
+            "GJ"
+          ],
+          "station_names": 7,
+          "unique_coord_clusters_4dp": 5,
+          "density_stations_per_100km2": 0.99,
+          "density_unique_coords_per_100km2": 0.71,
+          "active_2021_2022_stations": 6,
+          "active_2021_2022_unique_coords": 4,
+          "density_2021_2022_per_100km2": 0.85,
+          "active_2023_2025_stations": 6
+        },
+        "telemetry_6hourly": {
+          "states_included": [
+            "GJ"
+          ],
+          "station_names": 7,
+          "unique_coord_clusters_4dp": 6,
+          "density_stations_per_100km2": 0.99,
+          "density_unique_coords_per_100km2": 0.85,
+          "active_2021_2022_stations": 0,
+          "active_2021_2022_unique_coords": 0,
+          "density_2021_2022_per_100km2": 0.0,
+          "active_2023_2025_stations": 7
+        }
+      },
+      "union_unique_coord_clusters_4dp": 9,
+      "union_density_coords_per_100km2": 1.27,
+      "union_2021_2022_coord_clusters": 4
+    },
+    "kolkata_audit": {
+      "city": "kolkata",
+      "scope": "audit_box",
+      "bounds": [
+        88.3,
+        22.47,
+        88.45,
+        22.63
+      ],
+      "area_km2": 272.83,
+      "by_mode": {
+        "manual_quarterly": {
+          "states_included": [
+            "WB"
+          ],
+          "station_names": 39,
+          "unique_coord_clusters_4dp": 39,
+          "density_stations_per_100km2": 14.29,
+          "density_unique_coords_per_100km2": 14.29,
+          "active_2021_2022_stations": 17,
+          "active_2021_2022_unique_coords": 17,
+          "density_2021_2022_per_100km2": 6.23,
+          "active_2023_2025_stations": 36
+        },
+        "telemetry_6hourly": {
+          "states_included": [
+            "WB"
+          ],
+          "station_names": 2,
+          "unique_coord_clusters_4dp": 2,
+          "density_stations_per_100km2": 0.73,
+          "density_unique_coords_per_100km2": 0.73,
+          "active_2021_2022_stations": 0,
+          "active_2021_2022_unique_coords": 0,
+          "density_2021_2022_per_100km2": 0.0,
+          "active_2023_2025_stations": 2
+        }
+      },
+      "union_unique_coord_clusters_4dp": 40,
+      "union_density_coords_per_100km2": 14.66,
+      "union_2021_2022_coord_clusters": 17
+    },
+    "kolkata_metro": {
+      "city": "kolkata",
+      "scope": "metro_context",
+      "bounds": [
+        88.25,
+        22.42,
+        88.5,
+        22.68
+      ],
+      "area_km2": 738.92,
+      "by_mode": {
+        "manual_quarterly": {
+          "states_included": [
+            "WB"
+          ],
+          "station_names": 59,
+          "unique_coord_clusters_4dp": 57,
+          "density_stations_per_100km2": 7.98,
+          "density_unique_coords_per_100km2": 7.71,
+          "active_2021_2022_stations": 24,
+          "active_2021_2022_unique_coords": 24,
+          "density_2021_2022_per_100km2": 3.25,
+          "active_2023_2025_stations": 53
+        },
+        "telemetry_6hourly": {
+          "states_included": [
+            "WB"
+          ],
+          "station_names": 3,
+          "unique_coord_clusters_4dp": 3,
+          "density_stations_per_100km2": 0.41,
+          "density_unique_coords_per_100km2": 0.41,
+          "active_2021_2022_stations": 0,
+          "active_2021_2022_unique_coords": 0,
+          "density_2021_2022_per_100km2": 0.0,
+          "active_2023_2025_stations": 3
+        }
+      },
+      "union_unique_coord_clusters_4dp": 59,
+      "union_density_coords_per_100km2": 7.98,
+      "union_2021_2022_coord_clusters": 24
+    }
+  }
+}

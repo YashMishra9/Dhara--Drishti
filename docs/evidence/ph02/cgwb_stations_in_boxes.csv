@@ -1,0 +1,361 @@
+city,box_id,scope,source_mode,state_code,station_name,district,lat,lon,coord_cluster_4dp,rows,valid_obs,valid_2021_2022,valid_2023_2025,min_date,max_date
+ahmedabad,ahmedabad_audit,audit_box,manual_quarterly,GJ,Sola(HC)_Pz_I,Ahmedabad,23.08111,72.51361,"23.0811,72.5136",7,7,5,2,2021-08-31,2023-05-30
+ahmedabad,ahmedabad_audit,audit_box,manual_quarterly,GJ,Vastrapur(lake)_Pz_I,Ahmedabad,23.03833,72.52972,"23.0383,72.5297",1,1,0,1,2023-05-30,2023-05-30
+ahmedabad,ahmedabad_audit,audit_box,manual_quarterly,GJ,Vatwa Pz-I,Ahmedabad,22.95306,72.61583,"22.9531,72.6158",3,3,2,1,2022-08-30,2023-05-30
+ahmedabad,ahmedabad_audit,audit_box,manual_quarterly,GJ,Vatwa Pz-III,Ahmedabad,22.95361,72.61639,"22.9536,72.6164",7,7,5,2,2021-01-10,2023-05-30
+ahmedabad,ahmedabad_audit,audit_box,telemetry_6hourly,GJ,Sola(HC)_Pz_I_1,Ahmedabad,23.08110,72.51360,"23.0811,72.5136",2538,2538,0,2538,2023-04-07,2024-12-31
+ahmedabad,ahmedabad_audit,audit_box,telemetry_6hourly,GJ,Vatwa Pz-II_1,Ahmedabad,22.95330,72.61610,"22.9533,72.6161",2702,2702,0,2702,2023-05-30,2025-11-13
+ahmedabad,ahmedabad_metro,metro_context,manual_quarterly,GJ,Bopal_Pz_I,Ahmedabad,23.03861,72.45778,"23.0386,72.4578",8,8,7,1,2021-01-10,2023-05-30
+ahmedabad,ahmedabad_metro,metro_context,manual_quarterly,GJ,Bopal_Pz_II,Ahmedabad,23.03861,72.45778,"23.0386,72.4578",1,1,1,0,2022-11-10,2022-11-10
+ahmedabad,ahmedabad_metro,metro_context,manual_quarterly,GJ,Bopal_Pz_III,Ahmedabad,23.03861,72.45778,"23.0386,72.4578",6,6,5,1,2021-01-10,2023-05-30
+ahmedabad,ahmedabad_metro,metro_context,manual_quarterly,GJ,Sola(HC)_Pz_I,Ahmedabad,23.08111,72.51361,"23.0811,72.5136",7,7,5,2,2021-08-31,2023-05-30
+ahmedabad,ahmedabad_metro,metro_context,manual_quarterly,GJ,Vastrapur(lake)_Pz_I,Ahmedabad,23.03833,72.52972,"23.0383,72.5297",1,1,0,1,2023-05-30,2023-05-30
+ahmedabad,ahmedabad_metro,metro_context,manual_quarterly,GJ,Vatwa Pz-I,Ahmedabad,22.95306,72.61583,"22.9531,72.6158",3,3,2,1,2022-08-30,2023-05-30
+ahmedabad,ahmedabad_metro,metro_context,manual_quarterly,GJ,Vatwa Pz-III,Ahmedabad,22.95361,72.61639,"22.9536,72.6164",7,7,5,2,2021-01-10,2023-05-30
+ahmedabad,ahmedabad_metro,metro_context,telemetry_6hourly,GJ,Bopal_Pz_III_1,Ahmedabad,23.03861,72.45778,"23.0386,72.4578",3031,3031,0,3031,2023-04-07,2025-11-13
+ahmedabad,ahmedabad_metro,metro_context,telemetry_6hourly,GJ,Bopal_Pz_I_1,Ahmedabad,23.03861,72.45778,"23.0386,72.4578",3036,3036,0,3036,2023-04-07,2025-11-13
+ahmedabad,ahmedabad_metro,metro_context,telemetry_6hourly,GJ,Ode_3,Ahmedabad,22.90741,72.55599,"22.9074,72.5560",1520,1520,0,1520,2024-02-03,2025-06-08
+ahmedabad,ahmedabad_metro,metro_context,telemetry_6hourly,GJ,Sanathal,Ahmedabad,22.96730,72.47310,"22.9673,72.4731",1724,1724,0,1724,2024-02-07,2025-11-14
+ahmedabad,ahmedabad_metro,metro_context,telemetry_6hourly,GJ,Sola(HC)_Pz_I_1,Ahmedabad,23.08110,72.51360,"23.0811,72.5136",2538,2538,0,2538,2023-04-07,2024-12-31
+ahmedabad,ahmedabad_metro,metro_context,telemetry_6hourly,GJ,Sughad,Gandhinagar,23.11670,72.62740,"23.1167,72.6274",1963,1963,0,1963,2024-02-19,2025-10-15
+ahmedabad,ahmedabad_metro,metro_context,telemetry_6hourly,GJ,Vatwa Pz-II_1,Ahmedabad,22.95330,72.61610,"22.9533,72.6161",2702,2702,0,2702,2023-05-30,2025-11-13
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Asola Pz,SOUTH,28.49583,77.26667,"28.4958,77.2667",6,6,6,0,2021-08-31,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Auchandi Pz,NORTH WEST,28.81944,76.99722,"28.8194,76.9972",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Bakoli -  Shallow Pz,NORTH WEST,28.81528,77.15167,"28.8153,77.1517",4,4,4,0,2021-08-31,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Bakoli-  Deep Pz,NORTH WEST,28.81528,77.15167,"28.8153,77.1517",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Balbir Nagar,SOUTH,28.42000,77.20778,"28.4200,77.2078",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Balswa Lake,NORTH WEST,28.73639,77.16278,"28.7364,77.1628",3,3,3,0,2021-01-10,2022-01-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Bank Enclave Pz_1,EAST,28.64083,77.28750,"28.6408,77.2875",8,8,8,0,2021-01-18,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Bankner Dw,NORTH WEST,28.85000,77.07361,"28.8500,77.0736",1,1,1,0,2021-08-31,2021-08-31
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Bankner-Pz,NORTH WEST,28.85139,77.07361,"28.8514,77.0736",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Baprola Dw,WEST,28.65000,77.01667,"28.6500,77.0167",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Barwala Dw,NORTH WEST,28.75833,77.06278,"28.7583,77.0628",1,1,1,0,2021-08-31,2021-08-31
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Barwala Pz,NORTH WEST,28.75833,77.06250,"28.7583,77.0625",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Bawana Dw New,NORTH WEST,28.78889,77.02917,"28.7889,77.0292",4,4,4,0,2021-01-10,2022-08-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Bhatti RWH,SOUTH,28.42556,77.21250,"28.4256,77.2125",1,1,1,0,2022-05-30,2022-05-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Bhatti-Pz,SOUTH,28.42778,77.20833,"28.4278,77.2083",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Birla mandir,NEW DELHI,28.63194,77.19861,"28.6319,77.1986",4,4,4,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Burarai-Pz,NORTH WEST,28.76000,77.20750,"28.7600,77.2075",3,3,3,0,2022-01-30,2022-08-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Burari Auger Pz,NORTH WEST,28.76889,77.20750,"28.7689,77.2075",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,CVD Depot Cant (Dp),SOUTH WEST,28.60333,77.11111,"28.6033,77.1111",3,3,3,0,2021-11-30,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Cbd Shahdara Pz,EAST,28.66111,77.30306,"28.6611,77.3031",6,6,6,0,2021-08-31,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Chandini Chowk DW,NORTH WEST,28.65556,77.23583,"28.6556,77.2358",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Chawla,SOUTH WEST,28.54639,77.00944,"28.5464,77.0094",5,5,5,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Chilla Regulator,EAST,28.58722,77.30139,"28.5872,77.3014",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Chillasaroda Pz,EAST,28.60028,77.29861,"28.6003,77.2986",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Daryapur Khurd,SOUTH WEST,28.53417,76.90861,"28.5342,76.9086",1,1,1,0,2021-01-10,2021-01-10
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Daulatpur Pz,SOUTH WEST,28.54306,76.96528,"28.5431,76.9653",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Deorala Pz,SOUTH WEST,28.51083,76.89889,"28.5108,76.8989",2,2,2,0,2021-08-31,2021-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Dwarka Sec-16 (Tp),SOUTH WEST,28.58556,77.02611,"28.5856,77.0261",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Dwarka Sect -23,SOUTH WEST,28.56667,77.05389,"28.5667,77.0539",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Dwarka Sect-5,SOUTH WEST,28.60028,77.05500,"28.6003,77.0550",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Gadaipur Pz,SOUTH,28.47694,77.15611,"28.4769,77.1561",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Ghazipur Crossing Pz,EAST,28.62806,77.31806,"28.6281,77.3181",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Gokulpuri E Pz,NORTH EAST,28.70417,77.27444,"28.7042,77.2744",1,1,1,0,2022-11-30,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Gujarat Vihar Pz_1,EAST,28.64222,77.29167,"28.6422,77.2917",8,8,8,0,2021-01-18,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Haiderpur Pz,NORTH WEST,28.72889,77.14694,"28.7289,77.1469",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Hareoli Dw,NORTH WEST,28.83194,77.00833,"28.8319,77.0083",6,6,6,0,2021-08-31,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Hauz Khas Pz,SOUTH,28.54528,77.20222,"28.5453,77.2022",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Hiran Kudna Dw,WEST,28.68222,76.99417,"28.6822,76.9942",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Humayun Tomb,SOUTH,28.59500,77.25083,"28.5950,77.2508",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,ISBT (Kashmiri Gate) Dw,NORTH WEST,28.67222,77.23056,"28.6722,77.2306",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,India gate,NEW DELHI,28.61250,77.22500,"28.6125,77.2250",3,3,3,0,2021-01-10,2021-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,JUN Pz-13 Upstreem,SOUTH WEST,28.53583,77.15694,"28.5358,77.1569",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Jagatpur Pz-2,NORTH WEST,28.74000,77.22250,"28.7400,77.2225",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Jaitpur Khadar RD-3500,SOUTH,28.50889,77.34056,"28.5089,77.3406",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Jamali Kamali,SOUTH,28.50611,77.18222,"28.5061,77.1822",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Janakpuri Pz,WEST,28.63000,77.09139,"28.6300,77.0914",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Jaunapur DJB,SOUTH,28.46806,77.15000,"28.4681,77.1500",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Jaunti Dw,NORTH WEST,28.75278,76.96667,"28.7528,76.9667",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Jheel Khoh,SOUTH,28.40889,77.18944,"28.4089,77.1894",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Jhuljhuli Dw,SOUTH WEST,28.53611,76.90472,"28.5361,76.9047",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Kabul Line Pz,SOUTH WEST,28.59222,77.12750,"28.5922,77.1275",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Kanjhawala (pz),NORTH WEST,28.72500,77.00000,"28.7250,77.0000",6,6,6,0,2021-01-10,2022-08-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Keshopur TW,WEST,28.65250,77.08889,"28.6525,77.0889",3,3,3,0,2022-05-30,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Khela Ghat Bhela road_1,CENTRAL,28.66444,77.23444,"28.6644,77.2344",8,8,8,0,2021-01-18,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Khera Kalan Pz,NORTH WEST,28.76944,77.11806,"28.7694,77.1181",3,3,3,0,2022-05-30,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Kingsway Camp Police Ground Pz,NORTH WEST,28.68472,77.19944,"28.6847,77.1994",3,3,3,0,2021-01-10,2021-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Kondli Pz,EAST,28.61528,77.33083,"28.6153,77.3308",4,4,4,0,2022-01-30,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Lodhi Garden (D),NEW DELHI,28.59028,77.21639,"28.5903,77.2164",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Lodhi Garden.(SH),NEW DELHI,28.59028,77.21639,"28.5903,77.2164",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Lodhi Graden Dw,NEW DELHI,28.59167,77.22056,"28.5917,77.2206",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Madanpur Khadar,SOUTH,28.52889,77.32528,"28.5289,77.3253",1,1,1,0,2022-05-30,2022-05-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Mahabir Vansth.,NEW DELHI,28.60417,77.17500,"28.6042,77.1750",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Majanu Ka Tila Dw,NORTH WEST,28.69583,77.22778,"28.6958,77.2278",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Majara Dabas,NORTH WEST,28.75556,77.00583,"28.7556,77.0058",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Mandela Khurd Pz,SOUTH WEST,28.60722,76.89389,"28.6072,76.8939",1,1,1,0,2022-08-30,2022-08-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Mangolpuri Pz,NORTH WEST,28.69028,77.07917,"28.6903,77.0792",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Mayapuri Pz,WEST,28.61861,77.11111,"28.6186,77.1111",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,"Mayur Vihar B Block, Ph-II",EAST,28.61639,77.30444,"28.6164,77.3044",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Mundela Kalan Pz,SOUTH WEST,28.60639,76.89333,"28.6064,76.8933",8,8,8,0,2021-01-18,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Nagali Rajapur Pz,EAST,28.59444,77.27333,"28.5944,77.2733",5,5,5,0,2021-01-10,2022-08-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Najafgarh Town,SOUTH WEST,28.61472,77.00056,"28.6147,77.0006",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Nehru Park Dw,NEW DELHI,28.60611,77.21000,"28.6061,77.2100",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Nizampur,NORTH WEST,28.71944,76.96667,"28.7194,76.9667",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Nizamuddin Bridge-2,EAST,28.60472,77.26611,"28.6047,77.2661",4,4,4,0,2021-01-10,2022-01-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,PUSA (NRL),SOUTH WEST,28.63917,77.16222,"28.6392,77.1622",4,4,4,0,2021-01-10,2022-08-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,PUSA (WTC),SOUTH WEST,28.63194,77.15944,"28.6319,77.1594",1,1,1,0,2021-01-10,2021-01-10
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Palla Temple,NORTH WEST,28.82250,77.20361,"28.8225,77.2036",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Palla Zero RD,NORTH WEST,28.85806,77.19639,"28.8581,77.1964",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Peera Garhi Dw,WEST,28.67556,77.09333,"28.6756,77.0933",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Peera Garhi Pz,WEST,28.67806,77.09472,"28.6781,77.0947",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Pusp Vihar Pz,SOUTH,28.52778,77.22667,"28.5278,77.2267",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Qatlupur Pz,NORTH WEST,28.83472,77.02250,"28.8347,77.0225",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Rani Khera,NORTH WEST,28.70694,77.02500,"28.7069,77.0250",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Raota,SOUTH WEST,28.51806,76.90417,"28.5181,76.9042",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Rohini Sec-28,NORTH WEST,28.75278,77.09500,"28.7528,77.0950",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Rohini Sector - 11,NORTH WEST,28.73222,77.10444,"28.7322,77.1044",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Safdarjung tomb,NEW DELHI,28.59028,77.21250,"28.5903,77.2125",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Sainik Vihar Pz,NORTH WEST,28.69111,77.12389,"28.6911,77.1239",4,4,4,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Sanjay van Ck Dam,SOUTH,28.53944,77.18056,"28.5394,77.1806",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Shanti Path Dw,NEW DELHI,28.59028,77.18417,"28.5903,77.1842",5,5,5,0,2021-01-10,2022-08-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Shekhawati Line Pz,SOUTH WEST,28.57833,77.10778,"28.5783,77.1078",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Shram Shakti Bhawan 2,NEW DELHI,28.61500,77.21222,"28.6150,77.2122",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Shram Shakti Bhawan 3,NEW DELHI,28.61528,77.21250,"28.6153,77.2125",3,3,3,0,2021-01-10,2022-08-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Sikarpur Deep,SOUTH WEST,28.52444,76.95333,"28.5244,76.9533",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Sikarpur Shallow,SOUTH WEST,28.52472,76.95333,"28.5247,76.9533",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Singhola Pz,NORTH WEST,28.84333,77.12944,"28.8433,77.1294",5,5,5,0,2021-08-31,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Sonia Vihar WTP,NORTH EAST,28.71278,77.23667,"28.7128,77.2367",4,4,4,0,2022-01-30,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Sultanpur IMS,SOUTH,28.48944,77.14583,"28.4894,77.1458",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Sundar Nursery Pz,SOUTH,28.59611,77.24500,"28.5961,77.2450",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Surheda TW,SOUTH WEST,28.60389,76.93222,"28.6039,76.9322",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Tagore Garden Pz,SOUTH WEST,28.57861,77.10806,"28.5786,77.1081",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Tiggipur Deep Pz,NORTH WEST,28.81472,77.19722,"28.8147,77.1972",5,5,5,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Tiggipur Shallow Pz,NORTH WEST,28.81472,77.19750,"28.8147,77.1975",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Ushmanpur Pz,NORTH EAST,28.68472,77.24917,"28.6847,77.2492",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,DL,Vikashpuri Pz,WEST,28.63222,77.07417,"28.6322,77.0742",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Barona-DW,SONIPAT,28.83222,76.90833,"28.8322,76.9083",1,1,1,0,2022-05-20,2022-05-20
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Budehra-DW,GURUGRAM,28.46111,76.98472,"28.4611,76.9847",1,1,1,0,2022-05-20,2022-05-20
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Chandu,GURUGRAM,28.47222,76.92500,"28.4722,76.9250",1,1,1,0,2022-08-01,2022-08-01
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Chandu Tikly,GURUGRAM,28.47500,76.91667,"28.4750,76.9167",3,3,0,3,2023-01-01,2024-01-01
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Daultabad-Pz,GURUGRAM,28.49944,76.99306,"28.4994,76.9931",1,1,1,0,2022-05-20,2022-05-20
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Faridabad,FARIDABAD,28.42500,77.30417,"28.4250,77.3042",1,1,1,0,2022-05-20,2022-05-20
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Fazilpur Badli-Pz,GURUGRAM,28.42500,76.85833,"28.4250,76.8583",9,9,6,3,2021-01-10,2024-01-01
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Hassangarh,ROHTAK,28.84167,76.85000,"28.8417,76.8500",10,10,7,3,2021-01-10,2024-01-01
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Janti Khurd-Pz,SONIPAT,28.84583,77.15833,"28.8458,77.1583",5,5,5,0,2021-08-31,2022-11-01
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Kadipur,GURUGRAM,28.45278,77.02000,"28.4528,77.0200",1,1,1,0,2022-05-20,2022-05-20
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Kharkhauda,SONIPAT,28.87917,76.91250,"28.8792,76.9125",1,1,1,0,2022-05-20,2022-05-20
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Kulasi,JHAJJAR,28.77209,76.91250,"28.7721,76.9125",3,3,0,3,2023-08-20,2024-01-01
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Lakeria- DW,JHAJJAR,28.73472,76.94111,"28.7347,76.9411",1,1,1,0,2022-05-20,2022-05-20
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Matanhail-Pz,JHAJJAR,28.57000,76.84222,"28.5700,76.8422",1,1,1,0,2022-05-20,2022-05-20
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Meoka-Pz,GURUGRAM,28.40889,76.91917,"28.4089,76.9192",10,10,6,4,2021-01-10,2024-01-01
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Mubarakpur,GURUGRAM,28.47222,76.84167,"28.4722,76.8417",7,7,3,4,2022-05-20,2024-01-01
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Nahri,SONIPAT,28.86667,77.04722,"28.8667,77.0472",4,4,4,0,2021-01-10,2022-11-01
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,"Nhiv,cgwb",FARIDABAD,28.41806,77.31389,"28.4181,77.3139",5,5,3,2,2021-01-10,2024-01-01
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,"Nhiv,cgwb(s)",FARIDABAD,28.41806,77.31389,"28.4181,77.3139",1,1,1,0,2022-01-30,2022-01-30
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Pipli-DW,SONIPAT,28.86444,76.94306,"28.8644,76.9431",1,1,1,0,2022-05-20,2022-05-20
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Sankol,JHAJJAR,28.70190,76.89470,"28.7019,76.8947",3,3,0,3,2023-08-20,2024-01-01
+delhi_ncr,delhi_ncr_metro,metro_context,manual_quarterly,HR,Wazirpur-Pz,GURUGRAM,28.42500,76.88333,"28.4250,76.8833",10,10,6,4,2021-01-10,2024-01-01
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Bakoli Deep Pz,NORTH,28.81530,77.15170,"28.8153,77.1517",2670,2670,0,2670,2023-09-07,2025-12-08
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Bakolishallow,NORTH,28.81530,77.15170,"28.8153,77.1517",2566,2566,0,2566,2023-08-21,2025-12-09
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Bawana DJB JE Store,NORTH,28.78690,77.03000,"28.7869,77.0300",2216,2216,0,2216,2023-09-01,2025-06-18
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Bawana DJB WTP_1,NORTH,28.82330,77.05360,"28.8233,77.0536",2254,2254,0,2254,2023-09-01,2025-08-02
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Burari OJB Ex. Eng Office,CENTRAL,28.73320,77.19740,"28.7332,77.1974",2550,2550,0,2550,2023-09-01,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Coronation Pillar,NORTH,28.72450,77.19250,"28.7245,77.1925",2845,2845,0,2845,2023-08-31,2025-11-14
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Daryapur Khurd_1,SOUTH WEST,28.53420,76.90860,"28.5342,76.9086",2614,2614,0,2614,2023-09-01,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi Central CIVIL LINES Burari AugurPz,CENTRAL,28.78070,77.20149,"28.7807,77.2015",2066,2066,0,2066,2023-04-26,2025-08-01
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi Central CIVIL LINES Jagatpur Pz 1,CENTRAL,28.73990,77.22260,"28.7399,77.2226",2626,2626,0,2626,2023-05-16,2025-09-02
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi East MAYUR VIHAR Chilla Regulator,EAST,28.58715,77.30102,"28.5872,77.3010",3181,3181,0,3181,2023-05-16,2025-08-25
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi East Mayur vihar Kondli DJB WTP,EAST,28.61083,77.32300,"28.6108,77.3230",3184,3184,0,3184,2023-05-16,2025-09-06
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi East PREET VIHAR Bank Enclave Pz,EAST,28.64110,77.27116,"28.6411,77.2712",2956,2956,0,2956,2023-05-16,2025-07-02
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi East PREET VIHAR Gujarat Vihar Pz,EAST,28.64226,77.29180,"28.6423,77.2918",3280,3280,0,3280,2023-05-16,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi NAZUL LAND NAZUL LAND Shastri Park (Pz),Nazul Land,28.67582,77.26203,"28.6758,77.2620",2196,2196,0,2196,2023-05-16,2024-11-29
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi New Delhi CHANAKYAPURI India Gate Pz,NEW DELHI,28.61250,77.22500,"28.6125,77.2250",3339,3339,0,3339,2023-04-28,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi New Delhi CHANAKYAPURI Mahabir Vansth.,NEW DELHI,28.60501,77.17655,"28.6050,77.1765",2275,2275,0,2275,2023-05-01,2025-04-29
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi New Delhi DELHI CANTONMENT Cvd Depot Cantt (D),NEW DELHI,28.60352,77.11125,"28.6035,77.1113",3275,3275,0,3275,2023-05-16,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi New Delhi VASANT VIHAR J N U Pz,NEW DELHI,28.53757,77.15727,"28.5376,77.1573",3216,3216,0,3216,2023-05-16,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi New Delhi VASANT VIHAR Sultanpur IMS Pz,NEW DELHI,28.48940,77.14580,"28.4894,77.1458",3232,3232,0,3232,2023-05-16,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi North ALIPUR Alipur Garhi Pz,NORTH,28.79810,77.12440,"28.7981,77.1244",3173,3173,0,3173,2023-05-16,2025-09-21
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi North ALIPUR Haiderpur Pz,NORTH,28.72890,77.14690,"28.7289,77.1469",3081,3081,0,3081,2023-05-16,2025-07-21
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi North ALIPUR Hiranki Village Pz,NORTH,28.80140,77.18080,"28.8014,77.1808",3247,3247,0,3247,2023-05-16,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi North ALIPUR Palla Zero RD,NORTH,28.85810,77.19640,"28.8581,77.1964",2159,2159,0,2159,2023-04-27,2025-08-21
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi North ALIPUR Rohini Sector 28,NORTH,28.75280,77.09500,"28.7528,77.0950",2785,2785,0,2785,2023-05-16,2025-06-25
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi North ALIPUR Singhu Village Pz,NORTH,28.85330,77.13110,"28.8533,77.1311",2846,2846,0,2846,2023-05-16,2025-05-27
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi North East SEELAM PUR Ushmanpur Pz,NORTH EAST,28.68492,77.24912,"28.6849,77.2491",3225,3225,0,3225,2023-05-16,2025-09-02
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi North NARELA Auchandi Pz,NORTH,28.81940,76.99720,"28.8194,76.9972",2712,2712,0,2712,2023-05-16,2025-06-25
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi North NARELA Bankner Pz,NORTH,28.85140,77.07360,"28.8514,77.0736",3220,3220,0,3220,2023-04-27,2025-08-28
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi North NARELA Barwala Pz,NORTH,28.75830,77.06250,"28.7583,77.0625",2645,2645,0,2645,2023-05-16,2025-06-25
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi North West ROHINI Mangolpuri Pz,NORTH WEST,28.69030,77.07920,"28.6903,77.0792",3218,3218,0,3218,2023-05-16,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi North West ROHINI Rithala Pz Sec5 Rohini,NORTH WEST,28.71500,77.10170,"28.7150,77.1017",3223,3223,0,3223,2023-05-16,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi North West ROHINI Rohini Sec 11 Pz,NORTH WEST,28.73220,77.10440,"28.7322,77.1044",2787,2787,0,2787,2023-05-16,2025-05-02
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi North West SARASWATI VIHAR Qutabgarh Pz,NORTH WEST,28.80560,76.96470,"28.8056,76.9647",2768,2768,0,2768,2023-05-16,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi North West SARASWATI VIHAR Sainik Vihar(Pz),NORTH WEST,28.69110,77.12190,"28.6911,77.1219",2910,2910,0,2910,2023-05-16,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi South East DEFENCE COLONY Nangli Rajapur Pz,South East Delhi,28.59440,77.27330,"28.5944,77.2733",3677,3677,164,3513,2022-11-21,2025-08-06
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi South East KALKAJI Asola Pz,South East Delhi,28.41250,77.26670,"28.4125,77.2667",3233,3233,67,3166,2022-12-15,2025-03-21
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi South HAUZ KHAS Hauz Khas Pz,SOUTH,28.54725,77.20483,"28.5472,77.2048",2504,2504,0,2504,2023-04-28,2025-06-25
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi South HAUZ KHAS Pusp Vihar Pz,SOUTH,28.52712,77.22311,"28.5271,77.2231",3133,3133,0,3133,2023-05-16,2025-09-20
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi South MEHRAULI Gadaipur Pz,SOUTH,28.47690,77.15610,"28.4769,77.1561",2637,2637,0,2637,2023-05-16,2025-08-17
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi South SAKET Bhatti Pz,SOUTH,28.42780,77.20830,"28.4278,77.2083",2536,2536,0,2536,2023-05-15,2025-04-25
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi South West DWARKA Dwarka S-16 (TP),SOUTH WEST,28.58133,77.02424,"28.5813,77.0242",3771,3771,152,3619,2022-11-24,2025-07-28
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,"Delhi South West DWARKA Dwarka Sec-23,DDA Park Pz",SOUTH WEST,28.56595,77.05051,"28.5660,77.0505",3731,3731,152,3579,2022-11-24,2025-07-06
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,"Delhi South West DWARKA Dwarka Sec-5,DDA Park Pz",SOUTH WEST,28.59499,77.05806,"28.5950,77.0581",3576,3576,152,3424,2022-11-24,2025-06-29
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi South West KAPESHERA Chhawla Pz,SOUTH WEST,28.54640,77.00940,"28.5464,77.0094",3545,3545,118,3427,2022-12-02,2025-05-13
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi South West KAPESHERA Daulatpur Pz,SOUTH WEST,28.54310,76.96530,"28.5431,76.9653",3906,3906,118,3788,2022-12-02,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi South West NAJAFGARH Mandela Kalan Pz,SOUTH WEST,28.60720,76.89390,"28.6072,76.8939",3749,3749,107,3642,2022-12-05,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi South West NAJAFGARH Najafgarh Town,SOUTH WEST,28.61470,77.00060,"28.6147,77.0006",3932,3932,106,3826,2022-12-05,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi West PATEL NAGAR Vikashpuri Pz,WEST,28.63233,77.07489,"28.6323,77.0749",3381,3381,141,3240,2022-11-26,2025-06-27
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi West PUNJABI BAGH Peeragarhi Pz,WEST,28.67810,77.09470,"28.6781,77.0947",3794,3794,106,3688,2022-12-05,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi West RAJOURI GARDEN Mayapuri Pz,WEST,28.61850,77.11123,"28.6185,77.1112",3956,3956,144,3812,2022-11-26,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi_East_Mayur Vihar_Chilla Saroda Pz,EAST,28.61679,77.30442,"28.6168,77.3044",3301,3301,0,3301,2023-05-16,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi_North East_Yamuna Vihar_Gokulpuri E Pz,Shahdara,28.67080,77.31310,"28.6708,77.3131",2290,2290,50,2240,2022-12-19,2024-07-23
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi_North East_Yamuna Vihar_Yamuna Vihar DJB WTP,EAST,28.62810,77.31810,"28.6281,77.3181",2746,2746,0,2746,2023-05-16,2025-04-27
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi_Shahdara_Shahdara_CBD Shahdara,NORTH,28.68470,77.19940,"28.6847,77.1994",3266,3266,0,3266,2023-05-16,2025-09-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi_South East_Kalkaji_Okhla DJB WTP,NORTH,28.83470,77.02250,"28.8347,77.0225",2383,2383,0,2383,2023-05-16,2025-08-25
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi_South_Mehrauli_Jaunapur DJB TW,NEW DELHI,28.57830,77.10780,"28.5783,77.1078",3225,3225,0,3225,2023-04-28,2025-08-21
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Delhi_West_Rajouri Garden_Tagore Garden,NORTH WEST,28.64494,77.10779,"28.6449,77.1078",2940,2940,0,2940,2023-05-16,2025-06-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Jaitpur Khadar RD3500 Pz_1,South East Delhi,28.50890,77.34060,"28.5089,77.3406",1742,1742,0,1742,2024-04-30,2025-09-04
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Janakpuri Pz_1,WEST,28.63000,77.09139,"28.6300,77.0914",2697,2697,0,2697,2023-09-01,2025-11-14
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Kabulline Pz,NEW DELHI,28.59220,77.12750,"28.5922,77.1275",2695,2695,0,2695,2023-09-08,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Keshopur DJB WTP,WEST,28.65250,77.08639,"28.6525,77.0864",2141,2141,0,2141,2023-09-18,2025-05-24
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Kewal Park,NORTH,28.71850,77.18120,"28.7185,77.1812",2292,2292,0,2292,2023-09-07,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Khera Kalan Pz_1,NORTH,28.76940,77.11810,"28.7694,77.1181",1950,1950,0,1950,2023-09-29,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Lalita Park (Pz),Nazul Land,28.63250,77.27170,"28.6325,77.2717",2606,2606,0,2606,2023-09-01,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,LodhiGarden (Deep),NEW DELHI,28.59030,77.21640,"28.5903,77.2164",3014,3014,0,3014,2023-09-01,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,LodhiGarden(5hallow),NEW DELHI,28.59030,77.21640,"28.5903,77.2164",2696,2696,0,2696,2023-09-01,2025-12-09
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Majara Dabas_1,NORTH WEST,28.75560,77.00580,"28.7556,77.0058",2748,2748,0,2748,2023-09-07,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Narela DJB WTP,NORTH,28.83667,77.13444,"28.8367,77.1344",2330,2330,0,2330,2023-09-01,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Nizampur_3,NORTH WEST,28.71940,76.96670,"28.7194,76.9667",2239,2239,0,2239,2023-09-01,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,PUSA (NRL) Pz,WEST,28.63920,77.16220,"28.6392,77.1622",2721,2721,0,2721,2023-09-07,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Palla Temple_1,NORTH,28.82250,77.20360,"28.8225,77.2036",1959,1959,0,1959,2023-09-01,2025-08-28
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Qatlupur_2,NORTH,28.84120,77.02560,"28.8412,77.0256",937,937,0,937,2023-10-04,2025-03-20
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Rohini Sector 1Pz,NORTH WEST,28.70280,77.09810,"28.7028,77.0981",2666,2666,0,2666,2023-09-01,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,"Rohini, Sector-23",NORTH WEST,28.72390,77.07110,"28.7239,77.0711",2432,2432,0,2432,2023-09-01,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Samaipur Badli,NORTH WEST,28.74060,77.15250,"28.7406,77.1525",2769,2769,0,2769,2023-09-01,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Sandesh Vihar Pz_1,NORTH WEST,28.69500,77.14610,"28.6950,77.1461",2530,2530,0,2530,2023-09-01,2025-12-05
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Sanjay Van Pz_1,NORTH WEST,28.69030,77.14190,"28.6903,77.1419",2879,2879,0,2879,2023-09-01,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Shikarpur Deep Pz,SOUTH WEST,28.52440,76.95330,"28.5244,76.9533",2062,2062,0,2062,2023-09-01,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Shikarpur Shallow Pz,SOUTH WEST,28.52470,76.95330,"28.5247,76.9533",2524,2524,0,2524,2023-09-01,2025-12-05
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Shram shakti bhawan 1_2,NEW DELHI,28.61997,77.21217,"28.6200,77.2122",2072,2072,0,2072,2023-09-30,2025-05-03
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Singhola Pz_2,NORTH,28.84333,77.12944,"28.8433,77.1294",174,174,0,174,2023-10-14,2023-12-08
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Sonia Vihar_1,NORTH EAST,28.70780,77.24900,"28.7078,77.2490",8732,8732,0,8732,2023-06-07,2025-12-09
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Sultanpur Dabas_1,NORTH WEST,28.76500,77.03560,"28.7650,77.0356",2516,2516,0,2516,2023-09-15,2025-10-19
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Sunder Nursery Pz,NEW DELHI,28.59610,77.24500,"28.5961,77.2450",2484,2484,0,2484,2023-09-01,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Surheda_2,SOUTH WEST,28.60389,76.93222,"28.6039,76.9322",1465,1465,0,1465,2023-09-30,2025-01-22
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Tiggipur Deep Pz_1,NORTH,28.81470,77.19720,"28.8147,77.1972",2879,2879,0,2879,2023-09-01,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Tiggipur Shallow Pz_1,NORTH,28.81470,77.19750,"28.8147,77.1975",2897,2897,0,2897,2023-09-01,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Tikri Kalan Pz_1,WEST,28.68330,76.96940,"28.6833,76.9694",2429,2429,0,2429,2023-09-01,2025-11-02
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,Ujwah Pz,SOUTH WEST,28.57670,76.91420,"28.5767,76.9142",2727,2727,0,2727,2023-09-01,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,gazipur crossing pz,EAST,28.62806,77.31806,"28.6281,77.3181",1844,1844,0,1844,2023-09-01,2025-12-11
+delhi_ncr,delhi_ncr_metro,metro_context,telemetry_6hourly,DL,vivek vihar(Pz)_1,Shahdara,28.67083,77.31306,"28.6708,77.3131",2761,2761,0,2761,2023-10-13,2025-12-11
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,manual_quarterly,DL,CVD Depot Cant (Dp),SOUTH WEST,28.60333,77.11111,"28.6033,77.1111",3,3,3,0,2021-11-30,2022-11-30
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,manual_quarterly,DL,Chawla,SOUTH WEST,28.54639,77.00944,"28.5464,77.0094",5,5,5,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,manual_quarterly,DL,Dwarka Sec-16 (Tp),SOUTH WEST,28.58556,77.02611,"28.5856,77.0261",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,manual_quarterly,DL,Dwarka Sect -23,SOUTH WEST,28.56667,77.05389,"28.5667,77.0539",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,manual_quarterly,DL,Dwarka Sect-5,SOUTH WEST,28.60028,77.05500,"28.6003,77.0550",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,manual_quarterly,DL,Kabul Line Pz,SOUTH WEST,28.59222,77.12750,"28.5922,77.1275",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,manual_quarterly,DL,Mayapuri Pz,WEST,28.61861,77.11111,"28.6186,77.1111",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,manual_quarterly,DL,Najafgarh Town,SOUTH WEST,28.61472,77.00056,"28.6147,77.0006",7,7,7,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,manual_quarterly,DL,Shekhawati Line Pz,SOUTH WEST,28.57833,77.10778,"28.5783,77.1078",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,manual_quarterly,DL,Tagore Garden Pz,SOUTH WEST,28.57861,77.10806,"28.5786,77.1081",6,6,6,0,2021-01-10,2022-11-30
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,telemetry_6hourly,DL,Delhi New Delhi DELHI CANTONMENT Cvd Depot Cantt (D),NEW DELHI,28.60352,77.11125,"28.6035,77.1113",3275,3275,0,3275,2023-05-16,2025-09-22
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,telemetry_6hourly,DL,Delhi South West DWARKA Dwarka S-16 (TP),SOUTH WEST,28.58133,77.02424,"28.5813,77.0242",3771,3771,152,3619,2022-11-24,2025-07-28
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,telemetry_6hourly,DL,"Delhi South West DWARKA Dwarka Sec-23,DDA Park Pz",SOUTH WEST,28.56595,77.05051,"28.5660,77.0505",3731,3731,152,3579,2022-11-24,2025-07-06
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,telemetry_6hourly,DL,"Delhi South West DWARKA Dwarka Sec-5,DDA Park Pz",SOUTH WEST,28.59499,77.05806,"28.5950,77.0581",3576,3576,152,3424,2022-11-24,2025-06-29
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,telemetry_6hourly,DL,Delhi South West KAPESHERA Chhawla Pz,SOUTH WEST,28.54640,77.00940,"28.5464,77.0094",3545,3545,118,3427,2022-12-02,2025-05-13
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,telemetry_6hourly,DL,Delhi South West NAJAFGARH Najafgarh Town,SOUTH WEST,28.61470,77.00060,"28.6147,77.0006",3932,3932,106,3826,2022-12-05,2025-09-22
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,telemetry_6hourly,DL,Delhi West RAJOURI GARDEN Mayapuri Pz,WEST,28.61850,77.11123,"28.6185,77.1112",3956,3956,144,3812,2022-11-26,2025-09-22
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,telemetry_6hourly,DL,Delhi_South_Mehrauli_Jaunapur DJB TW,NEW DELHI,28.57830,77.10780,"28.5783,77.1078",3225,3225,0,3225,2023-04-28,2025-08-21
+delhi_ncr,delhi_ncr_pilot_sw,pilot_aoi,telemetry_6hourly,DL,Kabulline Pz,NEW DELHI,28.59220,77.12750,"28.5922,77.1275",2695,2695,0,2695,2023-09-08,2025-12-11
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Bagbazar,Calcutta,22.60722,88.37083,"22.6072,88.3708",3,3,2,1,2022-08-30,2023-04-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Bagbazar tw,KOLKATA,22.60660,88.36850,"22.6066,88.3685",1,1,0,1,2023-05-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Baishnabghata Patuli,Calcutta,22.50528,88.36556,"22.5053,88.3656",4,4,2,2,2022-08-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Ballyganj Maidan,Calcutta,22.54500,88.35833,"22.5450,88.3583",2,2,1,1,2022-08-30,2023-04-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Ballygunge,KOLKATA,22.52750,88.36020,"22.5275,88.3602",1,1,0,1,2023-05-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Bantala-Nutanhat,KOLKATA,22.52590,88.44450,"22.5259,88.4445",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Barisha,SOUTH 24 PARGANAS,22.49167,88.31667,"22.4917,88.3167",8,8,7,1,2021-01-10,2023-01-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Beleghata,KOLKATA,22.56230,88.39860,"22.5623,88.3986",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Beliaghata_1,KOLKATA,22.55990,88.41040,"22.5599,88.4104",1,1,0,1,2023-05-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Bidhannagar_1,KOLKATA,22.59130,88.39060,"22.5913,88.3906",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Command Hospital,Calcutta,22.55500,88.34083,"22.5550,88.3408",4,4,2,2,2022-08-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Dhapa1,SOUTH 24 PARGANAS,22.54611,88.43611,"22.5461,88.4361",1,1,0,1,2023-01-30,2023-01-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Dum Dum_1,KOLKATA,22.53030,88.32860,"22.5303,88.3286",1,1,0,1,2023-04-30,2023-04-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Dum dum_2,KOLKATA,22.61950,88.39070,"22.6195,88.3907",1,1,0,1,2023-05-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Dumdum,Calcutta,22.62778,88.38917,"22.6278,88.3892",2,2,2,0,2022-08-30,2022-11-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Fort William PZ III,Calcutta,22.56028,88.34000,"22.5603,88.3400",1,1,0,1,2023-04-30,2023-04-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Fort Willium,Calcutta,22.57583,88.34833,"22.5758,88.3483",2,2,1,1,2022-11-12,2023-04-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Habra,NORTH 24 PARGANAS,22.60000,88.43000,"22.6000,88.4300",9,9,7,2,2021-01-10,2023-04-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Howrah Town,HOWRAH,22.59167,88.33333,"22.5917,88.3333",8,8,7,1,2021-01-10,2023-04-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,IA Park Salt Lake,KOLKATA,22.57350,88.41190,"22.5735,88.4119",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Jadavpur,Calcutta,22.52361,88.36111,"22.5236,88.3611",4,4,2,2,2022-08-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Jadavpur PZII,Calcutta,22.52028,88.36028,"22.5203,88.3603",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Jadavpur PZIII,Calcutta,22.52000,88.35889,"22.5200,88.3589",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Jhautala,Calcutta,22.52167,88.30000,"22.5217,88.3000",3,3,1,2,2022-11-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Keorapukur,KOLKATA,22.47110,88.33840,"22.4711,88.3384",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Kudghat,Calcutta,22.51417,88.34417,"22.5142,88.3442",4,4,2,2,2022-08-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Maniktala,KOLKATA,22.58610,88.37460,"22.5861,88.3746",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Naoabad,SOUTH 24 PARGANAS,22.54389,88.40694,"22.5439,88.4069",1,1,1,0,2021-01-10,2021-01-10
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Naoabad B,SOUTH 24 PARGANAS,22.53917,88.41278,"22.5392,88.4128",3,3,3,0,2021-01-10,2022-01-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Raj Bhavan  Pz,Calcutta,22.60167,88.35861,"22.6017,88.3586",1,1,0,1,2023-04-30,2023-04-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Raj bhavan_1,KOLKATA,22.56720,88.34790,"22.5672,88.3479",1,1,0,1,2023-05-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Rajabazar,Calcutta,22.59194,88.38417,"22.5919,88.3842",3,3,1,2,2022-11-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Salt Lake Pz_1,KOLKATA,22.57600,88.43850,"22.5760,88.4385",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Saltlake,Calcutta,22.57889,88.40167,"22.5789,88.4017",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Sealdah,KOLKATA,22.56620,88.37940,"22.5662,88.3794",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Shyambazar_1,KOLKATA,22.59930,88.37430,"22.5993,88.3743",1,1,0,1,2023-04-30,2023-04-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Sinthi,Calcutta,22.62361,88.38417,"22.6236,88.3842",4,4,2,2,2022-08-30,2023-05-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Taltala,Calcutta,22.58667,88.37389,"22.5867,88.3739",2,2,1,1,2022-11-30,2023-04-30
+kolkata,kolkata_audit,audit_box,manual_quarterly,WB,Taratala,KOLKATA,22.51000,88.32000,"22.5100,88.3200",1,1,0,1,2023-05-30,2023-05-30
+kolkata,kolkata_audit,audit_box,telemetry_6hourly,WB,Jadavpur_1,KOLKATA,22.50172,88.37168,"22.5017,88.3717",328,328,0,328,2025-03-17,2025-06-08
+kolkata,kolkata_audit,audit_box,telemetry_6hourly,WB,Salt Lake Pz_1,KOLKATA,22.57600,88.43850,"22.5760,88.4385",3575,3575,0,3575,2023-01-03,2025-12-31
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Amgacia,SOUTH 24 PARGANAS,22.42690,88.30190,"22.4269,88.3019",2,2,0,2,2023-01-30,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Bagbazar,Calcutta,22.60722,88.37083,"22.6072,88.3708",3,3,2,1,2022-08-30,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Bagbazar tw,KOLKATA,22.60660,88.36850,"22.6066,88.3685",1,1,0,1,2023-05-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Baishnabghata Patuli,Calcutta,22.50528,88.36556,"22.5053,88.3656",4,4,2,2,2022-08-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Ballyganj Maidan,Calcutta,22.54500,88.35833,"22.5450,88.3583",2,2,1,1,2022-08-30,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Ballygunge,KOLKATA,22.52750,88.36020,"22.5275,88.3602",1,1,0,1,2023-05-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Bantala-Nutanhat,KOLKATA,22.52590,88.44450,"22.5259,88.4445",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Barisha,SOUTH 24 PARGANAS,22.49167,88.31667,"22.4917,88.3167",8,8,7,1,2021-01-10,2023-01-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Beleghata,KOLKATA,22.56230,88.39860,"22.5623,88.3986",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Beliaghata_1,KOLKATA,22.55990,88.41040,"22.5599,88.4104",1,1,0,1,2023-05-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Bidhannagar_1,KOLKATA,22.59130,88.39060,"22.5913,88.3906",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Birimpur,SOUTH 24 PARGANAS,22.42680,88.32100,"22.4268,88.3210",2,2,0,2,2023-01-30,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Command Hospital,Calcutta,22.55500,88.34083,"22.5550,88.3408",4,4,2,2,2022-08-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Dhapa1,SOUTH 24 PARGANAS,22.54611,88.43611,"22.5461,88.4361",1,1,0,1,2023-01-30,2023-01-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Dum Dum_1,KOLKATA,22.53030,88.32860,"22.5303,88.3286",1,1,0,1,2023-04-30,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Dum dum_2,KOLKATA,22.61950,88.39070,"22.6195,88.3907",1,1,0,1,2023-05-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Dumdum,Calcutta,22.62778,88.38917,"22.6278,88.3892",2,2,2,0,2022-08-30,2022-11-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Fort William PZ III,Calcutta,22.56028,88.34000,"22.5603,88.3400",1,1,0,1,2023-04-30,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Fort Willium,Calcutta,22.57583,88.34833,"22.5758,88.3483",2,2,1,1,2022-11-12,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Gopalpur (Bablatala - Uda,NORTH 24 PARGANAS,22.63722,88.45500,"22.6372,88.4550",1,1,0,1,2023-01-30,2023-01-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Gopalpur (bablatala - udaichai),NORTH 24 PARGANAS,22.63709,88.45503,"22.6371,88.4550",1,1,0,1,2023-04-30,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Goragacha,SOUTH 24 PARGANAS,22.48806,88.25667,"22.4881,88.2567",7,7,5,2,2021-01-10,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Habra,NORTH 24 PARGANAS,22.60000,88.43000,"22.6000,88.4300",9,9,7,2,2021-01-10,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Howrah Town,HOWRAH,22.59167,88.33333,"22.5917,88.3333",8,8,7,1,2021-01-10,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,IA Park Salt Lake,KOLKATA,22.57350,88.41190,"22.5735,88.4119",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Jadavpur,Calcutta,22.52361,88.36111,"22.5236,88.3611",4,4,2,2,2022-08-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Jadavpur PZII,Calcutta,22.52028,88.36028,"22.5203,88.3603",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Jadavpur PZIII,Calcutta,22.52000,88.35889,"22.5200,88.3589",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Jagacha,HOWRAH,22.58917,88.28917,"22.5892,88.2892",8,8,7,1,2021-01-10,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Jhautala,Calcutta,22.52167,88.30000,"22.5217,88.3000",3,3,1,2,2022-11-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Joka,SOUTH 24 PARGANAS,22.45583,88.30222,"22.4558,88.3022",4,4,0,4,2023-01-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Kastala,East Medinipur,22.49170,88.45750,"22.4917,88.4575",1,1,0,1,2023-04-30,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Keorapukur,KOLKATA,22.47110,88.33840,"22.4711,88.3384",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Kudghat,Calcutta,22.51417,88.34417,"22.5142,88.3442",4,4,2,2,2022-08-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Kulti_2,SOUTH 24 PARGANAS,22.52110,88.46081,"22.5211,88.4608",3,3,0,3,2023-01-30,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Malancha,SOUTH 24 PARGANAS,22.52111,88.46167,"22.5211,88.4617",1,1,1,0,2021-01-10,2021-01-10
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Maniktala,KOLKATA,22.58610,88.37460,"22.5861,88.3746",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Moulahati jol tank_1,SOUTH 24 PARGANAS,22.48489,88.45400,"22.4849,88.4540",1,1,0,1,2023-04-30,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Naoabad,SOUTH 24 PARGANAS,22.54389,88.40694,"22.5439,88.4069",1,1,1,0,2021-01-10,2021-01-10
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Naoabad B,SOUTH 24 PARGANAS,22.53917,88.41278,"22.5392,88.4128",3,3,3,0,2021-01-10,2022-01-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Noabad(8/97),SOUTH 24 PARGANAS,22.46780,88.44640,"22.4678,88.4464",2,2,0,2,2023-01-30,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Noabad_2,SOUTH 24 PARGANAS,22.46781,88.44636,"22.4678,88.4464",1,1,0,1,2023-01-30,2023-01-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Raj Bhavan  Pz,Calcutta,22.60167,88.35861,"22.6017,88.3586",1,1,0,1,2023-04-30,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Raj bhavan_1,KOLKATA,22.56720,88.34790,"22.5672,88.3479",1,1,0,1,2023-05-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Rajabazar,Calcutta,22.59194,88.38417,"22.5919,88.3842",3,3,1,2,2022-11-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Rajpur,SOUTH 24 PARGANAS,22.42556,88.40417,"22.4256,88.4042",1,1,0,1,2023-01-30,2023-01-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Rajpur A,SOUTH 24 PARGANAS,22.42306,88.40361,"22.4231,88.4036",8,8,7,1,2021-01-10,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Ramrajatala,HOWRAH,22.58917,88.29750,"22.5892,88.2975",8,8,7,1,2021-01-10,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Ramrajatala_1,HOWRAH,22.58920,88.29750,"22.5892,88.2975",1,1,0,1,2023-04-30,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Salt Lake Pz_1,KOLKATA,22.57600,88.43850,"22.5760,88.4385",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Saltlake,Calcutta,22.57889,88.40167,"22.5789,88.4017",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Sealdah,KOLKATA,22.56620,88.37940,"22.5662,88.3794",2,2,0,2,2023-04-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Shyambazar_1,KOLKATA,22.59930,88.37430,"22.5993,88.3743",1,1,0,1,2023-04-30,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Sinthi,Calcutta,22.62361,88.38417,"22.6236,88.3842",4,4,2,2,2022-08-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Taltala,Calcutta,22.58667,88.37389,"22.5867,88.3739",2,2,1,1,2022-11-30,2023-04-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Taratala,KOLKATA,22.51000,88.32000,"22.5100,88.3200",1,1,0,1,2023-05-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Thakurpukur,KOLKATA,22.46390,88.30720,"22.4639,88.3072",4,4,0,4,2023-04-30,2023-05-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Uttarpara,HOWRAH,22.67500,88.34167,"22.6750,88.3417",7,7,7,0,2021-01-10,2022-11-30
+kolkata,kolkata_metro,metro_context,manual_quarterly,WB,Uttarpara1,HOWRAH,22.67500,88.34306,"22.6750,88.3431",4,4,4,0,2021-01-10,2022-01-30
+kolkata,kolkata_metro,metro_context,telemetry_6hourly,WB,Jadavpur_1,KOLKATA,22.50172,88.37168,"22.5017,88.3717",328,328,0,328,2025-03-17,2025-06-08
+kolkata,kolkata_metro,metro_context,telemetry_6hourly,WB,Kheyadah Primary Health Centre,SOUTH 24 PARGANAS,22.49889,88.46472,"22.4989,88.4647",1810,1810,0,1810,2024-01-27,2025-11-14
+kolkata,kolkata_metro,metro_context,telemetry_6hourly,WB,Salt Lake Pz_1,KOLKATA,22.57600,88.43850,"22.5760,88.4385",3575,3575,0,3575,2023-01-03,2025-12-31
