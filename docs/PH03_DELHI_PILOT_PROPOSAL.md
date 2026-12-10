@@ -1,6 +1,6 @@
 # PH-03 Delhi NCR pilot proposal
 
-**Status: PROPOSED.** Catalog queried on 2026-12-07. This proposal is limited to southwest Delhi around Kapashera and Dwarka. The team must approve the scope before staging the complete pilot.
+**Accepted and staged under DEC-10.** This document preserves the 2026-12-07 proposal and historical staging commands. See [PH-03 acceptance](PH03_ACCEPTANCE.md) for the locked configuration, approvals and verified full-pilot receipt.
 
 ## Satellite inventory
 
@@ -17,7 +17,7 @@ The [candidate city config](../configs/proposals/delhi_ncr/city.yaml), [exact st
 ## Validation and auxiliaries
 
 - Published Kapashera and Dwarka patterns supply B1 plausibility context. Their published observation periods differ from the proposed pilot. Faridabad is outside this laptop-sized AOI. [Garg et al.](https://doi.org/10.1038/s41598-021-04193-9)
-- Downloaded and hashed the UNR DELH IGS20 series. The available 14 rows span 2023-09-10 through 2025-09-13, with zero rows in the proposed window. DELI is in California. Keep the reference fields unset pending a stable-area candidate and screening rule. Grade A is unavailable from these GNSS records for this window. [DELH](https://geodesy.unr.edu/NGLStationPages/stations/DELH.sta) and [DELI](https://geodesy.unr.edu/NGLStationPages/stations/DELI.sta)
+- Downloaded and hashed the UNR DELH IGS20 series. The available 14 rows span 2023-09-10 through 2025-09-13, with zero rows in the proposed window. DELI is in California. The staging proposal left the reference unset. The runtime config now locks the approved reference. Grade A is unavailable from these GNSS records for this window. [DELH](https://geodesy.unr.edu/NGLStationPages/stations/DELH.sta) and [DELI](https://geodesy.unr.edu/NGLStationPages/stations/DELI.sta)
 - Downloaded and hashed all 61 ASF POEORB EOFs (268,999,305 bytes). Resolved one parent SLC scene per absolute orbit and checked both the parent scene and both burst sensing intervals against the precise orbit filename. The epoch table ties each orbit to its pair of planned bursts. [ASF orbit service](https://s1-orbits.s3.us-west-2.amazonaws.com/README.html)
 - Downloaded, CRC-checked, and hashed the ESA MPC S1A AUX_CAL archive with validity start 2019-02-28 and generation timestamp 2024-03-27. Catalog IPF versions are 003.31, 003.40, 003.51 and 003.52. ISCE2 2.6.5 applies the legacy external antenna-pattern correction only to IPF 002.36. Confirm calibration handling with WS-B before real co-registration. [ESA MPC auxiliary data](https://sar-mpc.eu/) ? [ISCE2 Sentinel-1 reader](https://github.com/isce-framework/isce2/blob/main/components/isceobj/Sensor/TOPS/Sentinel1.py)
 - Downloaded and checksummed both Copernicus GLO-30 tiles from Microsoft Planetary Computer and the PROJ EGM2008 grid. The prepared WGS84 ellipsoidal DEM and ISCE XML/VRT sidecars were checksummed. ISCE2 read the XML and GDAL read back the complete 3996 ? 2232 one-arcsecond raster with finite coverage. Applied EGM2008 undulations ranged from ?55.13 to ?50.21 m. The combined burst footprint spans approximately 76.5905?77.5762 E and 28.2808?28.7818 N. The two N28 E076/E077 tiles cover the proposed padded DEM window 76.53?77.64 E and 28.22?28.84 N. [Copernicus public DEM](https://registry.opendata.aws/copernicus-dem/) ? [Microsoft Planetary Computer collection](https://planetarycomputer.microsoft.com/dataset/cop-dem-glo-30) ? [Copernicus vertical datum](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM.html)
@@ -30,9 +30,9 @@ WS-B and WS-D gave conditional technical approval for the 2021–2022 ascending 
 
 ### Stable-reference candidates
 
-The existing two-epoch amplitude-correlation QC supports screening the northern interior candidate at **28.58900669° N, 77.05948187° E** (correlation 0.4562) and a northern alternate at **28.61767377° N, 77.03389746° E** (0.4694). These coordinates come from accepted matched chips. Temporal stability remains unverified. Before locking the reference, WS-B and WS-C should confirm exclusion from the published deformation zones, persistent valid coherent coverage across the selected epochs, and agreement with nearby candidate references. The city reference fields remain unset pending review. [Existing chip observations](https://github.com/YashMishra9/Dhara--Drishti/blob/a6f7681/docs/evidence/ph02/residual_offsets.csv)
+The existing two-epoch amplitude-correlation QC supports screening the northern interior candidate at **28.58900669° N, 77.05948187° E** (correlation 0.4562) and a northern alternate at **28.61767377° N, 77.03389746° E** (0.4694). These coordinates come from accepted matched chips. Temporal stability remains unverified. Before locking the reference, WS-B and WS-C should confirm exclusion from the published deformation zones, persistent valid coherent coverage across the selected epochs, and agreement with nearby candidate references. The team subsequently approved the northern alternate for B0. The multi-epoch coherence and neighbor checks are due before PH-07. [Reference approval](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7513595685) [Existing chip observations](https://github.com/YashMishra9/Dhara--Drishti/blob/a6f7681/docs/evidence/ph02/residual_offsets.csv)
 
-### Staging commands after approval
+### Historical staging commands
 
 The 61-epoch inventory has no observed gaps inside its acquisition span. The local plan builder verifies all auxiliary checksums and removes remote auxiliary URLs from the runtime plan. The two existing smoke epoch checkpoints can seed staging. The stage command rechecks their file hashes before reuse.
 

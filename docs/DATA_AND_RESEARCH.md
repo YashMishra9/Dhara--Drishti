@@ -256,4 +256,4 @@ Sohan subsequently verified the authenticated ASF documentation-burst smoke on U
 
 An independent WSL2 run then staged the same burst through the production epoch checkpoint code. It verified 18 files and 128,913,631 SAFE bytes, then reused the same epoch by checksum with no downloader supplied.
 
-The [PH-03 Delhi proposal](PH03_DELHI_PILOT_PROPOSAL.md) records live ASF coverage and observed intervals, shortlisted backup coverage, DELH time-series availability, and checksummed DEM/orbit/calibration inputs. The candidate remains proposed pending team sign-off.
+The [PH-03 Delhi proposal](PH03_DELHI_PILOT_PROPOSAL.md) records live ASF coverage and observed intervals, shortlisted backup coverage, DELH time-series availability, and checksummed DEM/orbit/calibration inputs. DEC-10 was approved and the full local dataset verified for M3. [Acceptance evidence](PH03_ACCEPTANCE.md).
