@@ -103,6 +103,14 @@ def fetch_auxiliary(source: RemoteAuxiliary, target: Path, ledger: CostLedger) -
 def stage_auxiliary(source: Artifact, directory: Path, ledger: CostLedger) -> Artifact:
     if not isinstance(source, RemoteAuxiliary):
         return source
+    target = directory / source.path.name
+    if target.exists():
+        cached = Artifact(target, source.sha256)
+        with profile_stage(
+            f"verify_staged_auxiliary:{source.path.name}", directory, ledger, module_id="MOD-03"
+        ):
+            verify_artifacts((cached,))
+        return cached
     with profile_stage(
         f"download_auxiliary:{source.path.name}",
         directory,
@@ -110,7 +118,7 @@ def stage_auxiliary(source: Artifact, directory: Path, ledger: CostLedger) -> Ar
         module_id="MOD-03",
         kind="download",
     ):
-        path = fetch_auxiliary(source, directory / source.path.name, ledger)
+        path = fetch_auxiliary(source, target, ledger)
     return Artifact(path, source.sha256)
 
 

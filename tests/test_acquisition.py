@@ -86,8 +86,11 @@ def test_public_auxiliary_transfer_retries_then_checks_digest(monkeypatch, tmp_p
     result = aux_data.stage_auxiliary(source, tmp_path / "orbits", ledger)
     assert result.path.read_bytes() == content
     assert ledger.stages[0].transferred_bytes == len(content)
+    wall = ledger.download_time_sec
     aux_data.stage_auxiliary(source, result.path.parent, ledger)
     assert ledger.transfer_bytes == len(content)
+    assert ledger.download_time_sec == wall
+    assert ledger.stages[-1].kind == "compute"
 
 
 @pytest.mark.parametrize("outcome", ["bad_checksum", "unauthorized"])
@@ -134,11 +137,13 @@ def test_epoch_checkpoint_reuses_only_intact_matching_safe(tmp_path, monkeypatch
         return safe
 
     monkeypatch.setattr(burst_staging, "repackage", fake_repackage)
+    monkeypatch.setattr(burst_staging, "split_staging_available", lambda: False)
     target = tmp_path / "2020-01-01"
     ledger = CostLedger("fixture", "hash")
     first = burst_staging._stage_epoch("fixture", ("burst",), target, ledger)
     cached = burst_staging._stage_epoch("fixture", ("burst",), target, ledger)
     assert first == cached and len(calls) == 1
+    assert ledger.download_bytes is None and ledger.download_time_sec is None
     with pytest.raises(ValueError, match="inventory does not match"):
         burst_staging._stage_epoch("fixture", ("another-burst",), target, ledger)
     (target / "fixture.SAFE" / "manifest.safe").write_bytes(b"corrupt")
