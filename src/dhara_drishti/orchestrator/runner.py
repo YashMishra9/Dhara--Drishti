@@ -15,8 +15,12 @@ from dhara_drishti.acquisition.burst_staging import (
 from dhara_drishti.acquisition.manifest import load_input_manifest, verify_inputs
 from dhara_drishti.config import RunConfig, compute_config_hash
 from dhara_drishti.config.loader import config_payload
-from dhara_drishti.preprocessing.coregister import CoregStackManifest, prepare_and_coregister
-from dhara_drishti.preprocessing.tops_stack import run_tops_stack
+from dhara_drishti.preprocessing.coregister import (
+    CoregStackManifest,
+    prepare_and_coregister,
+    unwrapper_available,
+)
+from dhara_drishti.preprocessing.tops_stack import expose_isce_environment, run_tops_stack
 from dhara_drishti.telemetry.manifest import hardware_snapshot, write_json, write_telemetry
 from dhara_drishti.telemetry.profiler import CostLedger, distinct_file_bytes, profile_stage
 
@@ -49,15 +53,22 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
         or f"{city.city_id}_{config.experiment_id}_{config_hash[:12]}_{uuid4().hex[:12]}"
     )
     config = replace(config, config_hash=config_hash, run_id=run_id)
-    work_dir = config.output_dir / city.city_id / config.experiment_id / config_hash / run_id
+    work_dir = config.output_dir / city.city_id / config.experiment_id / config_hash[:12] / run_id
     work_dir.mkdir(parents=True, exist_ok=False)
+
+    safe_root = work_dir.resolve() / "safe"
+    if mode == "asf_tops_stack" and raw.get("staged_safe_dir") is not None:
+        raw_safe_dir = raw["staged_safe_dir"]
+        if not isinstance(raw_safe_dir, str) or not raw_safe_dir.strip():
+            raise ValueError("staged_safe_dir must be a non-empty directory path")
+        safe_root = (config.input_manifest.parent / raw_safe_dir).resolve()
 
     ledger = CostLedger(
         run_id,
         config_hash,
         hardware_snapshot(work_dir),
         event_path=work_dir / "stage_events.jsonl",
-        raw_dir=work_dir / "safe",
+        raw_dir=safe_root,
         scratch_dirs=(work_dir / "tops_stack", work_dir / "interferometry"),
         retained_dir=work_dir / "deformation",
     )
@@ -75,8 +86,13 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
         if mode == "asf_tops_stack":
             stage = "pilot_preflight"
             with profile_stage(stage, work_dir, ledger, module_id="MOD-03"):
+                expose_isce_environment()
                 missing = []
-                if not earthdata_configured():
+                if raw.get("staged_safe_dir") is not None and not safe_root.is_dir():
+                    missing.append(f"staged_safe_dir ({safe_root})")
+                if not earthdata_configured() and (
+                    raw.get("staged_safe_dir") is None or not safe_root.is_dir()
+                ):
                     missing.append("Earthdata username/password or ~/.netrc")
                 if os.name != "posix":
                     missing.append("Linux/WSL2 runtime")
@@ -86,20 +102,23 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
                         "burst2safe",
                         "stackSentinel.py",
                         "bash",
-                        config.pipeline.unwrapper,
                         "smallbaselineApp.py",
                     )
                     if not shutil.which(tool)
                 )
+                if not unwrapper_available(config.pipeline.unwrapper):
+                    missing.append(config.pipeline.unwrapper)
+                plan = load_burst_plan(raw, config.input_manifest, city)
+                if len(plan.groups[0]) > 1 and not shutil.which("looks.py"):
+                    missing.append("looks.py")
                 if missing:
                     raise RuntimeError("Missing pilot prerequisites: " + ", ".join(missing))
-                plan = load_burst_plan(raw, config.input_manifest, city)
                 write_json(
                     work_dir / "resolved_burst_plan.json",
                     json.loads(json.dumps(asdict(plan), default=str)),
                 )
             stage = "stage_asf_bursts"
-            staged = stage_bursts(plan, city, work_dir.resolve() / "safe", ledger)
+            staged = stage_bursts(plan, city, safe_root, ledger)
             stage = "prepare_and_coregister"
             with profile_stage(stage, work_dir, ledger, module_id="MOD-04"):
                 coreg = work_dir.resolve() / "tops_stack"

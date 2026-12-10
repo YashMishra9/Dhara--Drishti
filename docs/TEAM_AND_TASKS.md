@@ -1,7 +1,7 @@
 # Team and Tasks
 
 **Project:** Dhara-Drishti (`EYICPS#50`)  
-**Document Version:** 0.3 | **Status:** `CONFIRMED` (Primary Workstreams & Modules Allocated via `DEC-17`; Reviewers & Secondary Support `TBD`) | **Last Updated:** 2026-12-07
+**Document Version:** 0.4 | **Status:** `CONFIRMED` (Primary Workstreams, Modules & Peer-Reviewer Pairings Confirmed; Secondary Support `TBD`) | **Last Updated:** 2026-12-09
 
 ---
 
@@ -16,7 +16,7 @@ Dhara-Drishti is executed by a four-member student team working on a single shar
 | **Saksham** | `WS-C` | Evaluation, reference data, GNSS validation, cross-city analysis | `TBD` | `MOD-08` | Assigned (`DEC-17`) |
 | **Shivani** | `WS-D` | Mapping, visualisation, cost accounting, integration | `TBD` | `MOD-09`, Integration (`INT-1`–`INT-4`) | Assigned (`DEC-17`) |
 
-**Governance Note (`DEC-17`):** Primary workstreams and module ownership are confirmed above. Secondary support roles and peer-reviewer pairings remain **`TBD`** pending team agreement.
+**Governance Note (`DEC-17` / `UNR-06`):** Primary workstreams, module ownership, and cross-workstream peer-reviewer pairings (`WS-A ↔ WS-B`, `WS-C ↔ WS-D`) are confirmed (`Issue #1` comments `#7513281020`, `#7513595685`). Secondary backup support roles remain **`TBD`**.
 
 ---
 
@@ -39,13 +39,13 @@ Rather than splitting the four-member team into four incompatible personal proto
 
 | Workstream | Phase Scope | Core Tasks | Primary Owner | Peer Reviewer | Dependencies |
 |---|---|---|---|---|---|
-| `WS-A` | `PH-01`–`PH-04` | CPU `conda-forge` (`Linux`/`WSL2`) env setup, `MOD-01` config schemas, `MOD-02` stage RSS/time profiler | **Sohan** | `TBD` | Documentation Foundation (`DEL-01`) |
-| `WS-A` | `PH-02`–`PH-04` | `asf_search` gap audit, `MOD-03` (`burst2safe`) acquisition, `MOD-04` (`ISCE2` / `GMTSAR` fallback) co-registration, `B0` single-run runner | **Sohan** | `TBD` | `PH-02` stack smoke test (`DEC-09`) |
-| `WS-B` | `PH-04`–`PH-07` | `MOD-05` network/IFG/`SNAPHU` (or `tophu`) unwrapping wrappers, `MOD-06` (`MintPy`) inversion/LOS velocity & std error | **Yash Mishra** | `TBD` | `MOD-04` `CoregStackManifest` |
-| `WS-B` | `PH-06`–`PH-07` | Bottleneck analysis, lever implementations & controlled `MOD-07` sweeps on pilot city | **Yash Mishra** | `TBD` | `PH-05` profile & locked `quality_gate.yaml` |
-| `WS-C` | `PH-02`–`PH-06` | `B1` published hotspot zones, `DELH` GNSS / `CGWB` survey, `MOD-08` `UTM` alignment, block-averaging & spatial-thinning metrics harness | **Saksham** | `TBD` | `MOD-01`/`MOD-02` schemas (no SAR wait needed for harness!) |
-| `WS-C` | `PH-05`, `PH-07`–`PH-08` | `B0` sanity checks, `Grade A/B/C` stamps, gate `PASS`/`FAIL` audits, leave-one-city-out transfer across Delhi NCR, Ahmedabad & Kolkata | **Saksham** | `TBD` | `B0` & sweep outputs |
-| `WS-D` | `PH-08`–`PH-10` | `MOD-09` `UTM` GeoTIFF & cost-quality plots, multi-city bundle assembly, optional `X1`/`X2` overlays, final doc audit & demo | **Shivani** | `TBD` | `MOD-06` & `MOD-08` outputs |
+| `WS-A` | `PH-01`–`PH-04` | CPU `conda-forge` (`Linux`/`WSL2`) env setup, `MOD-01` config schemas, `MOD-02` stage RSS/time profiler | **Sohan** | **Yash Mishra** (`WS-B`) | Documentation Foundation (`DEL-01`) |
+| `WS-A` | `PH-02`–`PH-04` | `asf_search` gap audit, `MOD-03` (`burst2safe`) acquisition, `MOD-04` (`ISCE2` / `GMTSAR` fallback) co-registration, `B0` single-run runner | **Sohan** | **Yash Mishra** (`WS-B`) | `PH-02` stack smoke test (`DEC-09`) |
+| `WS-B` | `PH-04`–`PH-07` | `MOD-05` network/IFG/`SNAPHU` (or `tophu`) unwrapping wrappers, `MOD-06` (`MintPy`) inversion/LOS velocity & std error | **Yash Mishra** | **Sohan** (`WS-A`) | `MOD-04` `CoregStackManifest` |
+| `WS-B` | `PH-06`–`PH-07` | Bottleneck analysis, lever implementations & controlled `MOD-07` sweeps on pilot city | **Yash Mishra** | **Sohan** (`WS-A`) | `PH-05` profile & locked `quality_gate.yaml` |
+| `WS-C` | `PH-02`–`PH-06` | `B1` published hotspot zones, `DELH` GNSS / `CGWB` survey, `MOD-08` `UTM` alignment, block-averaging & spatial-thinning metrics harness | **Saksham** | **Shivani** (`WS-D`) | `MOD-01`/`MOD-02` schemas (no SAR wait needed for harness!) |
+| `WS-C` | `PH-05`, `PH-07`–`PH-08` | `B0` sanity checks, `Grade A/B/C` stamps, gate `PASS`/`FAIL` audits, leave-one-city-out transfer across Delhi NCR, Ahmedabad & Kolkata | **Saksham** | **Shivani** (`WS-D`) | `B0` & sweep outputs |
+| `WS-D` | `PH-08`–`PH-10` | `MOD-09` `UTM` GeoTIFF & cost-quality plots, multi-city bundle assembly, optional `X1`/`X2` overlays, final doc audit & demo | **Shivani** | **Saksham** (`WS-C`) | `MOD-06` & `MOD-08` outputs |
 
 ---
 
@@ -53,15 +53,15 @@ Rather than splitting the four-member team into four incompatible personal proto
 
 | Module ID | Module Name | Architecture Component(s) | Workstream | Primary Owner | Secondary Reviewer | Current Status |
 |---|---|---|---|---|---|---|
-| `MOD-01` | `config` | `ARC-01` | `WS-A` | **Sohan** | `TBD` | `PROPOSED` |
-| `MOD-02` | `telemetry` | `ARC-10` | `WS-A` | **Sohan** | `TBD` | `PROPOSED` |
-| `MOD-03` | `acquisition` | `ARC-02` | `WS-A` | **Sohan** | `TBD` | `PROPOSED` |
-| `MOD-04` | `preprocessing` | `ARC-03` | `WS-A` | **Sohan** | `TBD` | `PROPOSED` |
-| `MOD-05` | `interferometry` | `ARC-04`, `ARC-05` | `WS-B` | **Yash Mishra** | `TBD` | `PROPOSED` |
-| `MOD-06` | `deformation` | `ARC-06` | `WS-B` | **Yash Mishra** | `TBD` | `PROPOSED` |
-| `MOD-07` | `orchestrator` | `ARC-07` | `WS-A` (`B0` core) / `WS-B` (`sweeps`) | **Sohan** (`runner.py` `B0` core) & **Yash Mishra** (`sweep.py` sweeps) | `TBD` | `PROPOSED` |
-| `MOD-08` | `evaluation` | `ARC-09` | `WS-C` | **Saksham** | `TBD` | `PROPOSED` |
-| `MOD-09` | `mapping` | `ARC-08` | `WS-D` | **Shivani** | `TBD` | `PROPOSED` |
+| `MOD-01` | `config` | `ARC-01` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `PROPOSED` |
+| `MOD-02` | `telemetry` | `ARC-10` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `PROPOSED` |
+| `MOD-03` | `acquisition` | `ARC-02` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `PROPOSED` |
+| `MOD-04` | `preprocessing` | `ARC-03` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `PROPOSED` |
+| `MOD-05` | `interferometry` | `ARC-04`, `ARC-05` | `WS-B` | **Yash Mishra** | **Sohan** (`WS-A`) | `PROPOSED` |
+| `MOD-06` | `deformation` | `ARC-06` | `WS-B` | **Yash Mishra** | **Sohan** (`WS-A`) | `PROPOSED` |
+| `MOD-07` | `orchestrator` | `ARC-07` | `WS-A` (`B0` core) / `WS-B` (`sweeps`) | **Sohan** (`runner.py` `B0` core) & **Yash Mishra** (`sweep.py` sweeps) | **Sohan** ↔ **Yash Mishra** | `PROPOSED` |
+| `MOD-08` | `evaluation` | `ARC-09` | `WS-C` | **Saksham** | **Shivani** (`WS-D`) | `PROPOSED` |
+| `MOD-09` | `mapping` | `ARC-08` | `WS-D` | **Shivani** | **Saksham** (`WS-C`) | `PROPOSED` |
 
 ---
 
@@ -108,7 +108,7 @@ Integration occurs explicitly at four dependency checkpoints coordinated under *
 
 ## 9. Remaining Role Governance (`TBD`)
 
-While primary workstream ownership (`WS-A`–`WS-D`), module ownership (`MOD-01`–`MOD-09`), and integration coordination (`INT-1`–`INT-4`) are confirmed under `DEC-17`:
-1. **Peer Reviewer Pairings (`UNR-06`):** Cross-workstream PR reviewer assignments remain `TBD` until confirmed by the team.
+While primary workstream ownership (`WS-A`–`WS-D`), module ownership (`MOD-01`–`MOD-09`), integration coordination (`INT-1`–`INT-4`), and cross-workstream peer-reviewer pairings (`UNR-06`) are confirmed:
+1. **Peer Reviewer Pairings (`UNR-06`):** `WS-A ↔ WS-B` and `WS-C ↔ WS-D` confirmed in `Issue #1`.
 2. **Secondary Support:** Backup/cross-training pairings in Section 1 remain `TBD`.
 3. **Modification Rule:** Any future transfer of workstream or module ownership requires updating this file and appending a superseding entry in [DECISION_LOG.md](DECISION_LOG.md).

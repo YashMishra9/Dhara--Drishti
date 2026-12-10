@@ -30,7 +30,7 @@ class InputManifest:
     mode: str
     epochs: tuple[Epoch, ...]
     crs_epsg: int
-    transform: tuple[float, float, float, float, float, float]
+    transform: tuple[float, float, float, float, float, float] | None
     artifacts: tuple[Artifact, ...]
     slc_cube_path: Path | None = None
     coreg_dir: Path | None = None
@@ -72,10 +72,14 @@ def load_input_manifest(path: Path, city: CityConfig, *, raw: dict | None = None
             or len({e.epoch_id for e in epochs}) != len(epochs)
         ):
             raise ValueError("need at least three unique epochs in strictly increasing date order")
-        transform = tuple(float(v) for v in raw["transform"])
-        a, b, _, d, e, _ = transform
-        if not all(map(isfinite, transform)) or not isfinite(a * e - b * d) or a * e == b * d:
-            raise ValueError("transform must be a finite, invertible affine")
+        raw_transform = raw["transform"]
+        if raw_transform is None and mode == "staged_coreg" and raw.get("geometry") == "radar":
+            transform = None
+        else:
+            transform = tuple(float(v) for v in raw_transform)
+            a, b, _, d, e, _ = transform
+            if not all(map(isfinite, transform)) or not isfinite(a * e - b * d) or a * e == b * d:
+                raise ValueError("transform must be a finite, invertible affine")
         artifacts = tuple(
             Artifact((path.parent / item["path"]).resolve(), item["sha256"])
             for item in raw["artifacts"]

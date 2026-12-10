@@ -653,6 +653,23 @@ def _run_disk_mintpy_bridge(
             text=True,
             check=False,
         )
+        if (
+            proc.returncode != 0
+            and "plot_num_triplet_with_nonzero_integer_ambiguity" in proc.stderr
+            and "must be positive" in proc.stderr
+        ):
+            # Upstream MintPy 1.6.4 unconditionally histograms closure ambiguity in quick_overview
+            # even with mintpy.plot=no, crashing when vmax == 0 after writing HDF5 outputs.
+            LOGGER.warning(
+                "MintPy quick_overview hit zero-ambiguity histogram bug; resuming from correct_unwrap_error."
+            )
+            proc = subprocess.run(
+                [exe, str(cfg_path), "--start", "correct_unwrap_error"],
+                cwd=str(work_path),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
         if proc.returncode != 0:
             raise InversionError(
                 f"MintPy smallbaselineApp.py failed (rc={proc.returncode}):\nSTDERR: {proc.stderr.strip()}"

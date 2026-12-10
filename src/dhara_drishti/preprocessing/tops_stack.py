@@ -1,8 +1,11 @@
 """Execute the opt-in ISCE2 topsStack SLC workflow and validate its radar products."""
 
+import os
 import re
 import shutil
 import subprocess
+import sys
+import sysconfig
 from dataclasses import asdict
 from math import isfinite
 from pathlib import Path
@@ -26,6 +29,40 @@ def _finite_values(values: list[float], path: Path) -> list[float]:
 
 def safe_shell_path(path: Path) -> bool:
     return bool(re.fullmatch(r"[/A-Za-z0-9_.-]+", str(path)))
+
+
+def _isce_tool_dirs() -> tuple[Path, ...]:
+    prefix = Path(sys.prefix)
+    purelib = Path(sysconfig.get_path("purelib"))
+    return (
+        prefix / "share" / "isce2" / "topsStack",
+        purelib / "isce" / "applications",
+        prefix / "bin",
+    )
+
+
+def expose_isce_environment() -> None:
+    """Expose installed ISCE2 topsStack scripts and applications on PATH/env when present."""
+    extra_path = [str(folder) for folder in _isce_tool_dirs() if folder.is_dir()]
+    if extra_path:
+        current_path = os.environ.get("PATH", "")
+        parts = [p for p in current_path.split(os.pathsep) if p]
+        missing_dirs = [d for d in extra_path if d not in parts]
+        if missing_dirs:
+            os.environ["PATH"] = os.pathsep.join([*missing_dirs, *parts])
+    isce_share = Path(sys.prefix) / "share" / "isce2"
+    if isce_share.is_dir():
+        current_pp = os.environ.get("PYTHONPATH", "")
+        parts_pp = [p for p in current_pp.split(os.pathsep) if p]
+        if str(isce_share) not in parts_pp:
+            os.environ["PYTHONPATH"] = os.pathsep.join([str(isce_share), *parts_pp])
+    proj_dir = Path(sys.prefix) / "share" / "proj"
+    gdal_dir = Path(sys.prefix) / "share" / "gdal"
+    if proj_dir.is_dir():
+        os.environ.setdefault("PROJ_DATA", str(proj_dir))
+        os.environ.setdefault("PROJ_LIB", str(proj_dir))
+    if gdal_dir.is_dir():
+        os.environ.setdefault("GDAL_DATA", str(gdal_dir))
 
 
 def run_tops_stack(

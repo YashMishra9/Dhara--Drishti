@@ -156,3 +156,37 @@ def test_prestaged_coreg_cache_label_requires_verified_inventory(run_config, mon
         assert summary["cache_state"] == "cold"
         assert summary["verified_coreg_source"] is None
         assert result.failed_stage == "verify_inputs"
+
+
+def test_coregister_accepts_python_package_unwrapper_when_cli_missing(run_config, monkeypatch):
+    from importlib.machinery import ModuleSpec
+
+    from dhara_drishti.preprocessing import coregister
+
+    cache = run_config.input_manifest.parent / "coreg"
+    cache.mkdir()
+    slc = cache / "fixture.slc"
+    slc.write_bytes(b"synthetic cache fixture")
+    manifest = json.loads(run_config.input_manifest.read_text())
+    manifest.pop("slc_cube_path")
+    manifest.update(
+        mode="staged_coreg",
+        product_type="SLC",
+        coreg_dir=cache.name,
+        artifacts=[{"path": "coreg/fixture.slc", "sha256": sha256(slc.read_bytes()).hexdigest()}],
+    )
+    run_config.input_manifest.write_text(json.dumps(manifest))
+    monkeypatch.setattr(coregister.shutil, "which", lambda name: None)
+    monkeypatch.setattr(
+        coregister.importlib.util,
+        "find_spec",
+        lambda name: ModuleSpec(name, None) if name == "tophu" else None,
+    )
+    tophu_cfg = replace(run_config, pipeline=replace(run_config.pipeline, unwrapper="tophu"))
+    inputs = coregister.prepare_and_coregister.__globals__["InputManifest"]
+    from dhara_drishti.acquisition.manifest import load_input_manifest
+
+    loaded = load_input_manifest(tophu_cfg.input_manifest, tophu_cfg.city)
+    assert isinstance(loaded, inputs)
+    stack = coregister.prepare_and_coregister(loaded, tophu_cfg, cache, SimpleNamespace())
+    assert stack.coreg_dir == cache.resolve()

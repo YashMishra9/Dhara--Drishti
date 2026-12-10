@@ -1,0 +1,14 @@
+# Conventional dense SBAS baseline (B0) configuration.
+# For local host execution with pre-staged SAFEs/DEM, supply a local manifest with resolved asset paths and staged_safe_dir.
+experiment_id: B0
+input_manifest: ../proposals/delhi_ncr/inputs.proposed.json
+output_dir: ../../outputs
+pipeline:
+  unwrapper: snaphu
+  network_strategy: dense_sbas
+  max_temporal_days: 48
+  max_perp_baseline_m: 200.0
+  multilook_looks: [9, 3]
+  pre_unwrap_coherence_min: 0.0
+  coherence_window: [5, 5]
+  vertical: false
