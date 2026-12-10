@@ -531,6 +531,121 @@ def _ensure_matching_mintpy_geometry(
     return matched_dir
 
 
+def _export_utm_sidecar_geotiffs(
+    geo_dir: Path,
+    *,
+    vel_arr: np.ndarray,
+    std_arr: np.ndarray,
+    coh_arr: np.ndarray,
+    qmask: np.ndarray,
+    crs_epsg: int | None,
+    transform: tuple[float, float, float, float, float, float] | None,
+) -> dict[str, Path]:
+    """Write georeferenced UTM float32/uint8 GeoTIFF sidecars when rasterio is available."""
+    if crs_epsg is None or transform is None:
+        return {}
+    try:
+        import rasterio  # type: ignore
+        from rasterio.transform import Affine  # type: ignore
+    except ImportError:
+        return {}
+
+    geo_dir.mkdir(parents=True, exist_ok=True)
+    height, width = vel_arr.shape
+    base_profile = {
+        "driver": "GTiff",
+        "height": int(height),
+        "width": int(width),
+        "count": 1,
+        "crs": f"EPSG:{int(crs_epsg)}",
+        "transform": Affine(*transform),
+        "compress": "deflate",
+    }
+
+    exported: dict[str, Path] = {}
+    float_specs: tuple[tuple[str, str, np.ndarray, str], ...] = (
+        (
+            "velocity_los_mmyr_tif",
+            "geo_velocity_los_mmyr.tif",
+            np.where(qmask, vel_arr, np.nan).astype(np.float32),
+            "mm/yr",
+        ),
+        (
+            "velocity_std_mmyr_tif",
+            "geo_velocity_std_mmyr.tif",
+            np.where(qmask, std_arr, np.nan).astype(np.float32),
+            "mm/yr",
+        ),
+        (
+            "temporal_coherence_tif",
+            "geo_temporal_coherence.tif",
+            coh_arr.astype(np.float32),
+            "dimensionless",
+        ),
+    )
+    for key, fname, arr, units in float_specs:
+        out_path = geo_dir / fname
+        if not out_path.is_file():
+            prof = dict(base_profile, dtype="float32", nodata=float("nan"))
+            with rasterio.open(out_path, "w", **prof) as dst:
+                dst.write(arr, 1)
+                dst.update_tags(geometry="LOS", units=units)
+        exported[key] = out_path
+
+    mask_path = geo_dir / "geo_quality_mask.tif"
+    if not mask_path.is_file():
+        prof = dict(base_profile, dtype="uint8", nodata=255)
+        with rasterio.open(mask_path, "w", **prof) as dst:
+            dst.write(qmask.astype(np.uint8), 1)
+            dst.update_tags(description="1=valid_pixel, 0=masked_pixel")
+    exported["quality_mask_tif"] = mask_path
+    return exported
+
+
+def _write_deformation_manifest(
+    work_path: Path,
+    *,
+    run_id: str,
+    city_id: str,
+    experiment_id: str,
+    config_hash: str,
+    crs_epsg: int | None,
+    transform: tuple[float, float, float, float, float, float] | None,
+    valid_pixel_count: int,
+    artifact_paths: dict[str, Path],
+    summary_payload: dict[str, Any],
+) -> Path:
+    """Persist canonical MOD-06 `deformation_manifest.json` alongside product outputs."""
+    manifest_path = work_path / "deformation_manifest.json"
+    rel_artifacts: dict[str, str] = {}
+    for key, path in sorted(artifact_paths.items()):
+        try:
+            rel_artifacts[key] = path.relative_to(work_path).as_posix()
+        except ValueError:
+            rel_artifacts[key] = str(path)
+
+    payload: dict[str, Any] = {
+        "schema_version": "1.0",
+        "module_id": "MOD-06",
+        "run_id": run_id,
+        "city_id": city_id,
+        "experiment_id": experiment_id,
+        "config_hash": config_hash,
+        "geometry": "LOS",
+        "units": "mm/yr",
+        "crs_epsg": crs_epsg,
+        "transform": list(transform) if transform is not None else None,
+        "valid_pixel_count": int(valid_pixel_count),
+        "reference_rc": summary_payload.get("reference_rc"),
+        "reference_latlon": summary_payload.get("reference_latlon"),
+        "epoch_dates": summary_payload.get("epoch_dates"),
+        "artifacts": rel_artifacts,
+        "metadata": summary_payload,
+    }
+    manifest_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    return manifest_path
+
+
 def _run_disk_mintpy_bridge(
     unwrapped: UnwrappedStackManifest,
     work_path: Path,
@@ -799,14 +914,33 @@ def _run_disk_mintpy_bridge(
         "summary_json": summary_path,
         "mintpy_cfg": cfg_path,
     }
-    for key, fname in (
-        ("velocity_los_mmyr_tif", "geo_velocity_los_mmyr.tif"),
-        ("velocity_tif", "geo_velocity.tif"),
-    ):
-        cand = geo_dir / fname
-        if cand.is_file():
-            artifact_paths[key] = cand
-            break
+    artifact_paths.update(
+        _export_utm_sidecar_geotiffs(
+            geo_dir,
+            vel_arr=vel_arr,
+            std_arr=std_arr,
+            coh_arr=coh_arr,
+            qmask=qmask,
+            crs_epsg=crs_epsg,
+            transform=transform,
+        )
+    )
+    if "velocity_los_mmyr_tif" not in artifact_paths:
+        vel_fallback = geo_dir / "geo_velocity.tif"
+        if vel_fallback.is_file():
+            artifact_paths["velocity_tif"] = vel_fallback
+    artifact_paths["manifest_json"] = _write_deformation_manifest(
+        work_path,
+        run_id=run_id,
+        city_id=city_id,
+        experiment_id=experiment_id,
+        config_hash=config_hash,
+        crs_epsg=crs_epsg,
+        transform=transform,
+        valid_pixel_count=int(np.count_nonzero(qmask)),
+        artifact_paths=artifact_paths,
+        summary_payload=summary_payload,
+    )
 
     return DeformationProductManifest(
         run_id=run_id,
@@ -983,6 +1117,33 @@ def estimate_deformation(
             "closure": closure_report.summary_dict(),
         }
         summary_path.write_text(json.dumps(summary_payload, indent=2), encoding="utf-8")
+        artifact_paths: dict[str, Path] = {
+            "arrays_npz": arrays_path,
+            "summary_json": summary_path,
+        }
+        artifact_paths.update(
+            _export_utm_sidecar_geotiffs(
+                work_path / "geo",
+                vel_arr=vel_los,
+                std_arr=vel_std,
+                coh_arr=inv_result.temporal_coherence,
+                qmask=quality_mask,
+                crs_epsg=int(crs_epsg) if crs_epsg is not None else None,
+                transform=out_transform,
+            )
+        )
+        artifact_paths["manifest_json"] = _write_deformation_manifest(
+            work_path,
+            run_id=run_id,
+            city_id=city_id,
+            experiment_id=experiment_id,
+            config_hash=config_hash,
+            crs_epsg=int(crs_epsg) if crs_epsg is not None else None,
+            transform=out_transform,
+            valid_pixel_count=int(np.count_nonzero(quality_mask)),
+            artifact_paths=artifact_paths,
+            summary_payload=summary_payload,
+        )
 
         return DeformationProductManifest(
             run_id=run_id,
@@ -1006,6 +1167,6 @@ def estimate_deformation(
             else None,
             closure_report=closure_report,
             product_dir=work_path,
-            artifact_paths={"arrays_npz": arrays_path, "summary_json": summary_path},
+            artifact_paths=artifact_paths,
             metadata=summary_payload,
         )

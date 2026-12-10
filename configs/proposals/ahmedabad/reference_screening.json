@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.0",
+  "city_id": "ahmedabad",
+  "status": "CANDIDATE \u2014 PENDING SAR COHERENCE CHECK",
+  "dec10_locked": false,
+  "unr_gnss_available": false,
+  "validation_grade_ceiling": "B/C (no continuous UNR NGL GNSS station in AOI per docs/DATA_AND_RESEARCH.md)",
+  "published_b1_reference": "Pandit et al., 2025 (docs/DATA_AND_RESEARCH.md; independent B1 comparison pending PH-08 run)",
+  "cgwb_audit_box_wells_count": 6,
+  "cgwb_audit_box_wells": [
+    {
+      "station_name": "Sola(HC)_Pz_I",
+      "source_mode": "manual_quarterly",
+      "district": "Ahmedabad",
+      "lat": 23.08111,
+      "lon": 72.51361,
+      "rows": 7,
+      "valid_2021_2022": 5,
+      "valid_2023_2025": 2,
+      "min_date": "2021-08-31",
+      "max_date": "2023-05-30"
+    },
+    {
+      "station_name": "Vastrapur(lake)_Pz_I",
+      "source_mode": "manual_quarterly",
+      "district": "Ahmedabad",
+      "lat": 23.03833,
+      "lon": 72.52972,
+      "rows": 1,
+      "valid_2021_2022": 0,
+      "valid_2023_2025": 1,
+      "min_date": "2023-05-30",
+      "max_date": "2023-05-30"
+    },
+    {
+      "station_name": "Vatwa Pz-I",
+      "source_mode": "manual_quarterly",
+      "district": "Ahmedabad",
+      "lat": 22.95306,
+      "lon": 72.61583,
+      "rows": 3,
+      "valid_2021_2022": 2,
+      "valid_2023_2025": 1,
+      "min_date": "2022-08-30",
+      "max_date": "2023-05-30"
+    },
+    {
+      "station_name": "Vatwa Pz-III",
+      "source_mode": "manual_quarterly",
+      "district": "Ahmedabad",
+      "lat": 22.95361,
+      "lon": 72.61639,
+      "rows": 7,
+      "valid_2021_2022": 5,
+      "valid_2023_2025": 2,
+      "min_date": "2021-01-10",
+      "max_date": "2023-05-30"
+    },
+    {
+      "station_name": "Sola(HC)_Pz_I_1",
+      "source_mode": "telemetry_6hourly",
+      "district": "Ahmedabad",
+      "lat": 23.0811,
+      "lon": 72.5136,
+      "rows": 2538,
+      "valid_2021_2022": 0,
+      "valid_2023_2025": 2538,
+      "min_date": "2023-04-07",
+      "max_date": "2024-12-31"
+    },
+    {
+      "station_name": "Vatwa Pz-II_1",
+      "source_mode": "telemetry_6hourly",
+      "district": "Ahmedabad",
+      "lat": 22.9533,
+      "lon": 72.6161,
+      "rows": 2702,
+      "valid_2021_2022": 0,
+      "valid_2023_2025": 2702,
+      "min_date": "2023-05-30",
+      "max_date": "2025-11-13"
+    }
+  ],
+  "screening_requirements_before_ph08": [
+    "Verify multi-epoch temporal coherence (>= 0.85) across >= 15 interferograms before choosing reference_latlon.",
+    "Confirm candidate coordinate lies outside known extraction/compaction hotspots.",
+    "Cross-check candidate stability against >= 2 independent neighboring urban pixels.",
+    "Lock city window (e.g., S1A-only 2021-2022 vs extended 2021-2026) and reference_latlon via DEC-XX update before downloading SLC bursts."
+  ]
+}

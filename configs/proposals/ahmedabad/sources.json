@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0",
+  "status": "PROPOSED_PREFLIGHT_METADATA_ONLY",
+  "city": {
+    "city_id": "ahmedabad",
+    "aoi_bounds": [
+      72.5,
+      22.95,
+      72.65,
+      23.1
+    ],
+    "utm_epsg": 32643,
+    "relative_orbit": 34,
+    "direction": "descending",
+    "start_date": "2021-01-01",
+    "end_date": "2026-12-07",
+    "reference_latlon": null,
+    "reference_rc": null
+  },
+  "burst_inventory": {
+    "provider": "ASF",
+    "burst_ids": [
+      "071821_IW3",
+      "071822_IW3"
+    ],
+    "paired_epochs_2021_2026": 176,
+    "paired_epochs_2021_2022": 59,
+    "first_epoch": "2021-01-04",
+    "last_epoch": "2026-11-29",
+    "max_interval_days_2021_2026": 24,
+    "max_interval_days_2021_2022": 24,
+    "platform_counts": {
+      "SENTINEL-1A": 161,
+      "SENTINEL-1B": 1,
+      "SENTINEL-1D": 14
+    },
+    "estimated_raw_burst_gb_all_epochs": 52.23,
+    "catalog_epochs_csv": "catalog_epochs.csv"
+  },
+  "dem_sources": [
+    {
+      "filename": "Copernicus_DSM_COG_10_N22_00_E072_00_DEM.tif",
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N22_00_E072_00_DEM/Copernicus_DSM_COG_10_N22_00_E072_00_DEM.tif",
+      "http_status": 200,
+      "content_length_bytes": 45486996,
+      "etag": "\"6d044dc59ac40c236d49b08fb1b3e2db\"",
+      "sha256": null,
+      "checksum_status": "PENDING_DOWNLOAD_AND_PINNING"
+    },
+    {
+      "filename": "Copernicus_DSM_COG_10_N23_00_E072_00_DEM.tif",
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N23_00_E072_00_DEM/Copernicus_DSM_COG_10_N23_00_E072_00_DEM.tif",
+      "http_status": 200,
+      "content_length_bytes": 44633600,
+      "etag": "\"304214cf17da7bd2c237660fc6fc626d\"",
+      "sha256": null,
+      "checksum_status": "PENDING_DOWNLOAD_AND_PINNING"
+    },
+    {
+      "filename": "us_nga_egm08_25.tif",
+      "url": "https://cdn.proj.org/us_nga_egm08_25.tif",
+      "http_status": 200,
+      "content_length_bytes": 80585622,
+      "etag": "\"c873f04972c6df1749dc7295028a0882-10\"",
+      "sha256": null,
+      "checksum_status": "PENDING_DOWNLOAD_AND_PINNING"
+    }
+  ],
+  "licsar_frames": [],
+  "reference_status": "CANDIDATE_UNVERIFIED_PENDING_DEC10_AND_SAR_COHERENCE"
+}
