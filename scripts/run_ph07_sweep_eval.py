@@ -69,24 +69,24 @@ def _load_cost_ledger_namespace(run_dir: Path, run_summary: dict[str, Any]) -> S
                 row = rows[0]
 
     stage_wall_sec: dict[str, float] = {}
+    compute_wall_from_stages = 0.0
     stage_metrics_path = run_dir / "stage_metrics.json"
     if stage_metrics_path.is_file():
         stages = json.loads(stage_metrics_path.read_text(encoding="utf-8"))
         if isinstance(stages, list):
             for st in stages:
                 name = str(st.get("stage_name") or "unknown")
-                stage_wall_sec[name] = stage_wall_sec.get(name, 0.0) + float(
-                    st.get("wall_sec") or 0.0
-                )
+                wall = float(st.get("wall_sec") or 0.0)
+                stage_wall_sec[name] = stage_wall_sec.get(name, 0.0) + wall
+                if str(st.get("kind", "compute")) in ("compute", "repackaging"):
+                    compute_wall_from_stages += wall
 
     hw_path = run_dir / "hardware_env.json"
     hw = json.loads(hw_path.read_text(encoding="utf-8")) if hw_path.is_file() else {}
 
     dl_raw = row.get("download_time_sec")
     download_sec = _read_optional_float(dl_raw, 0.0)
-    compute_sec = _read_optional_float(
-        row.get("compute_wall_sec"), sum(stage_wall_sec.values()) if stage_wall_sec else 0.0
-    )
+    compute_sec = _read_optional_float(row.get("compute_wall_sec"), compute_wall_from_stages)
 
     return SimpleNamespace(
         download_time_sec=download_sec,
@@ -101,25 +101,41 @@ def _load_cost_ledger_namespace(run_dir: Path, run_summary: dict[str, Any]) -> S
     )
 
 
+def _resolve_artifact_path(base_dir: Path, raw_rel: Any) -> Path:
+    candidate = Path(str(raw_rel))
+    return candidate if candidate.is_absolute() else (base_dir / candidate).resolve()
+
+
 def _load_manifest_namespace(
     run_dir: Path, run_summary: dict[str, Any], *, fallback_epsg: int | None
 ) -> SimpleNamespace | None:
     if str(run_summary.get("status", "")) != "COMPLETED":
         return None
     artifacts = dict(run_summary.get("deformation_artifacts") or {})
-    if not artifacts and (run_dir / "deformation" / "deformation_manifest.json").is_file():
-        manifest_json = json.loads(
-            (run_dir / "deformation" / "deformation_manifest.json").read_text(encoding="utf-8")
-        )
-        artifacts = dict(manifest_json.get("artifact_paths") or {})
+    artifact_base = run_dir
+    meta: dict[str, Any] = {}
+    def_manifest_path = run_dir / "deformation" / "deformation_manifest.json"
+    root_manifest_path = run_dir / "deformation_manifest.json"
+    if not artifacts and def_manifest_path.is_file():
+        meta = json.loads(def_manifest_path.read_text(encoding="utf-8"))
+        artifacts = dict(meta.get("artifacts") or meta.get("artifact_paths") or {})
+        artifact_base = def_manifest_path.parent
+    elif def_manifest_path.is_file():
+        meta = json.loads(def_manifest_path.read_text(encoding="utf-8"))
+    elif root_manifest_path.is_file():
+        meta = json.loads(root_manifest_path.read_text(encoding="utf-8"))
 
-    npz_rel = artifacts.get("bundle_npz")
+    summary_rel = artifacts.get("summary_json")
+    if summary_rel:
+        summary_path = _resolve_artifact_path(artifact_base, summary_rel)
+        if summary_path.is_file():
+            summary_meta = json.loads(summary_path.read_text(encoding="utf-8"))
+            if isinstance(summary_meta, dict):
+                meta = {**summary_meta, **meta}
+
+    npz_rel = artifacts.get("arrays_npz") or artifacts.get("bundle_npz")
     if npz_rel:
-        npz_path = Path(str(npz_rel))
-        if not npz_path.is_absolute():
-            npz_path = (run_dir / npz_path).resolve()
-        meta_json = run_dir / "deformation_manifest.json"
-        meta = json.loads(meta_json.read_text(encoding="utf-8")) if meta_json.is_file() else {}
+        npz_path = _resolve_artifact_path(artifact_base, npz_rel)
         with np.load(npz_path) as arrays:
             return SimpleNamespace(
                 geometry=str(meta.get("geometry", "LOS")),
@@ -144,35 +160,27 @@ def _load_manifest_namespace(
     )
     if not vel_rel:
         return None
-    vel_path = Path(str(vel_rel))
-    if not vel_path.is_absolute():
-        vel_path = (run_dir / vel_path).resolve()
+    vel_path = _resolve_artifact_path(artifact_base, vel_rel)
     vel, tif_epsg, tif_tf, vel_mask = _read_tif(vel_path)
 
     std = None
     std_rel = artifacts.get("velocity_std_mmyr_tif")
     if std_rel:
-        std_path = Path(str(std_rel))
-        if not std_path.is_absolute():
-            std_path = (run_dir / std_path).resolve()
+        std_path = _resolve_artifact_path(artifact_base, std_rel)
         if std_path.is_file():
             std, *_ = _read_tif(std_path)
 
     coh = None
     coh_rel = artifacts.get("temporal_coherence_tif")
     if coh_rel:
-        coh_path = Path(str(coh_rel))
-        if not coh_path.is_absolute():
-            coh_path = (run_dir / coh_path).resolve()
+        coh_path = _resolve_artifact_path(artifact_base, coh_rel)
         if coh_path.is_file():
             coh, *_ = _read_tif(coh_path)
 
     qmask = vel_mask
     q_rel = artifacts.get("quality_mask_tif")
     if q_rel:
-        q_path = Path(str(q_rel))
-        if not q_path.is_absolute():
-            q_path = (run_dir / q_path).resolve()
+        q_path = _resolve_artifact_path(artifact_base, q_rel)
         if q_path.is_file():
             q_arr, *_ = _read_tif(q_path)
             qmask = qmask & np.isfinite(q_arr) & (q_arr > 0.0)

@@ -258,6 +258,64 @@ class TestPh07SweepAndPh08TransferEval(unittest.TestCase):
                 trows = list(csv.DictReader(fh))
             self.assertEqual(len(trows), 5)
 
+    def test_mod06_arrays_npz_and_stage_metrics_compute_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            run_dir = root / "runner_b0"
+            def_dir = run_dir / "deformation"
+            def_dir.mkdir(parents=True)
+
+            rows, cols = 12, 12
+            vel = np.full((rows, cols), -12.0, dtype=np.float32)
+            std = np.full((rows, cols), 0.5, dtype=np.float32)
+            coh = np.full((rows, cols), 0.9, dtype=np.float32)
+            mask = np.ones((rows, cols), dtype=bool)
+            np.savez(
+                def_dir / "deformation_products.npz",
+                velocity_los_mmyr=vel,
+                velocity_std_mmyr=std,
+                temporal_coherence=coh,
+                quality_mask=mask,
+            )
+            tf = [40.0, 0.0, 700000.0, 0.0, -40.0, 3170000.0]
+            (def_dir / "deformation_manifest.json").write_text(
+                json.dumps(
+                    {
+                        "crs_epsg": 32643,
+                        "transform": tf,
+                        "geometry": "LOS",
+                        "units": "mm/yr",
+                        "artifacts": {"arrays_npz": "deformation_products.npz"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (run_dir / "stage_metrics.json").write_text(
+                json.dumps(
+                    [
+                        {"stage_name": "download", "kind": "download", "wall_sec": 30.0},
+                        {"stage_name": "tops_stack", "kind": "compute", "wall_sec": 70.0},
+                        {"stage_name": "repack", "kind": "repackaging", "wall_sec": 20.0},
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            with (run_dir / "cost_ledger.csv").open("w", encoding="utf-8", newline="") as fh:
+                writer = csv.DictWriter(fh, fieldnames=["download_time_sec", "peak_rss_gb"])
+                writer.writeheader()
+                writer.writerow({"download_time_sec": "30.0", "peak_rss_gb": "1.1"})
+
+            manifest = ph07_mod._load_manifest_namespace(
+                run_dir, {"status": "COMPLETED"}, fallback_epsg=32643
+            )
+            self.assertIsNotNone(manifest)
+            self.assertEqual(manifest.crs_epsg, 32643)
+            self.assertEqual(tuple(manifest.transform), tuple(tf))
+
+            ledger = ph07_mod._load_cost_ledger_namespace(run_dir, {"status": "COMPLETED"})
+            # Must sum ONLY compute + repackaging (70 + 20 = 90), excluding download (30).
+            self.assertAlmostEqual(ledger.compute_wall_sec, 90.0, places=4)
+
 
 if __name__ == "__main__":
     unittest.main()
