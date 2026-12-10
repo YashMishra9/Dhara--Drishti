@@ -10,6 +10,7 @@ import time
 from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime
 from hashlib import sha256
+from math import isfinite
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
@@ -37,6 +38,44 @@ class BurstPlan:
     orbits: tuple[Artifact, ...]
     aux: tuple[Artifact, ...]
     min_free_bytes: int
+    dem_source: str | None = None
+
+
+def _select_dem(raw: dict, city: CityConfig) -> tuple[dict, list, str | None]:
+    if "dem_candidates" not in raw:
+        return raw["dem"], raw["dem_sidecars"], None
+    if "dem" in raw or "dem_sidecars" in raw:
+        raise ValueError("Use either explicit DEM inputs or dem_candidates")
+    candidates = raw["dem_candidates"]
+    if not isinstance(candidates, list) or not candidates:
+        raise ValueError("dem_candidates must be a non-empty ordered list")
+    west, south, east, north = city.aoi_bounds
+    selected = None
+    names = set()
+    for candidate in candidates:
+        if not isinstance(candidate, dict):
+            raise ValueError("Each DEM candidate must be a mapping")
+        source = candidate.get("source")
+        bounds = candidate.get("bounds_wsen")
+        if not isinstance(source, str) or not source.strip() or source in names:
+            raise ValueError("DEM candidates must have unique source names")
+        names.add(source)
+        if (
+            not isinstance(bounds, list)
+            or len(bounds) != 4
+            or any(type(value) not in (int, float) or not isfinite(value) for value in bounds)
+            or not (-180 <= bounds[0] < bounds[2] <= 180 and -90 <= bounds[1] < bounds[3] <= 90)
+        ):
+            raise ValueError(f"Invalid WGS84 coverage bounds for DEM source {source}")
+        if (
+            selected is None
+            and bounds[0] <= west < east <= bounds[2]
+            and bounds[1] <= south < north <= bounds[3]
+        ):
+            selected = candidate
+    if selected is None:
+        raise ValueError("No DEM candidate covers the configured AOI")
+    return selected["dem"], selected["dem_sidecars"], selected["source"]
 
 
 def load_burst_plan(raw: dict, path: Path, city: CityConfig) -> BurstPlan:
@@ -71,8 +110,9 @@ def load_burst_plan(raw: dict, path: Path, city: CityConfig) -> BurstPlan:
             )
         dates.append(day)
 
-    dem = parse_auxiliary(raw["dem"], path.parent)
-    sidecars = tuple(parse_auxiliary(item, path.parent) for item in raw["dem_sidecars"])
+    dem_spec, sidecar_specs, dem_source = _select_dem(raw, city)
+    dem = parse_auxiliary(dem_spec, path.parent)
+    sidecars = tuple(parse_auxiliary(item, path.parent) for item in sidecar_specs)
     orbits = tuple(parse_auxiliary(item, path.parent) for item in raw["orbits"])
     aux = tuple(parse_auxiliary(item, path.parent) for item in raw["aux"])
     dem_group = (dem, *sidecars)
@@ -97,7 +137,16 @@ def load_burst_plan(raw: dict, path: Path, city: CityConfig) -> BurstPlan:
     if type(free) is not int or free <= 0:
         raise ValueError("Set a positive min_free_bytes based on the pilot stack size")
     return BurstPlan(
-        groups, tuple(dates), footprint[1], footprint[2], dem, sidecars, orbits, aux, free
+        groups,
+        tuple(dates),
+        footprint[1],
+        footprint[2],
+        dem,
+        sidecars,
+        orbits,
+        aux,
+        free,
+        dem_source,
     )
 
 
@@ -332,6 +381,7 @@ def stage_bursts(
                     )
                 ),
                 "burst_groups": plan.groups,
+                "dem_source": plan.dem_source,
                 "nominal_days": inventory.nominal_days,
                 "catalog_scene_ids": sorted(ids),
                 "observed_dates_by_burst": json.loads(

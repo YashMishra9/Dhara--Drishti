@@ -1,0 +1,8 @@
+# PH-02 catalog audit candidate. PH-08 track, window and reference remain subject to review.
+city_id: kolkata
+aoi_bounds: [88.30, 22.47, 88.45, 22.63]
+utm_epsg: 32645
+relative_orbit: 12
+direction: ascending
+start_date: 2021-01-01
+end_date: 2026-12-07
