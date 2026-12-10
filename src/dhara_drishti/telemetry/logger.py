@@ -33,6 +33,10 @@ def log_event(
             **fields,
         }
     )
+    # Third-party libraries such as ISCE run logging.config.dictConfig with
+    # disable_existing_loggers=True on import, disabling this module logger.
+    if LOGGER.disabled:
+        LOGGER.disabled = False
     if fields.get("incomplete_samples"):
         LOGGER.warning(payload)
     else:

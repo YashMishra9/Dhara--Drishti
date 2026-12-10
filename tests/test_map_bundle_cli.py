@@ -1,0 +1,168 @@
+"""Unit and integration tests for MOD-09 map bundle CLI (scripts/export_map_bundle.py)."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import runpy
+import subprocess
+import sys
+from datetime import date, timedelta
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from dhara_drishti.deformation import SENTINEL1_C_BAND_WAVELENGTH_M, estimate_deformation
+from dhara_drishti.interferometry import (
+    EpochMeta,
+    NetworkConfig,
+    build_pair_network,
+    run_interferometry_and_unwrap,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = REPO_ROOT / "scripts" / "export_map_bundle.py"
+load_deformation_product_manifest = runpy.run_path(str(SCRIPT))["load_deformation_product_manifest"]
+
+HAS_GEO_AND_MPL = all(
+    importlib.util.find_spec(pkg) is not None for pkg in ("rasterio", "pyproj", "matplotlib")
+)
+
+
+def _create_mod06_output(root: Path) -> Path:
+    t0 = date(2024, 1, 1)
+    epochs = [EpochMeta(f"E{i:02d}", t0 + timedelta(days=36 * i)) for i in range(6)]
+    net = build_pair_network(epochs, NetworkConfig(strategy="dense_sbas", max_temporal_days=72))
+    yy, xx = np.mgrid[0:16, 0:16]
+    vel_mmyr = -30.0 * np.exp(-((yy - 8.0) ** 2 + (xx - 8.0) ** 2) / (2 * 3.0**2))
+    vel_rel = vel_mmyr - vel_mmyr[0, 0]
+    speckle = np.random.default_rng(9).uniform(-np.pi, np.pi, size=(16, 16))
+    wl = SENTINEL1_C_BAND_WAVELENGTH_M
+    slc_cube = np.stack(
+        [
+            np.exp(
+                1j
+                * (
+                    speckle
+                    - (4.0 * np.pi / wl)
+                    * ((vel_rel * ((ep.acquisition_date - t0).days / 365.25)) / 1000.0)
+                )
+            )
+            for ep in epochs
+        ],
+        axis=0,
+    ).astype(np.complex64)
+    transform = (25.0, 0.0, 700000.0, 0.0, -25.0, 3170000.0)
+    cfg = {
+        "run_id": "DELHI_BUNDLE_TEST",
+        "experiment_id": "B0",
+        "config_hash": "0123456789abcdef",
+        "city": {
+            "city_id": "delhi_ncr",
+            "utm_epsg": 32643,
+            "reference_rc": [0, 0],
+            "reference_latlon": [28.61, 77.03],
+        },
+        "pipeline": {
+            "unwrapper": "poisson_dct_synthetic",
+            "multilook_looks": (1, 1),
+            "pre_unwrap_coherence_min": 0.4,
+            "coherence_window": (3, 3),
+            "min_temporal_coherence": 0.7,
+            "wavelength_m": wl,
+            "coherence_weights": True,
+        },
+    }
+    unw = run_interferometry_and_unwrap(
+        stack={"slc_cube": slc_cube, "crs_epsg": 32643, "transform": transform},
+        network=net,
+        config=cfg,
+        work_dir=root / "mod05",
+    )
+    def_dir = root / "mod06"
+    prod = estimate_deformation(unw, config=cfg, work_dir=def_dir)
+    return prod.artifact_paths["manifest_json"]
+
+
+def test_load_deformation_product_manifest_hydrates_mod06_output(tmp_path: Path) -> None:
+    manifest_json = _create_mod06_output(tmp_path)
+    hydrated = load_deformation_product_manifest(manifest_json)
+    assert hydrated.run_id == "DELHI_BUNDLE_TEST"
+    assert hydrated.crs_epsg == 32643
+    assert hydrated.geometry == "LOS"
+    assert hydrated.velocity_los_mmyr.shape == (16, 16)
+    assert int(np.count_nonzero(hydrated.quality_mask)) > 0
+
+
+@pytest.mark.skipif(
+    not HAS_GEO_AND_MPL,
+    reason="Requires rasterio, pyproj, and matplotlib for GeoTIFF and figure export",
+)
+def test_export_map_bundle_cli_end_to_end_with_eval_and_int_checks(tmp_path: Path) -> None:
+    manifest_json = _create_mod06_output(tmp_path)
+    eval_path = tmp_path / "eval_results.json"
+    eval_path.write_text(
+        json.dumps(
+            [
+                {
+                    "experiment_id": "B0",
+                    "city_id": "delhi_ncr",
+                    "cache_state": "cold",
+                    "gate_verdict": "BASELINE",
+                    "validation_grade": "C",
+                    "computational_cost": {
+                        "compute_wall_sec": 300.0,
+                        "download_time_sec": 40.0,
+                        "peak_rss_gb": 1.2,
+                    },
+                    "output_quality_vs_b0": {
+                        "rmse_mmyr": 0.0,
+                        "bias_mmyr": 0.0,
+                        "valid_pixel_retention_pct": 100.0,
+                    },
+                },
+                {
+                    "experiment_id": "D3-001",
+                    "city_id": "delhi_ncr",
+                    "cache_state": "warm_coreg",
+                    "gate_verdict": "PASS",
+                    "validation_grade": "C",
+                    "computational_cost": {
+                        "compute_wall_sec": 120.0,
+                        "download_time_sec": 0.0,
+                        "peak_rss_gb": 0.9,
+                    },
+                    "output_quality_vs_b0": {
+                        "rmse_mmyr": 1.4,
+                        "bias_mmyr": -0.2,
+                        "valid_pixel_retention_pct": 95.0,
+                    },
+                },
+            ]
+        ),
+        encoding="utf-8",
+    )
+    bundle_out = tmp_path / "bundle_out"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            str(manifest_json),
+            str(bundle_out),
+            "--city",
+            str(REPO_ROOT / "configs" / "cities" / "delhi_ncr.yaml"),
+            "--eval-json",
+            str(eval_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    summary = json.loads((bundle_out / "map_bundle_summary.json").read_text(encoding="utf-8"))
+    assert summary["int2_status"] == "PASSED"
+    assert summary["int3_status"] == "PASSED"
+    assert Path(summary["city_figure_png"]).is_file()
+    assert Path(summary["cost_quality_figure_png"]).is_file()
+    assert Path(summary["geotiffs"]["velocity_geotiff"]).is_file()

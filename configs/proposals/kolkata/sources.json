@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0",
+  "status": "PROPOSED_PREFLIGHT_METADATA_ONLY",
+  "city": {
+    "city_id": "kolkata",
+    "aoi_bounds": [
+      88.3,
+      22.47,
+      88.45,
+      22.63
+    ],
+    "utm_epsg": 32645,
+    "relative_orbit": 12,
+    "direction": "ascending",
+    "start_date": "2021-01-01",
+    "end_date": "2026-12-07",
+    "reference_latlon": null,
+    "reference_rc": null
+  },
+  "burst_inventory": {
+    "provider": "ASF",
+    "burst_ids": [
+      "023756_IW2",
+      "023757_IW2"
+    ],
+    "paired_epochs_2021_2026": 180,
+    "paired_epochs_2021_2022": 61,
+    "first_epoch": "2021-01-02",
+    "last_epoch": "2026-11-27",
+    "max_interval_days_2021_2026": 24,
+    "max_interval_days_2021_2022": 12,
+    "platform_counts": {
+      "SENTINEL-1A": 167,
+      "SENTINEL-1D": 13
+    },
+    "estimated_raw_burst_gb_all_epochs": 55.89,
+    "catalog_epochs_csv": "catalog_epochs.csv"
+  },
+  "dem_sources": [
+    {
+      "filename": "Copernicus_DSM_COG_10_N22_00_E088_00_DEM.tif",
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N22_00_E088_00_DEM/Copernicus_DSM_COG_10_N22_00_E088_00_DEM.tif",
+      "http_status": 200,
+      "content_length_bytes": 50532585,
+      "etag": "\"94814d53ac3b271405544c7e6000c12b\"",
+      "sha256": "018d3e47ae82f12f08e22681ebbf553f3dd0ebd0a33aff248d5dd717bf9a61ed",
+      "checksum_status": "VERIFIED"
+    },
+    {
+      "filename": "us_nga_egm08_25.tif",
+      "url": "https://cdn.proj.org/us_nga_egm08_25.tif",
+      "http_status": 200,
+      "content_length_bytes": 80585622,
+      "etag": "\"c873f04972c6df1749dc7295028a0882-10\"",
+      "sha256": "4191d471eefebf24091b56dbc604353cb3b8cf8cc70e448bb9ae56a272bef17a",
+      "checksum_status": "VERIFIED"
+    }
+  ],
+  "licsar_frames": [
+    {
+      "frame": "012A_06687_181919",
+      "full_aoi": true,
+      "portal_products": 1386,
+      "portal_epochs_pct": 72,
+      "portal_max_network_years": 6.6,
+      "product_directory": "https://gws-access.jasmin.ac.uk/public/nceo_geohazards/LiCSAR_products/12/012A_06687_181919/"
+    },
+    {
+      "frame": "150D_06725_151616",
+      "full_aoi": false,
+      "portal_products": 1386,
+      "portal_epochs_pct": 83,
+      "portal_max_network_years": 9.6,
+      "product_directory": "https://gws-access.jasmin.ac.uk/public/nceo_geohazards/LiCSAR_products/150/150D_06725_151616/"
+    }
+  ],
+  "reference_status": "CANDIDATE_UNVERIFIED_PENDING_DEC10_AND_SAR_COHERENCE"
+}

@@ -509,3 +509,61 @@ def test_disk_mintpy_bridge_resumes_from_zero_ambiguity_quick_overview_plot_bug(
     assert len(cmds) == 2
     assert cmds[1][-2:] == ["--start", "correct_unwrap_error"]
     assert product.crs_epsg == 32643
+    manifest_path = product.artifact_paths["manifest_json"]
+    assert manifest_path.is_file()
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["geometry"] == "LOS"
+    assert manifest["units"] == "mm/yr"
+    assert manifest["crs_epsg"] == 32643
+    assert manifest["artifacts"]["arrays_npz"] == "deformation_products.npz"
+
+
+def test_estimate_deformation_writes_manifest_and_utm_sidecars(tmp_path: Path) -> None:
+    import importlib.util
+
+    epochs = _make_epochs([0, 12, 24])
+    net = build_pair_network(epochs, NetworkConfig(strategy="dense_sbas", max_temporal_days=24))
+    unw = np.ones((len(net.edges), 4, 4), dtype=np.float32) * 0.25
+    coh = np.full((len(net.edges), 4, 4), 0.9, dtype=np.float32)
+    mask = np.ones((4, 4), dtype=bool)
+    unwrapped = UnwrappedStackManifest(
+        pair_ids=tuple(e.pair_id for e in net.edges),
+        epochs=net.epochs,
+        network=net,
+        unwrapped_phase_rad=unw,
+        coherence=coh,
+        connected_components=np.ones((len(net.edges), 4, 4), dtype=np.int32),
+        valid_mask=mask,
+        unwrapper_backend="snaphu",
+        crs_epsg=32643,
+        transform=(25.0, 0.0, 700000.0, 0.0, -25.0, 3170000.0),
+    )
+    cfg = {
+        "run_id": "SYNTH_MANIFEST",
+        "experiment_id": "B0",
+        "config_hash": "abc123",
+        "city": {"city_id": "delhi_ncr", "utm_epsg": 32643},
+        "pipeline": {"min_temporal_coherence": 0.5},
+    }
+    product = estimate_deformation(unwrapped, config=cfg, work_dir=tmp_path / "def_out")
+
+    manifest_path = product.artifact_paths["manifest_json"]
+    assert manifest_path.is_file()
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["module_id"] == "MOD-06"
+    assert manifest["valid_pixel_count"] == 16
+    assert "summary_json" in manifest["artifacts"]
+
+    if importlib.util.find_spec("rasterio") is not None:
+        import rasterio  # type: ignore
+
+        for key in (
+            "velocity_los_mmyr_tif",
+            "velocity_std_mmyr_tif",
+            "temporal_coherence_tif",
+            "quality_mask_tif",
+        ):
+            tif_path = product.artifact_paths[key]
+            assert tif_path.is_file(), f"Missing {key}"
+            with rasterio.open(tif_path) as src:
+                assert src.crs.to_epsg() == 32643
