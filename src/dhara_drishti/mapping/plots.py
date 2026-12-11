@@ -41,7 +41,9 @@ def _load_plt():
 
 def compute_pareto_frontier_ids(records: Sequence[NormalizedEvalRecord]) -> set[str]:
     """Identify non-dominated experiment IDs in `(compute_wall_sec, rmse_mmyr)` space."""
-    finite_records = [r for r in records if np.isfinite(r.rmse_mmyr) and np.isfinite(r.compute_wall_sec)]
+    finite_records = [
+        r for r in records if np.isfinite(r.rmse_mmyr) and np.isfinite(r.compute_wall_sec)
+    ]
     pareto_ids: set[str] = set()
     for i, cand in enumerate(finite_records):
         dominated = False
@@ -53,8 +55,7 @@ def compute_pareto_frontier_ids(records: Sequence[NormalizedEvalRecord]) -> set[
                 and other.rmse_mmyr <= cand.rmse_mmyr
             )
             strictly_better = (
-                other.compute_wall_sec < cand.compute_wall_sec
-                or other.rmse_mmyr < cand.rmse_mmyr
+                other.compute_wall_sec < cand.compute_wall_sec or other.rmse_mmyr < cand.rmse_mmyr
             )
             if no_worse and strictly_better:
                 dominated = True
@@ -91,9 +92,7 @@ def render_cost_quality_figure(
 
     with mapping_stage_profiler("mapping_cost_quality_plot", target_path.parent, ledger):
         plt, _ = _load_plt()
-        fig, (ax_pareto, ax_bar) = plt.subplots(
-            1, 2, figsize=(13.5, 5.6), constrained_layout=True
-        )
+        fig, (ax_pareto, ax_bar) = plt.subplots(1, 2, figsize=(13.5, 5.6), constrained_layout=True)
 
         verdict_styles = {
             "BASELINE": ("#1d3557", "*", 170, "Baseline (B0)"),
@@ -180,7 +179,9 @@ def render_cost_quality_figure(
             )
 
         ax_bar.set_yticks(y_pos)
-        ax_bar.set_yticklabels([f"{r.experiment_id}\n({r.cache_state})" for r in records], fontsize=8)
+        ax_bar.set_yticklabels(
+            [f"{r.experiment_id}\n({r.cache_state})" for r in records], fontsize=8
+        )
         ax_bar.invert_yaxis()
         ax_bar.set_xlabel("Wall-Clock Time (s)")
         ax_bar.set_title("Paired Cost & Quality Summary")
@@ -188,7 +189,7 @@ def render_cost_quality_figure(
         ax_bar.legend(loc="best", fontsize=8)
 
         max_total = max((c + d for c, d in zip(compute_vals, download_vals)), default=1.0)
-        ax_bar.set_xlim(0.0, max(max_total * 1.48, 1.0))
+        ax_bar.set_xlim(0.0, max(max_total * 1.92, 1.0))
         for idx, rec in enumerate(records):
             total = rec.compute_wall_sec + rec.download_time_sec
             rmse_txt = f"{rec.rmse_mmyr:.2f}" if np.isfinite(rec.rmse_mmyr) else "FAILED"
@@ -204,17 +205,20 @@ def render_cost_quality_figure(
         cities = sorted({r.city_id for r in records})
         grades = sorted({r.validation_grade for r in records})
         sup = title or f"Dhara-Drishti Paired Cost-Quality Evaluation ({', '.join(cities)})"
+        engine = fig.get_layout_engine()
+        if engine is not None and hasattr(engine, "set"):
+            engine.set(rect=(0.0, 0.06, 1.0, 0.94))
         fig.suptitle(sup, fontsize=12, fontweight="bold")
         fig.text(
             0.5,
-            0.005,
+            0.012,
             f"Validation Grade(s): {', '.join(grades)} | B0 is an internal reference, not ground truth | "
             "Edge border: black=cold, orange=warm_coreg",
             ha="center",
             fontsize=8,
             color="#495057",
         )
-        fig.savefig(target_path, dpi=180, bbox_inches="tight")
+        fig.savefig(target_path, dpi=180, bbox_inches="tight", pad_inches=0.18)
         plt.close(fig)
 
     return target_path
@@ -270,7 +274,9 @@ def render_city_deformation_figure(
     elif stage_metrics is not None:
         for item in stage_metrics:
             name = str(extract_field(item, "stage_name", extract_field(item, "stage", "stage")))
-            wall = float(extract_field(item, "wall_sec", extract_field(item, "compute_wall_sec", 0.0)))
+            wall = float(
+                extract_field(item, "wall_sec", extract_field(item, "compute_wall_sec", 0.0))
+            )
             stage_pairs.append((name, wall))
 
     n_panels = 3 if stage_pairs else 2
@@ -336,13 +342,17 @@ def render_city_deformation_figure(
             ax_stage.set_title("Stage Compute Profile")
             ax_stage.grid(True, axis="x", linestyle=":", alpha=0.5)
 
+        engine = fig.get_layout_engine()
+        if engine is not None and hasattr(engine, "set"):
+            engine.set(rect=(0.0, 0.06, 1.0, 0.94))
         fig.suptitle(
-            title or f"Dhara-Drishti {city_id} ({experiment_id}) | {epoch_span} | hash {config_hash[:8]}",
+            title
+            or f"Dhara-Drishti {city_id} ({experiment_id}) | {epoch_span} | hash {config_hash[:8]}",
             fontsize=11.5,
             fontweight="bold",
         )
-        fig.text(0.5, 0.004, disclaimer, ha="center", fontsize=7.5, color="#374151")
-        fig.savefig(target_path, dpi=180, bbox_inches="tight")
+        fig.text(0.5, 0.012, disclaimer, ha="center", fontsize=7.5, color="#374151")
+        fig.savefig(target_path, dpi=180, bbox_inches="tight", pad_inches=0.18)
         plt.close(fig)
 
     return target_path
@@ -365,7 +375,9 @@ def render_multi_city_comparison_grid(
 
     with mapping_stage_profiler("mapping_multi_city_grid", target_path.parent, ledger):
         plt, TwoSlopeNorm = _load_plt()
-        fig, axes = plt.subplots(1, n_cities, figsize=(5.2 * n_cities, 4.7), constrained_layout=True)
+        fig, axes = plt.subplots(
+            1, n_cities, figsize=(5.2 * n_cities, 4.7), constrained_layout=True
+        )
         if n_cities == 1:
             axes = [axes]
 
@@ -417,4 +429,3 @@ def render_multi_city_comparison_grid(
         plt.close(fig)
 
     return target_path
-
