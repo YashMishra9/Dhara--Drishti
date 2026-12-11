@@ -136,13 +136,17 @@ def _write_synthetic_runner_dir(
 
 
 class TestPh07SweepAndPh08TransferEval(unittest.TestCase):
-    def test_unlocked_repo_gate_rejected(self) -> None:
-        gate = load_gate_config(REPO_ROOT / "configs" / "gates" / "quality_gate.yaml")
+    def test_unlocked_gate_rejected_and_repo_gate_locked(self) -> None:
+        repo_gate = load_gate_config(REPO_ROOT / "configs" / "gates" / "quality_gate.yaml")
+        self.assertEqual(repo_gate.status, "LOCKED")
         with tempfile.TemporaryDirectory() as tmp:
+            unlocked_path = Path(tmp) / "unlocked_gate.yaml"
+            unlocked_path.write_text("status: TO_BE_DEFINED_AFTER_BASELINE\n", encoding="utf-8")
+            unlocked = load_gate_config(unlocked_path)
             with self.assertRaises(GateConfigError):
                 ph07_mod.evaluate_city_sweep(
                     ph07_mod.CitySweepBatchSpec("delhi_ncr", 32643, None, Path(tmp), ()),
-                    gate,
+                    unlocked,
                     out_dir=Path(tmp) / "out",
                 )
 

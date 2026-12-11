@@ -1,0 +1,2 @@
+run_id,config_hash,cache_state,verified_coreg_source,download_time_sec,combined_staging_sec,repackaging_wall_sec,transfer_repackaging_separated,raw_staged_gb,compute_wall_sec,peak_rss_gb,raw_download_gb,download_bytes,peak_scratch_gb,retained_output_gb,cloud_credits_or_cost
+delhi_ncr_B0_full,42eb9ad496f58a8fcc36e351ebe8ab845405e969835fbf9f8963f1bc64d6d0ad,cold,,0,0,0,True,18.73402426,27697.361179869,4.642648064,0.0,0,86.876967221,10.06317117,0.0

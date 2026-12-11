@@ -53,7 +53,9 @@ def test_run_sweep_cli_plan_only_and_gate_guard(tmp_path: Path) -> None:
     assert payload["n_experiments"] == 8
     assert all(exp["status"] == "PLANNED" for exp in payload["experiments"])
 
-    # Live execution refuses to run while quality_gate.yaml is unlocked (DEC-12).
+    # Live execution refuses to run when supplied an unlocked gate (DEC-12), while repo gate is LOCKED.
+    unlocked_gate = tmp_path / "unlocked_gate.yaml"
+    unlocked_gate.write_text("status: TO_BE_DEFINED_AFTER_BASELINE\n", encoding="utf-8")
     blocked_proc = subprocess.run(
         [
             sys.executable,
@@ -61,6 +63,8 @@ def test_run_sweep_cli_plan_only_and_gate_guard(tmp_path: Path) -> None:
             str(REPO_ROOT / "configs" / "cities" / "delhi_ncr.yaml"),
             str(REPO_ROOT / "configs" / "experiments" / "baseline_b0.yaml"),
             str(REPO_ROOT / "configs" / "sweeps" / "delhi_ncr_d3.yaml"),
+            "--gate",
+            str(unlocked_gate),
             "--manifest-out",
             str(tmp_path / "blocked.json"),
         ],
