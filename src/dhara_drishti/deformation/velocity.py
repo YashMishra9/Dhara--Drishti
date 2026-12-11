@@ -531,6 +531,31 @@ def _ensure_matching_mintpy_geometry(
     return matched_dir
 
 
+def _infer_reference_rc(
+    ref_latlon: tuple[float, float] | None,
+    crs_epsg: int,
+    transform: tuple[float, float, float, float, float, float],
+    shape: tuple[int, int],
+) -> tuple[int, int]:
+    if ref_latlon is None:
+        return (0, 0)
+    try:
+        from pyproj import Transformer  # type: ignore
+    except ImportError:
+        return (0, 0)
+    a, _, c, _, e, f = transform
+    if a == 0.0 or e == 0.0:
+        return (0, 0)
+    transformer = Transformer.from_crs("EPSG:4326", f"EPSG:{int(crs_epsg)}", always_xy=True)
+    x, y = transformer.transform(float(ref_latlon[1]), float(ref_latlon[0]))
+    col = int(round((x - c) / a))
+    row = int(round((y - f) / e))
+    rows, cols = shape
+    if 0 <= row < rows and 0 <= col < cols:
+        return (row, col)
+    return (0, 0)
+
+
 def _export_utm_sidecar_geotiffs(
     geo_dir: Path,
     *,
@@ -884,6 +909,7 @@ def _run_disk_mintpy_bridge(
     )
 
     epoch_dates = tuple(ep.acquisition_date for ep in unwrapped.epochs)
+    ref_rc = _infer_reference_rc(ref_latlon, crs_epsg, transform, vel_arr.shape)
     summary_path = work_path / "reference_closure_summary.json"
     summary_payload = {
         "run_id": run_id,
@@ -896,6 +922,7 @@ def _run_disk_mintpy_bridge(
         "unit_scale_applied": unit_scale,
         "mode": "mintpy_disk_bridge",
         "phase_sign_convention": "positive_los_toward_satellite_negative_subsidence",
+        "reference_rc": list(ref_rc),
         "reference_latlon": list(ref_latlon) if ref_latlon is not None else None,
         "crs_epsg": crs_epsg,
         "transform": list(transform),
@@ -951,7 +978,7 @@ def _run_disk_mintpy_bridge(
         units="mm/yr",
         wavelength_m=wavelength_m,
         epoch_dates=epoch_dates,
-        reference_rc=(0, 0),
+        reference_rc=ref_rc,
         velocity_los_mmyr=vel_arr,
         velocity_std_mmyr=std_arr,
         temporal_coherence=coh_arr,

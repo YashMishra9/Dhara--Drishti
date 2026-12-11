@@ -207,7 +207,7 @@ def test_approved_delhi_city_and_baseline_b0_configs_load_cleanly():
         repo / "configs" / "experiments" / "baseline_b0.yaml",
     )
     assert config.city.city_id == "delhi_ncr"
-    assert config.city.reference_latlon == pytest.approx((28.61767377, 77.03389746))
+    assert config.city.reference_latlon == pytest.approx((28.61864281, 77.03276062))
     assert config.experiment_id == "B0"
     assert config.pipeline.network_strategy == "dense_sbas"
     assert config.pipeline.unwrapper == "snaphu"

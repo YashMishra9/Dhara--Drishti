@@ -122,7 +122,7 @@ class TestB1HotspotsAndPh05Eval(unittest.TestCase):
         bowl = -90.0 * np.exp(-((x_grid - kx) ** 2 + (y_grid - ky) ** 2) / (2.0 * 1200.0**2))
         vel = bowl + noise
         # Anchor synthetic ref + backup pixels deterministically near 0 mm/yr on stable ground
-        for lat_p, lon_p in ((28.61767377, 77.03389746), (28.60867294, 77.07993722)):
+        for lat_p, lon_p in ((28.61864281, 77.03276062), (28.60867294, 77.07993722)):
             px_x, px_y = wgs84_to_utm_xy(lat_p, lon_p, 32643)
             vel[int((px_y - ymax) / -px), int((px_x - xmin) / px)] = 0.05
         std = np.full((rows, cols), 0.8, dtype=np.float64)
@@ -186,9 +186,9 @@ class TestB1HotspotsAndPh05Eval(unittest.TestCase):
 
             proposed_gate = load_gate_config(out_dir / "quality_gate_proposed.yaml")
             self.assertEqual(proposed_gate.status, "LOCKED")
-            # Repo baseline placeholder gate remains untouched
+            # Repo baseline gate is now locked empirically in PH-06 (DEC-12)
             repo_gate = load_gate_config(REPO_ROOT / "configs" / "gates" / "quality_gate.yaml")
-            self.assertEqual(repo_gate.status, "TO_BE_DEFINED_AFTER_BASELINE")
+            self.assertEqual(repo_gate.status, "LOCKED")
 
     def test_evaluate_baseline_bundle_supports_mod06_arrays_npz_and_mod02_ledger(self) -> None:
         xmin, ymin, xmax, ymax = wgs84_bbox_to_utm((77.00, 28.48, 77.13, 28.62), 32643)

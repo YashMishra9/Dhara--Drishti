@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "module_id": "MOD-09",
+  "run_id": "delhi_ncr_B0_stage3",
+  "city_id": "delhi_ncr",
+  "experiment_id": "B0",
+  "crs_epsg": 32643,
+  "geometry": "LOS",
+  "units": "mm/yr",
+  "evaluation_grade": "C",
+  "valid_pixel_count": 934462,
+  "coverage_pct": 24.317241924890105,
+  "geotiffs": {
+    "velocity_geotiff": "/home/yashmish/dhara_ph04_b0/map_bundle/geotiffs/velocity_los_mmyr.tif",
+    "velocity_std_geotiff": "/home/yashmish/dhara_ph04_b0/map_bundle/geotiffs/velocity_std_mmyr.tif",
+    "quality_mask_geotiff": "/home/yashmish/dhara_ph04_b0/map_bundle/geotiffs/quality_mask.tif",
+    "temporal_coherence_geotiff": "/home/yashmish/dhara_ph04_b0/map_bundle/geotiffs/temporal_coherence.tif",
+    "manifest_json": "/home/yashmish/dhara_ph04_b0/map_bundle/geotiffs/map_manifest.json"
+  },
+  "city_figure_png": "/home/yashmish/dhara_ph04_b0/map_bundle/figures/delhi_ncr_B0_deformation.png",
+  "int2_status": "PASSED"
+}

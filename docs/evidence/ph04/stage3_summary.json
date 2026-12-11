@@ -1,0 +1,40 @@
+{
+  "status": "COMPLETED",
+  "deformation_manifest_json": "/home/yashmish/dhara_ph04_b0/deformation/deformation_manifest.json",
+  "crs_epsg": 32643,
+  "shape": [
+    1486,
+    2586
+  ],
+  "transform": [
+    38.71149263560521,
+    0.0,
+    655661.9087466177,
+    0.0,
+    -38.71149263560521,
+    3186731.2845972334
+  ],
+  "nominal_reference_latlon": [
+    28.61767377,
+    77.03389746
+  ],
+  "effective_reference_latlon": [
+    28.61864281,
+    77.03276062
+  ],
+  "velocity_stats": {
+    "valid_pixels": 934462,
+    "total_pixels": 3842796,
+    "coverage_pct": 24.32,
+    "min_mmyr": -87.26109313964844,
+    "p5_mmyr": -5.503580832481385,
+    "median_mmyr": 3.8093411922454834,
+    "p95_mmyr": 9.588772678375243,
+    "max_mmyr": 31.40750503540039
+  },
+  "median_velocity_std_mmyr": 1.6246775388717651,
+  "median_temporal_coherence": 0.7976107597351074,
+  "compute_wall_sec": 2195.2955641860003,
+  "peak_rss_gb": 4.642648064,
+  "retained_output_gb": 0.075476693
+}

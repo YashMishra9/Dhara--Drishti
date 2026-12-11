@@ -1,0 +1,138 @@
+{
+  "city_id": "delhi_ncr",
+  "crs_epsg": 32643,
+  "shape": [
+    1486,
+    2586
+  ],
+  "valid_pixel_count": 934462,
+  "stable_mask_rule": "temporal_coherence >= 0.70; excluded 1 B1 hotspot bbox(es)",
+  "stable_area": {
+    "stable_pixel_count": 606050,
+    "stable_area_std_mmyr": 3.823559901393629,
+    "stable_area_mean_mmyr": 3.9763028532259224,
+    "stable_area_median_mmyr": 4.34100341796875,
+    "stable_area_mad_mmyr": 2.061013340950012
+  },
+  "baseline_signal_stats": {
+    "stable_area_std_mmyr": 3.823559901393629,
+    "median_fit_std_mmyr": 1.6246775388717651,
+    "p5_mmyr": -5.503580832481385,
+    "p95_mmyr": 9.588772678375243,
+    "peak_subsidence_mmyr": -87.26109313964844,
+    "signal_contrast_p5_p95_mmyr": 15.092353510856627,
+    "snr_vs_stable_noise": 1.4393865859079162
+  },
+  "b1_report": {
+    "status": "PASS",
+    "zone_details": [
+      {
+        "name": "Kapashera_Bijwasan_SW",
+        "citation": "Garg et al. (2022), Sci. Rep. doi:10.1038/s41598-021-04193-9 (>11-17 cm/yr LOS Kapashera hotspot)",
+        "n_valid_pixels": 14069,
+        "observed_p5_mmyr": -47.027052307128905,
+        "observed_p95_mmyr": 8.503524208068848,
+        "observed_peak_mmyr": -83.9215087890625,
+        "sign_match": true,
+        "magnitude_match": true,
+        "status": "PASS",
+        "note": "Matches sign and rate range [30.0, 175.0] mm/yr."
+      }
+    ]
+  },
+  "reference_screen": {
+    "ref_latlon": [
+      28.61864281,
+      77.03276062
+    ],
+    "ref_utm_xy": [
+      698735.8141917643,
+      3167424.7512958087
+    ],
+    "ref_row_col": [
+      498,
+      1112
+    ],
+    "in_bounds": true,
+    "is_interior": true,
+    "is_valid_finite": true,
+    "velocity_mmyr": -0.24333547055721283,
+    "temporal_coherence": 0.9861541390419006,
+    "backup_latlon": [
+      28.60867294,
+      77.07993722
+    ],
+    "backup_velocity_mmyr": 11.430294036865234,
+    "backup_diff_mmyr": 11.673629507422447,
+    "sigma_stable_mmyr": 3.823559901393629,
+    "status": "WARN",
+    "notes": [
+      "|v_ref - v_backup|=11.67 mm/yr exceeds 1.0*sigma_stable (3.82)."
+    ]
+  },
+  "validation_grade": "C",
+  "grade_caveat": "No independent geodetic truth available; quality metrics reflect consistency with conventional baseline B0 and published InSAR studies, not absolute accuracy.",
+  "proposed_gate_path": "/home/yashmish/dhara_ph04_b0/ph05_eval/quality_gate_proposed.yaml",
+  "gate_thresholds": {
+    "status": "LOCKED",
+    "min_coverage_pct": 85.0,
+    "max_rmse_mmyr": 6.6912,
+    "max_abs_bias_mmyr": 2.2941,
+    "min_spatial_r": 0.9,
+    "min_hotspot_f1": 0.85,
+    "max_stable_std_mmyr": 5.7353,
+    "max_stable_std_ratio": 1.5,
+    "require_b1_non_fail": true,
+    "block_spacing_m": 500.0,
+    "hotspot_threshold_mmyr": 11.4707,
+    "notes": "Calibrated in PH-06 from B0 sigma_stable=3.824 mm/yr."
+  },
+  "cost_summary": {
+    "rows": 1,
+    "download_time_sec": 0.0,
+    "compute_wall_sec": 27697.3612,
+    "peak_rss_gb": 4.6426,
+    "stage_wall_sec": {
+      "run_01_unpack_topo_reference": 151.9158,
+      "run_02_unpack_secondary_slc": 47.7157,
+      "run_03_average_baseline": 24.0655,
+      "run_04_extract_burst_overlaps": 0.3995,
+      "run_05_overlap_geo2rdr": 374.6545,
+      "run_06_overlap_resample": 651.2644,
+      "run_07_pairs_misreg": 2295.4005,
+      "run_08_timeseries_misreg": 0.5982,
+      "run_09_fullBurst_geo2rdr": 5525.7034,
+      "run_10_fullBurst_resample": 2108.4289,
+      "run_11_extract_stack_valid_region": 11.9171,
+      "run_12_merge_reference_secondary_slc": 167.5105,
+      "run_13_grid_baseline": 75.3652,
+      "validate_tops_stack_products": 0.1808,
+      "build_pair_network": 0.0084,
+      "interferogram_coherence": 888.6656,
+      "filtering_unwrapping": 13178.2717,
+      "inversion_velocity": 2194.153,
+      "estimate_deformation": 2195.2956
+    },
+    "stage_share_pct": {
+      "run_01_unpack_topo_reference": 0.55,
+      "run_02_unpack_secondary_slc": 0.17,
+      "run_03_average_baseline": 0.09,
+      "run_04_extract_burst_overlaps": 0.0,
+      "run_05_overlap_geo2rdr": 1.35,
+      "run_06_overlap_resample": 2.35,
+      "run_07_pairs_misreg": 8.29,
+      "run_08_timeseries_misreg": 0.0,
+      "run_09_fullBurst_geo2rdr": 19.95,
+      "run_10_fullBurst_resample": 7.61,
+      "run_11_extract_stack_valid_region": 0.04,
+      "run_12_merge_reference_secondary_slc": 0.6,
+      "run_13_grid_baseline": 0.27,
+      "validate_tops_stack_products": 0.0,
+      "build_pair_network": 0.0,
+      "interferogram_coherence": 3.21,
+      "filtering_unwrapping": 47.58,
+      "inversion_velocity": 7.92,
+      "estimate_deformation": 7.93
+    }
+  }
+}

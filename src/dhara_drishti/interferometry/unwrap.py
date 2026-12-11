@@ -9,6 +9,7 @@ Implements:
 
 from __future__ import annotations
 
+import concurrent.futures
 import importlib.util
 import json
 import logging
@@ -505,6 +506,82 @@ def _extract_attr(obj: Any, name: str, default: Any = None) -> Any:
     return getattr(obj, name, default)
 
 
+def _unwrap_disk_pair_task(
+    task: tuple[str, str, str, str, str, str, str, str, tuple[int, int], float, bool, str, bool],
+) -> tuple[dict[str, str], bool]:
+    (
+        pair_id,
+        primary_date,
+        secondary_date,
+        int_p,
+        cor_p,
+        unw_p,
+        conn_p,
+        pair_dir_p,
+        multilook_looks,
+        coh_min,
+        used_merged_gdal,
+        exe,
+        limit_threads,
+    ) = task
+    if limit_threads:
+        os.environ["OMP_NUM_THREADS"] = "1"
+        os.environ["OPENBLAS_NUM_THREADS"] = "1"
+    int_path = Path(int_p)
+    cor_path = Path(cor_p)
+    unw_path = Path(unw_p)
+    conn_path = Path(conn_p)
+    pair_dir = Path(pair_dir_p)
+    if used_merged_gdal or exe == "snaphu_python_api":
+        unwrap_raster_with_snaphu(
+            int_path,
+            cor_path,
+            unw_path,
+            conn_path,
+            multilook_looks=multilook_looks,
+            min_coherence=coh_min,
+        )
+    else:
+        cmd = [
+            exe,
+            "--unwrapper",
+            "snaphu",
+            "--igram",
+            str(int_path),
+            "--coherence",
+            str(cor_path),
+            "--output",
+            str(unw_path),
+            "--conncomp",
+            str(conn_path),
+            "--looks",
+            f"{multilook_looks[0]}x{multilook_looks[1]}",
+            "--coh-min",
+            f"{coh_min:.4f}",
+        ]
+        _run_external_unwrapper_cmd(cmd, work_dir=pair_dir)
+    if used_merged_gdal:
+        _write_isce_binary_and_xml(unw_path, "FLOAT")
+        _write_isce_binary_and_xml(cor_path, "FLOAT")
+        _write_isce_binary_and_xml(conn_path, "BYTE")
+    ok = (
+        unw_path.is_file()
+        and unw_path.stat().st_size > 0
+        and cor_path.is_file()
+        and cor_path.stat().st_size > 0
+    )
+    record = {
+        "pair_id": pair_id,
+        "primary_date": primary_date,
+        "secondary_date": secondary_date,
+        "int_path": str(int_path),
+        "cor_path": str(cor_path),
+        "unw_path": str(unw_path),
+        "conncomp_path": str(conn_path),
+    }
+    return record, ok
+
+
 def run_interferometry_and_unwrap(
     stack: Any,
     network: PairNetwork,
@@ -656,64 +733,91 @@ def run_interferometry_and_unwrap(
             pair_specs = prepare_disk_pair_specs(coreg_path, work_path, network)
             failed_pairs: list[str] = []
             pair_records: list[dict[str, Any]] = []
-            for spec in pair_specs:
-                if backend == "tophu" and (used_merged_gdal or exe == "tophu_python_api"):
-                    cb = str(
-                        _extract_attr(
-                            pipeline_cfg,
-                            "tophu_callback",
-                            "icu" if importlib.util.find_spec("snaphu") is None else "snaphu",
+            raw_workers = os.environ.get("DHARA_SNAPHU_WORKERS", "1").strip()
+            snaphu_workers = max(1, int(raw_workers)) if raw_workers else 1
+            if backend == "snaphu" and used_merged_gdal and snaphu_workers > 1:
+                tasks = [
+                    (
+                        spec.pair_id,
+                        spec.primary_date,
+                        spec.secondary_date,
+                        str(spec.int_path),
+                        str(spec.cor_path),
+                        str(spec.unw_path),
+                        str(spec.conncomp_path),
+                        str(spec.pair_dir),
+                        multilook_looks,
+                        coh_min,
+                        used_merged_gdal,
+                        exe,
+                        True,
+                    )
+                    for spec in pair_specs
+                ]
+                with concurrent.futures.ProcessPoolExecutor(max_workers=snaphu_workers) as pool:
+                    for record, ok in pool.map(_unwrap_disk_pair_task, tasks):
+                        pair_records.append(record)
+                        if not ok:
+                            failed_pairs.append(record["pair_id"])
+            else:
+                for spec in pair_specs:
+                    if backend == "tophu" and (used_merged_gdal or exe == "tophu_python_api"):
+                        cb = str(
+                            _extract_attr(
+                                pipeline_cfg,
+                                "tophu_callback",
+                                "icu" if importlib.util.find_spec("snaphu") is None else "snaphu",
+                            )
                         )
+                        unwrap_raster_with_tophu(
+                            spec.int_path,
+                            spec.cor_path,
+                            spec.unw_path,
+                            spec.conncomp_path,
+                            multilook_looks=multilook_looks,
+                            callback=cb,  # type: ignore[arg-type]
+                            min_coherence=max(0.05, coh_min),
+                        )
+                    elif backend == "snaphu" and (used_merged_gdal or exe == "snaphu_python_api"):
+                        unwrap_raster_with_snaphu(
+                            spec.int_path,
+                            spec.cor_path,
+                            spec.unw_path,
+                            spec.conncomp_path,
+                            multilook_looks=multilook_looks,
+                            min_coherence=coh_min,
+                        )
+                    else:
+                        cmd = _build_unwrapper_command(
+                            exe=exe,
+                            backend=backend,  # type: ignore[arg-type]
+                            pair_spec=spec,
+                            multilook_looks=multilook_looks,
+                            pre_unwrap_coherence_min=coh_min,
+                        )
+                        _run_external_unwrapper_cmd(cmd, work_dir=spec.pair_dir)
+                    if used_merged_gdal:
+                        _write_isce_binary_and_xml(spec.unw_path, "FLOAT")
+                        _write_isce_binary_and_xml(spec.cor_path, "FLOAT")
+                        _write_isce_binary_and_xml(spec.conncomp_path, "BYTE")
+                    if (
+                        not spec.unw_path.is_file()
+                        or spec.unw_path.stat().st_size == 0
+                        or not spec.cor_path.is_file()
+                        or spec.cor_path.stat().st_size == 0
+                    ):
+                        failed_pairs.append(spec.pair_id)
+                    pair_records.append(
+                        {
+                            "pair_id": spec.pair_id,
+                            "primary_date": spec.primary_date,
+                            "secondary_date": spec.secondary_date,
+                            "int_path": str(spec.int_path),
+                            "cor_path": str(spec.cor_path),
+                            "unw_path": str(spec.unw_path),
+                            "conncomp_path": str(spec.conncomp_path),
+                        }
                     )
-                    unwrap_raster_with_tophu(
-                        spec.int_path,
-                        spec.cor_path,
-                        spec.unw_path,
-                        spec.conncomp_path,
-                        multilook_looks=multilook_looks,
-                        callback=cb,  # type: ignore[arg-type]
-                        min_coherence=max(0.05, coh_min),
-                    )
-                elif backend == "snaphu" and (used_merged_gdal or exe == "snaphu_python_api"):
-                    unwrap_raster_with_snaphu(
-                        spec.int_path,
-                        spec.cor_path,
-                        spec.unw_path,
-                        spec.conncomp_path,
-                        multilook_looks=multilook_looks,
-                        min_coherence=coh_min,
-                    )
-                else:
-                    cmd = _build_unwrapper_command(
-                        exe=exe,
-                        backend=backend,  # type: ignore[arg-type]
-                        pair_spec=spec,
-                        multilook_looks=multilook_looks,
-                        pre_unwrap_coherence_min=coh_min,
-                    )
-                    _run_external_unwrapper_cmd(cmd, work_dir=spec.pair_dir)
-                if used_merged_gdal:
-                    _write_isce_binary_and_xml(spec.unw_path, "FLOAT")
-                    _write_isce_binary_and_xml(spec.cor_path, "FLOAT")
-                    _write_isce_binary_and_xml(spec.conncomp_path, "BYTE")
-                if (
-                    not spec.unw_path.is_file()
-                    or spec.unw_path.stat().st_size == 0
-                    or not spec.cor_path.is_file()
-                    or spec.cor_path.stat().st_size == 0
-                ):
-                    failed_pairs.append(spec.pair_id)
-                pair_records.append(
-                    {
-                        "pair_id": spec.pair_id,
-                        "primary_date": spec.primary_date,
-                        "secondary_date": spec.secondary_date,
-                        "int_path": str(spec.int_path),
-                        "cor_path": str(spec.cor_path),
-                        "unw_path": str(spec.unw_path),
-                        "conncomp_path": str(spec.conncomp_path),
-                    }
-                )
             if len(failed_pairs) == len(pair_specs):
                 raise UnwrappingError(
                     f"Unwrapping failed for all {len(pair_specs)} pairs (backend={backend})."
@@ -758,6 +862,9 @@ def run_interferometry_and_unwrap(
                     "geom_reference_dir": str(geom_ref_dir),
                     "unwrapped_manifest_json": str(manifest_path),
                     "multilook_looks": multilook_looks,
+                    "snaphu_workers": snaphu_workers
+                    if (backend == "snaphu" and used_merged_gdal)
+                    else 1,
                 },
             )
 

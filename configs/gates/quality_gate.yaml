@@ -1,8 +1,12 @@
-status: TO_BE_DEFINED_AFTER_BASELINE
-min_coverage_pct: null
-max_rmse_mmyr: null
-max_abs_bias_mmyr: null
-min_spatial_r: null
-min_hotspot_f1: null
-max_stable_std_mmyr: null
-max_stable_std_ratio: null
+status: LOCKED
+min_coverage_pct: 85.0
+max_rmse_mmyr: 6.6912
+max_abs_bias_mmyr: 2.2941
+min_spatial_r: 0.9
+min_hotspot_f1: 0.85
+max_stable_std_mmyr: 5.7353
+max_stable_std_ratio: 1.5
+require_b1_non_fail: true
+block_spacing_m: 500.0
+hotspot_threshold_mmyr: 11.4707
+notes: Calibrated in PH-06 from B0 sigma_stable=3.824 mm/yr.

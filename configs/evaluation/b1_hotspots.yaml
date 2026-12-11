@@ -8,7 +8,7 @@ cities:
     utm_epsg: 32643
     primary_aoi_bounds: [77.00, 28.48, 77.13, 28.62]
     reference_point:
-      latlon: [28.61767377, 77.03389746]
+      latlon: [28.61864281, 77.03276062]
       backup_latlon: [28.60867294, 77.07993722]
       min_temporal_coherence: 0.70
       min_interior_pixels: 2
