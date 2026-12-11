@@ -27,6 +27,7 @@ import numpy as np
 from scipy.fft import dctn, idctn
 
 from dhara_drishti.interferometry.ifg import (
+    DiskPairSpec,
     InterferogramError,
     InterferogramStack,
     build_isce2_ifg_command,
@@ -506,6 +507,60 @@ def _extract_attr(obj: Any, name: str, default: Any = None) -> Any:
     return getattr(obj, name, default)
 
 
+def _generate_merged_pair_task(
+    task: tuple[
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        str,
+        tuple[int, int],
+        float,
+        tuple[int, int],
+    ],
+) -> tuple[str, str]:
+    """Generate multilooked interferogram/coherence rasters in a worker process."""
+    (
+        pair_id,
+        primary_date,
+        secondary_date,
+        primary_slc,
+        secondary_slc,
+        pair_dir,
+        int_path,
+        cor_path,
+        unw_path,
+        conncomp_path,
+        multilook_looks,
+        goldstein_alpha,
+        coherence_win,
+    ) = task
+    spec = DiskPairSpec(
+        pair_id=pair_id,
+        primary_date=primary_date,
+        secondary_date=secondary_date,
+        primary_slc=Path(primary_slc),
+        secondary_slc=Path(secondary_slc),
+        pair_dir=Path(pair_dir),
+        int_path=Path(int_path),
+        cor_path=Path(cor_path),
+        unw_path=Path(unw_path),
+        conncomp_path=Path(conncomp_path),
+    )
+    out_int, out_cor = generate_merged_slc_pair_rasters(
+        spec,
+        multilook_looks=multilook_looks,
+        goldstein_alpha=goldstein_alpha,
+        coherence_window=coherence_win,
+    )
+    return str(out_int), str(out_cor)
+
+
 def _unwrap_disk_pair_task(
     task: tuple[str, str, str, str, str, str, str, str, tuple[int, int], float, bool, str, bool],
 ) -> tuple[dict[str, str], bool]:
@@ -691,13 +746,37 @@ def run_interferometry_and_unwrap(
                 for spec in pair_specs
             ):
                 used_merged_gdal = True
-                for spec in pair_specs:
-                    generate_merged_slc_pair_rasters(
-                        spec,
-                        multilook_looks=multilook_looks,
-                        goldstein_alpha=goldstein_alpha,
-                        coherence_window=coherence_win_tuple,
-                    )
+                raw_ifg_workers = os.environ.get("DHARA_IFG_WORKERS", "1").strip()
+                ifg_workers = max(1, int(raw_ifg_workers)) if raw_ifg_workers else 1
+                if ifg_workers > 1 and len(pair_specs) > 1:
+                    ifg_tasks = [
+                        (
+                            spec.pair_id,
+                            spec.primary_date,
+                            spec.secondary_date,
+                            str(spec.primary_slc),
+                            str(spec.secondary_slc),
+                            str(spec.pair_dir),
+                            str(spec.int_path),
+                            str(spec.cor_path),
+                            str(spec.unw_path),
+                            str(spec.conncomp_path),
+                            multilook_looks,
+                            goldstein_alpha,
+                            coherence_win_tuple,
+                        )
+                        for spec in pair_specs
+                    ]
+                    with concurrent.futures.ProcessPoolExecutor(max_workers=ifg_workers) as pool:
+                        list(pool.map(_generate_merged_pair_task, ifg_tasks))
+                else:
+                    for spec in pair_specs:
+                        generate_merged_slc_pair_rasters(
+                            spec,
+                            multilook_looks=multilook_looks,
+                            goldstein_alpha=goldstein_alpha,
+                            coherence_window=coherence_win_tuple,
+                        )
             elif (
                 resolve_tops_stack_script("generateIgram.py") is not None
                 and shutil.which("run_files_isce2") is None

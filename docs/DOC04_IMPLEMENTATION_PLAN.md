@@ -50,7 +50,7 @@ flowchart TD
 | `M5` | `PH-05` | Stage-by-stage CPU/RAM/storage profile of `B0` + sanity checks (`B1`, optional `B2`, stable-area floor) | `M4` | `MOD-02`, `MOD-08` | Sohan (`WS-A`) & Saksham (`WS-C`) | `COMPLETE` (2026-12-11) |
 | `M6` | `PH-06` | Bottleneck diagnosis, numerical quality-gate lock, and formal D3/D2/D1 go/no-go decision | `M5` | `DECISION_LOG.md`, `EVALUATION_PROTOCOL.md` | Yash Mishra (`WS-B`) & Saksham (`WS-C`) | `COMPLETE` (2026-12-11) |
 | `M7` | `PH-07` | Controlled lever sweeps on pilot city with paired cost-vs-quality curves | `M6` | `MOD-05`, `MOD-07`, `MOD-08` | Yash Mishra (`WS-B`) & Saksham (`WS-C`) | `PROPOSED` |
-| `M8` | `PH-08` | Configuration-only extension to remaining 2 cities + leave-one-city-out transfer matrix | `M7` | `MOD-01`, `MOD-07`, `MOD-08` | Yash Mishra (`WS-B`), Saksham (`WS-C`), Sohan (`WS-A`) | `PROPOSED` |
+| `M8` | `PH-08` | Configuration-only extension to remaining 2 cities + leave-one-city-out transfer matrix | `M7` | `MOD-01`, `MOD-07`, `MOD-08` | Yash Mishra (`WS-B`) & Saksham (`WS-C`) (`DEC-20` execution handover from `WS-A`) | `PROPOSED` |
 | `M9` | `PH-09` | Final masked `mm/yr` maps, uncertainty layers, cost charts, and optional `X1`/`X2` overlays | `M8` | `MOD-09` | Shivani (`WS-D`) | `PROPOSED` |
 | `M10` | `PH-10` | Full automated test pass, doc synchronization audit, and reproducibility/demo package | `M9` | All (`MOD-01`–`MOD-09`) | Shivani (`WS-D`, Integration) | `PROPOSED` |
 
@@ -194,7 +194,7 @@ flowchart TD
 ### `PH-08` — Multi-City Testing
 - **Objective:** Test cross-city transferability across Delhi NCR, Kolkata, and Ahmedabad via configuration-only onboarding and evaluate leave-one-city-out generalisation.
 - **Prerequisites:** `PH-07` complete.
-- **Tasks (Owners: Yash Mishra [`WS-B`], Saksham [`WS-C`], & Sohan [`WS-A`] city staging):**
+- **Tasks (Owners: Yash Mishra [`WS-B`: city staging & execution per `DEC-20`] & Saksham [`WS-C`: evaluation]; prior proposal/metadata context: Sohan [`WS-A`]):**
   1. Stage datasets and create city YAML configs (`configs/cities/<city>.yaml`) for the remaining two target cities without modifying pipeline code.
   2. Run `B0` and the pilot-selected budgeted configuration(s) separately on each new city.
   3. Run independent checks per city (`B1` published maps, stable-area noise floor, asc/desc if available, CGWB correlation).
