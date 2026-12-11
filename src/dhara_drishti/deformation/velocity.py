@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -30,6 +32,34 @@ from dhara_drishti.interferometry.unwrap import UnwrappedStackManifest, stage_pr
 LOGGER = logging.getLogger("dhara_drishti.deformation.velocity")
 
 DAYS_PER_JULIAN_YEAR = 365.25
+
+
+def _resolve_mintpy_cli(name: str) -> str | None:
+    """Resolve MintPy/GDAL CLI binaries on PATH or inside the active interpreter's bin dir."""
+    resolved = shutil.which(name)
+    if resolved is not None:
+        return resolved
+    candidate = Path(sys.executable).resolve().parent / name
+    return str(candidate) if candidate.is_file() else None
+
+
+def _expose_mintpy_environment() -> None:
+    """Ensure active env bin, PROJ, and GDAL directories are exposed in os.environ."""
+    bin_dir = str(Path(sys.executable).resolve().parent)
+    parts = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p]
+    if bin_dir not in parts:
+        os.environ["PATH"] = os.pathsep.join([bin_dir, *parts])
+    prefix = Path(sys.prefix)
+    proj_dir = prefix / "share" / "proj"
+    gdal_dir = prefix / "share" / "gdal"
+    gdal_plugins = prefix / "lib" / "gdalplugins"
+    if proj_dir.is_dir():
+        os.environ.setdefault("PROJ_DATA", str(proj_dir))
+        os.environ.setdefault("PROJ_LIB", str(proj_dir))
+    if gdal_dir.is_dir():
+        os.environ.setdefault("GDAL_DATA", str(gdal_dir))
+    if gdal_plugins.is_dir():
+        os.environ.setdefault("GDAL_DRIVER_PATH", str(gdal_plugins))
 
 
 @dataclass(frozen=True)
@@ -218,7 +248,8 @@ def _warp_raster_to_utm(
     src_tif: Path, dst_tif: Path, utm_epsg: int, *, resampling: str = "bilinear"
 ) -> Path:
     """Reproject a geographic GeoTIFF onto metric UTM EPSG using `gdalwarp`."""
-    gdalwarp = shutil.which("gdalwarp")
+    _expose_mintpy_environment()
+    gdalwarp = _resolve_mintpy_cli("gdalwarp")
     if gdalwarp is None:
         raise InversionError(
             f"GeoTIFF {src_tif.name} is not in target EPSG:{utm_epsg} and `gdalwarp` is missing on PATH."
@@ -688,7 +719,8 @@ def _run_disk_mintpy_bridge(
     crs_epsg_target: int | None,
 ) -> DeformationProductManifest:
     """Execute MintPy (`smallbaselineApp.py`) + geocoding export for on-disk radar stacks."""
-    exe = shutil.which("smallbaselineApp.py")
+    _expose_mintpy_environment()
+    exe = _resolve_mintpy_cli("smallbaselineApp.py")
     if exe is None:
         raise InversionError(
             "Missing external MintPy CLI `smallbaselineApp.py` on PATH; verify PH-01/PH-02 WSL2 setup."
@@ -743,7 +775,7 @@ def _run_disk_mintpy_bridge(
         ):
             tool_name = step_cmd[0]
             if tool_name != exe:
-                resolved = shutil.which(tool_name)
+                resolved = _resolve_mintpy_cli(tool_name)
                 if resolved is None:
                     raise InversionError(f"Missing MintPy CLI `{tool_name}` on PATH.")
                 step_cmd[0] = resolved
@@ -820,7 +852,7 @@ def _run_disk_mintpy_bridge(
     geo_dir.mkdir(exist_ok=True)
     geo_vel_h5 = geo_dir / "geo_velocity.h5"
     if vel_h5.is_file() and not geo_vel_h5.is_file():
-        geocode_exe = shutil.which("geocode.py")
+        geocode_exe = _resolve_mintpy_cli("geocode.py")
         if geocode_exe is not None:
             to_geocode = [
                 str(p)
@@ -852,7 +884,7 @@ def _run_disk_mintpy_bridge(
         for name in ("geo_velocity_los_mmyr.tif", "geo_velocity.tif", "geo_velocity_utm.tif")
     )
     if not has_any_tif:
-        save_gdal = shutil.which("save_gdal.py")
+        save_gdal = _resolve_mintpy_cli("save_gdal.py")
         if save_gdal is not None:
             if geo_vel_h5.is_file():
                 exports = [

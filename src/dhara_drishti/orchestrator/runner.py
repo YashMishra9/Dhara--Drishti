@@ -142,6 +142,7 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
                     ledger.record_verified_coreg(inputs.coreg_dir)
             stage = "prepare_and_coregister"
             with profile_stage(stage, work_dir, ledger, module_id="MOD-04"):
+                expose_isce_environment()
                 stack = prepare_and_coregister(inputs, config, work_dir, ledger)
         stage = "build_pair_network"
         with profile_stage(stage, work_dir, ledger, module_id="MOD-05"):
