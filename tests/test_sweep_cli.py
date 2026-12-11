@@ -74,3 +74,117 @@ def test_run_sweep_cli_plan_only_and_gate_guard(tmp_path: Path) -> None:
     )
     assert blocked_proc.returncode == 2
     assert "TO_BE_DEFINED_AFTER_BASELINE" in blocked_proc.stderr
+
+
+def test_run_sweep_cli_output_dir_and_experiment_filter(tmp_path: Path) -> None:
+    custom_out = tmp_path / "custom_out"
+    plan_proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            str(REPO_ROOT / "configs" / "cities" / "delhi_ncr.yaml"),
+            str(REPO_ROOT / "configs" / "experiments" / "baseline_b0.yaml"),
+            str(REPO_ROOT / "configs" / "sweeps" / "delhi_ncr_d3.yaml"),
+            "--output-dir",
+            str(custom_out),
+            "--experiments",
+            "D3-004",
+            "--plan-only",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert plan_proc.returncode == 0, plan_proc.stderr
+    expected_manifest = custom_out / "delhi_ncr" / "sweeps" / "d3_sweep_manifest.json"
+    assert expected_manifest.is_file()
+    payload = json.loads(expected_manifest.read_text(encoding="utf-8"))
+    assert payload["n_experiments"] == 8
+
+    bad_proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            str(REPO_ROOT / "configs" / "cities" / "delhi_ncr.yaml"),
+            str(REPO_ROOT / "configs" / "experiments" / "baseline_b0.yaml"),
+            str(REPO_ROOT / "configs" / "sweeps" / "delhi_ncr_d3.yaml"),
+            "--experiments",
+            "D3-999",
+            "--plan-only",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert bad_proc.returncode == 2
+    assert "D3-999" in bad_proc.stderr
+
+
+def test_run_budget_sweep_filter_resume_and_merge_manifest(tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    from dhara_drishti.orchestrator.sweep import run_budget_sweep, write_sweep_manifest
+
+    base = load_run_config(
+        REPO_ROOT / "configs" / "cities" / "delhi_ncr.yaml",
+        REPO_ROOT / "configs" / "experiments" / "baseline_b0.yaml",
+    )
+    from dataclasses import replace
+
+    base = replace(base, output_dir=tmp_path)
+    sweep = load_sweep_config(REPO_ROOT / "configs" / "sweeps" / "delhi_ncr_d3.yaml")
+    planned = build_sweep_configs(base, sweep)
+
+    calls: list[str] = []
+
+    def fake_runner(cfg, force_cold_cache: bool = False):
+        calls.append(cfg.experiment_id)
+        work = (
+            cfg.output_dir
+            / cfg.city.city_id
+            / cfg.experiment_id
+            / cfg.config_hash[:12]
+            / f"{cfg.city.city_id}_{cfg.experiment_id}"
+        )
+        work.mkdir(parents=True, exist_ok=True)
+        summary_path = work / "run_summary.json"
+        summary_path.write_text(
+            json.dumps(
+                {
+                    "run_id": work.name,
+                    "city_id": cfg.city.city_id,
+                    "experiment_id": cfg.experiment_id,
+                    "config_hash": cfg.config_hash,
+                    "status": "COMPLETED",
+                    "cache_state": "warm_coreg",
+                }
+            ),
+            encoding="utf-8",
+        )
+        return SimpleNamespace(
+            run_id=work.name,
+            city_id=cfg.city.city_id,
+            experiment_id=cfg.experiment_id,
+            config_hash=cfg.config_hash,
+            status="COMPLETED",
+            cache_state="warm_coreg",
+            run_summary_path=summary_path,
+        )
+
+    res1 = run_budget_sweep(base, sweep, runner=fake_runner, experiment_ids=["D3-004"])
+    assert calls == ["D3-004"]
+    assert len(res1) == 1
+    manifest = write_sweep_manifest(planned, tmp_path / "m.json", results=res1, merge_existing=True)
+
+    # Resume with D3-004 and D3-001 should skip D3-004 and execute D3-001 only.
+    res2 = run_budget_sweep(
+        base, sweep, runner=fake_runner, experiment_ids=["D3-001", "D3-004"], resume=True
+    )
+    assert calls == ["D3-004", "D3-001"]
+    assert [r.experiment_id for r in res2] == ["D3-001", "D3-004"]
+    write_sweep_manifest(planned, manifest, results=res2, merge_existing=True)
+    saved = json.loads(manifest.read_text(encoding="utf-8"))
+    status_by_id = {e["experiment_id"]: e["status"] for e in saved["experiments"]}
+    assert status_by_id["D3-001"] == "COMPLETED"
+    assert status_by_id["D3-004"] == "COMPLETED"
+    assert status_by_id["D3-002"] == "PLANNED"

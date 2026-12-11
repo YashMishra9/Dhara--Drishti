@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +41,20 @@ def main() -> int:
     parser.add_argument("sweep", type=Path, help="Path to MOD-07 sweep YAML configuration")
     parser.add_argument("--input-manifest", type=Path, help="Override input manifest JSON path")
     parser.add_argument(
+        "--output-dir",
+        type=Path,
+        help="Override base output directory for sweep runs and default manifest location",
+    )
+    parser.add_argument(
+        "--experiments",
+        help="Optional comma-separated experiment IDs to execute (e.g. D3-004 or D3-001,D3-002)",
+    )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Skip sweep variants that already have a COMPLETED run_summary.json under --output-dir",
+    )
+    parser.add_argument(
         "--gate",
         type=Path,
         default=DEFAULT_GATE_YAML,
@@ -67,8 +82,22 @@ def main() -> int:
         base_config = load_run_config(
             args.city, args.experiment, overrides=overrides, input_manifest=args.input_manifest
         )
+        if args.output_dir is not None:
+            base_config = replace(base_config, output_dir=args.output_dir.resolve())
         sweep_config = load_sweep_config(args.sweep)
         planned_configs = build_sweep_configs(base_config, sweep_config)
+        selected_ids = (
+            [item.strip() for item in args.experiments.split(",") if item.strip()]
+            if args.experiments
+            else None
+        )
+        if selected_ids:
+            planned_by_id = {cfg.experiment_id for cfg in planned_configs}
+            unknown = sorted(set(selected_ids) - planned_by_id)
+            if unknown:
+                raise SweepValidationError(
+                    f"Unknown sweep experiment ID(s): {unknown}. Available: {sorted(planned_by_id)}"
+                )
         gate_status = _read_gate_status(args.gate)
     except (OSError, KeyError, TypeError, ValueError, SweepValidationError) as exc:
         parser.error(str(exc))
@@ -96,8 +125,19 @@ def main() -> int:
             "or pass --plan-only to emit PLANNED manifests."
         )
 
-    results = run_budget_sweep(base_config, sweep_config, force_cold_cache=args.force_cold_cache)
-    out = write_sweep_manifest(planned_configs, manifest_out, results=results)
+    results = run_budget_sweep(
+        base_config,
+        sweep_config,
+        force_cold_cache=args.force_cold_cache,
+        experiment_ids=selected_ids,
+        resume=args.resume,
+    )
+    out = write_sweep_manifest(
+        planned_configs,
+        manifest_out,
+        results=results,
+        merge_existing=bool(selected_ids or args.resume),
+    )
     failed = sum(1 for r in results if getattr(r, "status", None) != "COMPLETED")
     print(f"Executed {len(results)} sweep runs ({failed} non-completed): {out}")
     return 0 if failed == 0 else 1

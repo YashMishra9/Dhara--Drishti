@@ -4,6 +4,7 @@ import argparse
 import json
 import logging
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 from dhara_drishti.acquisition.burst_staging import load_burst_plan
@@ -54,6 +55,7 @@ def main() -> int:
     parser.add_argument("experiment", type=Path)
     parser.add_argument("--force-cold-cache", action="store_true")
     parser.add_argument("--input-manifest", type=Path)
+    parser.add_argument("--output-dir", type=Path, help="Override base output directory")
     parser.add_argument(
         "--check-staged", action="store_true", help="Inspect staged B0 metadata only"
     )
@@ -67,6 +69,8 @@ def main() -> int:
         config = load_run_config(
             args.city, args.experiment, overrides=overrides, input_manifest=args.input_manifest
         )
+        if args.output_dir is not None:
+            config = replace(config, output_dir=args.output_dir.resolve())
         if args.check_staged:
             count = check_staged_b0(config)
             print(f"Staged B0 metadata check passed for {count} epochs")
