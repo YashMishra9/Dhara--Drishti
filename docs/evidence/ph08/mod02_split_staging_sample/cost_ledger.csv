@@ -1,0 +1,2 @@
+run_id,config_hash,cache_state,verified_coreg_source,download_time_sec,combined_staging_sec,repackaging_wall_sec,transfer_repackaging_separated,raw_staged_gb,compute_wall_sec,peak_rss_gb,raw_download_gb,download_bytes,peak_scratch_gb,retained_output_gb,cloud_credits_or_cost,compute_cpu_hours
+834a219fbf4746d39e4d3d1e12550500,bbf6a27e0924c575c4322c274d8ca44c71c5cd74eda6def6d06b7b1e763eda6e,cold,,1333.4708261619999,0,75.812154670999,True,0.882007341,85.71157836099883,1.91301632,1.063747751,1063747751,0.592647391,0.0,0.0,0.022825
