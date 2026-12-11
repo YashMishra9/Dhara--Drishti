@@ -34,15 +34,6 @@ LOGGER = logging.getLogger("dhara_drishti.deformation.velocity")
 DAYS_PER_JULIAN_YEAR = 365.25
 
 
-def _resolve_mintpy_cli(name: str) -> str | None:
-    """Resolve MintPy/GDAL CLI binaries on PATH or inside the active interpreter's bin dir."""
-    resolved = shutil.which(name)
-    if resolved is not None:
-        return resolved
-    candidate = Path(sys.executable).resolve().parent / name
-    return str(candidate) if candidate.is_file() else None
-
-
 def _expose_mintpy_environment() -> None:
     """Ensure active env bin, PROJ, and GDAL directories are exposed in os.environ."""
     bin_dir = str(Path(sys.executable).resolve().parent)
@@ -249,7 +240,7 @@ def _warp_raster_to_utm(
 ) -> Path:
     """Reproject a geographic GeoTIFF onto metric UTM EPSG using `gdalwarp`."""
     _expose_mintpy_environment()
-    gdalwarp = _resolve_mintpy_cli("gdalwarp")
+    gdalwarp = shutil.which("gdalwarp")
     if gdalwarp is None:
         raise InversionError(
             f"GeoTIFF {src_tif.name} is not in target EPSG:{utm_epsg} and `gdalwarp` is missing on PATH."
@@ -720,7 +711,7 @@ def _run_disk_mintpy_bridge(
 ) -> DeformationProductManifest:
     """Execute MintPy (`smallbaselineApp.py`) + geocoding export for on-disk radar stacks."""
     _expose_mintpy_environment()
-    exe = _resolve_mintpy_cli("smallbaselineApp.py")
+    exe = shutil.which("smallbaselineApp.py")
     if exe is None:
         raise InversionError(
             "Missing external MintPy CLI `smallbaselineApp.py` on PATH; verify PH-01/PH-02 WSL2 setup."
@@ -775,7 +766,7 @@ def _run_disk_mintpy_bridge(
         ):
             tool_name = step_cmd[0]
             if tool_name != exe:
-                resolved = _resolve_mintpy_cli(tool_name)
+                resolved = shutil.which(tool_name)
                 if resolved is None:
                     raise InversionError(f"Missing MintPy CLI `{tool_name}` on PATH.")
                 step_cmd[0] = resolved
@@ -852,7 +843,7 @@ def _run_disk_mintpy_bridge(
     geo_dir.mkdir(exist_ok=True)
     geo_vel_h5 = geo_dir / "geo_velocity.h5"
     if vel_h5.is_file() and not geo_vel_h5.is_file():
-        geocode_exe = _resolve_mintpy_cli("geocode.py")
+        geocode_exe = shutil.which("geocode.py")
         if geocode_exe is not None:
             to_geocode = [
                 str(p)
@@ -884,7 +875,7 @@ def _run_disk_mintpy_bridge(
         for name in ("geo_velocity_los_mmyr.tif", "geo_velocity.tif", "geo_velocity_utm.tif")
     )
     if not has_any_tif:
-        save_gdal = _resolve_mintpy_cli("save_gdal.py")
+        save_gdal = shutil.which("save_gdal.py")
         if save_gdal is not None:
             if geo_vel_h5.is_file():
                 exports = [
