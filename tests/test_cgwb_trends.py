@@ -486,6 +486,95 @@ class TestCgwbTrends(unittest.TestCase):
             self.assertEqual(corr.n_wells, 3)
             self.assertLess(corr.pearson_r or 0.0, -0.95)
 
+    def test_negative_telemetry_normalized_before_combine(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            manual_csv = tmp_dir / "manual.csv"
+            tel_csv = tmp_dir / "tel.csv"
+            with manual_csv.open("w", encoding="utf-8", newline="") as fh:
+                writer = csv.writer(fh)
+                writer.writerow(_MANUAL_HEADER)
+                for i, (dt_str, val) in enumerate(
+                    [("15-01-2021 06:00", "10.0"), ("15-01-2022 06:00", "12.0")], start=1
+                ):
+                    writer.writerow(
+                        [
+                            str(i),
+                            "Salt Lake Pz_1 [SYNTHETIC]",
+                            "CGWB",
+                            "19",
+                            "West Bengal",
+                            "9999",
+                            "KOLKATA",
+                            "",
+                            "",
+                            "",
+                            "",
+                            "",
+                            "",
+                            "",
+                            "",
+                            "",
+                            "22.5760",
+                            "88.4385",
+                            "",
+                            dt_str,
+                            val,
+                        ]
+                    )
+
+            tel_header = _MANUAL_HEADER[:-1] + ["Groundwater Level Telemetry 6 Hourly (meter)"]
+            with tel_csv.open("w", encoding="utf-8", newline="") as fh:
+                writer = csv.writer(fh)
+                writer.writerow(tel_header)
+                for i, (dt_str, val) in enumerate(
+                    [
+                        ("15-01-2023 06:00", "-14.0"),
+                        ("15-01-2024 06:00", "-16.0"),
+                        ("15-01-2025 06:00", "-18.0"),
+                    ],
+                    start=1,
+                ):
+                    writer.writerow(
+                        [
+                            str(i),
+                            "Salt Lake Pz_1 [SYNTHETIC]",
+                            "CGWB",
+                            "19",
+                            "West Bengal",
+                            "9999",
+                            "KOLKATA",
+                            "",
+                            "",
+                            "",
+                            "",
+                            "",
+                            "",
+                            "",
+                            "",
+                            "",
+                            "22.5760",
+                            "88.4385",
+                            "",
+                            dt_str,
+                            val,
+                        ]
+                    )
+
+            records = parse_cgwb_nwdp_csv(
+                [manual_csv, tel_csv],
+                bbox_wsen=(88.30, 22.47, 88.45, 22.63),
+                start_date="2021-01-01",
+                end_date="2025-12-31",
+            )
+            trends = estimate_cgwb_head_trends(records, utm_epsg=32645)
+            self.assertEqual(len(trends), 1)
+            tr = trends[0]
+            self.assertEqual(tr.source_mode, "combined")
+            self.assertEqual(tr.outliers_removed, 0)
+            self.assertAlmostEqual(tr.mean_depth_mbgl, 14.0, delta=0.1)
+            self.assertAlmostEqual(tr.trend_mbgl_per_yr, 2.0, delta=0.05)
+
 
 if __name__ == "__main__":
     unittest.main()

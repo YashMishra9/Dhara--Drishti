@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** Dhara-Drishti (`EYICPS#50` — Land Subsidence Mapping)  
-**Document Version:** 0.3 | **Current Phase:** Documentation Foundation Complete -> Ready for `PH-01` (Repository & Environment Setup — Not Started) | **Last Updated:** 2026-12-07
+**Document Version:** 0.4 | **Current Phase:** `PH-01`–`PH-06` Complete -> Active in `PH-07` (Delhi NCR `D3` Sweeps) & `PH-08` (Multi-City Preflight) | **Last Updated:** 2026-12-11
 
 ---
 
@@ -11,11 +11,11 @@
 |---|---|
 | **Challenge ID** | `EYICPS#50` (Sustainability / Urban — Environment) |
 | **Primary Direction** | `D3` — Budgeted Land Subsidence Mapping Pipeline (`CONFIRMED`) |
-| **Initial Target Cities** | Delhi NCR (`PROPOSED` Pilot), Kolkata, Ahmedabad (`CONFIRMED` target list) |
-| **Provisional Stack** | `asf_search` + `burst2safe` -> `ISCE2 topsStack` + `SNAPHU`/`tophu` -> `MintPy` (`PROPOSED`; `GMTSAR` fallback) |
-| **Team Members** | Yash Mishra (`WS-B`), Sohan (`WS-A`), Saksham (`WS-C`), Shivani (`WS-D`); PR reviewers & secondary support `TBD` |
-| **Repo & Env Setup (`PH-01`)** | **In Progress** (CPU setup verified on native Windows, local Ubuntu WSL2, and Ubuntu CI; remaining team laptop checks pending) |
-| **Experimental Results** | **None** (zero baseline runs or benchmarks exist) |
+| **Initial Target Cities** | Delhi NCR (`CONFIRMED` Pilot, `DEC-10` / `DEC-19`), Kolkata, Ahmedabad (`CONFIRMED` target list) |
+| **Provisional Stack** | `asf_search` + `burst2safe` -> `ISCE2 topsStack` + `SNAPHU` (`tophu` verified fallback) -> `MintPy` (`CONFIRMED` `DEC-09`; `GMTSAR` / `HyP3` / `LiCSAR` fallbacks) |
+| **Team Members** | Yash Mishra (`WS-B`), Sohan (`WS-A`), Saksham (`WS-C`), Shivani (`WS-D`); primary PR pairings + `DEC-18` temporary `WS-C` backup reviewers recorded |
+| **Repo & Env Setup (`PH-01`)** | **Complete** (closed `2026-12-10` under `M1` / `DEC-18`; Windows, WSL2, and Ubuntu CI verified) |
+| **Experimental Results** | **`PH-04`–`PH-06` Complete:** Delhi NCR `B0` (`934,462` valid px, `-87.26 mm/yr` peak, `27,697.4 s` compute), `B1` (`PASS`), `sigma_stable = 3.824 mm/yr`, bottleneck `filtering_unwrapping` (`47.58%`) -> locked `DEC-12` gate for `PH-07` `D3` sweeps |
 
 ---
 
@@ -23,8 +23,8 @@
 
 - **Phase Convention (`DOC04` aligned):**
   - **Documentation Foundation (`Complete`):** Core architecture, module contracts, evaluation protocol, research comparison, and unresolved-items audit completed.
-  - **`PH-01` ? Repository & Environment Setup (In Progress)** ? CPU Python package, config loader, profiler and hardware snapshot are available.
-- **Implementation Status:** WS-A added catalog audit, staged-input validation and a single-run orchestration contract. Candidate authenticated burst2safe staging and ISCE2 topsStack co-registration run through the WS-A entry point in mocked integration tests. The real-input preflight probe exited before acquisition because Earthdata credentials and Linux/WSL2 SAR binaries are unavailable. The approved pilot dataset and WS-B disk-reader/MintPy handoff remain open.
+  - **`PH-01`–`PH-06` (`Complete`, `M1`–`M6`):** CPU environment (`M1`), stack smoke/CGWB/GNSS audits (`M2`), 61-epoch Delhi staging (`M3`), 230-pair `B0` execution (`M4`), `B1`/`sigma_stable` evaluation (`M5`), and `SNAPHU` bottleneck diagnosis + `DEC-12` gate lock (`M6`) completed.
+  - **`PH-07`–`PH-08` (`In Progress`):** Delhi NCR controlled `D3` parameter sweeps (`configs/sweeps/delhi_ncr_d3.yaml`), scaling curve planner, and Ahmedabad/Kolkata DEM/CGWB preflight active on `main`.
 
 ---
 
@@ -53,7 +53,7 @@ Locked in [DECISION_LOG.md](DECISION_LOG.md):
 
 ## 5. Work in Progress
 
-- **WS-A:** Verify the real SAR toolchain on Linux/WSL2 and complete the catalog and pilot checks for `PH-02`?`PH-03`. Native Windows on the current host supports the Python test suite.
+- **WS-B / WS-A / WS-C (`PH-07`–`PH-08`):** Execute Delhi NCR `D3` budget sweeps (`scripts/run_sweep.py`, `configs/sweeps/delhi_ncr_d3.yaml`) and evaluate cost-quality gate verdicts (`scripts/run_ph07_sweep_eval.py`) under locked `DEC-12`, alongside Ahmedabad/Kolkata `PH-08` reference screening.
 
 ---
 
@@ -74,8 +74,8 @@ Locked in [DECISION_LOG.md](DECISION_LOG.md):
 
 ## 7. Next Immediate Actions
 
-1. **Carry the approved pilot forward.** Use the DEC-10/DEC-11/DEC-15 configuration and archived PH-03 evidence for the separately tracked PH-04 baseline.
-2. **Apply reviewer coverage:** Use the recorded primary pairings and temporary DEC-18 coverage in [TEAM_AND_TASKS.md](TEAM_AND_TASKS.md).
+1. **Execute `PH-07` sweeps & gate evaluation (`WS-B` / `WS-C`):** Run `delhi_ncr_d3.yaml` and scaling curve variants against the locked `DEC-12` gate ([quality_gate.yaml](../configs/gates/quality_gate.yaml)).
+2. **Prepare `PH-08` city configurations (`WS-A` / `WS-C`):** Complete multi-epoch SAR coherence screening on candidate `reference_latlon` coordinates for Ahmedabad and Kolkata before SLC burst staging.
 
 ---
 
@@ -115,7 +115,7 @@ Every remaining open item across all 12 repository documents is consolidated bel
 | Scope | Status | Evidence and remaining acceptance criteria |
 |---|---|---|
 | `PH-01` | `COMPLETE` | CPU package, lockfile, config, telemetry, hardware inventory and CI verified. DEC-18 accepts the equivalent WS-C loopback result. See M1 verification below. |
-| `MOD-01` | `PARTIAL` | Immutable city/run config, config hashing, YAML/JSON loaders, CLI overrides, and sweep validation for network, multilook and coherence fields were verified. The existing WS-C gate template remains unlocked. Delhi baseline configs are integrated. Duplicate configuration keys are rejected. Backend-specific levers and the shared gate contract and calibration remain open. |
+| `MOD-01` | `COMPLETE` (core + gate) | Immutable city/run config, config hashing, YAML/JSON loaders, CLI overrides, and sweep validation for network, multilook and coherence fields were verified. The `DEC-12` quality gate (`configs/gates/quality_gate.yaml`) is calibrated from `B0` and `LOCKED`. |
 | `MOD-02` | `PARTIAL` | Minimum viable instrumentation is implemented, including separated ASF transfer, encoded response-body bytes, SAFE assembly, cached auxiliary checks, JSONL events, CPU/RSS/storage samples, and atomic telemetry. In WSL2 with burst2safe 2.0.3 and aiohttp 3.14.5, a loopback replay of the original PH-02 files for 2021-01-03 measured 312,407,662 bytes in 13.21 s and SAFE assembly in 21.58 s. All 16 SAFE member hashes matched the existing checkpoint. PR #21 records a real three-epoch cold B0 and warm-coreg EXP-001. The full-pilot verification receipt has 61 reused epochs and zero transferred bytes. Its 0.482 s labeled download time was cached auxiliary verification. A fresh authenticated ASF split trace and the full B0 ledger remain to be captured on the next approved acquisition and at PH-05, respectively. Cloud billing is deferred. [Three-epoch run and warm reuse](https://github.com/YashMishra9/Dhara--Drishti/pull/21) · [61-epoch receipt](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7588215751) |
 | `MOD-03` | `COMPLETE` (minimum viable) | Authenticated ASF staging, checksummed SAFE checkpoints, exact catalog/gap manifest, pinned DEM/orbit/AUX_CAL and ISCE-ready handoff verified for the 61-epoch Delhi pilot. PR #29 adds raw GLO-30 tile discovery and DEM preparation. [PH-03 acceptance](PH03_ACCEPTANCE.md) Optional context-product downloaders remain deferred to PH-05/PH-09. Additional city acquisition remains PH-08. |
 | `MOD-04` | `COMPLETE` (minimum viable) | CPU ISCE2 topsStack staged the local DEM/orbits, cropped to intersecting bursts, co-registered two real two-burst epochs with NESD, emitted matched radar SLCs and lat/lon/height/incidence geometry, and handed off to MOD-05 in PR #19. The production validator reproduced [measured post-resampling residuals](evidence/ph02/cpu_smoke.json) from those rasters. Tests cover ISCE discovery, upstream AOI intersection, the disk floor, corrupt SAFE inputs, geometry-only and NESD paths, and backend error reporting. Full 61-epoch processing and the archived B0 remain PH-04/M4 work. Tighter AOI cropping is deferred to PH-06/07. GMTSAR is a fallback if needed and COMPASS is conditional on D2. |

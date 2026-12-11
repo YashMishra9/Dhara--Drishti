@@ -81,6 +81,84 @@
       "max_date": "2025-11-13"
     }
   ],
+  "ws_c_geospatial_cgwb_screening": {
+    "evaluated_by": "WS-C (cgwb.py + configs/evaluation/b1_hotspots.yaml, EPSG:32643)",
+    "aoi_bounds_wsen": [72.50, 22.95, 72.65, 23.10],
+    "excluded_b1_zones": [
+      "Ahmedabad_SE_Vatwa_Corridor ([72.59, 22.95, 72.65, 23.02])",
+      "Ahmedabad_SW_Edge ([72.50, 22.97, 72.56, 23.05])"
+    ],
+    "cgwb_head_trends_2021_2025": [
+      {
+        "station_id": "Sola(HC)_Pz_I",
+        "source_mode": "manual_quarterly",
+        "observation_span": "2021-08-15..2022-11-15",
+        "trend_mbgl_per_yr": -0.98,
+        "trend_se_mbgl_per_yr": 0.207,
+        "mean_depth_mbgl": 68.1,
+        "inside_b1_zones": []
+      },
+      {
+        "station_id": "Sola(HC)_Pz_I_1",
+        "source_mode": "telemetry_6hourly",
+        "observation_span": "2023-04-15..2024-12-15",
+        "trend_mbgl_per_yr": 1.676,
+        "trend_se_mbgl_per_yr": 0.455,
+        "mean_depth_mbgl": 69.8,
+        "inside_b1_zones": []
+      },
+      {
+        "station_id": "Vatwa Pz-III",
+        "source_mode": "manual_quarterly",
+        "observation_span": "2021-01-15..2023-05-15",
+        "trend_mbgl_per_yr": 1.144,
+        "trend_se_mbgl_per_yr": 0.319,
+        "mean_depth_mbgl": 27.0,
+        "inside_b1_zones": ["Ahmedabad_SE_Vatwa_Corridor"]
+      },
+      {
+        "station_id": "Vatwa Pz-I",
+        "source_mode": "manual_quarterly",
+        "observation_span": "2022-08-15..2023-05-15",
+        "trend_mbgl_per_yr": 12.508,
+        "trend_se_mbgl_per_yr": 4.683,
+        "mean_depth_mbgl": 29.12,
+        "inside_b1_zones": ["Ahmedabad_SE_Vatwa_Corridor"]
+      },
+      {
+        "station_id": "Vatwa Pz-II_1",
+        "source_mode": "telemetry_6hourly",
+        "observation_span": "2023-05-15..2025-11-15",
+        "trend_mbgl_per_yr": 17.977,
+        "trend_se_mbgl_per_yr": 2.145,
+        "mean_depth_mbgl": -12.57,
+        "inside_b1_zones": ["Ahmedabad_SE_Vatwa_Corridor"],
+        "quality_flag": "SENSOR_SENTINEL_FLATLINE_1M_AFTER_2024 (exclude from OLS head trend)"
+      }
+    ],
+    "candidate_reference_coordinates": [
+      {
+        "candidate_id": "AMD-REF-01",
+        "label": "Sabarmati Riverfront / Shahibaug dense urban core (N/NE interior)",
+        "latlon": [23.055, 72.585],
+        "inside_aoi": true,
+        "outside_b1_zones": true,
+        "distance_to_aoi_border_km_approx": 4.9,
+        "distance_to_b1_zone_km_approx": 2.5,
+        "status": "PROPOSED_FOR_SAR_COHERENCE_CHECK"
+      },
+      {
+        "candidate_id": "AMD-REF-02",
+        "label": "Naroda / Nikol west dense urban fabric (NE interior)",
+        "latlon": [23.065, 72.615],
+        "inside_aoi": true,
+        "outside_b1_zones": true,
+        "distance_to_aoi_border_km_approx": 3.5,
+        "distance_to_b1_zone_km_approx": 5.0,
+        "status": "PROPOSED_FOR_SAR_COHERENCE_CHECK"
+      }
+    ]
+  },
   "screening_requirements_before_ph08": [
     "Verify multi-epoch temporal coherence (>= 0.85) across >= 15 interferograms before choosing reference_latlon.",
     "Confirm candidate coordinate lies outside known extraction/compaction hotspots.",

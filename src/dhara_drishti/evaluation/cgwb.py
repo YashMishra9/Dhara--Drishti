@@ -75,6 +75,12 @@ class CGWBWellTrend:
         }
 
 
+def _coerce_date(value: date | str | None) -> date | None:
+    if value is None or isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value).strip())
+
+
 def _parse_cgwb_date(raw: str | None) -> date | None:
     text = (raw or "").strip()
     if not text:
@@ -159,11 +165,13 @@ def parse_cgwb_nwdp_csv(
     paths: Path | str | Sequence[Path | str],
     *,
     bbox_wsen: tuple[float, float, float, float] | None = None,
-    start_date: date | None = None,
-    end_date: date | None = None,
+    start_date: date | str | None = None,
+    end_date: date | str | None = None,
 ) -> list[CGWBRawRecord]:
     """Parse one or more NWDP CGWB CSV files with optional spatial and date bounds."""
     path_list = [Path(paths)] if isinstance(paths, (Path, str)) else [Path(item) for item in paths]
+    start_dt = _coerce_date(start_date)
+    end_dt = _coerce_date(end_date)
     records: list[CGWBRawRecord] = []
     for path in path_list:
         if not path.is_file():
@@ -190,9 +198,9 @@ def parse_cgwb_nwdp_csv(
                 obs_dt = _parse_cgwb_date(row.get("Data Acquisition Time"))
                 if obs_dt is None:
                     continue
-                if start_date is not None and obs_dt < start_date:
+                if start_dt is not None and obs_dt < start_dt:
                     continue
-                if end_date is not None and obs_dt > end_date:
+                if end_dt is not None and obs_dt > end_dt:
                     continue
                 records.append(
                     CGWBRawRecord(
@@ -206,6 +214,30 @@ def parse_cgwb_nwdp_csv(
                     )
                 )
     return records
+
+
+def _normalize_telemetry_sign(observations: Sequence[CGWBRawRecord]) -> list[CGWBRawRecord]:
+    """Convert negative `-depth_bgl` NWDP telemetry series to positive downward `m bgl`."""
+    tel_vals = [obs.depth_mbgl for obs in observations if obs.source_mode == "telemetry_6hourly"]
+    if not tel_vals or float(np.median(np.asarray(tel_vals, dtype=np.float64))) >= 0.0:
+        return list(observations)
+    normalized: list[CGWBRawRecord] = []
+    for obs in observations:
+        if obs.source_mode == "telemetry_6hourly":
+            normalized.append(
+                CGWBRawRecord(
+                    station_name=obs.station_name,
+                    district=obs.district,
+                    latitude=obs.latitude,
+                    longitude=obs.longitude,
+                    obs_date=obs.obs_date,
+                    depth_mbgl=-obs.depth_mbgl,
+                    source_mode=obs.source_mode,
+                )
+            )
+        else:
+            normalized.append(obs)
+    return normalized
 
 
 def _screen_mad_spikes(
@@ -272,7 +304,8 @@ def estimate_cgwb_head_trends(
 
     trends: list[CGWBWellTrend] = []
     for station_id, raw_obs in sorted(by_station.items()):
-        screened, removed = _screen_mad_spikes(raw_obs, outlier_mad_z)
+        norm_obs = _normalize_telemetry_sign(raw_obs)
+        screened, removed = _screen_mad_spikes(norm_obs, outlier_mad_z)
         aggregated = _aggregate_records(screened, aggregate_cadence)
         if len(aggregated) < min_epochs:
             continue

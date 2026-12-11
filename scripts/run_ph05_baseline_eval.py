@@ -188,6 +188,22 @@ def build_presumed_stable_mask(
     return stable, "; ".join(note_parts)
 
 
+def _stage_phase_bucket(stage_name: str, kind: str | None) -> str:
+    low = stage_name.lower()
+    if kind == "download" or any(tok in low for tok in ("download", "transfer", "acq", "burst")):
+        if "fullburst" not in low and "extract_burst" not in low:
+            return "download"
+    if low.startswith("run_") or "coreg" in low or "tops" in low:
+        return "coregistration_topsStack"
+    if "network" in low or "interferogram" in low or "coherence" in low:
+        return "interferogram_coherence"
+    if "unwrap" in low or "filter" in low:
+        return "filtering_unwrapping"
+    if "deform" in low or "inversion" in low or "mintpy" in low or "velocity" in low:
+        return "inversion_velocity_mintpy"
+    return "other_compute"
+
+
 def summarize_cost_ledger_csv(path: Path | None) -> dict[str, Any] | None:
     """Summarize MOD-02 `cost_ledger.csv` keeping download time separate from compute."""
     if path is None or not path.is_file():
@@ -206,17 +222,29 @@ def summarize_cost_ledger_csv(path: Path | None) -> dict[str, Any] | None:
         rss_raw = row.get("peak_rss_gb")
         peak_rss_gb = float(rss_raw) if rss_raw not in (None, "", "None") else 0.0
         stage_walls: dict[str, float] = {}
+        bucket_walls: dict[str, float] = {}
         stage_metrics_path = path.parent / "stage_metrics.json"
         if stage_metrics_path.is_file():
             raw_stages = json.loads(stage_metrics_path.read_text(encoding="utf-8"))
             if isinstance(raw_stages, list):
                 for st in raw_stages:
+                    kind = st.get("kind")
+                    # Skip nested `detail` sub-entries (e.g. MintPy inversion inside estimate_deformation)
+                    # so stage_share_pct sums cleanly to ~100%.
+                    if kind == "detail":
+                        continue
                     sname = str(st.get("stage_name") or "unknown")
                     wall = float(st.get("wall_sec") or 0.0)
                     stage_walls[sname] = stage_walls.get(sname, 0.0) + wall
+                    bname = _stage_phase_bucket(sname, str(kind) if kind is not None else None)
+                    bucket_walls[bname] = bucket_walls.get(bname, 0.0) + wall
         total = download_sec + compute_sec
         stage_pct = {
             k: round((v / total * 100.0) if total > 0.0 else 0.0, 2) for k, v in stage_walls.items()
+        }
+        bucket_pct = {
+            k: round((v / total * 100.0) if total > 0.0 else 0.0, 2)
+            for k, v in bucket_walls.items()
         }
         return {
             "rows": len(rows),
@@ -225,6 +253,8 @@ def summarize_cost_ledger_csv(path: Path | None) -> dict[str, Any] | None:
             "peak_rss_gb": round(peak_rss_gb, 4),
             "stage_wall_sec": {k: round(v, 4) for k, v in stage_walls.items()},
             "stage_share_pct": stage_pct,
+            "phase_bucket_wall_sec": {k: round(v, 4) for k, v in bucket_walls.items()},
+            "phase_bucket_share_pct": bucket_pct,
         }
 
     download_sec = 0.0
