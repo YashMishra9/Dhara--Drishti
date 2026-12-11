@@ -166,3 +166,57 @@ def test_export_map_bundle_cli_end_to_end_with_eval_and_int_checks(tmp_path: Pat
     assert Path(summary["city_figure_png"]).is_file()
     assert Path(summary["cost_quality_figure_png"]).is_file()
     assert Path(summary["geotiffs"]["velocity_geotiff"]).is_file()
+
+
+@pytest.mark.skipif(
+    not HAS_GEO_AND_MPL,
+    reason="Requires rasterio, pyproj, and matplotlib for GeoTIFF and X2 CGWB overlay",
+)
+def test_export_map_bundle_cli_x2_cgwb_wells_json(tmp_path: Path) -> None:
+    from pyproj import Transformer
+
+    manifest_json = _create_mod06_output(tmp_path)
+    to_wgs84 = Transformer.from_crs("EPSG:32643", "EPSG:4326", always_xy=True)
+    lon1, lat1 = to_wgs84.transform(700200.0, 3169800.0)
+    lon2, lat2 = to_wgs84.transform(700250.0, 3169750.0)
+    wells_path = tmp_path / "cgwb_wells.json"
+    wells_path.write_text(
+        json.dumps(
+            [
+                {
+                    "station_id": "CGWB_SYN_01",
+                    "latitude": lat1,
+                    "longitude": lon1,
+                    "trend_mbgl_per_yr": 0.45,
+                    "mean_depth_mbgl": 12.3,
+                    "observation_span": "2021-01-01..2022-12-31",
+                },
+                {
+                    "station_id": "CGWB_SYN_02",
+                    "latitude": lat2,
+                    "longitude": lon2,
+                    "trend_mbgl_per_yr": 0.15,
+                },
+            ]
+        ),
+        encoding="utf-8",
+    )
+    bundle_out = tmp_path / "bundle_x2"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            str(manifest_json),
+            str(bundle_out),
+            "--cgwb-wells-json",
+            str(wells_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    summary = json.loads((bundle_out / "map_bundle_summary.json").read_text(encoding="utf-8"))
+    assert summary["x2_matched_wells"] >= 1
+    assert Path(summary["x2_summary_json"]).is_file()
+    assert Path(summary["x2_figure_png"]).is_file()

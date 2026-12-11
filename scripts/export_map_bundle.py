@@ -176,12 +176,23 @@ def export_map_bundle(
 
     if cgwb_wells_json is not None:
         raw_wells = json.loads(Path(cgwb_wells_json).read_text(encoding="utf-8"))
+        if isinstance(raw_wells, dict) and "wells" in raw_wells:
+            raw_wells = raw_wells["wells"]
         wells = [
             CGWBWellObservation(
-                well_id=str(w["well_id"]),
-                lat=float(w["lat"]),
-                lon=float(w["lon"]),
-                groundwater_slope_m_per_yr=float(w["groundwater_slope_m_per_yr"]),
+                station_id=str(w.get("station_id") or w.get("well_id") or "unknown"),
+                latitude=float(w["latitude"] if "latitude" in w else w["lat"]),
+                longitude=float(w["longitude"] if "longitude" in w else w["lon"]),
+                trend_mbgl_per_yr=float(
+                    w["trend_mbgl_per_yr"]
+                    if "trend_mbgl_per_yr" in w
+                    else w["groundwater_slope_m_per_yr"]
+                ),
+                mean_depth_mbgl=(
+                    float(w["mean_depth_mbgl"]) if w.get("mean_depth_mbgl") is not None else None
+                ),
+                observation_span=str(w.get("observation_span") or ""),
+                source=str(w.get("source") or "India-WRIS / CGWB"),
             )
             for w in raw_wells
         ]
@@ -191,6 +202,10 @@ def export_map_bundle(
             out_root / "x2_cgwb",
         )
         summary["x2_matched_wells"] = x2_res.matched_count
+        summary["x2_summary_json"] = str(x2_res.summary_json)
+        summary["x2_figure_png"] = str(x2_res.figure_path) if x2_res.figure_path else None
+        summary["x2_pearson_r"] = x2_res.pearson_r
+        summary["x2_spearman_rho"] = x2_res.spearman_rho
 
     summary_path = out_root / "map_bundle_summary.json"
     summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
