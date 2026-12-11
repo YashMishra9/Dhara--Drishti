@@ -63,6 +63,9 @@ def test_missing_dem_pins_fail_before_any_fetch(tmp_path, city):
 @pytest.mark.parametrize("problem", [None, "checksum", "coverage", "geoid_nodata"])
 def test_prepare_pinned_dem_with_real_gdal_and_isce(tmp_path, city, monkeypatch, problem):
     pytest.importorskip("isce")
+    from dhara_drishti.acquisition.dem import _expose_proj_gdal_env
+
+    _expose_proj_gdal_env()
     from osgeo import gdal, osr
 
     def forbid_network(*args, **kwargs):
@@ -125,3 +128,21 @@ def test_prepare_pinned_dem_with_real_gdal_and_isce(tmp_path, city, monkeypatch,
     np.testing.assert_array_equal(vrt.ReadAsArray(), np.tile([70, 70, 170, 170], (height, 1)))
     with pytest.raises(FileExistsError):
         prepare_glo30_dem(city, None, manifest, cache, output)
+
+
+def test_expose_proj_gdal_env_sets_missing_dirs(monkeypatch, tmp_path):
+    from dhara_drishti.acquisition import dem as dem_mod
+
+    fake_prefix = tmp_path / "env"
+    (fake_prefix / "share" / "proj").mkdir(parents=True)
+    (fake_prefix / "share" / "gdal").mkdir(parents=True)
+    (fake_prefix / "lib" / "gdalplugins").mkdir(parents=True)
+    monkeypatch.setattr(dem_mod.sys, "prefix", str(fake_prefix))
+    for key in ("PROJ_DATA", "PROJ_LIB", "GDAL_DATA", "GDAL_DRIVER_PATH"):
+        monkeypatch.delenv(key, raising=False)
+
+    dem_mod._expose_proj_gdal_env()
+    assert dem_mod.os.environ["PROJ_DATA"] == str(fake_prefix / "share" / "proj")
+    assert dem_mod.os.environ["PROJ_LIB"] == str(fake_prefix / "share" / "proj")
+    assert dem_mod.os.environ["GDAL_DATA"] == str(fake_prefix / "share" / "gdal")
+    assert dem_mod.os.environ["GDAL_DRIVER_PATH"] == str(fake_prefix / "lib" / "gdalplugins")
