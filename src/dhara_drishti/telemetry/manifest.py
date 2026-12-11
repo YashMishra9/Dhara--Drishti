@@ -72,6 +72,13 @@ def write_json(path: Path, value) -> None:
     )
 
 
+def _sampled_cpu_hours(samples) -> float | None:
+    seconds = list(samples)
+    if not seconds or any(value is None for value in seconds):
+        return None
+    return sum(seconds) / 3600
+
+
 def write_telemetry(work_dir: Path, ledger: CostLedger) -> None:
     write_json(work_dir / "hardware_env.json", ledger.hardware_snapshot)
     write_json(work_dir / "stage_metrics.json", [asdict(stage) for stage in ledger.stages])
@@ -97,6 +104,9 @@ def write_telemetry(work_dir: Path, ledger: CostLedger) -> None:
                 "cloud_credits_or_cost",
             )
         },
+        "compute_cpu_hours": _sampled_cpu_hours(
+            stage.cpu_sec for stage in ledger.stages if stage.kind in ("compute", "repackaging")
+        ),
     }
 
     def write_csv(file):
@@ -124,6 +134,7 @@ _LEDGER_FIELDS = (
     "peak_scratch_gb",
     "retained_output_gb",
     "cloud_credits_or_cost",
+    "compute_cpu_hours",
 )
 
 
@@ -276,6 +287,11 @@ def consolidate_stage_telemetry(
         "peak_scratch_gb": peak_scratch_gb,
         "retained_output_gb": retained_output_gb,
         "cloud_credits_or_cost": cloud_cost,
+        "compute_cpu_hours": _sampled_cpu_hours(
+            _opt_float(stage.get("cpu_sec"))
+            for stage in merged_stages
+            if stage.get("kind") in ("compute", "repackaging")
+        ),
     }
 
     stage_breakdown = []
@@ -295,6 +311,8 @@ def consolidate_stage_telemetry(
                 "kind": kind,
                 "status": entry.get("status"),
                 "wall_sec": round(wall, 3),
+                "cpu_sec": _opt_float(entry.get("cpu_sec")),
+                "incomplete_samples": entry.get("incomplete_samples"),
                 "compute_share_pct": round(share, 2),
                 "peak_rss_gb": round(entry["peak_rss_bytes"] / 1e9, 3)
                 if entry.get("peak_rss_bytes") is not None

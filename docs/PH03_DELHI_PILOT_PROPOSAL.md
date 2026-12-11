@@ -26,7 +26,7 @@ The [source and checksum register](../configs/proposals/delhi_ncr/sources.json) 
 
 ## Team decisions
 
-WS-B and WS-D gave conditional technical approval for the 2021–2022 ascending track 27 inventory, single-track LOS, conventional SBAS and the unlocked gate. This records the initial proposal review. DEC-09 and M2 were formally closed on 2026-12-10. See [PH-02 acceptance](PH02_ACCEPTANCE.md). The proposal keeps the AOI, date window, track, polarization and exact burst groups fixed for B0 and later sweeps. The existing [unlocked gate](../configs/gates/quality_gate.yaml) carries null thresholds pending PH-06. [WS-B technical review](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7488868421) · [WS-D technical review](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7489420819)
+WS-B and WS-D gave conditional technical approval for the 2021–2022 ascending track 27 inventory, single-track LOS, conventional SBAS and the unlocked gate. This records the initial proposal review. DEC-09 and M2 were formally closed on 2026-12-10. See [PH-02 acceptance](PH02_ACCEPTANCE.md). The proposal keeps the AOI, date window, track, polarization and exact burst groups fixed for B0 and later sweeps. The gate was unlocked during this review. The [current gate](../configs/gates/quality_gate.yaml) is locked under DEC-12. [WS-B technical review](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7488868421) · [WS-D technical review](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7489420819)
 
 ### Stable-reference candidates
 
