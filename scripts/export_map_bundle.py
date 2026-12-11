@@ -20,9 +20,72 @@ from dhara_drishti.mapping import (
     CGWBWellObservation,
     export_deformation_geotiffs,
     overlay_cgwb_groundwater,
+    overlay_nisar_spatial_check,
     render_city_deformation_figure,
     render_cost_quality_figure,
 )
+
+
+def _resolve_reference_rc(
+    raw_ref_rc: Any,
+    ref_ll: tuple[float, float] | None,
+    transform: tuple[float, ...] | None,
+    crs_epsg: int | None,
+    shape: tuple[int, int],
+) -> tuple[int, int]:
+    """Resolve pixel (row, col), recovering from placeholder [0, 0] via affine + CRS when valid."""
+    parsed = (int(raw_ref_rc[0]), int(raw_ref_rc[1])) if raw_ref_rc is not None else None
+    if parsed is not None and parsed != (0, 0):
+        return parsed
+    if (
+        ref_ll is not None
+        and transform is not None
+        and len(transform) >= 6
+        and crs_epsg is not None
+    ):
+        try:
+            from pyproj import Transformer
+
+            x, y = Transformer.from_crs(
+                "EPSG:4326", f"EPSG:{int(crs_epsg)}", always_xy=True
+            ).transform(float(ref_ll[1]), float(ref_ll[0]))
+            a, b, c, d, e, f = (float(v) for v in transform[:6])
+            det = a * e - b * d
+            if abs(det) > 1e-12:
+                col_f = (e * (x - c) - b * (y - f)) / det
+                row_f = (-d * (x - c) + a * (y - f)) / det
+                row_i, col_i = int(round(row_f)), int(round(col_f))
+                if 0 <= row_i < shape[0] and 0 <= col_i < shape[1]:
+                    if parsed is None or abs(row_i - parsed[0]) > 2 or abs(col_i - parsed[1]) > 2:
+                        return (row_i, col_i)
+        except Exception:
+            pass
+    return parsed if parsed is not None else (0, 0)
+
+
+def load_cgwb_wells_json(wells_path: Path) -> list[CGWBWellObservation]:
+    """Load CGWB well observations JSON supporting both MOD-09 and PH-02 audit field names."""
+    raw_wells = json.loads(Path(wells_path).read_text(encoding="utf-8"))
+    if isinstance(raw_wells, dict) and "wells" in raw_wells:
+        raw_wells = raw_wells["wells"]
+    return [
+        CGWBWellObservation(
+            station_id=str(w.get("station_id") or w.get("well_id") or "unknown"),
+            latitude=float(w["latitude"] if "latitude" in w else w["lat"]),
+            longitude=float(w["longitude"] if "longitude" in w else w["lon"]),
+            trend_mbgl_per_yr=float(
+                w["trend_mbgl_per_yr"]
+                if "trend_mbgl_per_yr" in w
+                else w["groundwater_slope_m_per_yr"]
+            ),
+            mean_depth_mbgl=(
+                float(w["mean_depth_mbgl"]) if w.get("mean_depth_mbgl") is not None else None
+            ),
+            observation_span=str(w.get("observation_span") or ""),
+            source=str(w.get("source") or "India-WRIS / CGWB"),
+        )
+        for w in raw_wells
+    ]
 
 
 def load_deformation_product_manifest(manifest_or_dir: Path) -> SimpleNamespace:
@@ -52,12 +115,14 @@ def load_deformation_product_manifest(manifest_or_dir: Path) -> SimpleNamespace:
         )
 
     epoch_dates = tuple(date.fromisoformat(str(d)) for d in (manifest.get("epoch_dates") or ()))
-    raw_ref_rc = manifest.get("reference_rc")
-    ref_rc = (int(raw_ref_rc[0]), int(raw_ref_rc[1])) if raw_ref_rc is not None else (0, 0)
     raw_ref_ll = manifest.get("reference_latlon")
     ref_ll = (float(raw_ref_ll[0]), float(raw_ref_ll[1])) if raw_ref_ll is not None else None
     raw_transform = manifest.get("transform")
     transform = tuple(float(v) for v in raw_transform[:6]) if raw_transform is not None else None
+    crs_epsg = int(manifest["crs_epsg"]) if manifest.get("crs_epsg") is not None else None
+    ref_rc = _resolve_reference_rc(
+        manifest.get("reference_rc"), ref_ll, transform, crs_epsg, (vel.shape[0], vel.shape[1])
+    )
 
     return SimpleNamespace(
         run_id=str(manifest.get("run_id", "unknown_run")),
@@ -74,7 +139,7 @@ def load_deformation_product_manifest(manifest_or_dir: Path) -> SimpleNamespace:
         temporal_coherence=tcoh,
         quality_mask=qmask,
         displacement_los_mm=disp,
-        crs_epsg=int(manifest["crs_epsg"]) if manifest.get("crs_epsg") is not None else None,
+        crs_epsg=crs_epsg,
         transform=transform,
         product_dir=work_dir,
         metadata=dict(manifest.get("metadata") or {}),
@@ -99,6 +164,8 @@ def export_map_bundle(
     stage_telemetry_json: Path | None = None,
     eval_json: Path | None = None,
     cgwb_wells_json: Path | None = None,
+    nisar_raster_path: Path | None = None,
+    nisar_min_overlap_pct: float = 10.0,
 ) -> dict[str, Any]:
     """Run MOD-09 GeoTIFF + figure exports and INT-2/INT-3 verification checks."""
     out_root = Path(out_dir).resolve()
@@ -179,27 +246,7 @@ def export_map_bundle(
         summary["int3_status"] = int3_report.status
 
     if cgwb_wells_json is not None:
-        raw_wells = json.loads(Path(cgwb_wells_json).read_text(encoding="utf-8"))
-        if isinstance(raw_wells, dict) and "wells" in raw_wells:
-            raw_wells = raw_wells["wells"]
-        wells = [
-            CGWBWellObservation(
-                station_id=str(w.get("station_id") or w.get("well_id") or "unknown"),
-                latitude=float(w["latitude"] if "latitude" in w else w["lat"]),
-                longitude=float(w["longitude"] if "longitude" in w else w["lon"]),
-                trend_mbgl_per_yr=float(
-                    w["trend_mbgl_per_yr"]
-                    if "trend_mbgl_per_yr" in w
-                    else w["groundwater_slope_m_per_yr"]
-                ),
-                mean_depth_mbgl=(
-                    float(w["mean_depth_mbgl"]) if w.get("mean_depth_mbgl") is not None else None
-                ),
-                observation_span=str(w.get("observation_span") or ""),
-                source=str(w.get("source") or "India-WRIS / CGWB"),
-            )
-            for w in raw_wells
-        ]
+        wells = load_cgwb_wells_json(Path(cgwb_wells_json))
         x2_res = overlay_cgwb_groundwater(
             bundle.velocity_geotiff,
             wells,
@@ -210,6 +257,23 @@ def export_map_bundle(
         summary["x2_figure_png"] = str(x2_res.figure_path) if x2_res.figure_path else None
         summary["x2_pearson_r"] = x2_res.pearson_r
         summary["x2_spearman_rho"] = x2_res.spearman_rho
+
+    if nisar_raster_path is not None:
+        x1_res = overlay_nisar_spatial_check(
+            bundle.velocity_geotiff,
+            Path(nisar_raster_path),
+            out_root / "x1_nisar",
+            min_valid_overlap_pct=float(nisar_min_overlap_pct),
+        )
+        summary["x1_summary_json"] = str(x1_res.summary_json)
+        summary["x1_figure_png"] = str(x1_res.figure_path) if x1_res.figure_path else None
+        summary["x1_aligned_geotiff"] = (
+            str(x1_res.aligned_raster_path) if x1_res.aligned_raster_path else None
+        )
+        summary["x1_pearson_r"] = x1_res.pearson_r
+        summary["x1_spearman_rho"] = x1_res.spearman_rho
+        summary["x1_overlap_pct"] = x1_res.overlap_pct
+        summary["x1_common_pixels"] = x1_res.matched_count
 
     summary_path = out_root / "map_bundle_summary.json"
     summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
@@ -249,6 +313,18 @@ def main() -> int:
         default=None,
         help="Optional CGWB well observations JSON for X2 overlay",
     )
+    parser.add_argument(
+        "--nisar-raster",
+        type=Path,
+        default=None,
+        help="Optional aligned/georeferenced NISAR raster (e.g. GUNW GeoTIFF) for X1 cross-check",
+    )
+    parser.add_argument(
+        "--nisar-min-overlap-pct",
+        type=float,
+        default=10.0,
+        help="Minimum valid pixel overlap %% required for X1 NISAR check (default: 10.0)",
+    )
     args = parser.parse_args()
 
     try:
@@ -260,6 +336,8 @@ def main() -> int:
             stage_telemetry_json=args.stage_telemetry_json,
             eval_json=args.eval_json,
             cgwb_wells_json=args.cgwb_wells_json,
+            nisar_raster_path=args.nisar_raster,
+            nisar_min_overlap_pct=args.nisar_min_overlap_pct,
         )
     except (OSError, KeyError, TypeError, ValueError) as exc:
         parser.error(str(exc))
