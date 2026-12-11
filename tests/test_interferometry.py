@@ -538,3 +538,56 @@ def test_merged_slc_vrt_to_mod05_unwrap_end_to_end_when_installed(tmp_path: Path
             assert np.any(np.isfinite(arr))
             # Verify unwrapped phase retains exact ISCE2 subsidence sign (+center relative to border).
             assert float(arr[32, 32] - np.median(arr[0:6, 0:6])) > 4.5
+
+
+def test_merged_slc_parallel_ifg_and_snaphu_workers(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import importlib.util
+
+    if importlib.util.find_spec("rasterio") is None or importlib.util.find_spec("snaphu") is None:
+        pytest.skip("Optional rasterio/snaphu not installed in minimal env")
+
+    coreg = tmp_path / "tops"
+    geom_dir = coreg / "merged" / "geom_reference"
+    geom_dir.mkdir(parents=True)
+    for gname in ("lat", "lon", "hgt", "los"):
+        for suffix in (".rdr.full", ".rdr.full.xml"):
+            (geom_dir / f"{gname}{suffix}").write_text("geom")
+
+    rows, cols = 64, 64
+    yy, xx = np.mgrid[0:rows, 0:cols]
+    true_phase = (4.0 * np.exp(-(((yy - 32.0) ** 2 + (xx - 32.0) ** 2) / 180.0))).astype(np.float32)
+    rng = np.random.default_rng(11)
+    slc0 = np.exp(1j * rng.uniform(-np.pi, np.pi, size=(rows, cols))).astype(np.complex64)
+    slc1 = (slc0 * np.exp(-1j * true_phase * 0.5)).astype(np.complex64)
+    slc2 = (slc0 * np.exp(-1j * true_phase)).astype(np.complex64)
+
+    epochs = _make_epochs([0, 12, 24])
+    for ep, arr in zip(epochs, (slc0, slc1, slc2)):
+        stamp = ep.acquisition_date.strftime("%Y%m%d")
+        ep_dir = coreg / "merged" / "SLC" / stamp
+        ep_dir.mkdir(parents=True)
+        raw_path = ep_dir / f"{stamp}.slc.full"
+        arr.tofile(raw_path)
+        (ep_dir / f"{stamp}.slc.full.xml").write_text("<imageFile/>")
+        (ep_dir / f"{stamp}.slc.full.vrt").write_text(
+            f'<VRTDataset rasterXSize="{cols}" rasterYSize="{rows}">'
+            f'<VRTRasterBand dataType="CFloat32" band="1" subClass="VRTRawRasterBand">'
+            f'<SourceFilename relativeToVRT="1">{stamp}.slc.full</SourceFilename>'
+            f"<ImageOffset>0</ImageOffset><PixelOffset>8</PixelOffset>"
+            f"<LineOffset>{cols * 8}</LineOffset>"
+            f"</VRTRasterBand></VRTDataset>"
+        )
+
+    net = build_pair_network(epochs, NetworkConfig(strategy="dense_sbas", max_temporal_days=12))
+    monkeypatch.setenv("DHARA_IFG_WORKERS", "2")
+    monkeypatch.setenv("DHARA_SNAPHU_WORKERS", "2")
+    manifest = run_interferometry_and_unwrap(
+        stack={"coreg_dir": coreg, "epochs": epochs},
+        network=net,
+        config={"run_id": "PAR2", "pipeline": {"unwrapper": "snaphu", "multilook_looks": (2, 2)}},
+        work_dir=tmp_path / "out_par",
+    )
+    assert manifest.failed_pairs == ()
+    assert len(manifest.pair_ids) == 2

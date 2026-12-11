@@ -112,4 +112,4 @@ While primary workstream ownership (`WS-A`–`WS-D`), module ownership (`MOD-01`
 1. **Peer Reviewer Pairings (`UNR-06`):** `WS-A ↔ WS-B` and `WS-C ↔ WS-D` confirmed in `Issue #1`. While `WS-D` (Shivani) is inactive, `DEC-18` authorizes temporary backup peer review by `WS-A` (`Sohan`) or `WS-B` (`Yash Mishra`) on `WS-C` PRs and narrow `PH-01`/`M1` loopback verification reassignment to `WS-C` (`Saksham`), leaving `DEC-17` `MOD-09`/`INT-1..4` module ownership unchanged.
 2. **Secondary Support:** Backup/cross-training pairings in Section 1 remain `TBD` (apart from the narrow `DEC-18` `PH-01`/`M1` & `UNR-06` delegation).
 3. **Modification Rule:** Any future transfer of workstream or module ownership requires updating this file and appending a superseding entry in [DECISION_LOG.md](DECISION_LOG.md).
-4. **Pending PH-08 execution transfer:** [DEC-20 proposal and handover](PH08_HANDOVER.md) awaits explicit WS-B acceptance.
+4. **Confirmed PH-08 execution transfer (`DEC-20`, 2026-12-11):** [PH-08 execution handover](PH08_HANDOVER.md) explicitly accepted by Yash (`WS-B`); Saksham (`WS-C`) retains scientific evaluation.

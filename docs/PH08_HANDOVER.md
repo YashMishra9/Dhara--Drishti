@@ -1,6 +1,6 @@
 # PH-08 execution handover
 
-**Proposed (DEC-20).** Sohan's laptop lacks physical storage for PH-08. Yash's explicit acceptance is pending. On acceptance, update DEC-20, TEAM_AND_TASKS, DOC04 and PROJECT_STATUS with the approval link and date.
+**Confirmed (`DEC-20`, 2026-12-11).** Sohan's laptop lacks physical storage for PH-08. Yash (`WS-B`) explicitly accepted the `PR #41` handover (`DEC-20` updated across `DECISION_LOG`, `TEAM_AND_TASKS`, `DOC04`, and `PROJECT_STATUS`).
 
 | Owner after acceptance | Scope |
 | --- | --- |
