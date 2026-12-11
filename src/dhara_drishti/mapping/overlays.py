@@ -68,9 +68,8 @@ def _require_overlay_deps() -> None:
         if not ok
     ]
     if missing:
-        raise MappingError(
-            f"MOD-09 overlays require optional package(s): {', '.join(missing)}."
-        )
+        raise MappingError(f"MOD-09 overlays require optional package(s): {', '.join(missing)}.")
+
 
 X1_CAVEAT = (
     "X1 NISAR spatial pattern cross-check only (post-21 Oct 2026 L-band GUNW); "
@@ -242,9 +241,15 @@ def overlay_nisar_spatial_check(
             interpolation="nearest",
         )
         fig.colorbar(im2, ax=ax2, fraction=0.046, pad=0.04).set_label("NISAR Aligned Signal")
-        ax2.set_title(f"Aligned NISAR Pattern (r={pearson_r:.2f})" if pearson_r is not None else "Aligned NISAR Pattern")
+        ax2.set_title(
+            f"Aligned NISAR Pattern (r={pearson_r:.2f})"
+            if pearson_r is not None
+            else "Aligned NISAR Pattern"
+        )
 
-        fig.suptitle("X1 Optional NISAR Spatial Pattern Cross-Check", fontsize=11.5, fontweight="bold")
+        fig.suptitle(
+            "X1 Optional NISAR Spatial Pattern Cross-Check", fontsize=11.5, fontweight="bold"
+        )
         fig.text(0.5, 0.005, X1_CAVEAT, ha="center", fontsize=7.5, color="#374151")
         fig.savefig(fig_path, dpi=180, bbox_inches="tight")
         plt.close(fig)
@@ -385,9 +390,7 @@ def overlay_cgwb_groundwater(
             )
 
         if not matched_vel:
-            raise MappingError(
-                "No CGWB wells fell on valid finite InSAR pixels inside map bounds."
-            )
+            raise MappingError("No CGWB wells fell on valid finite InSAR pixels inside map bounds.")
 
         pearson_r, spearman_rho = _safe_correlations(
             np.asarray(matched_gw, dtype=np.float64),
@@ -429,13 +432,22 @@ def overlay_cgwb_groundwater(
         ax_scat.axvline(0.0, color="#6c757d", linestyle=":", linewidth=1.0)
         ax_scat.set_xlabel("CGWB Groundwater Depth Trend (mbgl/yr)")
         ax_scat.set_ylabel("Local InSAR LOS Velocity (mm/yr)")
-        corr_txt = f"r={pearson_r:.2f}, rho={spearman_rho:.2f}" if pearson_r is not None else "n<3 or zero variance"
+        corr_txt = (
+            f"r={pearson_r:.2f}, rho={spearman_rho:.2f}"
+            if pearson_r is not None
+            else "n<3 or zero variance"
+        )
         ax_scat.set_title(f"Groundwater Trend vs. LOS Rate ({corr_txt})")
         ax_scat.grid(True, linestyle=":", alpha=0.5)
 
-        fig.suptitle("X2 Optional CGWB Groundwater Attribution Overlay", fontsize=11.5, fontweight="bold")
-        fig.text(0.5, 0.005, X2_CAVEAT, ha="center", fontsize=7.5, color="#374151")
-        fig.savefig(fig_path, dpi=180, bbox_inches="tight")
+        engine = fig.get_layout_engine()
+        if engine is not None and hasattr(engine, "set"):
+            engine.set(rect=(0.0, 0.06, 1.0, 0.94))
+        fig.suptitle(
+            "X2 Optional CGWB Groundwater Attribution Overlay", fontsize=11.5, fontweight="bold"
+        )
+        fig.text(0.5, 0.012, X2_CAVEAT, ha="center", fontsize=7.5, color="#374151")
+        fig.savefig(fig_path, dpi=180, bbox_inches="tight", pad_inches=0.18)
         plt.close(fig)
 
         summary_payload = {
@@ -464,4 +476,3 @@ def overlay_cgwb_groundwater(
         caveat=X2_CAVEAT,
         metadata=summary_payload,
     )
-
