@@ -68,6 +68,7 @@ Locked in [DECISION_LOG.md](DECISION_LOG.md):
 | `PH-05` (`M5`) | Consolidated 5-stage `B0` telemetry (`27,697.4 s` / `7.69 h` measured compute excl. download, `4.643 GB` peak RSS, `86.88 GB` peak scratch), measured $\sigma_{\text{stable}} = 3.824\text{ mm/yr}$ (`606,050` px), and verified `B1` (`Garg et al., 2022` Kapashera peak `-83.92 mm/yr`, `PASS`) ([PH-05 report](evidence/ph05/ph05_baseline_eval.json)) | `COMPLETE` |
 | `PH-06` (`M6`) | Confirmed **`filtering_unwrapping` (`SNAPHU`, `47.58%` of measured compute even with 3 workers on 197 resumed pairs)** as dominant bottleneck -> routed to **`Path A (D3)`**, confirmed `DEC-19` ref point, and locked **`DEC-12`** gate ([quality_gate.yaml](../configs/gates/quality_gate.yaml)) ([PH-06 report](evidence/ph06/ph06_bottleneck_report.json)) | `COMPLETE` |
 | `PH-07`–`PH-08` | Execute controlled pilot sweeps (`MOD-07`), scaling curve (`N=15/30/45/61`), and leave-one-city-out transfer across Delhi NCR, Ahmedabad, and Kolkata | `IN PROGRESS` |
+| PH-08 execution handover | [DEC-20 proposal](PH08_HANDOVER.md) requests transfer of the remaining WS-A acquisition and staging scope to WS-B. | Pending WS-B acceptance |
 | `PH-09`–`PH-10` | Export masked `mm/yr` maps (`MOD-09`), optional `X1`/`X2` overlays, full CPU `pytest` pass, doc audit & demonstration artifacts | `PROPOSED` |
 
 ---
