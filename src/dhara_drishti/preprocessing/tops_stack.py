@@ -60,11 +60,14 @@ def expose_isce_environment() -> None:
             os.environ["PYTHONPATH"] = os.pathsep.join([str(isce_share), *parts_pp])
     proj_dir = Path(sys.prefix) / "share" / "proj"
     gdal_dir = Path(sys.prefix) / "share" / "gdal"
+    gdal_plugins = Path(sys.prefix) / "lib" / "gdalplugins"
     if proj_dir.is_dir():
         os.environ.setdefault("PROJ_DATA", str(proj_dir))
         os.environ.setdefault("PROJ_LIB", str(proj_dir))
     if gdal_dir.is_dir():
         os.environ.setdefault("GDAL_DATA", str(gdal_dir))
+    if gdal_plugins.is_dir():
+        os.environ.setdefault("GDAL_DRIVER_PATH", str(gdal_plugins))
 
 
 def run_tops_stack(

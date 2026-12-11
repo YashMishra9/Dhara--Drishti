@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -30,6 +32,25 @@ from dhara_drishti.interferometry.unwrap import UnwrappedStackManifest, stage_pr
 LOGGER = logging.getLogger("dhara_drishti.deformation.velocity")
 
 DAYS_PER_JULIAN_YEAR = 365.25
+
+
+def _expose_mintpy_environment() -> None:
+    """Ensure active env bin, PROJ, and GDAL directories are exposed in os.environ."""
+    bin_dir = str(Path(sys.executable).resolve().parent)
+    parts = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p]
+    if bin_dir not in parts:
+        os.environ["PATH"] = os.pathsep.join([bin_dir, *parts])
+    prefix = Path(sys.prefix)
+    proj_dir = prefix / "share" / "proj"
+    gdal_dir = prefix / "share" / "gdal"
+    gdal_plugins = prefix / "lib" / "gdalplugins"
+    if proj_dir.is_dir():
+        os.environ.setdefault("PROJ_DATA", str(proj_dir))
+        os.environ.setdefault("PROJ_LIB", str(proj_dir))
+    if gdal_dir.is_dir():
+        os.environ.setdefault("GDAL_DATA", str(gdal_dir))
+    if gdal_plugins.is_dir():
+        os.environ.setdefault("GDAL_DRIVER_PATH", str(gdal_plugins))
 
 
 @dataclass(frozen=True)
@@ -218,6 +239,7 @@ def _warp_raster_to_utm(
     src_tif: Path, dst_tif: Path, utm_epsg: int, *, resampling: str = "bilinear"
 ) -> Path:
     """Reproject a geographic GeoTIFF onto metric UTM EPSG using `gdalwarp`."""
+    _expose_mintpy_environment()
     gdalwarp = shutil.which("gdalwarp")
     if gdalwarp is None:
         raise InversionError(
@@ -688,6 +710,7 @@ def _run_disk_mintpy_bridge(
     crs_epsg_target: int | None,
 ) -> DeformationProductManifest:
     """Execute MintPy (`smallbaselineApp.py`) + geocoding export for on-disk radar stacks."""
+    _expose_mintpy_environment()
     exe = shutil.which("smallbaselineApp.py")
     if exe is None:
         raise InversionError(

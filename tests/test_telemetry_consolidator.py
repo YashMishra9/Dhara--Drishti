@@ -35,6 +35,7 @@ def test_consolidate_stage_telemetry_preserves_download_compute_separation(tmp_p
                 "MOD-03",
                 "download",
                 wall_sec=50.0,
+                cpu_sec=10.0,
                 peak_rss_bytes=200_000_000,
                 peak_disk_bytes=1_000_000_000,
                 transferred_bytes=500_000_000,
@@ -45,6 +46,7 @@ def test_consolidate_stage_telemetry_preserves_download_compute_separation(tmp_p
                 "MOD-04",
                 "compute",
                 wall_sec=300.0,
+                cpu_sec=1200.0,
                 peak_rss_bytes=1_200_000_000,
                 peak_disk_bytes=12_000_000_000,
                 status="COMPLETED",
@@ -64,12 +66,14 @@ def test_consolidate_stage_telemetry_preserves_download_compute_separation(tmp_p
                 "MOD-05",
                 "compute",
                 wall_sec=700.0,
+                cpu_sec=600.0,
                 peak_rss_bytes=1_500_000_000,
                 peak_disk_bytes=25_000_000_000,
                 status="COMPLETED",
             )
         ],
     )
+    l2.stages.append(StageMetrics("nested_detail", "MOD-05", "detail", cpu_sec=900.0))
     write_telemetry(s2, l2)
 
     out_dir = tmp_path / "merged"
@@ -84,6 +88,8 @@ def test_consolidate_stage_telemetry_preserves_download_compute_separation(tmp_p
     assert ledger["transfer_repackaging_separated"] is True
     assert ledger["download_time_sec"] == 50.0
     assert ledger["compute_wall_sec"] == 1000.0
+    assert ledger["compute_cpu_hours"] == 0.5
+    assert summary["stage_breakdown"][1]["cpu_sec"] == 1200.0
     assert ledger["download_bytes"] == 500_000_000
     assert ledger["peak_rss_gb"] == 1.5
     assert ledger["peak_scratch_gb"] == 25.0
@@ -97,6 +103,7 @@ def test_consolidate_stage_telemetry_preserves_download_compute_separation(tmp_p
         rows = list(csv.DictReader(fh))
     assert len(rows) == 1
     assert rows[0]["run_id"] == "delhi_B0_merged"
+    assert rows[0]["compute_cpu_hours"] == "0.5"
 
     cli_out = tmp_path / "merged_cli"
     proc = subprocess.run(
@@ -115,4 +122,12 @@ def test_consolidate_stage_telemetry_preserves_download_compute_separation(tmp_p
     )
     assert proc.returncode == 0, proc.stderr
     assert (cli_out / "consolidated_summary.json").is_file()
-    assert len(json.loads((cli_out / "stage_metrics.json").read_text(encoding="utf-8"))) == 3
+    assert len(json.loads((cli_out / "stage_metrics.json").read_text(encoding="utf-8"))) == 4
+
+    metrics_path = s2 / "stage_metrics.json"
+    entries = json.loads(metrics_path.read_text(encoding="utf-8"))
+    del entries[0]["cpu_sec"]
+    metrics_path.write_text(json.dumps(entries), encoding="utf-8")
+    incomplete = consolidate_stage_telemetry([s1, s2], out_dir, run_id="legacy", config_hash="h")
+    assert incomplete["ledger"]["compute_cpu_hours"] is None
+    assert incomplete["stage_breakdown"][2]["cpu_sec"] is None
