@@ -2,10 +2,12 @@
 
 import asyncio
 import os
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from dhara_drishti.acquisition.dem import _expose_proj_gdal_env
 from dhara_drishti.telemetry.profiler import CostLedger, profile_stage
 
 
@@ -137,6 +139,18 @@ def _transfer(bursts, ledger: CostLedger) -> None:
 
 
 def assemble_safe(granules: tuple[str, ...], target: Path, ledger: CostLedger, validate) -> Path:
+    _expose_proj_gdal_env()
+    try:
+        from osgeo import gdal, osr  # type: ignore
+
+        proj_dir = Path(sys.prefix) / "share" / "proj"
+        gdal_dir = Path(sys.prefix) / "share" / "gdal"
+        if proj_dir.is_dir():
+            osr.SetPROJSearchPaths([str(proj_dir)])
+        if gdal_dir.is_dir():
+            gdal.SetConfigOption("GDAL_DATA", str(gdal_dir))
+    except ImportError:
+        pass
     from burst2safe.safe import Safe
     from burst2safe.search import find_bursts
     from burst2safe.utils import get_burst_infos
