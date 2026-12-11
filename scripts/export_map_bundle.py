@@ -165,7 +165,11 @@ def export_map_bundle(
 
     if eval_json is not None:
         raw_eval = json.loads(Path(eval_json).read_text(encoding="utf-8"))
-        records = raw_eval if isinstance(raw_eval, list) else raw_eval.get("results", [raw_eval])
+        records = (
+            raw_eval
+            if isinstance(raw_eval, list)
+            else raw_eval.get("results") or raw_eval.get("runs") or [raw_eval]
+        )
         pareto_png = render_cost_quality_figure(records, fig_dir / "cost_quality_pareto.png")
         int3_report = verify_int3_sweeps_and_gates(
             eval_results=records,
