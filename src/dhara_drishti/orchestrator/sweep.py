@@ -12,6 +12,7 @@ import hashlib
 import itertools
 import json
 import logging
+from collections.abc import Collection
 from dataclasses import asdict, is_dataclass, replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -198,13 +199,17 @@ def _extract_lever_grid(sweep_spec: Any) -> tuple[dict[str, list[Any]], str, str
 
     mode = str(_get_field(sweep_spec, "mode", "one_at_a_time"))
     if mode not in ("one_at_a_time", "cartesian"):
-        raise SweepValidationError(f"Unsupported sweep mode {mode!r}; expected 'one_at_a_time' or 'cartesian'.")
+        raise SweepValidationError(
+            f"Unsupported sweep mode {mode!r}; expected 'one_at_a_time' or 'cartesian'."
+        )
 
     prefix = str(_get_field(sweep_spec, "experiment_prefix", "EXP"))
     normalized: dict[str, list[Any]] = {}
     for key, values in levers.items():
         if not isinstance(values, (list, tuple)) or len(values) == 0:
-            raise SweepValidationError(f"Lever {key!r} must map to a non-empty list of candidate values.")
+            raise SweepValidationError(
+                f"Lever {key!r} must map to a non-empty list of candidate values."
+            )
         for val in values:
             _validate_lever_value(str(key), val)
         normalized[str(key)] = list(values)
@@ -251,7 +256,12 @@ def build_sweep_configs(base_config: Any, sweep_spec: Any) -> list[Any]:
 
     LOGGER.info(
         "Expanded budget sweep matrix",
-        extra={"module_id": "MOD-07", "stage": "sweep_expand", "mode": mode, "n_runs": len(configs)},
+        extra={
+            "module_id": "MOD-07",
+            "stage": "sweep_expand",
+            "mode": mode,
+            "n_runs": len(configs),
+        },
     )
     return configs
 
@@ -271,12 +281,58 @@ def _resolve_runner(runner: SingleExperimentRunner | None) -> Callable[..., Any]
         ) from exc
 
 
+def _find_completed_run_result(cfg: Any) -> Any | None:
+    """Return a completed run summary namespace if one already exists for this variant."""
+    out_dir = _get_field(cfg, "output_dir", None)
+    exp_id = str(_get_field(cfg, "experiment_id", ""))
+    cfg_hash = str(_get_field(cfg, "config_hash", ""))
+    city_obj = _get_field(cfg, "city", None)
+    city_id = str(_get_field(city_obj, "city_id", _get_field(cfg, "city_id", "")))
+    if out_dir is None or not city_id or not exp_id or not cfg_hash:
+        return None
+    bucket = Path(out_dir) / city_id / exp_id / cfg_hash[:12]
+    if not bucket.is_dir():
+        return None
+    for summary_path in sorted(bucket.glob("*/run_summary.json")):
+        try:
+            payload = json.loads(summary_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(payload, dict) and payload.get("status") == "COMPLETED":
+            return SimpleNamespace(
+                run_id=str(payload.get("run_id", summary_path.parent.name)),
+                city_id=str(payload.get("city_id", city_id)),
+                experiment_id=str(payload.get("experiment_id", exp_id)),
+                config_hash=str(payload.get("config_hash", cfg_hash)),
+                status="COMPLETED",
+                cache_state=str(payload.get("cache_state", "")),
+                run_summary_path=summary_path,
+            )
+    return None
+
+
+def _select_sweep_configs(configs: list[Any], experiment_ids: Collection[str] | None) -> list[Any]:
+    """Filter planned sweep variants by exact experiment IDs while validating all requested IDs."""
+    if not experiment_ids:
+        return configs
+    requested = {str(item).strip() for item in experiment_ids if str(item).strip()}
+    available = {str(_get_field(cfg, "experiment_id", "")) for cfg in configs}
+    unknown = sorted(requested - available)
+    if unknown:
+        raise SweepValidationError(
+            f"Unknown sweep experiment ID(s): {unknown}. Available: {sorted(available)}."
+        )
+    return [cfg for cfg in configs if str(_get_field(cfg, "experiment_id", "")) in requested]
+
+
 def run_budget_sweep(
     base_config: Any,
     sweep_spec: Any,
     force_cold_cache: bool = False,
     *,
     runner: SingleExperimentRunner | None = None,
+    experiment_ids: Collection[str] | None = None,
+    resume: bool = False,
 ) -> list[Any]:
     """Execute a D3 budget sweep strictly through WS-A's `run_single_experiment()` contract.
 
@@ -284,14 +340,28 @@ def run_budget_sweep(
     when an individual experiment returns `status='FAILED'` and honors `halt_on_error`.
     """
     execute_single = _resolve_runner(runner)
-    configs = build_sweep_configs(base_config, sweep_spec)
+    configs = _select_sweep_configs(build_sweep_configs(base_config, sweep_spec), experiment_ids)
     halt_on_error = bool(_get_field(sweep_spec, "halt_on_error", False))
 
     results: list[Any] = []
     for cfg in configs:
         exp_id = _get_field(cfg, "experiment_id", "EXP-?")
         cfg_hash = _get_field(cfg, "config_hash", "")
-        result = execute_single(cfg, force_cold_cache=force_cold_cache)
+        cached = _find_completed_run_result(cfg) if resume else None
+        if cached is not None:
+            result = cached
+            LOGGER.info(
+                "Skipping completed sweep experiment on resume",
+                extra={
+                    "module_id": "MOD-07",
+                    "stage": "sweep_resume",
+                    "experiment_id": exp_id,
+                    "config_hash": cfg_hash,
+                    "run_summary_path": str(cached.run_summary_path),
+                },
+            )
+        else:
+            result = execute_single(cfg, force_cold_cache=force_cold_cache)
         results.append(result)
 
         status = str(_get_field(result, "status", "UNKNOWN"))
@@ -319,8 +389,21 @@ def write_sweep_manifest(
     configs: list[Any],
     out_path: Path,
     results: list[Any] | None = None,
+    *,
+    merge_existing: bool = False,
 ) -> Path:
     """Write tracked sweep matrix manifest JSON indexing experiments, hashes, and statuses."""
+    target = Path(out_path)
+    existing_by_exp: dict[str, dict[str, Any]] = {}
+    if merge_existing and target.is_file():
+        try:
+            prev_payload = json.loads(target.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            prev_payload = {}
+        for item in prev_payload.get("experiments", []) if isinstance(prev_payload, dict) else []:
+            if isinstance(item, dict) and item.get("experiment_id"):
+                existing_by_exp[str(item["experiment_id"])] = item
+
     result_by_exp: dict[str, Any] = {}
     if results is not None:
         for res in results:
@@ -332,17 +415,37 @@ def write_sweep_manifest(
     for cfg in configs:
         exp_id = str(_get_field(cfg, "experiment_id", ""))
         res = result_by_exp.get(exp_id)
+        prev = existing_by_exp.get(exp_id)
+        if res is not None:
+            status = str(_get_field(res, "status", "PLANNED"))
+            cache_state = str(_get_field(res, "cache_state", ""))
+            run_id = str(_get_field(res, "run_id", "")) or str(_get_field(cfg, "run_id", ""))
+            summary_path = _get_field(res, "run_summary_path", None)
+        elif prev is not None:
+            status = str(prev.get("status", "PLANNED"))
+            cache_state = prev.get("cache_state")
+            run_id = str(prev.get("run_id", "")) or str(_get_field(cfg, "run_id", ""))
+            summary_path = prev.get("run_summary_path")
+        else:
+            status = "PLANNED"
+            cache_state = None
+            run_id = str(_get_field(cfg, "run_id", ""))
+            summary_path = None
         entry: dict[str, Any] = {
             "experiment_id": exp_id,
-            "run_id": str(_get_field(cfg, "run_id", "")),
+            "run_id": run_id,
             "config_hash": str(_get_field(cfg, "config_hash", "")),
             "pipeline": _to_serializable(_get_field(cfg, "pipeline", {})),
-            "status": str(_get_field(res, "status", "PLANNED")) if res is not None else "PLANNED",
-            "cache_state": str(_get_field(res, "cache_state", "")) if res is not None else None,
+            "status": status,
+            "cache_state": cache_state,
         }
+        if summary_path is not None:
+            entry["run_summary_path"] = str(summary_path)
         entries.append(entry)
 
-    target = Path(out_path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps({"n_experiments": len(entries), "experiments": entries}, indent=2), encoding="utf-8")
+    target.write_text(
+        json.dumps({"n_experiments": len(entries), "experiments": entries}, indent=2),
+        encoding="utf-8",
+    )
     return target
