@@ -1,6 +1,8 @@
 """Plan pinned Copernicus GLO-30 inputs and prepare an ISCE ellipsoidal DEM."""
 
 import json
+import os
+import sys
 from hashlib import sha256
 from math import ceil, floor, isfinite
 from pathlib import Path
@@ -147,10 +149,32 @@ def _render_isce(isceobj, gdal, heights, destination: Path, final_path: Path) ->
                 raise ValueError("ISCE VRT does not read the prepared DEM pixels")
 
 
+def _expose_proj_gdal_env() -> None:
+    """Expose env-local PROJ and GDAL data paths for standalone Python invocations."""
+    proj_dir = Path(sys.prefix) / "share" / "proj"
+    gdal_dir = Path(sys.prefix) / "share" / "gdal"
+    gdal_plugins = Path(sys.prefix) / "lib" / "gdalplugins"
+    if proj_dir.is_dir():
+        os.environ.setdefault("PROJ_DATA", str(proj_dir))
+        os.environ.setdefault("PROJ_LIB", str(proj_dir))
+    if gdal_dir.is_dir():
+        os.environ.setdefault("GDAL_DATA", str(gdal_dir))
+    if gdal_plugins.is_dir():
+        os.environ.setdefault("GDAL_DRIVER_PATH", str(gdal_plugins))
+
+
 def _build_dem(tiles: tuple[Path, ...], geoid: Path, bounds, destination: Path, final_path: Path):
+    _expose_proj_gdal_env()
     import isce  # Registers the ISCE2 components.
     import isceobj
     from osgeo import gdal, osr
+
+    proj_dir = Path(sys.prefix) / "share" / "proj"
+    gdal_dir = Path(sys.prefix) / "share" / "gdal"
+    if proj_dir.is_dir():
+        osr.SetPROJSearchPaths([str(proj_dir)])
+    if gdal_dir.is_dir():
+        gdal.SetConfigOption("GDAL_DATA", str(gdal_dir))
 
     with gdal.ExceptionMgr(), osr.ExceptionMgr():
         grids = [_horizontal_grid(gdal, osr, tile) for tile in tiles]
