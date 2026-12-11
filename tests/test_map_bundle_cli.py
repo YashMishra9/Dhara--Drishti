@@ -298,3 +298,99 @@ def test_export_map_bundle_accepts_gate_verdict_runs_and_int4_cli(tmp_path: Path
     assert proc_int4.returncode == 0, proc_int4.stderr
     int4_report = json.loads((int4_out / "int4_report.json").read_text(encoding="utf-8"))
     assert int4_report["status"] == "PASSED"
+
+
+def test_load_manifest_recovers_placeholder_zero_reference_rc(tmp_path: Path) -> None:
+    pytest.importorskip("pyproj")
+    from pyproj import Transformer
+
+    manifest_json = _create_mod06_output(tmp_path)
+    raw = json.loads(manifest_json.read_text(encoding="utf-8"))
+    # Project pixel (row=9, col=11) into WGS84 so placeholder [0, 0] should resolve to [9, 11].
+    a, _, c, _, e, f = raw["transform"]
+    x_utm = c + 11 * a
+    y_utm = f + 9 * e
+    lon, lat = Transformer.from_crs(
+        f"EPSG:{raw['crs_epsg']}", "EPSG:4326", always_xy=True
+    ).transform(x_utm, y_utm)
+    raw["reference_rc"] = [0, 0]
+    raw["reference_latlon"] = [lat, lon]
+    manifest_json.write_text(json.dumps(raw), encoding="utf-8")
+
+    hydrated = load_deformation_product_manifest(manifest_json)
+    assert hydrated.reference_rc == (9, 11)
+
+
+@pytest.mark.skipif(
+    not HAS_GEO_AND_MPL,
+    reason="Requires rasterio, pyproj, and matplotlib for X1 NISAR CLI check",
+)
+def test_export_map_bundle_and_int4_cli_x1_nisar_raster(tmp_path: Path) -> None:
+    import rasterio
+    from rasterio.transform import from_origin
+
+    manifest_json = _create_mod06_output(tmp_path)
+    nisar_tif = tmp_path / "synthetic_nisar_gunw.tif"
+    yy, xx = np.mgrid[0:16, 0:16]
+    nisar_arr = (-25.0 * np.exp(-((yy - 8.0) ** 2 + (xx - 8.0) ** 2) / (2 * 3.0**2))).astype(
+        np.float32
+    )
+    with rasterio.open(
+        nisar_tif,
+        "w",
+        driver="GTiff",
+        height=16,
+        width=16,
+        count=1,
+        dtype="float32",
+        crs="EPSG:32643",
+        transform=from_origin(700000.0, 3170000.0, 25.0, 25.0),
+        nodata=float("nan"),
+    ) as dst:
+        dst.write(nisar_arr, 1)
+
+    bundle_out = tmp_path / "bundle_x1"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            str(manifest_json),
+            str(bundle_out),
+            "--nisar-raster",
+            str(nisar_tif),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    summary = json.loads((bundle_out / "map_bundle_summary.json").read_text(encoding="utf-8"))
+    assert Path(summary["x1_summary_json"]).is_file()
+    assert Path(summary["x1_figure_png"]).is_file()
+    assert Path(summary["x1_aligned_geotiff"]).is_file()
+    assert summary["x1_overlap_pct"] == pytest.approx(100.0)
+
+    int4_out = tmp_path / "int4_x1"
+    proc_int4 = subprocess.run(
+        [
+            sys.executable,
+            str(REPO_ROOT / "scripts" / "verify_int4_release.py"),
+            "--city-manifest",
+            str(manifest_json),
+            str(REPO_ROOT / "configs" / "cities" / "delhi_ncr.yaml"),
+            "C",
+            "--out-dir",
+            str(int4_out),
+            "--nisar-raster",
+            str(nisar_tif),
+            "--repo-root",
+            str(REPO_ROOT),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc_int4.returncode == 0, proc_int4.stderr
+    int4_report = json.loads((int4_out / "int4_report.json").read_text(encoding="utf-8"))
+    assert int4_report["status"] == "PASSED"
+    assert "X1_nisar_overlay" in int4_report["checks_passed"]
