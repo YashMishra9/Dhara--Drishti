@@ -115,22 +115,34 @@ A structured comparison of candidate tools ([Data and Research](docs/DATA_AND_RE
 ```text
 Dhara-Drishti/
 ├── .gitignore
-├── README.md
 ├── AGENTS.md
 ├── CONTRIBUTING.md
-└── docs/
-    ├── DOC01_PROJECT_DEFINITION.md
-    ├── DOC02_SYSTEM_ARCHITECTURE.md
-    ├── DOC03_MODULE_BREAKDOWN.md
-    ├── DOC04_IMPLEMENTATION_PLAN.md
-    ├── DATA_AND_RESEARCH.md
-    ├── EVALUATION_PROTOCOL.md
-    ├── TEAM_AND_TASKS.md
-    ├── PROJECT_STATUS.md
-    └── DECISION_LOG.md
+├── README.md
+├── environment.yml
+├── pyproject.toml
+├── requirements-cpu.lock
+├── configs/
+│   ├── cities/             # Approved city configurations (e.g., delhi_ncr.yaml)
+│   ├── evaluation/         # Published B1 hotspot & reference presets
+│   ├── experiments/        # Baseline (baseline_b0.yaml) experiment specs
+│   ├── gates/              # Locked quality-gate config (quality_gate.yaml)
+│   ├── proposals/          # Candidate PH-02 city audits (ahmedabad, kolkata, delhi_ncr)
+│   └── sweeps/             # Budget sweep grids (delhi_ncr_d3.yaml)
+├── docs/
+│   ├── DOC01_PROJECT_DEFINITION.md
+│   ├── DOC02_SYSTEM_ARCHITECTURE.md
+│   ├── DOC03_MODULE_BREAKDOWN.md
+│   ├── DOC04_IMPLEMENTATION_PLAN.md
+│   ├── DATA_AND_RESEARCH.md
+│   ├── EVALUATION_PROTOCOL.md
+│   ├── TEAM_AND_TASKS.md
+│   ├── PROJECT_STATUS.md
+│   ├── DECISION_LOG.md
+│   └── evidence/           # Verified PH-02..PH-06 JSON/CSV metrics and manifests
+├── scripts/                # Pipeline, sweep, evaluation, map-export, and INT-4 CLIs
+├── src/dhara_drishti/      # Implemented MOD-01..MOD-09 & integration packages
+└── tests/                  # Deterministic unit + WSL2 CPU integration test suite
 ```
-
-*Note: Implementation directories (`src/`, `configs/`, `tests/`, `scripts/`) are proposed in [Module Breakdown](docs/DOC03_MODULE_BREAKDOWN.md) and do not exist yet.*
 
 ---
 
@@ -153,8 +165,6 @@ Dhara-Drishti/
 ---
 
 ## 10. Setup Instructions
-
-**Status:** Pending — implementation and environment initialization have not started yet.
 
 Create a Python 3.11 environment and install the locked CPU dependencies from the repository root.
 
@@ -209,7 +219,31 @@ python scripts/run_pipeline.py configs/cities/delhi_ncr.yaml configs/experiments
 
 This checks the plan, checkpoint granule IDs, SAFE manifest presence, and free-space floors. The normal runner verifies file checksums and processing tools. Start it without `--check-staged` after PH-01 through PH-03 are complete, the pilot is staged, and processing scratch capacity is verified.
 
-Ahmedabad and Kolkata have catalog-backed YAML candidates under `configs/proposals/`. They describe PH-02 audit areas and windows. Processing windows, burst footprints, and stable reference points need review before PH-08, which depends on PH-07.
+Ahmedabad and Kolkata have catalog-backed YAML candidates under `configs/proposals/` describing `PH-02` audit areas and windows, with SAR coherence reference screening performed during `PH-08`.
+
+### Running Sweeps, Gate Evaluation, Map Exports, and Integration Checks
+
+```sh
+# 1. Execute D3 lever sweeps through the shared runner (MOD-07)
+python scripts/run_sweep.py configs/cities/delhi_ncr.yaml configs/experiments/baseline_b0.yaml \
+  configs/sweeps/delhi_ncr_d3.yaml --input-manifest /path/to/staged_coreg_input_manifest.json \
+  --output-dir outputs/sweeps --resume
+
+# 2. Evaluate completed runs against the locked DEC-12 quality gate (MOD-08)
+python scripts/run_ph07_sweep_eval.py --city-config configs/cities/delhi_ncr.yaml \
+  --gate-config configs/gates/quality_gate.yaml --b1-config configs/evaluation/b1_hotspots.yaml \
+  --baseline-dir /path/to/b0_bundle --output-dir outputs/eval --candidate-dirs /path/to/D3-001
+
+# 3. Export geocoded GeoTIFFs (EPSG UTM), figures, Pareto plot, and X2 CGWB overlay (MOD-09)
+python scripts/export_map_bundle.py /path/to/deformation_manifest.json outputs/maps \
+  --city configs/cities/delhi_ncr.yaml --eval-json outputs/eval/gate_verdict.json \
+  --cgwb-wells-json /path/to/cgwb_wells.json --evaluation-grade C
+
+# 4. Run INT-1..INT-4 release & repository hygiene checks
+python -m dhara_drishti.integration
+python scripts/verify_int4_release.py --city-manifest /path/to/deformation_manifest.json \
+  configs/cities/delhi_ncr.yaml C --out-dir outputs/int4_release --eval-json outputs/eval/gate_verdict.json
+```
 
 ## 11. Team Members
 
@@ -218,15 +252,15 @@ Ahmedabad and Kolkata have catalog-backed YAML candidates under `configs/proposa
 - **Saksham** (`WS-C`) — Evaluation, reference data, GNSS validation, cross-city analysis (`MOD-08`)
 - **Shivani** (`WS-D`) — Mapping, visualisation, cost accounting, integration (`MOD-09`, `INT-1`–`INT-4`)
 
-Primary workstream and module allocations are confirmed (`DEC-17`); PR reviewers and secondary support remain `TBD`. See [Team and Tasks](docs/TEAM_AND_TASKS.md).
+Primary workstream and module allocations are confirmed (`DEC-17`), with temporary `M1`/backup review delegation in `DEC-18` and `PH-08` execution handover to `WS-B` (`DEC-20`, while `WS-C` retains evaluation). See [Team and Tasks](docs/TEAM_AND_TASKS.md) and [PH-08 Handover](docs/PH08_HANDOVER.md).
 
 ---
 
 ## 12. Current Project Status
 
-- **Current Phase:** **`PH-01`** implementation is underway. **`PH-02`** catalog auditing is available, with real SAR stack verification pending.
-- **Coding Status:** Not started; zero source modules, configs, or experimental results exist.
-- **Next Major Coding Milestone:** **`PH-04` (`M4`)** — Establish a reproducible conventional baseline (`B0`) for the approved pilot city before attempting optimisation.
+- **Completed (`PH-01`–`PH-06`):** CPU environment (`M1`), live catalog/smoke/CGWB/GNSS audits (`M2`), 61-epoch Delhi NCR pilot staging (`M3`), reproducible 230-pair conventional `B0` baseline (`M4`, `934,462` valid pixels, `-87.26 mm/yr` peak `LOS`), `PH-05` `B1` sanity check (`PASS`, `sigma_stable = 3.824 mm/yr`), and `PH-06` `SNAPHU` bottleneck diagnosis + locked `DEC-12` quality gate (`M6`).
+- **In Progress (`PH-07`–`PH-08`):** Delhi NCR `D3` parameter sweeps (`configs/sweeps/delhi_ncr_d3.yaml`), `B0` stack-length scaling curve (`N=15/30/45/61`), and `PH-08` multi-city execution for Ahmedabad and Kolkata (`DEC-20`).
+- **Queued (`PH-09`–`PH-10`):** Multi-city `MOD-09` map bundles + optional `X2` CGWB overlays (`DEL-06`/`DEL-07`) and final `PH-10` test/documentation release audit (`DEL-08`).
 
 See [Project Status](docs/PROJECT_STATUS.md) for the complete status summary and unresolved-items register.
 

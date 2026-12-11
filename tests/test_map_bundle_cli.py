@@ -220,3 +220,81 @@ def test_export_map_bundle_cli_x2_cgwb_wells_json(tmp_path: Path) -> None:
     assert summary["x2_matched_wells"] >= 1
     assert Path(summary["x2_summary_json"]).is_file()
     assert Path(summary["x2_figure_png"]).is_file()
+
+
+@pytest.mark.skipif(
+    not HAS_GEO_AND_MPL,
+    reason="Requires rasterio, pyproj, and matplotlib for INT-4 release CLI",
+)
+def test_export_map_bundle_accepts_gate_verdict_runs_and_int4_cli(tmp_path: Path) -> None:
+    manifest_json = _create_mod06_output(tmp_path)
+    gate_verdict_path = tmp_path / "gate_verdict.json"
+    gate_verdict_path.write_text(
+        json.dumps(
+            {
+                "gate_config": {"status": "LOCKED"},
+                "runs": [
+                    {
+                        "experiment_id": "B0",
+                        "city_id": "delhi_ncr",
+                        "cache_state": "cold",
+                        "gate_verdict": "BASELINE",
+                        "validation_grade": "C",
+                        "computational_cost": {
+                            "compute_wall_sec": 300.0,
+                            "download_time_sec": 40.0,
+                            "peak_rss_gb": 1.2,
+                        },
+                        "output_quality_vs_b0": {
+                            "rmse_mmyr": 0.0,
+                            "bias_mmyr": 0.0,
+                            "valid_pixel_retention_pct": 100.0,
+                        },
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    bundle_out = tmp_path / "bundle_runs"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            str(manifest_json),
+            str(bundle_out),
+            "--eval-json",
+            str(gate_verdict_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    summary = json.loads((bundle_out / "map_bundle_summary.json").read_text(encoding="utf-8"))
+    assert summary["int3_status"] == "PASSED"
+
+    int4_script = REPO_ROOT / "scripts" / "verify_int4_release.py"
+    int4_out = tmp_path / "int4_out"
+    proc_int4 = subprocess.run(
+        [
+            sys.executable,
+            str(int4_script),
+            "--city-manifest",
+            str(manifest_json),
+            str(REPO_ROOT / "configs" / "cities" / "delhi_ncr.yaml"),
+            "C",
+            "--out-dir",
+            str(int4_out),
+            "--eval-json",
+            str(gate_verdict_path),
+            "--repo-root",
+            str(REPO_ROOT),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc_int4.returncode == 0, proc_int4.stderr
+    int4_report = json.loads((int4_out / "int4_report.json").read_text(encoding="utf-8"))
+    assert int4_report["status"] == "PASSED"
