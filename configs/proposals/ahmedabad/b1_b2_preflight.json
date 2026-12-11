@@ -3,7 +3,7 @@
   "city_id": "ahmedabad",
   "status": "PREFLIGHT_VERIFIED_PENDING_PH08_EXECUTION",
   "b1_literature_reference": {
-    "citation": "Pandit et al., 2025 (ISPRS Annals of the Photogrammetry, Remote Sensing and Spatial Information Sciences)",
+    "citation": "Pandit et al., 2025 (ISPRS Annals of the Photogrammetry, Remote Sensing and Spatial Information Sciences, X-G-2025, 613-622)",
     "title": "Mapping Land Subsidence in Ahmedabad City, India: Interpreting InSAR-Derived Land Subsidence with Auxiliary Data",
     "method": "Sentinel-1 C-band SBAS-InSAR",
     "documented_corridors": [
@@ -15,11 +15,16 @@
     ],
     "reported_peak_rate_mmyr_range": [-35.0, -30.0],
     "geometry": "LOS",
-    "hotspot_polygons_status": "PENDING_FULL_PAPER_DIGITIZATION (exact WGS84/UTM bounds not invented)"
+    "b1_hotspots_preset": "configs/evaluation/b1_hotspots.yaml",
+    "encoded_zones": [
+      "Ahmedabad_SE_Vatwa_Corridor ([72.59, 22.95, 72.65, 23.02], -20 to -35 mm/yr)",
+      "Ahmedabad_SW_Edge ([72.50, 22.97, 72.56, 23.05], -15 to -35 mm/yr)"
+    ],
+    "hotspot_polygons_status": "INITIAL_BOXES_ENCODED_IN_B1_HOTSPOTS_YAML (full paper vector digitization optional post-PH08)"
   },
   "b2_licsar_status": {
     "covering_frame": null,
-    "note": "No active COMET-LiCSAR frame covering Ahmedabad track 34 in docs/evidence/ph02/licsar_frames.csv; verify HyP3 or regional frame separately if needed."
+    "note": "No active COMET-LiCSAR frame covering Ahmedabad track 34 in docs/evidence/ph02/licsar_frames.csv; Grade C evaluation in PH-08 relies on Pandit et al. (2025) B1 checks + stable-area noise floor (or optional ASF HyP3 pairs if needed)."
   },
   "dem_bundle_readiness": {
     "sources_json": "sources.json",

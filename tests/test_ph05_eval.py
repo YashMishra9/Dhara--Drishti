@@ -253,6 +253,7 @@ class TestB1HotspotsAndPh05Eval(unittest.TestCase):
                         {"stage_name": "download", "kind": "download", "wall_sec": 42.5},
                         {"stage_name": "tops_stack", "kind": "compute", "wall_sec": 150.0},
                         {"stage_name": "snaphu", "kind": "compute", "wall_sec": 300.0},
+                        {"stage_name": "inversion_velocity", "kind": "detail", "wall_sec": 95.0},
                     ]
                 ),
                 encoding="utf-8",
@@ -271,6 +272,13 @@ class TestB1HotspotsAndPh05Eval(unittest.TestCase):
             self.assertEqual(summary["cost_summary"]["compute_wall_sec"], 450.0)
             self.assertEqual(summary["cost_summary"]["peak_rss_gb"], 1.25)
             self.assertEqual(summary["cost_summary"]["stage_wall_sec"]["snaphu"], 300.0)
+            self.assertNotIn("inversion_velocity", summary["cost_summary"]["stage_wall_sec"])
+            self.assertAlmostEqual(
+                sum(summary["cost_summary"]["stage_share_pct"].values()), 100.0, delta=0.1
+            )
+            self.assertAlmostEqual(
+                sum(summary["cost_summary"]["phase_bucket_share_pct"].values()), 100.0, delta=0.1
+            )
 
 
 if __name__ == "__main__":

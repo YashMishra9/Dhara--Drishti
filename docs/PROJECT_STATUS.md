@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** Dhara-Drishti (`EYICPS#50` — Land Subsidence Mapping)  
-**Document Version:** 0.3 | **Current Phase:** Documentation Foundation Complete -> Ready for `PH-01` (Repository & Environment Setup — Not Started) | **Last Updated:** 2026-12-07
+**Document Version:** 0.4 | **Current Phase:** `PH-01`–`PH-06` Complete -> Active in `PH-07` (Delhi NCR `D3` Sweeps) & `PH-08` (Multi-City Preflight) | **Last Updated:** 2026-12-11
 
 ---
 
@@ -11,11 +11,11 @@
 |---|---|
 | **Challenge ID** | `EYICPS#50` (Sustainability / Urban — Environment) |
 | **Primary Direction** | `D3` — Budgeted Land Subsidence Mapping Pipeline (`CONFIRMED`) |
-| **Initial Target Cities** | Delhi NCR (`PROPOSED` Pilot), Kolkata, Ahmedabad (`CONFIRMED` target list) |
-| **Provisional Stack** | `asf_search` + `burst2safe` -> `ISCE2 topsStack` + `SNAPHU`/`tophu` -> `MintPy` (`PROPOSED`; `GMTSAR` fallback) |
-| **Team Members** | Yash Mishra (`WS-B`), Sohan (`WS-A`), Saksham (`WS-C`), Shivani (`WS-D`); PR reviewers & secondary support `TBD` |
-| **Repo & Env Setup (`PH-01`)** | **In Progress** (CPU setup verified on native Windows, local Ubuntu WSL2, and Ubuntu CI; remaining team laptop checks pending) |
-| **Experimental Results** | **None** (zero baseline runs or benchmarks exist) |
+| **Initial Target Cities** | Delhi NCR (`CONFIRMED` Pilot, `DEC-10` / `DEC-19`), Kolkata, Ahmedabad (`CONFIRMED` target list) |
+| **Provisional Stack** | `asf_search` + `burst2safe` -> `ISCE2 topsStack` + `SNAPHU` (`tophu` verified fallback) -> `MintPy` (`CONFIRMED` `DEC-09`; `GMTSAR` / `HyP3` / `LiCSAR` fallbacks) |
+| **Team Members** | Yash Mishra (`WS-B`), Sohan (`WS-A`), Saksham (`WS-C`), Shivani (`WS-D`); primary PR pairings + `DEC-18` temporary `WS-C` backup reviewers recorded |
+| **Repo & Env Setup (`PH-01`)** | **Complete** (closed `2026-12-10` under `M1` / `DEC-18`; Windows, WSL2, and Ubuntu CI verified) |
+| **Experimental Results** | **`PH-04`–`PH-06` Complete:** Delhi NCR `B0` (`934,462` valid px, `-87.26 mm/yr` peak, `27,697.4 s` compute), `B1` (`PASS`), `sigma_stable = 3.824 mm/yr`, bottleneck `filtering_unwrapping` (`47.58%`) -> locked `DEC-12` gate for `PH-07` `D3` sweeps |
 
 ---
 
@@ -23,8 +23,8 @@
 
 - **Phase Convention (`DOC04` aligned):**
   - **Documentation Foundation (`Complete`):** Core architecture, module contracts, evaluation protocol, research comparison, and unresolved-items audit completed.
-  - **`PH-01` ? Repository & Environment Setup (In Progress)** ? CPU Python package, config loader, profiler and hardware snapshot are available.
-- **Implementation Status:** WS-A added catalog audit, staged-input validation and a single-run orchestration contract. Candidate authenticated burst2safe staging and ISCE2 topsStack co-registration run through the WS-A entry point in mocked integration tests. The real-input preflight probe exited before acquisition because Earthdata credentials and Linux/WSL2 SAR binaries are unavailable. The approved pilot dataset and WS-B disk-reader/MintPy handoff remain open.
+  - **`PH-01`–`PH-06` (`Complete`, `M1`–`M6`):** CPU environment (`M1`), stack smoke/CGWB/GNSS audits (`M2`), 61-epoch Delhi staging (`M3`), 230-pair `B0` execution (`M4`), `B1`/`sigma_stable` evaluation (`M5`), and `SNAPHU` bottleneck diagnosis + `DEC-12` gate lock (`M6`) completed.
+  - **`PH-07`–`PH-08` (`In Progress`):** Delhi NCR controlled `D3` parameter sweeps (`configs/sweeps/delhi_ncr_d3.yaml`), scaling curve planner, and Ahmedabad/Kolkata DEM/CGWB preflight active on `main`.
 
 ---
 
@@ -53,7 +53,7 @@ Locked in [DECISION_LOG.md](DECISION_LOG.md):
 
 ## 5. Work in Progress
 
-- **WS-A:** Verify the real SAR toolchain on Linux/WSL2 and complete the catalog and pilot checks for `PH-02`?`PH-03`. Native Windows on the current host supports the Python test suite.
+- **WS-B / WS-A / WS-C (`PH-07`–`PH-08`):** Execute Delhi NCR `D3` budget sweeps (`scripts/run_sweep.py`, `configs/sweeps/delhi_ncr_d3.yaml`) and evaluate cost-quality gate verdicts (`scripts/run_ph07_sweep_eval.py`) under locked `DEC-12`, alongside Ahmedabad/Kolkata `PH-08` reference screening.
 
 ---
 
@@ -75,8 +75,8 @@ Locked in [DECISION_LOG.md](DECISION_LOG.md):
 
 ## 7. Next Immediate Actions
 
-1. **Carry the approved pilot forward.** Use the DEC-10/DEC-11/DEC-15 configuration and archived PH-03 evidence for the separately tracked PH-04 baseline.
-2. **Apply reviewer coverage:** Use the recorded primary pairings and temporary DEC-18 coverage in [TEAM_AND_TASKS.md](TEAM_AND_TASKS.md).
+1. **Execute `PH-07` sweeps & gate evaluation (`WS-B` / `WS-C`):** Run `delhi_ncr_d3.yaml` and scaling curve variants against the locked `DEC-12` gate ([quality_gate.yaml](../configs/gates/quality_gate.yaml)).
+2. **Prepare `PH-08` city configurations (`WS-A` / `WS-C`):** Complete multi-epoch SAR coherence screening on candidate `reference_latlon` coordinates for Ahmedabad and Kolkata before SLC burst staging.
 
 ---
 
