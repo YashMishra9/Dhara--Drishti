@@ -75,9 +75,13 @@ def test_mod02_cost_ledger_and_mod08_report_interop(tmp_path: Path) -> None:
     from dhara_drishti.telemetry.profiler import CostLedger, profile_stage
 
     ledger = CostLedger(run_id="int_run_01", config_hash="0123456789abcdef")
-    with profile_stage("mapping_geotiff_export", tmp_path, ledger, module_id="MOD-09", kind="compute"):
+    with profile_stage(
+        "mapping_geotiff_export", tmp_path, ledger, module_id="MOD-09", kind="compute"
+    ):
         pass
-    assert any(s.stage_name == "mapping_geotiff_export" and s.module_id == "MOD-09" for s in ledger.stages)
+    assert any(
+        s.stage_name == "mapping_geotiff_export" and s.module_id == "MOD-09" for s in ledger.stages
+    )
 
     b0_eval = PairedEvaluationResult(
         run_id="r0",
@@ -199,8 +203,16 @@ def test_int2_and_int3_contract_verification(tmp_path: Path) -> None:
                 "cache_state": "cold",
                 "gate_verdict": "BASELINE",
                 "validation_grade": "C",
-                "computational_cost": {"compute_wall_sec": 400.0, "download_time_sec": 90.0, "peak_rss_gb": 6.0},
-                "output_quality_vs_b0": {"rmse_mmyr": 0.0, "bias_mmyr": 0.0, "valid_pixel_retention_pct": 100.0},
+                "computational_cost": {
+                    "compute_wall_sec": 400.0,
+                    "download_time_sec": 90.0,
+                    "peak_rss_gb": 6.0,
+                },
+                "output_quality_vs_b0": {
+                    "rmse_mmyr": 0.0,
+                    "bias_mmyr": 0.0,
+                    "valid_pixel_retention_pct": 100.0,
+                },
             },
             {
                 "experiment_id": "EXP-01",
@@ -208,8 +220,16 @@ def test_int2_and_int3_contract_verification(tmp_path: Path) -> None:
                 "cache_state": "cold",
                 "gate_verdict": "PASS",
                 "validation_grade": "C",
-                "computational_cost": {"compute_wall_sec": 180.0, "download_time_sec": 90.0, "peak_rss_gb": 4.2},
-                "output_quality_vs_b0": {"rmse_mmyr": 1.2, "bias_mmyr": -0.1, "valid_pixel_retention_pct": 94.0},
+                "computational_cost": {
+                    "compute_wall_sec": 180.0,
+                    "download_time_sec": 90.0,
+                    "peak_rss_gb": 4.2,
+                },
+                "output_quality_vs_b0": {
+                    "rmse_mmyr": 1.2,
+                    "bias_mmyr": -0.1,
+                    "valid_pixel_retention_pct": 94.0,
+                },
             },
         ]
         rep3 = verify_int3_sweeps_and_gates(
@@ -221,7 +241,13 @@ def test_int2_and_int3_contract_verification(tmp_path: Path) -> None:
 
     # Unpaired candidate fails INT-3
     rep3_fail = verify_int3_sweeps_and_gates(
-        eval_results=[{"experiment_id": "EXP-NOQUAL", "city_id": "delhi_ncr", "computational_cost": {"compute_wall_sec": 50.0}}],
+        eval_results=[
+            {
+                "experiment_id": "EXP-NOQUAL",
+                "city_id": "delhi_ncr",
+                "computational_cost": {"compute_wall_sec": 50.0},
+            }
+        ],
         figure_out_path=tmp_path / "int3_bad" / "bad.png",
     )
     assert rep3_fail.status == "FAILED"
@@ -323,8 +349,7 @@ def test_full_e2e_mod01_to_mod09_chain(tmp_path: Path) -> None:
                 1j
                 * (
                     speckle
-                    - (4.0 * np.pi / wavelength)
-                    * ((vel_rel * ((d - t0).days / 365.25)) / 1000.0)
+                    - (4.0 * np.pi / wavelength) * ((vel_rel * ((d - t0).days / 365.25)) / 1000.0)
                 )
             )
             for d in epoch_dates
@@ -471,3 +496,76 @@ def test_full_e2e_mod01_to_mod09_chain(tmp_path: Path) -> None:
     assert rep4.status == "PASSED", rep4.checks_failed
 
 
+def test_integration_cli_with_configs_and_eval_json(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    repo_root = Path(__file__).resolve().parents[1]
+    eval_path = tmp_path / "gate_verdict.json"
+    eval_path.write_text(
+        json.dumps(
+            {
+                "runs": [
+                    {
+                        "experiment_id": "B0",
+                        "city_id": "delhi_ncr",
+                        "cache_state": "cold",
+                        "gate_verdict": "BASELINE",
+                        "validation_grade": "B",
+                        "computational_cost": {
+                            "compute_wall_sec": 300.0,
+                            "download_time_sec": 0.0,
+                            "peak_rss_gb": 4.6,
+                        },
+                        "output_quality_vs_b0": {
+                            "rmse_mmyr": 0.0,
+                            "bias_mmyr": 0.0,
+                            "valid_pixel_retention_pct": 100.0,
+                        },
+                    },
+                    {
+                        "experiment_id": "D3-002",
+                        "city_id": "delhi_ncr",
+                        "cache_state": "warm_coreg",
+                        "gate_verdict": "FAIL",
+                        "validation_grade": "B",
+                        "computational_cost": {
+                            "compute_wall_sec": 240.0,
+                            "download_time_sec": 0.0,
+                            "peak_rss_gb": 4.2,
+                        },
+                        "output_quality_vs_b0": {
+                            "rmse_mmyr": 2.95,
+                            "bias_mmyr": 0.06,
+                            "valid_pixel_retention_pct": 99.9,
+                        },
+                    },
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    out_dir = tmp_path / "cli_out"
+    cmd = [
+        sys.executable,
+        "-m",
+        "dhara_drishti.integration",
+        "--city-config",
+        str(repo_root / "configs" / "cities" / "delhi_ncr.yaml"),
+        "--experiment-config",
+        str(repo_root / "configs" / "experiments" / "baseline_b0.yaml"),
+    ]
+    if HAS_MATPLOTLIB:
+        cmd.extend(["--eval-json", str(eval_path), "--out-dir", str(out_dir)])
+    else:
+        cmd.extend(["--out-dir", str(out_dir)])
+
+    proc = subprocess.run(cmd, cwd=repo_root, capture_output=True, text=True, check=False)
+    assert proc.returncode == 0, proc.stderr
+    report = json.loads((out_dir / "integration_report.json").read_text(encoding="utf-8"))
+    assert report["int1"]["status"] == "PASSED"
+    assert "config_hash" in report["int1"]["details"]
+    if HAS_MATPLOTLIB:
+        assert report["int3"]["status"] == "PASSED"
+        assert (out_dir / "int3_cost_quality.png").is_file()

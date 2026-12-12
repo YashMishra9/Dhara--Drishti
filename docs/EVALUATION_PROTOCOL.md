@@ -1,7 +1,7 @@
 # Evaluation Protocol
 
 **Project:** Dhara-Drishti (`EYICPS#50`)  
-**Document Version:** 0.2 | **Status:** `PROPOSED` (Thresholds `TO BE DEFINED AFTER BASELINE`) | **Last Updated:** 2026-12-07
+**Document Version:** 0.4 | **Status:** `LOCKED` (`DEC-12` Gate Thresholds Calibrated in `PH-06` & Enforced via `configs/gates/quality_gate.yaml`) | **Last Updated:** 2026-12-12
 
 ---
 

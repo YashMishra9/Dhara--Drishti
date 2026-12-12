@@ -1,7 +1,7 @@
 # Team and Tasks
 
 **Project:** Dhara-Drishti (`EYICPS#50`)  
-**Document Version:** 0.4 | **Status:** `CONFIRMED` (Primary Workstreams, Modules & Peer-Reviewer Pairings Confirmed; Secondary Support `TBD`) | **Last Updated:** 2026-12-09
+**Document Version:** 0.5 | **Status:** `CONFIRMED` (Primary Workstreams, Modules & Peer-Reviewer Pairings Confirmed; Secondary Support `TBD`) | **Last Updated:** 2026-12-12
 
 ---
 
@@ -53,15 +53,15 @@ Rather than splitting the four-member team into four incompatible personal proto
 
 | Module ID | Module Name | Architecture Component(s) | Workstream | Primary Owner | Secondary Reviewer | Current Status |
 |---|---|---|---|---|---|---|
-| `MOD-01` | `config` | `ARC-01` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `PROPOSED` |
-| `MOD-02` | `telemetry` | `ARC-10` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `PROPOSED` |
-| `MOD-03` | `acquisition` | `ARC-02` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `COMPLETE` (minimum viable) |
-| `MOD-04` | `preprocessing` | `ARC-03` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `PROPOSED` |
-| `MOD-05` | `interferometry` | `ARC-04`, `ARC-05` | `WS-B` | **Yash Mishra** | **Sohan** (`WS-A`) | `PROPOSED` |
-| `MOD-06` | `deformation` | `ARC-06` | `WS-B` | **Yash Mishra** | **Sohan** (`WS-A`) | `PROPOSED` |
-| `MOD-07` | `orchestrator` | `ARC-07` | `WS-A` (`B0` core) / `WS-B` (`sweeps`) | **Sohan** (`runner.py` `B0` core) & **Yash Mishra** (`sweep.py` sweeps) | **Sohan** ↔ **Yash Mishra** | `PROPOSED` |
-| `MOD-08` | `evaluation` | `ARC-09` | `WS-C` | **Saksham** | **Shivani** (`WS-D`) | `PROPOSED` |
-| `MOD-09` | `mapping` | `ARC-08` | `WS-D` | **Shivani** | **Saksham** (`WS-C`) | `PROPOSED` |
+| `MOD-01` | `config` | `ARC-01` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `IMPLEMENTED` / `VERIFIED` (`DEC-12` gate + `M1`) |
+| `MOD-02` | `telemetry` | `ARC-10` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `IMPLEMENTED` / `VERIFIED` (`B0` + live ASF trace) |
+| `MOD-03` | `acquisition` | `ARC-02` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `COMPLETE` (minimum viable; `DEC-20` `PH-08` execution -> `WS-B`) |
+| `MOD-04` | `preprocessing` | `ARC-03` | `WS-A` | **Sohan** | **Yash Mishra** (`WS-B`) | `IMPLEMENTED` / `VERIFIED` (`61`-ep Delhi `topsStack` + GLO-30 DEM) |
+| `MOD-05` | `interferometry` | `ARC-04`, `ARC-05` | `WS-B` | **Yash Mishra** | **Sohan** (`WS-A`) | `IMPLEMENTED` / `VERIFIED` (`230`-pair `B0`, `SNAPHU` / `tophu`) |
+| `MOD-06` | `deformation` | `ARC-06` | `WS-B` | **Yash Mishra** | **Sohan** (`WS-A`) | `IMPLEMENTED` / `VERIFIED` (`MintPy` SBAS `LOS mm/yr` + closure) |
+| `MOD-07` | `orchestrator` | `ARC-07` | `WS-A` (`B0` core) / `WS-B` (`sweeps`) | **Sohan** (`runner.py` `B0` core) & **Yash Mishra** (`sweep.py` sweeps) | **Sohan** ↔ **Yash Mishra** | `IMPLEMENTED` / `ACTIVE` (`runner.py` & `sweep.py` active in `PH-07`) |
+| `MOD-08` | `evaluation` | `ARC-09` | `WS-C` | **Saksham** | **Shivani** (`WS-D`) | `IMPLEMENTED` / `VERIFIED` (`PH-05`–`PH-07` gate + CGWB/B1 checks) |
+| `MOD-09` | `mapping` | `ARC-08` | `WS-D` | **Shivani** | **Saksham** (`WS-C`) | `IMPLEMENTED` / `VERIFIED` (`Delhi B0` GeoTIFFs, Pareto, `X2`, `INT-1`–`INT-4`) |
 
 ---
 

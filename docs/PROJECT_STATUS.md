@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** Dhara-Drishti (`EYICPS#50` — Land Subsidence Mapping)  
-**Document Version:** 0.4 | **Current Phase:** `PH-01`–`PH-06` Complete -> Active in `PH-07` (Delhi NCR `D3` Sweeps) & `PH-08` (Multi-City Preflight) | **Last Updated:** 2026-12-11
+**Document Version:** 0.5 | **Current Phase:** `PH-01`–`PH-06` Complete -> Active in `PH-07` (Delhi NCR `D3` Sweeps & Scaling) & `PH-08` (Multi-City Staging/Prep) | **Last Updated:** 2026-12-12
 
 ---
 
@@ -53,7 +53,7 @@ Locked in [DECISION_LOG.md](DECISION_LOG.md):
 
 ## 5. Work in Progress
 
-- **WS-B / WS-A / WS-C (`PH-07`–`PH-08`):** Execute Delhi NCR `D3` budget sweeps (`scripts/run_sweep.py`, `configs/sweeps/delhi_ncr_d3.yaml`) and evaluate cost-quality gate verdicts (`scripts/run_ph07_sweep_eval.py`) under locked `DEC-12`, alongside Ahmedabad/Kolkata `PH-08` reference screening.
+- **WS-B / WS-A / WS-C / WS-D (`PH-07`–`PH-10` prep):** Executing Delhi NCR `D3` budget sweeps (`D3-001`–`D3-008` via `scripts/run_sweep.py`) and scaling curve (`N=15/30/45/61` planned via `scripts/plan_scaling_curve.py` & `scripts/compile_ph07_scaling.py`) against the locked `DEC-12` gate (`D3-001`–`D3-006` evaluated so far; `D3-007`/`D3-008` running). Multi-city transfer CLI (`scripts/compile_ph08_transfer.py`), `INT-1`–`INT-4` verification (`verify_int4_release.py`, `python -m dhara_drishti.integration`), Delhi `B0` `MOD-09` + `X2` CGWB bundle (`[499, 1113]` ref recovery), and the Next.js frontend (`frontend/`, commit `072d737`) are implemented on `main`; Ahmedabad (`3/58` test SAFEs, `59` orbits, DEM) and Kolkata (`61` orbits, DEM) await post-`PH-07` SAR screening (`reference_latlon`) and full runs under `DEC-20`.
 
 ---
 

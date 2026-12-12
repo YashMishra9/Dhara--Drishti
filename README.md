@@ -1,6 +1,6 @@
 # Dhara-Drishti
 
-> **Project Phase:** Documentation Foundation Complete — Ready for `PH-01` (Repository & Environment Setup) | **Code Implementation:** Not Started
+> **Project Phase:** `PH-01`–`PH-06` Complete (`M1`–`M6`) · `PH-07` Sweeps & `PH-08` Staging Active | **Implementation:** `MOD-01`–`MOD-09`, `INT-1`–`INT-4` & `frontend/` Implemented
 
 **Dhara-Drishti** is an open, documentation-first engineering and research project for the **e-Yantra Innovation Challenge (`EYICPS#50`)**. Its goal is an India-specific study of computational cost, deformation-map quality, and cross-city transferability for a **budgeted land subsidence mapping pipeline** targeting Indian cities on standard laptop-class CPU hardware.
 
@@ -50,28 +50,27 @@ Computational savings will **never** be reported without the corresponding chang
 
 ## 4. Initial Target Cities
 
-1. **Delhi NCR** — `PROPOSED` provisional pilot city (burst-cropped Southwest Delhi / Kapashera–Dwarka–Faridabad corridor, with **Ahmedabad** as backup), pending live Sentinel-1 gap audits, GNSS overlap checks (`DELH`), and team approval in `PH-03`.
-2. **Kolkata** — Mandatory cross-city test of `mm/yr` sensitivity and deltaic C-band coherence limits (`PH-08`).
-3. **Ahmedabad** — Mandatory semi-arid urban test and designated backup pilot (`PH-08`).
+1. **Delhi NCR** — `CONFIRMED` primary pilot city (`DEC-10` / `DEC-19`, burst-cropped Southwest Delhi corridor `[77.00, 28.48, 77.13, 28.62]`, ascending relative orbit `27`, `61` epochs, `0` gaps `>12 d`; `B0` baseline completed `PH-04`–`PH-06`).
+2. **Kolkata** — Mandatory cross-city test of `mm/yr` sensitivity and deltaic C-band coherence limits (`PH-08` handover confirmed `DEC-20`).
+3. **Ahmedabad** — Mandatory semi-arid urban test (`PH-08` handover confirmed `DEC-20`).
 
 All three cities are configured via YAML profiles rather than hardcoded paths so additional Indian cities can be onboarded later.
 
 ---
 
-## 5. Planned Capabilities (`PROPOSED` — Not Yet Implemented)
+## 5. Implemented & Active Capabilities
 
-- Configuration-driven city definitions (AOI geometry, track parameters, study period, processing levers).
-- Reproducible conventional baseline runner (`B0`) with recursive CPU, memory, and 3-tier disk telemetry.
-- Controlled cost-versus-quality experiment harness enforcing pre-registered quality gates.
-- Geocoded line-of-sight (LOS) deformation-rate maps (targeting mm/yr where supported) paired with formal uncertainty and quality/coherence masks.
-- Independent validation checks (stable-area residuals, published hotspot cross-checks, ascending/descending consistency where supported, UNR GNSS checks where time-overlapping, and optional CGWB groundwater context).
-- Cross-city transferability reporting (leave-one-city-out evaluation).
+- Configuration-driven city definitions (AOI geometry, track parameters, study period, processing levers — `MOD-01` `IMPLEMENTED`).
+- Automated SAR catalog gap audits, checksummed SAFE burst staging (`asf_search` + `burst2safe`), orbit retrieval (`sentineleof`), and WGS84 ellipsoidal ISCE DEM preparation (`MOD-03` `IMPLEMENTED`).
+- Reproducible conventional baseline runner (`B0`) and budget sweep orchestrator with recursive CPU, memory, and 3-tier disk telemetry (`MOD-02`, `MOD-04`, `MOD-05`, `MOD-06`, `MOD-07` `IMPLEMENTED`).
+- Controlled cost-versus-quality evaluation harness enforcing pre-registered `DEC-12` quality gates (`MOD-08` `IMPLEMENTED`).
+- Geocoded line-of-sight (`LOS`) deformation-rate GeoTIFF exports (`mm/yr`), uncertainty/quality masks, Pareto plots, multi-city figures, optional `X1`/`X2` overlays, and Next.js web interface in [`frontend/`](frontend/) (`MOD-09`, `INT-1`–`INT-4` `IMPLEMENTED`).
 
-*(All listed capabilities are `PROPOSED` or `UNDER EVALUATION`; none are implemented yet.)*
+*(Core pilot baseline `PH-04`–`PH-06` is complete; `PH-07` Delhi NCR sweeps/scaling, `PH-08` multi-city transfer, multi-city `PH-09` bundles, and final `PH-10` audit remain active or queued.)*
 
 ---
 
-## 6. High-Level Architecture Overview (`PROPOSED`)
+## 6. High-Level Architecture Overview (`IMPLEMENTED`)
 
 ```mermaid
 flowchart LR
@@ -96,17 +95,18 @@ For architectural tiering (minimum viable baseline vs. deferred corrections), ca
 
 ---
 
-## 7. Technology Stack (`PROPOSED` Provisional Recommendation — Pending Local Verification)
+## 7. Technology Stack (`CONFIRMED` Primary Stack — `DEC-09`)
 
-A structured comparison of candidate tools ([Data and Research](docs/DATA_AND_RESEARCH.md#9-technology-stack-evaluation-and-provisional-recommendation-part-3)) establishes the following **research-based provisional stack** (`PROPOSED`, awaiting `PH-01`–`PH-02` laptop installation and 2-burst smoke-test verification):
+CPU verification (`PH-01`–`PH-06`) confirmed the following software stack ([Data and Research](docs/DATA_AND_RESEARCH.md#9-technology-stack-evaluation-and-provisional-recommendation-part-3), [PH-02 Acceptance](docs/PH02_ACCEPTANCE.md)):
 
-- **Earth Observation Inputs (`UNDER EVALUATION`):** Copernicus Sentinel-1 IW atomic bursts via `asf_search` (`SLC-BURST`) + `burst2safe` (`BSD-2-Clause`, ~4% full-scene size); optional NISAR L2 `GUNW` cross-check (`X1` post-core).
-- **Provisional Local Processing Stack (`PROPOSED`):** `ISCE2` (`topsStack`, `Apache-2.0`, CPU via Linux / Windows WSL2 `conda-forge`) + `SNAPHU` (benchmarking permissive `tophu` `Apache-2.0/BSD-3-Clause` in parallel) -> `MintPy` (`GPL-3.0-or-later`) for SBAS inversion, error screening, and `LOS` velocity + uncertainty estimation.
-- **Fallbacks & Switch-Over (`PROPOSED`):**
-  - Lightweight CPU fallback: `GMTSAR` (or `PyGMTSAR`) + `MintPy` (`GPL-3.0`).
-  - Pre-processed sanity reference / last-resort fallback (`B2`/`D1`): ASF `HyP3` Multi-Burst InSAR (`8,000` free credits/mo) or COMET `LiCSAR` + `LiCSBAS`.
-  - Phase-linking switch-over (`D2`, triggered only if `PH-06` profiling warrants): `ISCE3` (`COMPASS` CPU) + `Dolphin` + `Dolphin2MintPy`.
-- **Compute Target (`CONFIRMED`):** Laptop-first, CPU-only execution (`conda-forge` on Linux or Windows WSL2). No dedicated GPU is required; cloud VMs remain optional only if profiling demonstrates laptop infeasibility.
+- **Earth Observation Inputs (`VERIFIED`):** Copernicus Sentinel-1 IW atomic bursts via `asf_search` (`SLC-BURST`) + `burst2safe` (`BSD-2-Clause`); optional NISAR L2 `GUNW` cross-check (`X1` post-core).
+- **Primary Local Processing Stack (`CONFIRMED` `DEC-09`):** `ISCE2` (`topsStack`, `Apache-2.0`, CPU via Linux / Windows WSL2 `conda-forge`) + `SNAPHU` (with permissive `tophu` verified as CPU alternative) -> `MintPy` (`GPL-3.0-or-later`) for SBAS inversion, closure checks, and `LOS` velocity + uncertainty estimation.
+- **Fallbacks & Switch-Over (`PROPOSED` / Reference):**
+  - Lightweight CPU fallback: `GMTSAR` + `MintPy` (`GPL-3.0`).
+  - Pre-processed sanity reference / fallback (`B2`/`D1`): ASF `HyP3` Multi-Burst InSAR (`8,000` free credits/mo) or COMET `LiCSAR` + `LiCSBAS`.
+  - Phase-linking switch-over (`D2`): `ISCE3` (`COMPASS` CPU) + `Dolphin` (not triggered in `PH-06` because `SNAPHU` unwrapping dominated `47.58%` of `B0` compute, routing to `D3`).
+- **Frontend Visualisation Layer (`IMPLEMENTED`):** Next.js (App Router, TypeScript), Tailwind CSS, MapLibre GL JS, and Recharts in [`frontend/`](frontend/) displaying verified telemetry, interferogram previews, deformation maps, and sweep metrics.
+- **Compute Target (`CONFIRMED`):** Laptop-first, CPU-only execution (`conda-forge` on Linux or Windows WSL2). No dedicated GPU is required.
 
 ---
 
@@ -125,7 +125,7 @@ Dhara-Drishti/
 │   ├── cities/             # Approved city configurations (e.g., delhi_ncr.yaml)
 │   ├── evaluation/         # Published B1 hotspot & reference presets
 │   ├── experiments/        # Baseline (baseline_b0.yaml) experiment specs
-│   ├── gates/              # Locked quality-gate config (quality_gate.yaml)
+│   ├── gates/              # Locked quality-gate config (quality_gate.yaml, DEC-12)
 │   ├── proposals/          # Candidate PH-02 city audits (ahmedabad, kolkata, delhi_ncr)
 │   └── sweeps/             # Budget sweep grids (delhi_ncr_d3.yaml)
 ├── docs/
@@ -138,9 +138,11 @@ Dhara-Drishti/
 │   ├── TEAM_AND_TASKS.md
 │   ├── PROJECT_STATUS.md
 │   ├── DECISION_LOG.md
-│   └── evidence/           # Verified PH-02..PH-06 JSON/CSV metrics and manifests
-├── scripts/                # Pipeline, sweep, evaluation, map-export, and INT-4 CLIs
-├── src/dhara_drishti/      # Implemented MOD-01..MOD-09 & integration packages
+│   ├── PH02_ACCEPTANCE.md .. PH08_HANDOVER.md
+│   └── evidence/           # Verified PH-02..PH-08 JSON/CSV metrics and manifests
+├── frontend/               # Next.js research UI over verified telemetry & previews
+├── scripts/                # Pipeline, sweep, scaling, evaluation, map-export & release CLIs
+├── src/dhara_drishti/      # Implemented MOD-01..MOD-09 & INT-1..INT-4 integration package
 └── tests/                  # Deterministic unit + WSL2 CPU integration test suite
 ```
 
@@ -197,7 +199,7 @@ python scripts/smoke_asf_staging.py S1_279916_IW1_20230418T162849_VV_A7E1-BURST 
 
 If the smoke test reports HTTP 401 or 403, check the ASF Data Access application under Earthdata Login **Applications ? Authorized Apps**, then sign in to ASF Vertex and accept the ASF terms if prompted. [NASA DAAC authorization instructions](https://docs.maap-project.org/en/stable/technical-tutorials/access/accessing-external-data/)
 
-For this mode, the JSON supplies `mode: asf_tops_stack`, chronological `burst_groups` (one list of exact ASF granule IDs per epoch, same contiguous footprint, one subswath and polarization), `dem`, `dem_sidecars` (ISCE WGS84 DEM XML and VRT), `orbits` (EOF files), `aux` (ISCE calibration files) and a positive `min_free_bytes` capacity floor. Each local file entry supplies `path` relative to the input JSON and `sha256`. Alternatively, supply a public HTTPS `url`, explicit `filename`, and pinned `sha256`. Use an ISCE WGS84 DEM with matching sidecars and relocatable references. Use `python scripts/resolve_asf_orbit.py SLC_SCENE_ID` to resolve a parent scene's precise ASF orbit URL and filename, then provide the digest to stage that file. Run `python scripts/stage_asf_inputs.py CITY.yaml INPUTS.json outputs/pilot-staging` to validate and stage an approved plan without running co-registration. Each attempt writes its summary and telemetry under `attempts/`. Successful SAFE epochs are published as checksummed checkpoints; resuming the same staging workspace reuses its matching epochs and rejects changed inputs. Use explicit `B0` and the dense SBAS network on the approved city configuration. The runner writes the SAFE acquisition manifest and the topsStack radar-coordinate stack manifest. Install burst2safe in the staging Python environment for separate ASF transfer and SAFE assembly telemetry. This path was verified with burst2safe 2.0.3 and aiohttp 3.14.5. The ledger records received encoded response-body bytes for burst payload requests and counts cached auxiliary verification as compute. The standalone CLI fallback reports combined staging time and leaves transfer time and bytes unknown. The reduced real-data unwrap and MintPy handoff are verified. Full-pilot B0 acceptance remains pending. [ASF burst2safe](https://github.com/ASFHyP3/burst2safe/blob/develop/README.md) ? [ISCE2 topsStack](https://github.com/isce-framework/isce2/blob/main/contrib/stack/topsStack/README.md) Each run has a fresh workspace. An explicitly pre-staged coregistered stack is reported as `warm_coreg` after its complete file inventory and checksums are verified. `--force-cold-cache` requires inputs from which processing can start without reusing that stack. Cache labels describe pipeline state; OS caching is outside their scope.
+For this mode, the JSON supplies `mode: asf_tops_stack`, chronological `burst_groups` (one list of exact ASF granule IDs per epoch, same contiguous footprint, one subswath and polarization), `dem`, `dem_sidecars` (ISCE WGS84 DEM XML and VRT), `orbits` (EOF files), `aux` (ISCE calibration files) and a positive `min_free_bytes` capacity floor. Each local file entry supplies `path` relative to the input JSON and `sha256`. Alternatively, supply a public HTTPS `url`, explicit `filename`, and pinned `sha256`. Use an ISCE WGS84 DEM with matching sidecars and relocatable references. Use `python scripts/resolve_asf_orbit.py SLC_SCENE_ID` to resolve a parent scene's precise ASF orbit URL and filename, then provide the digest to stage that file. Run `python scripts/stage_asf_inputs.py CITY.yaml INPUTS.json outputs/pilot-staging` to validate and stage an approved plan without running co-registration. Each attempt writes its summary and telemetry under `attempts/`. Successful SAFE epochs are published as checksummed checkpoints; resuming the same staging workspace reuses its matching epochs and rejects changed inputs. Use explicit `B0` and the dense SBAS network on the approved city configuration. The runner writes the SAFE acquisition manifest and the topsStack radar-coordinate stack manifest. Install `burst2safe` in the staging Python environment for separate ASF transfer and SAFE assembly telemetry; this path was verified with `burst2safe 2.0.3` and `aiohttp 3.14.5`, and live authenticated `split_staging` telemetry is archived in [MOD-02 Ahmedabad sample](docs/evidence/ph08/mod02_split_staging_sample/cost_ledger.csv). The full 61-epoch, 230-pair Delhi NCR `B0` baseline is complete ([PH-04 evidence](docs/evidence/ph04/stage3_summary.json)). [ASF burst2safe](https://github.com/ASFHyP3/burst2safe/blob/develop/README.md) · [ISCE2 topsStack](https://github.com/isce-framework/isce2/blob/main/contrib/stack/topsStack/README.md) Each run has a fresh workspace. An explicitly pre-staged coregistered stack is reported as `warm_coreg` after its complete file inventory and checksums are verified. `--force-cold-cache` requires inputs from which processing can start without reusing that stack. Cache labels describe pipeline state; OS caching is outside their scope.
 
 ---
 
@@ -221,7 +223,7 @@ This checks the plan, checkpoint granule IDs, SAFE manifest presence, and free-s
 
 Ahmedabad and Kolkata have catalog-backed YAML candidates under `configs/proposals/` describing `PH-02` audit areas and windows, with SAR coherence reference screening performed during `PH-08`.
 
-### Running Sweeps, Gate Evaluation, Map Exports, and Integration Checks
+### Running Sweeps, Scaling, Gate Evaluation, Map Exports, and Integration Checks
 
 ```sh
 # 1. Execute D3 lever sweeps through the shared runner (MOD-07)
@@ -229,20 +231,42 @@ python scripts/run_sweep.py configs/cities/delhi_ncr.yaml configs/experiments/ba
   configs/sweeps/delhi_ncr_d3.yaml --input-manifest /path/to/staged_coreg_input_manifest.json \
   --output-dir outputs/sweeps --resume
 
-# 2. Evaluate completed runs against the locked DEC-12 quality gate (MOD-08)
+# 2. Plan and compile PH-07 stack-length scaling curve (N=15/30/45/61)
+python scripts/plan_scaling_curve.py configs/cities/delhi_ncr.yaml configs/experiments/baseline_b0.yaml \
+  /path/to/staged_coreg_input_manifest.json outputs/scaling_curve
+python scripts/compile_ph07_scaling.py outputs/scaling_curve/scaling_plan.json outputs/del05_scaling \
+  --baseline-warm-dir /path/to/b0_warm --baseline-cold-dir /path/to/b0_cold
+
+# 3. Evaluate completed runs against the locked DEC-12 quality gate (MOD-08)
 python scripts/run_ph07_sweep_eval.py --city-config configs/cities/delhi_ncr.yaml \
   --gate-config configs/gates/quality_gate.yaml --b1-config configs/evaluation/b1_hotspots.yaml \
   --baseline-dir /path/to/b0_bundle --output-dir outputs/eval --candidate-dirs /path/to/D3-001
 
-# 3. Export geocoded GeoTIFFs (EPSG UTM), figures, Pareto plot, and X2 CGWB overlay (MOD-09)
+# 4. Compile PH-08 multi-city leave-one-city-out transfer matrix (DEL-06)
+python scripts/compile_ph08_transfer.py outputs/ph08_transfer --city-eval-json /path/to/gate_verdict.json
+
+# 5. Export geocoded GeoTIFFs (EPSG UTM), figures, Pareto plot, and X2 CGWB overlay (MOD-09)
 python scripts/export_map_bundle.py /path/to/deformation_manifest.json outputs/maps \
   --city configs/cities/delhi_ncr.yaml --eval-json outputs/eval/gate_verdict.json \
-  --cgwb-wells-json /path/to/cgwb_wells.json --evaluation-grade C
+  --cgwb-wells-json /path/to/cgwb_wells.json --evaluation-grade B
 
-# 4. Run INT-1..INT-4 release & repository hygiene checks
-python -m dhara_drishti.integration
+# 6. Run INT-1..INT-4 release & repository hygiene checks
+python -m dhara_drishti.integration --city-config configs/cities/delhi_ncr.yaml \
+  --experiment-config configs/experiments/baseline_b0.yaml --eval-json outputs/eval/gate_verdict.json \
+  --out-dir outputs/int3_verify
 python scripts/verify_int4_release.py --city-manifest /path/to/deformation_manifest.json \
-  configs/cities/delhi_ncr.yaml C --out-dir outputs/int4_release --eval-json outputs/eval/gate_verdict.json
+  configs/cities/delhi_ncr.yaml B --out-dir outputs/int4_release --eval-json outputs/eval/gate_verdict.json
+```
+
+### Frontend Dashboard (`frontend/`)
+
+```sh
+cd frontend
+npm ci
+npm run typecheck
+npm run lint
+npm run build
+npm run dev
 ```
 
 ## 11. Team Members
@@ -268,4 +292,4 @@ See [Project Status](docs/PROJECT_STATUS.md) for the complete status summary and
 
 ## 13. Future Development Direction
 
-After `PH-01` setup and `PH-02`–`PH-03` live verification and team sign-offs, Dhara-Drishti will build and profile the pilot `B0` baseline (`PH-04`–`PH-06`), execute controlled cost-lever sweeps (`PH-07`), evaluate cross-city transfer across Delhi NCR, Ahmedabad, and Kolkata (`PH-08`), and—only if core coverage passes—consider up to two optional differentiators: a NISAR L-band spatial cross-check (`X1`) and a CGWB groundwater overlay (`X2`).
+With `PH-01`–`PH-06` complete (verified 61-epoch Delhi NCR `B0` baseline and locked `DEC-12` quality gate), remaining execution completes `PH-07` Delhi NCR sweeps (`D3-001`–`D3-08`) and scaling (`N=15/30/45/61`), executes `PH-08` cross-city transfer on Ahmedabad and Kolkata (`DEC-20`), exports final multi-city `MOD-09` bundles plus `X2` CGWB groundwater overlays (and optional `X1` NISAR check strictly post-core), and closes `PH-10` testing and release verification.
