@@ -40,7 +40,7 @@ const MILESTONES: { id: string; name: string; status: StageStatus; note: string 
   { id: "M1–M3", name: "CPU Env, 2-Epoch Smoke & 61-Epoch Staging", status: "Completed", note: "PR #19/#20/#22/#24 merged; 61/61 Delhi epochs SHA-256 staged" },
   { id: "M4", name: "PH-04 Full 61-Epoch B0 Execution", status: "Completed", note: "7.69h compute, 934,462 valid px, peak -87.26 mm/yr LOS, INT-2 PASSED" },
   { id: "M5–M6", name: "B0 Profiling, B1 Audit & DEC-12 Gate Lock", status: "Completed", note: "B1 PASS (-83.92 mm/yr), sigma_stable = 3.824 mm/yr, SNAPHU = 47.58% -> D3 locked" },
-  { id: "M7", name: "Controlled D3 Budget Sweeps (Delhi NCR)", status: "Running", note: "D3-001..004 & D3-006 evaluated against DEC-12; D3-005 SNAPHU running (49/176)" },
+  { id: "M7", name: "Controlled D3 Budget Sweeps & Scaling (Delhi NCR)", status: "Running", note: "D3-001..006 evaluated (D3-004, D3-002, D3-005 Pareto) + B0-N15/N30 done (T~N^0.7639)" },
   { id: "M8", name: "Ahmedabad & Kolkata Multi-City Transfer", status: "Running", note: "DEC-20 accepted; DEMs/orbits/CGWB + PR #48 split_staging trace + PR #49 compiler" },
   { id: "M9–M10", name: "Multi-City Mapping, X2/X1 Overlays & Final Audit", status: "Running", note: "Delhi B0 GeoTIFF + 10-well X2 CGWB exported; full multi-city INT-4 follows M8" },
 ];

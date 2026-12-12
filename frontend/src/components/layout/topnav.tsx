@@ -79,11 +79,11 @@ export function TopNav({
           {/* Right Actions + Primary Contrast Pill CTA */}
           <div className="flex items-center gap-3">
             <span
-              title="Snapshot (2026-12-12 11:38 UTC): PH-04..06 Complete (7.69h B0); PH-07 D3-005 active (49/176 pairs)"
+              title="Snapshot (2026-12-12 19:45 UTC): PH-04..06 Complete (7.69h B0); PH-07 6/8 sweeps evaluated & B0-N15/N30 scaling done"
               className="hidden items-center gap-2 font-mono text-[11px] text-[#b7b9b2] md:inline-flex"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[#6ed491]" />
-              PH-04 COMPLETE · PH-07 (5/8)
+              PH-04 COMPLETE · PH-07 (6/8 + N15/30)
             </span>
 
             <Link

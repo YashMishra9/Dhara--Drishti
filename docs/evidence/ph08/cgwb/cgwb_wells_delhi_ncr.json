@@ -1,0 +1,122 @@
+[
+  {
+    "station_id": "CVD Depot Cant (Dp)",
+    "latitude": 28.603333,
+    "longitude": 77.111111,
+    "trend_mbgl_per_yr": 1.475925,
+    "mean_depth_mbgl": 25.36,
+    "district": "SOUTH WEST",
+    "n_aggregated_epochs": 3,
+    "span_years": 0.999,
+    "observation_span": "2021-11-15..2022-11-15",
+    "source_mode": "manual_quarterly"
+  },
+  {
+    "station_id": "Chawla",
+    "latitude": 28.546389,
+    "longitude": 77.009444,
+    "trend_mbgl_per_yr": -2.430164,
+    "mean_depth_mbgl": 8.87,
+    "district": "SOUTH WEST",
+    "n_aggregated_epochs": 5,
+    "span_years": 1.832,
+    "observation_span": "2021-01-15..2022-11-15",
+    "source_mode": "manual_quarterly"
+  },
+  {
+    "station_id": "Dwarka Sec-16 (Tp)",
+    "latitude": 28.585556,
+    "longitude": 77.026111,
+    "trend_mbgl_per_yr": -3.48842,
+    "mean_depth_mbgl": 18.327,
+    "district": "SOUTH WEST",
+    "n_aggregated_epochs": 7,
+    "span_years": 1.832,
+    "observation_span": "2021-01-15..2022-11-15",
+    "source_mode": "manual_quarterly"
+  },
+  {
+    "station_id": "Dwarka Sect -23",
+    "latitude": 28.566667,
+    "longitude": 77.053889,
+    "trend_mbgl_per_yr": -1.770662,
+    "mean_depth_mbgl": 14.628,
+    "district": "SOUTH WEST",
+    "n_aggregated_epochs": 6,
+    "span_years": 1.832,
+    "observation_span": "2021-01-15..2022-11-15",
+    "source_mode": "manual_quarterly"
+  },
+  {
+    "station_id": "Dwarka Sect-5",
+    "latitude": 28.600278,
+    "longitude": 77.055,
+    "trend_mbgl_per_yr": -3.230631,
+    "mean_depth_mbgl": 16.273,
+    "district": "SOUTH WEST",
+    "n_aggregated_epochs": 6,
+    "span_years": 1.832,
+    "observation_span": "2021-01-15..2022-11-15",
+    "source_mode": "manual_quarterly"
+  },
+  {
+    "station_id": "Kabul Line Pz",
+    "latitude": 28.592222,
+    "longitude": 77.1275,
+    "trend_mbgl_per_yr": -0.25336,
+    "mean_depth_mbgl": 32.2,
+    "district": "SOUTH WEST",
+    "n_aggregated_epochs": 7,
+    "span_years": 1.832,
+    "observation_span": "2021-01-15..2022-11-15",
+    "source_mode": "manual_quarterly"
+  },
+  {
+    "station_id": "Mayapuri Pz",
+    "latitude": 28.618611,
+    "longitude": 77.111111,
+    "trend_mbgl_per_yr": -1.021167,
+    "mean_depth_mbgl": 36.094,
+    "district": "WEST",
+    "n_aggregated_epochs": 7,
+    "span_years": 1.832,
+    "observation_span": "2021-01-15..2022-11-15",
+    "source_mode": "manual_quarterly"
+  },
+  {
+    "station_id": "Najafgarh Town",
+    "latitude": 28.614722,
+    "longitude": 77.000556,
+    "trend_mbgl_per_yr": -1.835071,
+    "mean_depth_mbgl": 17.17,
+    "district": "SOUTH WEST",
+    "n_aggregated_epochs": 6,
+    "span_years": 1.251,
+    "observation_span": "2021-08-15..2022-11-15",
+    "source_mode": "manual_quarterly"
+  },
+  {
+    "station_id": "Shekhawati Line Pz",
+    "latitude": 28.578333,
+    "longitude": 77.107778,
+    "trend_mbgl_per_yr": -2.390003,
+    "mean_depth_mbgl": 44.61,
+    "district": "SOUTH WEST",
+    "n_aggregated_epochs": 5,
+    "span_years": 1.832,
+    "observation_span": "2021-01-15..2022-11-15",
+    "source_mode": "manual_quarterly"
+  },
+  {
+    "station_id": "Tagore Garden Pz",
+    "latitude": 28.578611,
+    "longitude": 77.108056,
+    "trend_mbgl_per_yr": -0.692072,
+    "mean_depth_mbgl": 14.396,
+    "district": "SOUTH WEST",
+    "n_aggregated_epochs": 5,
+    "span_years": 1.832,
+    "observation_span": "2021-01-15..2022-11-15",
+    "source_mode": "manual_quarterly"
+  }
+]

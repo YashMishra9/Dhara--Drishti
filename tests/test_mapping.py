@@ -114,7 +114,9 @@ def test_export_geotiffs_preserves_crs_nodata_and_tags(tmp_path: Path) -> None:
     assert bundle.velocity_geotiff.exists()
     assert bundle.velocity_std_geotiff.exists()
     assert bundle.quality_mask_geotiff.exists()
-    assert bundle.temporal_coherence_geotiff is not None and bundle.temporal_coherence_geotiff.exists()
+    assert (
+        bundle.temporal_coherence_geotiff is not None and bundle.temporal_coherence_geotiff.exists()
+    )
     assert bundle.manifest_json.exists()
     assert bundle.crs_epsg == 32643
     assert bundle.geometry == "LOS"
@@ -156,7 +158,9 @@ def test_export_geotiffs_rejects_invalid_inputs(tmp_path: Path) -> None:
     # Geographic non-projected CRS rejected
     with pytest.raises(MappingError, match="not a projected metric CRS"):
         export_deformation_geotiffs(
-            _synthetic_product(crs_epsg=4326), tmp_path / "epsg4326", city=SimpleNamespace(city_id="x", aoi_bounds=city.aoi_bounds)
+            _synthetic_product(crs_epsg=4326),
+            tmp_path / "epsg4326",
+            city=SimpleNamespace(city_id="x", aoi_bounds=city.aoi_bounds),
         )
 
     # Empty valid pixel mask rejected
@@ -330,9 +334,24 @@ def test_render_city_and_multi_city_figures(tmp_path: Path) -> None:
 
     grid_fig = render_multi_city_comparison_grid(
         [
-            {"product": p_delhi, "validation_grade": "C", "rmse_mmyr": 0.0, "compute_ratio_vs_b0": 1.0},
-            {"product": p_ahm, "validation_grade": "C", "rmse_mmyr": 1.4, "compute_ratio_vs_b0": 0.45},
-            {"product": p_kol, "validation_grade": "C", "rmse_mmyr": 2.1, "compute_ratio_vs_b0": 0.50},
+            {
+                "product": p_delhi,
+                "validation_grade": "C",
+                "rmse_mmyr": 0.0,
+                "compute_ratio_vs_b0": 1.0,
+            },
+            {
+                "product": p_ahm,
+                "validation_grade": "C",
+                "rmse_mmyr": 1.4,
+                "compute_ratio_vs_b0": 0.45,
+            },
+            {
+                "product": p_kol,
+                "validation_grade": "C",
+                "rmse_mmyr": 2.1,
+                "compute_ratio_vs_b0": 0.50,
+            },
         ],
         tmp_path / "multi_city.png",
     )
@@ -354,9 +373,9 @@ def test_optional_x1_nisar_and_x2_cgwb_overlays(tmp_path: Path) -> None:
 
     nisar_h, nisar_w = 20, 20
     yy, xx = np.mgrid[0:nisar_h, 0:nisar_w]
-    nisar_arr = (
-        -0.03 * np.exp(-(((yy - 10) ** 2 + (xx - 10) ** 2) / (2.0 * 2.5**2)))
-    ).astype(np.float32)
+    nisar_arr = (-0.03 * np.exp(-(((yy - 10) ** 2 + (xx - 10) ** 2) / (2.0 * 2.5**2)))).astype(
+        np.float32
+    )
     nisar_arr[:2, :2] = np.nan
     nisar_tif = tmp_path / "synthetic_nisar_gunw.tif"
     with rasterio.open(
@@ -373,9 +392,7 @@ def test_optional_x1_nisar_and_x2_cgwb_overlays(tmp_path: Path) -> None:
     ) as dst:
         dst.write(nisar_arr, 1)
 
-    x1_res = overlay_nisar_spatial_check(
-        bundle.velocity_geotiff, nisar_tif, tmp_path / "x1_out"
-    )
+    x1_res = overlay_nisar_spatial_check(bundle.velocity_geotiff, nisar_tif, tmp_path / "x1_out")
     assert x1_res.overlay_type == "X1_NISAR"
     assert x1_res.pearson_r is not None and x1_res.pearson_r > 0.85
     assert x1_res.figure_path is not None and x1_res.figure_path.exists()
@@ -452,3 +469,18 @@ def test_x1_nisar_rejects_disjoint_extent(tmp_path: Path) -> None:
     with pytest.raises(MappingError, match="Zero overlapping valid finite pixels"):
         overlay_nisar_spatial_check(bundle.velocity_geotiff, disjoint_tif, tmp_path / "x1_disjoint")
 
+
+def test_select_nisar_subdataset_prefers_freq_a_unwrapped_and_rejects_unknown() -> None:
+    from dhara_drishti.mapping.overlays import _select_nisar_subdataset
+
+    chosen = _select_nisar_subdataset(
+        [
+            'HDF5:"sample.h5"://science/LSAR/GUNW/grids/frequencyA/unwrappedInterferogram/HH/coherenceMagnitude',
+            'HDF5:"sample.h5"://science/LSAR/GUNW/grids/frequencyB/unwrappedInterferogram/HH/unwrappedPhase',
+            'HDF5:"sample.h5"://science/LSAR/GUNW/grids/frequencyA/unwrappedInterferogram/HH/unwrappedPhase',
+        ]
+    )
+    assert "frequencyA/unwrappedInterferogram/HH/unwrappedPhase" in chosen
+
+    with pytest.raises(MappingError, match="Could not identify a NISAR unwrapped phase"):
+        _select_nisar_subdataset(['HDF5:"sample.h5"://metadata/orbit'])

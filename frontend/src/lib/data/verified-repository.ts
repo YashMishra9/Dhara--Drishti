@@ -3,6 +3,7 @@ import stage1bcRaw from "@/data/verified/ph04_stage1bc_metrics.json";
 import stage2aRaw from "@/data/verified/ph04_stage2a_metrics.json";
 import ph04ConsolidatedRaw from "@/data/verified/ph04_consolidated_summary.json";
 import ph07GateVerdictRaw from "@/data/verified/ph07_gate_verdict_snapshot.json";
+import ph07ScalingRaw from "@/data/verified/ph07_scaling_snapshot.json";
 import pairNetworkRaw from "@/data/verified/ph04_pair_network.json";
 import coregManifestRaw from "@/data/verified/ph04_coreg_manifest.json";
 import anchorPreviewMeta from "@/data/verified/anchor_pair_preview_meta.json";
@@ -90,16 +91,16 @@ export function getPh04BaselineState(): Ph04BaselineState {
     unwrapper: "snaphu",
     referenceLatLon: [28.61864281, 77.03276062],
     validationGrade: "Grade B",
-    currentStage: "PH-04 B0 Complete -> PH-07 D3 Sweeps Active",
+    currentStage: "PH-04..06 Complete · PH-07 (6/8 D3 + N15/30 Scaling)",
     snapshotProgress: {
       completedPairs: 230,
       totalPairs: 230,
       percent: 100.0,
-      snapshotTimestampIst: "2026-12-12 17:08 IST",
+      snapshotTimestampIst: "2026-12-13 01:15 IST",
       measuredRateSecPerPair: 57.3,
       estimatedRemainingHours: 0.0,
       sourceNote:
-        "PH-04 B0 completed (27,697.4 s compute, 934,462 valid px, peak -87.26 mm/yr LOS, B1 PASS, sigma_stable 3.824 mm/yr). PH-07 D3-005 active in WSL2.",
+        "PH-04 B0 completed (27,697.4 s compute, 934,462 valid px, peak -87.26 mm/yr LOS, B1 PASS, sigma_stable 3.824 mm/yr). PH-07 D3-001..006 evaluated and B0-N15/N30 scaling complete (T ~ N^0.7639).",
     },
     stageMetrics: [...s1a, ...s1bc, ...s2a, ...consolidatedStages],
   };
@@ -580,7 +581,16 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
         scope: "PH-07 D3 Sweep" as const,
         cityId: r.city_id,
         epochs: 61,
-        pairs: r.experiment_id === "D3-001" ? 117 : r.experiment_id === "D3-002" ? 174 : r.experiment_id === "D3-006" ? 0 : 230,
+        pairs:
+          r.experiment_id === "D3-001"
+            ? 117
+            : r.experiment_id === "D3-002"
+              ? 174
+              : r.experiment_id === "D3-005"
+                ? 176
+                : r.experiment_id === "D3-006"
+                  ? 0
+                  : 230,
         unwrapper: "snaphu",
         multilookLooks: Array.isArray(r.varied_parameters.multilook_looks)
           ? r.varied_parameters.multilook_looks.join(" x ")
@@ -604,31 +614,35 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
         citationOrRef: "PH-07 Sweep · DEC-12 Gate (eval_postcoreg)",
       }))
     ),
+    ...(
+      ph07ScalingRaw.points
+        .filter((p) => p.label === "B0-N15" || p.label === "B0-N30")
+        .map((p) => ({
+          id: `ph07-${p.label.toLowerCase()}`,
+          name: `PH-07 ${p.label} Scaling (${p.n_epochs} Epochs / ${p.n_pairs} Pairs)`,
+          scope: "PH-07 Scaling Curve" as const,
+          cityId: "delhi_ncr",
+          epochs: p.n_epochs,
+          pairs: p.n_pairs,
+          unwrapper: "snaphu (4 workers)",
+          multilookLooks: "9 x 3",
+          cacheState: "warm" as const,
+          status: "Completed" as const,
+          provenance: "VERIFIED" as const,
+          totalComputeWallSec: p.compute_wall_sec,
+          unwrapWallSec: null,
+          peakRssGb: p.peak_rss_gb,
+          validUtmPixels: null,
+          gateVerdict: "SCALING" as const,
+          rmseMmYr: null,
+          hotspotF1: null,
+          qualityNote: `CPU=${(p.compute_cpu_sec / 3600).toFixed(2)}h, peak scratch=${p.peak_scratch_gb.toFixed(2)} GB; fit T ~ N^${ph07ScalingRaw.scaling_fit.postcoreg_power_law_vs_epochs.exponent}.`,
+          citationOrRef: "scripts/compile_ph07_scaling.py · del05_scaling",
+        }))
+    ),
     {
-      id: "ph07-d3-005",
-      name: "PH-07 D3-005 (network_strategy=redundant_k)",
-      scope: "PH-07 D3 Sweep",
-      cityId: "delhi_ncr",
-      epochs: 61,
-      pairs: 176,
-      unwrapper: "snaphu (3 workers)",
-      multilookLooks: "9 x 3",
-      cacheState: "warm",
-      status: "Running",
-      provenance: "SNAPSHOT",
-      totalComputeWallSec: null,
-      unwrapWallSec: null,
-      peakRssGb: null,
-      validUtmPixels: null,
-      gateVerdict: "RUNNING",
-      rmseMmYr: null,
-      hotspotF1: null,
-      qualityNote: "176/176 interferograms complete (5m 00s); 49/176 unwrapped (~2h remaining).",
-      citationOrRef: "Active WSL2 Run · task-5220",
-    },
-    {
-      id: "ph07-d3-007-008",
-      name: "PH-07 D3-007 & D3-008 (coh_min=0.25 / 0.45)",
+      id: "ph07-d3-007-008-n45",
+      name: "PH-07 Remaining: D3-007, D3-008 (coh_min=0.25/0.45) & B0-N45",
       scope: "PH-07 D3 Sweep",
       cityId: "delhi_ncr",
       epochs: 61,
@@ -645,7 +659,7 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
       gateVerdict: "QUEUED",
       rmseMmYr: null,
       hotspotF1: null,
-      qualityNote: "Queued automatically after D3-005 under locked DEC-12 thresholds.",
+      qualityNote: "Queued for next processing session under locked DEC-12 thresholds.",
       citationOrRef: "configs/sweeps/delhi_ncr_d3.yaml",
     },
   ];

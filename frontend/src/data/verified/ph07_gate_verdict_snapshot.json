@@ -12,7 +12,8 @@
   "pareto": {
     "pareto_experiment_ids": [
       "D3-004",
-      "D3-002"
+      "D3-002",
+      "D3-005"
     ],
     "dominated_experiment_ids": [
       "D3-001",
@@ -476,6 +477,99 @@
       ],
       "gate_verdict": "FAIL",
       "notes": "failed_rules=bias,spatial_and_hotspot"
+    },
+    {
+      "experiment_id": "D3-005",
+      "run_id": "delhi_ncr_D3-005_5ea7add2a690_46fa4aaa3867",
+      "city_id": "delhi_ncr",
+      "config_hash": "5ea7add2a690d8d6a7d5b478cc967b471d82c6215a0e1defaf8cab0a8db88875",
+      "baseline_ref_id": "B0",
+      "status": "COMPLETED",
+      "validation_grade": "B",
+      "validation_caveat": "Grade B (Multi-Proxy Cross-Check): No direct GNSS truth available; report reflects cross-geometry (asc/desc), external processor (B2), or hydrological (CGWB) consistency alongside Delta_B0.",
+      "cache_state": "warm_coreg",
+      "resampling_method": "exact_grid_match",
+      "block_spacing_m": 503.24940426286776,
+      "varied_parameters": {
+        "network_strategy": "redundant_k"
+      },
+      "held_constant": {
+        "relative_orbit": 27,
+        "direction": "ascending",
+        "date_range": [
+          "2021-01-01",
+          "2022-12-31"
+        ],
+        "aoi_bounds": [
+          77.0,
+          28.48,
+          77.13,
+          28.62
+        ],
+        "reference_point_latlon": [
+          28.61864281,
+          77.03276062
+        ],
+        "utm_epsg": 32643
+      },
+      "computational_cost": {
+        "download_time_sec": 0.0,
+        "compute_wall_sec": 14385.039187111002,
+        "compute_time_delta_pct_vs_b0": -11.543271317968461,
+        "stage_wall_sec": {
+          "verify_inputs": 36.49875831499958,
+          "prepare_and_coregister": 0.0733397040003183,
+          "build_pair_network": 0.003653503999885288,
+          "interferogram_coherence": 300.317023915999,
+          "filtering_unwrapping": 12113.510662112998,
+          "interferometry_and_unwrap": 12414.186192689,
+          "inversion_velocity": 1934.1744634030001,
+          "estimate_deformation": 1934.2772428990029
+        },
+        "peak_rss_gb": 4.088578048,
+        "peak_rss_delta_pct_vs_b0": -11.894556314541111,
+        "raw_download_gb": 0.0,
+        "peak_scratch_gb": 8.019348593,
+        "retained_output_gb": 0.053667214,
+        "cloud_credits_or_cost": 0.0
+      },
+      "output_quality_vs_b0": {
+        "valid_pixel_retention_pct": 99.89437772750523,
+        "mask_diff_pct": 3.6207490587582583,
+        "bias_mmyr": 0.0848614751456893,
+        "rmse_mmyr": 2.9177800455211655,
+        "mae_mmyr": 1.959688674737275,
+        "spatial_corr_block_pearson": 0.9666743060025017,
+        "spatial_corr_block_spearman": 0.9488598090299917,
+        "n_effective_blocks": 5808,
+        "hotspot_precision": 0.3922294794963302,
+        "hotspot_recall": 0.7607169675797447,
+        "hotspot_f1": 0.5175879955127565,
+        "delta_peak_hotspot_mmyr": 0.36705780029296875,
+        "median_vel_std_mmyr": 1.6872646808624268,
+        "median_temporal_coherence": 0.8259016275405884
+      },
+      "independent_checks": {
+        "stable_area_std_mmyr": 7.000520402218388,
+        "b1_hotspot_overlap_status": "PASS",
+        "asc_desc_consistency_r": null,
+        "cgwb_correlation_note": "n=15 CGWB wells within 500m: Pearson r=-0.022, Spearman rho=0.196.",
+        "gnss_rmse_mmyr": null,
+        "gnss_mae_mmyr": null
+      },
+      "rule_results": {
+        "coverage": true,
+        "rmse": true,
+        "bias": true,
+        "spatial_and_hotspot": false,
+        "independent_sanity": false
+      },
+      "failed_rules": [
+        "spatial_and_hotspot",
+        "independent_sanity"
+      ],
+      "gate_verdict": "FAIL",
+      "notes": "failed_rules=spatial_and_hotspot,independent_sanity"
     },
     {
       "experiment_id": "D3-006",

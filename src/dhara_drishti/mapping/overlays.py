@@ -5,8 +5,9 @@ from __future__ import annotations
 import importlib.util
 import json
 import logging
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Iterator, Mapping, Sequence
 
 import numpy as np
 
@@ -122,9 +123,55 @@ def _safe_correlations(x: np.ndarray, y: np.ndarray) -> tuple[float | None, floa
     return r_val, rho_val
 
 
+def _select_nisar_subdataset(subdatasets: Sequence[str]) -> str:
+    """Pick the primary unwrapped phase / displacement subdataset from a NISAR GUNW container."""
+    candidates = [str(s) for s in subdatasets if str(s).strip()]
+    if not candidates:
+        raise MappingError("NISAR container reported zero readable raster bands or subdatasets.")
+
+    def _score(uri: str) -> tuple[int, int, int]:
+        low = uri.lower()
+        return (
+            1 if ("unwrappedphase" in low or "velocity" in low or "displacement" in low) else 0,
+            1 if "frequencya" in low else 0,
+            1 if ("/hh/" in low or "/vv/" in low) else 0,
+        )
+
+    ranked = sorted(candidates, key=_score, reverse=True)
+    if _score(ranked[0])[0] == 0:
+        raise MappingError(
+            "Could not identify a NISAR unwrapped phase or displacement subdataset; "
+            f"available subdatasets: {candidates[:5]}"
+        )
+    return ranked[0]
+
+
+@contextmanager
+def _open_nisar_dataset(nisar_raster_path: Path | str) -> Iterator[Any]:
+    """Open either a GeoTIFF/GDAL URI or a multi-subdataset NISAR L2 GUNW HDF5 file."""
+    raw_ref = str(nisar_raster_path)
+    is_gdal_uri = raw_ref.startswith(("HDF5:", "NETCDF:"))
+    if not is_gdal_uri:
+        nisar_path = Path(nisar_raster_path)
+        if not nisar_path.exists():
+            raise MappingError(f"NISAR raster not found: {nisar_path}")
+        open_target: Path | str = nisar_path
+    else:
+        open_target = raw_ref
+
+    with rasterio.open(open_target) as src:
+        if src.count >= 1:
+            yield src
+            return
+        subdatasets = list(getattr(src, "subdatasets", ()) or ())
+    sub_uri = _select_nisar_subdataset(subdatasets)
+    with rasterio.open(sub_uri) as sub_src:
+        yield sub_src
+
+
 def overlay_nisar_spatial_check(
     insar_geotiff_path: Path,
-    nisar_raster_path: Path,
+    nisar_raster_path: Path | str,
     out_dir: Path,
     *,
     min_valid_overlap_pct: float = 10.0,
@@ -136,11 +183,8 @@ def overlay_nisar_spatial_check(
     if resampling is None:
         resampling = Resampling.bilinear
     insar_path = Path(insar_geotiff_path)
-    nisar_path = Path(nisar_raster_path)
     if not insar_path.exists():
         raise MappingError(f"InSAR GeoTIFF not found: {insar_path}")
-    if not nisar_path.exists():
-        raise MappingError(f"NISAR raster not found: {nisar_path}")
 
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
@@ -157,9 +201,9 @@ def overlay_nisar_spatial_check(
             dst_shape = insar_arr.shape
 
         nisar_aligned = np.full(dst_shape, np.nan, dtype=np.float32)
-        with rasterio.open(nisar_path) as src_nisar:
+        with _open_nisar_dataset(nisar_raster_path) as src_nisar:
             if src_nisar.crs is None:
-                raise MappingError(f"NISAR raster {nisar_path} has no CRS.")
+                raise MappingError(f"NISAR raster {nisar_raster_path} has no CRS.")
             src_arr = src_nisar.read(1).astype(np.float32)
             if src_nisar.nodata is not None and not np.isnan(src_nisar.nodata):
                 src_arr = np.where(src_arr == src_nisar.nodata, np.nan, src_arr)
@@ -257,7 +301,7 @@ def overlay_nisar_spatial_check(
         summary_payload = {
             "overlay_type": "X1_NISAR",
             "insar_geotiff": str(insar_path),
-            "nisar_raster": str(nisar_path),
+            "nisar_raster": str(nisar_raster_path),
             "aligned_raster": str(aligned_tif),
             "crs": str(dst_crs),
             "resampling": resampling.name,
