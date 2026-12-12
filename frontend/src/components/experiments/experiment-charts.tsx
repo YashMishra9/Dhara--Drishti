@@ -195,7 +195,7 @@ export function ExperimentCharts({
         <SectionHeader
           eyebrow="PH-02 Unwrapper vs PH-07 Paired Frontier"
           title="Quality vs Computational Cost Trade-Off"
-          subtitle="2-epoch unwrapper agreement (bottom) and live PH-07 D3-001..D3-006 Delhi NCR Pareto frontier (MOD-09)"
+          subtitle="2-epoch unwrapper agreement (left) and PH-07 D3-001..D3-006 Pareto frontier (D3-004, D3-002, D3-005)"
         />
         <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="h-64 w-full lg:col-span-6">
@@ -242,6 +242,22 @@ export function ExperimentCharts({
               className="h-full w-full object-contain"
             />
           </div>
+        </div>
+      </section>
+
+      <section className="rounded-[26px] border border-white/[0.08] bg-[#191a17] p-6">
+        <SectionHeader
+          eyebrow="PH-07 Stack-Length Scaling (DEL-05)"
+          title="Empirical Warm-Coreg Runtime &amp; Memory Scaling (N = 15, 30, 61)"
+          subtitle="Measured post-coreg scaling T ~ N^0.7639 (50, 110, 230 pairs; B0-N45 queued next)"
+        />
+        <div className="mt-5 overflow-hidden rounded-2xl border border-white/[0.08] bg-white p-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/previews/scaling_curve.png"
+            alt="PH-07 Delhi NCR B0 empirical runtime and peak RSS scaling across N=15, 30, 61 epochs"
+            className="mx-auto max-h-[380px] w-full object-contain"
+          />
         </div>
       </section>
     </div>

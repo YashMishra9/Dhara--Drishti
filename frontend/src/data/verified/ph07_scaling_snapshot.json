@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0",
+  "phase": "PH-07",
+  "city_id": "delhi_ncr",
+  "experiment_id": "B0",
+  "scaling_plan_path": "/home/yashmish/dhara_ph07_sweeps/scaling_curve/scaling_plan.json",
+  "points": [
+    {
+      "label": "B0-N15",
+      "n_epochs": 15,
+      "n_pairs": 50,
+      "run_id": "delhi_ncr_B0_857538ae4cd3_cc33389b0363",
+      "config_hash": "857538ae4cd30aad9a52ed1ecb301a6e15c68aa55de070e67c0ba3860a2d522a",
+      "cache_state": "warm_coreg",
+      "download_time_sec": 0.0,
+      "compute_wall_sec": 5581.288,
+      "compute_cpu_sec": 20778.71,
+      "peak_rss_gb": 4.8644,
+      "peak_scratch_gb": 2.284,
+      "retained_output_gb": 0.0549,
+      "run_dir": "/home/yashmish/dhara_ph07_sweeps/scaling_curve/n15/delhi_ncr/B0/857538ae4cd3/delhi_ncr_B0_857538ae4cd3_cc33389b0363"
+    },
+    {
+      "label": "B0-N30",
+      "n_epochs": 30,
+      "n_pairs": 110,
+      "run_id": "delhi_ncr_B0_ba4e3062daaa_abad263da1d7",
+      "config_hash": "ba4e3062daaaee9b43ba441189e0daeebf42551ab1ab54cd462407ace3e40ac1",
+      "cache_state": "warm_coreg",
+      "download_time_sec": 0.0,
+      "compute_wall_sec": 7183.338,
+      "compute_cpu_sec": 28114.31,
+      "peak_rss_gb": 5.3527,
+      "peak_scratch_gb": 5.0101,
+      "retained_output_gb": 0.0532,
+      "run_dir": "/home/yashmish/dhara_ph07_sweeps/scaling_curve/n30/delhi_ncr/B0/ba4e3062daaa/delhi_ncr_B0_ba4e3062daaa_abad263da1d7"
+    },
+    {
+      "label": "B0-N61-postcoreg",
+      "n_epochs": 61,
+      "n_pairs": 230,
+      "run_id": "delhi_ncr_B0_postcoreg",
+      "config_hash": "22c362e2e9ebe4c21862fbe077f001bb31e54eb736a0402052645ba3f001c0ef",
+      "cache_state": "warm_coreg",
+      "download_time_sec": 0.0,
+      "compute_wall_sec": 16262.233,
+      "compute_cpu_sec": 53074.26,
+      "peak_rss_gb": 4.6406,
+      "peak_scratch_gb": 52.2486,
+      "retained_output_gb": 10.0855,
+      "run_dir": "/home/yashmish/dhara_ph04_b0/b0_eval_bundle_postcoreg"
+    },
+    {
+      "label": "B0-N61-cold",
+      "n_epochs": 61,
+      "n_pairs": 230,
+      "run_id": "delhi_ncr_B0_full",
+      "config_hash": "22c362e2e9ebe4c21862fbe077f001bb31e54eb736a0402052645ba3f001c0ef",
+      "cache_state": "cold",
+      "download_time_sec": 0.0,
+      "compute_wall_sec": 27697.361,
+      "compute_cpu_sec": 78001.35,
+      "peak_rss_gb": 4.6426,
+      "peak_scratch_gb": 86.877,
+      "retained_output_gb": 10.0632,
+      "run_dir": "/home/yashmish/dhara_ph04_b0/b0_eval_bundle_total"
+    }
+  ],
+  "scaling_fit": {
+    "n_points": 3,
+    "postcoreg_power_law_vs_epochs": {
+      "exponent": 0.7639,
+      "coef_sec": 642.5447
+    },
+    "postcoreg_power_law_vs_pairs": {
+      "exponent": 0.6964,
+      "coef_sec": 332.3258
+    }
+  },
+  "figure_path": "/home/yashmish/dhara_ph07_sweeps/del05_scaling/scaling_curve.png",
+  "csv_path": "/home/yashmish/dhara_ph07_sweeps/del05_scaling/scaling_curve.csv"
+}

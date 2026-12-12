@@ -54,7 +54,13 @@ export default function ExperimentsPage() {
           subtitle="Measured PH-02 ablations, active PH-04 snapshot telemetry, and queued PH-07 runs remain isolated."
           action={
             <div className="flex flex-wrap gap-1.5 rounded-full border border-white/[0.08] bg-[#191a17] p-1">
-              {["ALL", "PH-02 Validation", "PH-04 Completed Baseline", "PH-07 D3 Sweep"].map(
+              {[
+                "ALL",
+                "PH-02 Validation",
+                "PH-04 Completed Baseline",
+                "PH-07 D3 Sweep",
+                "PH-07 Scaling Curve",
+              ].map(
                 (scope) => {
                   const active = scopeFilter === scope;
                   return (

@@ -1,0 +1,50 @@
+[
+  {
+    "station_id": "Barisha",
+    "latitude": 22.491667,
+    "longitude": 88.316667,
+    "trend_mbgl_per_yr": 0.264447,
+    "mean_depth_mbgl": 0.4,
+    "district": "SOUTH 24 PARGANAS",
+    "n_aggregated_epochs": 7,
+    "span_years": 1.832,
+    "observation_span": "2021-01-15..2022-11-15",
+    "source_mode": "manual_quarterly"
+  },
+  {
+    "station_id": "Habra",
+    "latitude": 22.6,
+    "longitude": 88.43,
+    "trend_mbgl_per_yr": 0.384261,
+    "mean_depth_mbgl": 3.61,
+    "district": "NORTH 24 PARGANAS",
+    "n_aggregated_epochs": 6,
+    "span_years": 1.832,
+    "observation_span": "2021-01-15..2022-11-15",
+    "source_mode": "manual_quarterly"
+  },
+  {
+    "station_id": "Howrah Town",
+    "latitude": 22.591667,
+    "longitude": 88.333333,
+    "trend_mbgl_per_yr": -0.046783,
+    "mean_depth_mbgl": 0.495,
+    "district": "HOWRAH",
+    "n_aggregated_epochs": 6,
+    "span_years": 1.58,
+    "observation_span": "2021-01-15..2022-08-15",
+    "source_mode": "manual_quarterly"
+  },
+  {
+    "station_id": "Naoabad B",
+    "latitude": 22.539167,
+    "longitude": 88.412778,
+    "trend_mbgl_per_yr": -4.396669,
+    "mean_depth_mbgl": 7.727,
+    "district": "SOUTH 24 PARGANAS",
+    "n_aggregated_epochs": 3,
+    "span_years": 0.999,
+    "observation_span": "2021-01-15..2022-01-15",
+    "source_mode": "manual_quarterly"
+  }
+]

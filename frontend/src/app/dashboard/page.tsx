@@ -274,13 +274,13 @@ export default function DashboardPage() {
 
           <div className="space-y-3">
             <SubtleNote>
-              <strong>PH-04..06 Complete &amp; PH-07 Active:</strong> The 61-epoch Delhi NCR{" "}
+              <strong>PH-04..06 Complete &amp; PH-07 In Progress:</strong> The 61-epoch Delhi NCR{" "}
               <span className="font-mono">B0</span> baseline completed in 7.69 h compute (peak
               -87.26 mm/yr LOS, B1 <span className="font-mono">PASS</span>,{" "}
-              <span className="font-mono">sigma_stable = 3.824 mm/yr</span>); five controlled{" "}
-              <span className="font-mono">D3</span> sweeps are evaluated against locked{" "}
-              <span className="font-mono">DEC-12</span> thresholds while{" "}
-              <span className="font-mono">D3-005</span> runs.
+              <span className="font-mono">sigma_stable = 3.824 mm/yr</span>); six{" "}
+              <span className="font-mono">D3</span> sweeps (<span className="font-mono">D3-001..006</span>;
+              Pareto: <span className="font-mono">D3-004, D3-002, D3-005</span>) and{" "}
+              <span className="font-mono">B0-N15/N30</span> scaling (<span className="font-mono">T ~ N^0.7639</span>) are verified.
             </SubtleNote>
             <SubtleNote tone="warning">
               <strong>LOS &amp; Validation Grade B/C Caveat:</strong> All velocities report

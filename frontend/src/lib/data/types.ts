@@ -159,7 +159,7 @@ export interface CityProfile {
 export interface ExperimentRunSummary {
   id: string;
   name: string;
-  scope: "PH-02 Validation" | "PH-04 Completed Baseline" | "PH-07 D3 Sweep";
+  scope: "PH-02 Validation" | "PH-04 Completed Baseline" | "PH-07 D3 Sweep" | "PH-07 Scaling Curve";
   cityId: string;
   epochs: number;
   pairs: number;
@@ -172,7 +172,7 @@ export interface ExperimentRunSummary {
   unwrapWallSec: number | null;
   peakRssGb: number | null;
   validUtmPixels: number | null;
-  gateVerdict?: "BASELINE" | "PASS" | "FAIL" | "RUNNING" | "QUEUED";
+  gateVerdict?: "BASELINE" | "PASS" | "FAIL" | "SCALING" | "RUNNING" | "QUEUED";
   rmseMmYr?: number | null;
   hotspotF1?: number | null;
   qualityNote: string;
