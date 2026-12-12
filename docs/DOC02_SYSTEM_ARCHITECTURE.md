@@ -1,7 +1,7 @@
 # DOC02 — System Architecture
 
 **Project:** Dhara-Drishti (`EYICPS#50`)  
-**Document Version:** 0.2 | **Status:** `PROPOSED` (Provisional Stack Recommended; Not Yet Implemented) | **Last Updated:** 2026-12-07
+**Document Version:** 0.4 | **Status:** `IMPLEMENTED` (`MVB` Tiers 1–2 Verified on Delhi `B0`; Tier 4 `D3` Sweeps Active in `PH-07`) | **Last Updated:** 2026-12-12
 
 ---
 
@@ -76,7 +76,7 @@ flowchart TB
 
 Each identifier below is unique across the project and maps directly to software modules in [DOC03_MODULE_BREAKDOWN.md](DOC03_MODULE_BREAKDOWN.md).
 
-### `ARC-01` — Study-Area and Budget Configuration Control Plane (`PROPOSED`)
+### `ARC-01` — Study-Area and Budget Configuration Control Plane (`IMPLEMENTED`)
 - **Purpose:** Single source of truth for city geometries, pipeline lever settings, and pre-registered quality gates.
 - **Responsibilities:** Parse and validate `CityConfig`, `PipelineConfig`, and `GateConfig`; compute deterministic configuration SHA hashes prior to data staging or compute.
 - **Inputs:** Versioned YAML/JSON city profiles, experiment presets, gate specs.
@@ -84,7 +84,7 @@ Each identifier below is unique across the project and maps directly to software
 - **Dependencies:** None.
 - **Failure Modes & Recovery:** Invalid AOI bounds, contradictory geometry/track settings, invalid coherence bounds -> fail loudly prior to acquisition or processing.
 
-### `ARC-02` — Satellite and Auxiliary Data Acquisition Gateway (`PROPOSED`)
+### `ARC-02` — Satellite and Auxiliary Data Acquisition Gateway (`IMPLEMENTED`)
 - **Purpose:** Query, gap-audit, checksum-verify, and stage SAR inputs, orbits, DEMs, and auxiliary validation/context data.
 - **Responsibilities:** Query ASF DAAC / CDSE inventories, report 12-day acquisition gaps, stage atomic Sentinel-1 bursts (`asf_search` + `burst2safe` ~4% scene size), fetch precise orbits and DEM, and stage optional external checks (`B1`, `B2`, `DELH` GNSS, `CGWB`, optional `NISAR`). Separate download wall-clock time strictly from local compute time.
 - **Inputs:** `RunConfig` (`ARC-01`).
@@ -92,7 +92,7 @@ Each identifier below is unique across the project and maps directly to software
 - **Dependencies:** `ARC-01`, `ARC-10`.
 - **Failure Modes & Recovery:** Archive timeouts, expired Earthdata/CDSE credentials, corrupt zip/burst payloads, Indian acquisition gaps -> exponential retry on transient errors, checksum abort on corruption, explicit gap logging without silent interpolation.
 
-### `ARC-03` — Data Preparation and Co-registration Subsystem (`PROPOSED`)
+### `ARC-03` — Data Preparation and Co-registration Subsystem (`IMPLEMENTED`)
 - **Purpose:** Align all secondary SAR epochs sub-pixel onto one geometric reference grid cropped strictly to the city AOI + stable reference border.
 - **Responsibilities:** Extract/verify study bursts, apply precise orbits and DEM intersection, execute geometric back-geocoding and (when stitching multiple contiguous bursts) cross-burst `ESD`, and output radar geometry lookup tables.
 - **Inputs:** `InputManifest` (`ARC-02`), `RunConfig` (`ARC-01`).
@@ -100,7 +100,7 @@ Each identifier below is unique across the project and maps directly to software
 - **Dependencies:** `ARC-01`, `ARC-02`, `ARC-10`.
 - **Failure Modes & Recovery:** Co-registration divergence on long baselines, DEM voids, insufficient NVMe scratch space -> pre-flight disk check, inspect offset residuals, fail early with backend `stderr`.
 
-### `ARC-04` — Interferogram Generation and Coherence Estimation Subsystem (`PROPOSED`)
+### `ARC-04` — Interferogram Generation and Coherence Estimation Subsystem (`IMPLEMENTED`)
 - **Purpose:** Build the interferometric pair graph and compute wrapped differential interferograms and spatial coherence.
 - **Responsibilities:** Construct baseline network (`B0` conventional dense/SBAS graph vs. `PH-07` sparse/long-baseline levers), remove flat-Earth and topographic phase, apply configurable spatial multilooking/posting, and compute pair-wise coherence ($\gamma \in [0, 1]$).
 - **Inputs:** `CoregStackManifest` (`ARC-03`), `RunConfig` (`ARC-01`).
@@ -108,7 +108,7 @@ Each identifier below is unique across the project and maps directly to software
 - **Dependencies:** `ARC-01`, `ARC-03`, `ARC-10`.
 - **Failure Modes & Recovery:** Disconnected pair graph from missed Indian 12-day passes, severe monsoon/deltaic decorrelation -> run graph connectivity check (`rank = N - 1` verify) before generating interferograms.
 
-### `ARC-05` — Phase Filtering, Masking, and Unwrapping Subsystem (`PROPOSED`)
+### `ARC-05` — Phase Filtering, Masking, and Unwrapping Subsystem (`IMPLEMENTED`)
 - **Purpose:** Optionally suppress phase noise, apply reliability masks, and resolve $2\pi$ phase ambiguities into continuous unwrapped phase.
 - **Responsibilities:** Apply optional adaptive filtering (only where beneficial without smearing steep hotspots), apply coherence/water masking prior to unwrapping (`PH-07` compute lever), and execute 2D/3D unwrapping (`SNAPHU` default in `ISCE2`, evaluating permissive `tophu`/`spurt` or fallback `icu`).
 - **Inputs:** Wrapped interferograms + coherence (`ARC-04`), `RunConfig` (`ARC-01`).
@@ -116,7 +116,7 @@ Each identifier below is unique across the project and maps directly to software
 - **Dependencies:** `ARC-01`, `ARC-04`, `ARC-10`.
 - **Failure Modes & Recovery:** CPU/RAM spike or unwrapping timeout on large frames (`RSK-01` hypothesis), spatial $2\pi$ unwrapping jumps across low-coherence river/vegetated corridors -> tile unwrapping (`SNAPHU` tiles / `tophu`), mask zero-coherence water before unwrapping, log child RSS peaks.
 
-### `ARC-06` — Time-Series Inversion, Correction, and Deformation Estimator (`PROPOSED`)
+### `ARC-06` — Time-Series Inversion, Correction, and Deformation Estimator (`IMPLEMENTED`)
 - **Purpose:** Invert unwrapped interferograms into calibrated displacement histories, `LOS` deformation velocities (`mm/yr`), and formal fit uncertainty.
 - **Responsibilities:** Verify network connectivity, select/screen stable reference region/point, run SBAS/weighted least-squares inversion (`MintPy`), optionally run phase-closure / MST bridging (`PH-05`/`PH-07`), optionally evaluate DEM-residual and atmospheric correction (`PyAPS`/ERA5), and compute `LOS` velocity (`mm/yr`) + formal standard error (`mm/yr`). Dual-geometry vertical decomposition runs **only** if both ascending and descending tracks pass `PH-02` completeness and overlap rules.
 - **Inputs:** `UnwrappedStackManifest` (`ARC-05`), geometry LUTs (`ARC-03`), `RunConfig` (`ARC-01`).
@@ -124,7 +124,7 @@ Each identifier below is unique across the project and maps directly to software
 - **Dependencies:** `ARC-01`, `ARC-05`, `ARC-10`.
 - **Failure Modes & Recovery:** Singular design matrix, reference pixel inside active subsidence zone, seasonal groundwater aliasing -> check matrix rank, screen reference stability, retain explicit `LOS` metadata.
 
-### `ARC-07` — Pipeline Execution and Budgeted Sweep Orchestrator (`PROPOSED`)
+### `ARC-07` — Pipeline Execution and Budgeted Sweep Orchestrator (`IMPLEMENTED`)
 - **Purpose:** Execute both `B0` baseline and `D3` parameter sweeps through one shared pipeline (`ARC-02`–`ARC-06`) while isolating run workspaces.
 - **Responsibilities:** Execute single baseline runs (`PH-04`), orchestrate controlled parameter sweeps (`PH-07`), track cold-cache vs. warm-cache execution explicitly, and support optional `D2` compressed-SLC mini-stack routing only if `PH-06` profiling justifies it.
 - **Inputs:** `RunConfig` / `SweepConfig` (`ARC-01`).
@@ -132,7 +132,7 @@ Each identifier below is unique across the project and maps directly to software
 - **Dependencies:** `ARC-01`–`ARC-06`, `ARC-10`.
 - **Failure Modes & Recovery:** Mid-sweep failure or stale cache contamination -> isolate scratch directories by `(city_id, experiment_id, config_hash)`, mark failed runs `FAILED` (never `PASS`).
 
-### `ARC-08` — Map Generation and Cartographic Export Subsystem (`PROPOSED`)
+### `ARC-08` — Map Generation and Cartographic Export Subsystem (`IMPLEMENTED`)
 - **Purpose:** Geocode velocity and uncertainty rasters into standardized GIS products and paired cost-quality figures.
 - **Responsibilities:** Reproject outputs to city `UTM` CRS, enforce `NoData` quality masks, embed `LOS`/Vertical geometry & provenance metadata, render map + uncertainty + cost-accuracy bar/Pareto charts, and optionally render `X1` (NISAR spatial check) and `X2` (CGWB well overlay) strictly post-core (`PH-09`).
 - **Inputs:** `DeformationProductManifest` (`ARC-06`), `EvaluationReport` (`ARC-09`), optional `X1`/`X2` data (`ARC-02`).
@@ -140,7 +140,7 @@ Each identifier below is unique across the project and maps directly to software
 - **Dependencies:** `ARC-01`, `ARC-06`, `ARC-09`, `ARC-10`.
 - **Failure Modes & Recovery:** CRS mismatch across InSAR and CGWB/NISAR layers -> assert CRS reprojection and exact pixel alignment prior to export.
 
-### `ARC-09` — Validation, Benchmarking, and Quality-Gate Subsystem (`PROPOSED`)
+### `ARC-09` — Validation, Benchmarking, and Quality-Gate Subsystem (`IMPLEMENTED`)
 - **Purpose:** Align grids, compare `EXP-*` runs against `B0`, run independent checks, evaluate cross-city transfer, and enforce pre-registered quality gates.
 - **Responsibilities:** Project `B0` and candidate maps onto identical `UTM` grids, apply strict `NoData` intersection masks, run block-averaged bulk comparison + un-coarsened hotspot peak checks (`Delta_Hotspot`), perform spatially thinned correlation/error statistics, run independent checks (`B1`, `B2`, stable-area floor, `DELH` GNSS if overlapping, `CGWB`), stamp `Validation Grade (A/B/C)`, enforce paired cost-quality serialization, and issue `PASS`/`FAIL` verdicts.
 - **Inputs:** Baseline + candidate `ExperimentRunResult` (`ARC-06`/`ARC-07`), `CostLedger` (`ARC-10`), `GateConfig` (`ARC-01`), auxiliary reference data (`ARC-02`).
@@ -148,7 +148,7 @@ Each identifier below is unique across the project and maps directly to software
 - **Dependencies:** `ARC-01`, `ARC-02`, `ARC-06`, `ARC-10`.
 - **Failure Modes & Recovery:** Missing independent GNSS truth, different resolutions between `B0` and `EXP-*` -> apply locked block-averaging & `Grade A/B/C` disclaimers per [EVALUATION_PROTOCOL.md](EVALUATION_PROTOCOL.md).
 
-### `ARC-10` — Telemetry, Resource Profiling, and Provenance Store (`PROPOSED`)
+### `ARC-10` — Telemetry, Resource Profiling, and Provenance Store (`IMPLEMENTED`)
 - **Purpose:** Record verifiable per-stage CPU, memory, disk, credit, and hardware provenance for every run.
 - **Responsibilities:** Measure stage wall-clock seconds, CPU user+system seconds, recursive parent+child process tree peak `RSS`, three-tier disk footprints (`raw download`, `peak scratch`, `retained output`), and external cloud/credit counts; record hardware/OS/WSL2/conda versions and cold/warm cache flags.
 - **Inputs:** Stage lifecycle hooks from `ARC-02`–`ARC-09`.
@@ -246,13 +246,13 @@ Once `PH-06` locks `configs/gates/quality_gate.yaml` and identifies the dominant
 
 ---
 
-## 9. Remaining Architecture Questions (`UNDER EVALUATION` / `TO VERIFY`)
+## 9. Architecture Questions Status
 
 | ID | Architectural Question | Current Status | Resolution Phase |
 |---|---|---|---|
-| `ARCH-Q1` | Does `burst2safe -> ISCE2 topsStack -> MintPy` install and run reliably on team laptops (`WSL2`/Linux CPU), or is `GMTSAR + MintPy` fallback needed? | `PROPOSED` provisional stack; local test `TO VERIFY` | `PH-01`–`PH-02` |
-| `ARCH-Q2` | Does `tophu` (`Apache-2.0/BSD-3-Clause`) wrap cleanly into `ISCE2`/`MintPy` as a permissive alternative to `SNAPHU`? | `TO VERIFY` | `PH-02` |
-| `ARCH-Q3` | Does phase unwrapping (`ARC-05`) actually dominate laptop CPU time on burst-cropped Indian city stacks? | `TO VERIFY` (empirical) | `PH-05`–`PH-06` |
-| `ARCH-Q4` | Do ascending + descending Sentinel-1 tracks over Delhi NCR, Kolkata, and Ahmedabad have sufficient gap-free overlap for vertical decomposition? | `TO VERIFY` | `PH-02`–`PH-03` |
-| `ARCH-Q5` | In Kolkata's vegetated deltaic fringes, how severely does coherence masking or PS-only processing reduce valid-pixel coverage? | `TO VERIFY` (empirical) | `PH-08` |
-| `ARCH-Q6` | Do `burst2safe` reconstructed SAFE directories run smoothly through `ISCE2` `stackSentinel.py` for multi-year Indian bursts? | `PROPOSED` (ASF-verified capability; India stack `TO VERIFY`) | `PH-02` |
+| `ARCH-Q1` | Does `burst2safe -> ISCE2 topsStack -> MintPy` install and run reliably on team laptops (`WSL2`/Linux CPU), or is `GMTSAR + MintPy` fallback needed? | `VERIFIED` (`DEC-09` confirmed; 61-epoch `B0` completed in `4.64 GB` peak RSS) | `PH-01`–`PH-04` (`Complete`) |
+| `ARCH-Q2` | Does `tophu` (`Apache-2.0/BSD-3-Clause`) wrap cleanly into `ISCE2`/`MintPy` as a permissive alternative to `SNAPHU`? | `VERIFIED` (`tophu_icu` `r=0.9968`, `tophu_snaphu` `r=0.9999` vs `SNAPHU`, [PH02_UNWRAP_BENCHMARK.md](PH02_UNWRAP_BENCHMARK.md)) | `PH-02` (`Complete`) |
+| `ARCH-Q3` | Does phase unwrapping (`ARC-05`) actually dominate laptop CPU time on burst-cropped Indian city stacks? | `VERIFIED` (`filtering_unwrapping` `SNAPHU` = `47.58%` of `27,697.4s` `B0` compute -> `Path A: D3`, [ph06_bottleneck_report.json](evidence/ph06/ph06_bottleneck_report.json)) | `PH-05`–`PH-06` (`Complete`) |
+| `ARCH-Q4` | Do ascending + descending Sentinel-1 tracks over Delhi NCR, Kolkata, and Ahmedabad have sufficient gap-free overlap for vertical decomposition? | `VERIFIED` (`DEC-11`: `LOS` single-track primary; Delhi desc track `136` has `108 d` gap & Ahmedabad has no ascending coverage in audit query) | `PH-02`–`PH-03` (`Complete`) |
+| `ARCH-Q5` | In Kolkata's vegetated deltaic fringes, how severely does coherence masking or PS-only processing reduce valid-pixel coverage? | `TO VERIFY` (empirical `PH-08` Kolkata execution queued) | `PH-08` |
+| `ARCH-Q6` | Do `burst2safe` reconstructed SAFE directories run smoothly through `ISCE2` `stackSentinel.py` for multi-year Indian bursts? | `VERIFIED` (`61`-epoch Delhi NCR `1,046` SAFE files & `3`-epoch Ahmedabad `split_staging` verified) | `PH-02`–`PH-04` (`Complete`) |

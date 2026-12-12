@@ -1,7 +1,7 @@
 # DOC03 — Module Breakdown
 
 **Project:** Dhara-Drishti (`EYICPS#50`)  
-**Document Version:** 0.2 | **Status:** `PROPOSED` (Provisional Stack Aligned; Initial Modules Implemented) | **Last Updated:** 2026-12-07
+**Document Version:** 0.4 | **Status:** `IMPLEMENTED` (`MOD-01`–`MOD-09` Core & `INT-1`–`INT-4` Verified Through `PH-06`; `PH-07`/`PH-08` Active) | **Last Updated:** 2026-12-12
 
 ---
 
@@ -18,7 +18,7 @@ This document breaks down architecture components `ARC-01`–`ARC-10` from [DOC0
 
 ---
 
-## 2. Module Dependency Diagram (`PROPOSED`)
+## 2. Module Dependency Diagram (`IMPLEMENTED`)
 
 ```mermaid
 flowchart TD
@@ -48,17 +48,20 @@ flowchart TD
 
 ---
 
-## 3. Proposed Package and Directory Structure (`PROPOSED` — Not Yet Created)
+## 3. Repository Package and Directory Structure (`IMPLEMENTED`)
 
 ```text
 Dhara-Drishti/
-├── pyproject.toml                   # PROPOSED (PH-01)
-├── configs/                         # PROPOSED (PH-01 / PH-03)
-│   ├── cities/                      # delhi_ncr.yaml, ahmedabad.yaml, kolkata.yaml
-│   ├── experiments/                 # baseline_b0.yaml, sweep_levers.yaml
-│   └── gates/                       # quality_gate.yaml (numerical thresholds locked PH-06)
+├── pyproject.toml                   # IMPLEMENTED (PH-01)
+├── configs/                         # IMPLEMENTED (PH-01 / PH-03 / PH-06)
+│   ├── cities/                      # delhi_ncr.yaml (+ proposals/ for ahmedabad, kolkata)
+│   ├── evaluation/                  # b1_hotspots.yaml
+│   ├── experiments/                 # baseline_b0.yaml
+│   ├── gates/                       # quality_gate.yaml (locked DEC-12)
+│   └── sweeps/                      # delhi_ncr_d3.yaml
+├── frontend/                        # Next.js research interface over verified outputs
 ├── src/
-│   └── dhara_drishti/               # PROPOSED Python package
+│   └── dhara_drishti/               # IMPLEMENTED Python package
 │       ├── __init__.py
 │       ├── config/                  # MOD-01
 │       ├── telemetry/               # MOD-02
@@ -68,16 +71,17 @@ Dhara-Drishti/
 │       ├── deformation/             # MOD-06
 │       ├── orchestrator/            # MOD-07
 │       ├── evaluation/              # MOD-08
-│       └── mapping/                 # MOD-09
-├── scripts/                         # PROPOSED lightweight CLI entrypoints
-└── tests/                           # PROPOSED unit & synthetic integration tests
+│       ├── mapping/                 # MOD-09
+│       └── integration/             # INT-1..INT-4 checkpoints
+├── scripts/                         # IMPLEMENTED pipeline, sweep, scaling, eval, map & release CLIs
+└── tests/                           # IMPLEMENTED deterministic unit + integration test suite
 ```
 
 ---
 
 ## 4. Detailed Module Specifications
 
-All Python interfaces below are **`PROPOSED`** and **`TO VERIFY`** during `PH-01`–`PH-02` setup. Each processing module explicitly distinguishes **Minimum Viable Baseline (`PH-04`)** code from **Deferred/Optional (`PH-07`/`PH-09`)** extensions.
+All nine core module packages below (`MOD-01`–`MOD-09`) are **`IMPLEMENTED`** and covered by synthetic unit tests plus real 61-epoch Delhi NCR `B0` verification through `PH-06` (`PH-07`/`PH-08` sweeps and multi-city runs remain in progress). Each module explicitly separates **Minimum Viable Baseline (`PH-04`)** code from **Deferred/Optional (`PH-07`/`PH-09`)** extensions.
 
 ---
 
@@ -178,6 +182,7 @@ def prepare_and_coregister(inputs: InputManifest, config: RunConfig, work_dir: P
 ---
 
 ### `MOD-05` — Interferometry, Coherence, and Unwrapping (`dhara_drishti.interferometry`)
+- **Implementation status:** Network builder (`dense_sbas`, `redundant_k`, `sparse_long_baseline`), ISCE2 interferogram/coherence wrappers (`DHARA_IFG_WORKERS`), and `SNAPHU` / `tophu` unwrapping adapters (`DHARA_SNAPHU_WORKERS`) are implemented and verified across the 230-pair Delhi NCR `B0` baseline and real two-epoch `SNAPHU` vs. `tophu` benchmark ([PH02_UNWRAP_BENCHMARK.md](PH02_UNWRAP_BENCHMARK.md)).
 - **Module ID:** `MOD-05` | **Module Name:** `interferometry` | **Architecture:** `ARC-04`, `ARC-05`
 - **Purpose:** Construct baseline pair graphs, form wrapped interferograms & coherence, apply optional filtering/masking, and run phase unwrapping.
 - **Responsibilities:**
@@ -201,6 +206,7 @@ def run_interferometry_and_unwrap(stack: CoregStackManifest, network: PairNetwor
 ---
 
 ### `MOD-06` — Time-Series Inversion and Deformation Estimation (`dhara_drishti.deformation`)
+- **Implementation status:** SBAS inversion, MintPy bridge, phase-closure diagnostics, `DEC-19` reference anchoring, and LOS velocity + uncertainty estimation are implemented and verified on the 61-epoch Delhi NCR `B0` stack (`934,462` valid pixels, `-87.26 mm/yr` peak `LOS`, `INT-2 = PASSED`).
 - **Module ID:** `MOD-06` | **Module Name:** `deformation` | **Architecture:** `ARC-06`
 - **Purpose:** Invert unwrapped interferograms into epoch displacements, `LOS` deformation velocities (`mm/yr`), and formal uncertainty rasters.
 - **Responsibilities:**
@@ -223,7 +229,7 @@ def estimate_deformation(unwrapped: UnwrappedStackManifest, config: RunConfig, w
 ---
 
 ### `MOD-07` — Pipeline Runner and Budget Experiment Orchestrator (`dhara_drishti.orchestrator`)
-- **Implementation status:** WS-A's runner and result schema are implemented for fresh isolated workspaces. Real-input dispatch and failure artifacts are tested with mocked external tools. Verified cache reuse, the WS-B disk-to-MintPy bridge and the approved pilot CPU run remain open.
+- **Implementation status:** `run_single_experiment()` (`runner.py`), `ExperimentRunResult` (`schemas.py`), and `run_budget_sweep()` (`sweep.py`) are implemented and verified across synthetic end-to-end tests (`tests/test_wsa_runner.py`, `tests/test_orchestrator_sweep.py`) plus warm-coreg `PH-07` `D3` sweeps; the 61-epoch `B0` baseline (`M4`) ran stage-wise via shared contracts (`docs/evidence/ph04/stage3_summary.json`).
 - **Module ID:** `MOD-07` | **Module Name:** `orchestrator` | **Architecture:** `ARC-07`
 - **Purpose:** Execute both baseline (`B0`) and budgeted sweeps (`D3`) through one unified pipeline while enforcing workspace isolation and an explicit boundary between baseline execution and parameter sweeps.
 - **Ownership & Sub-Module Division (`DEC-17`):**
@@ -255,6 +261,7 @@ def run_budget_sweep(base_config: RunConfig, sweep_spec: SweepConfig, force_cold
 ---
 
 ### `MOD-08` — Evaluation, Validation, and Quality-Gate Engine (`dhara_drishti.evaluation`)
+- **Implementation status:** UTM grid alignment, spatial block-averaging, `B1`/`CGWB`/`UNR` checks, Grade `A/B/C` classification, `DEC-12` gate verdict engine, Pareto frontier selection, and `PH-08` transfer compiler (`scripts/run_ph07_sweep_eval.py`, `scripts/compile_ph08_transfer.py`) are implemented and verified across `PH-05`–`PH-07` evidence (`ph05_baseline_eval.json`, `ph06_bottleneck_report.json`).
 - **Module ID:** `MOD-08` | **Module Name:** `evaluation` | **Architecture:** `ARC-09`
 - **Purpose:** Reproject/align maps onto common `UTM` grids, compare `EXP-*` vs `B0`, run independent sanity checks, and enforce paired cost-quality gates.
 - **Responsibilities:**
@@ -277,6 +284,7 @@ def evaluate_against_baseline(baseline: ExperimentRunResult, candidate: Experime
 ---
 
 ### `MOD-09` — Map Generation and Visualisation (`dhara_drishti.mapping`)
+- **Implementation status:** UTM GeoTIFF exporter, paired city deformation/Pareto/multi-city plots, optional `X1` (`NISAR`) & `X2` (`CGWB`) overlays, `scripts/export_map_bundle.py`, and `INT-1`–`INT-4` release verification (`scripts/verify_int4_release.py`, `python -m dhara_drishti.integration`) are implemented and verified on Delhi NCR `B0` (`EPSG:32643`, `INT-2` & `INT-4` `PASSED`).
 - **Module ID:** `MOD-09` | **Module Name:** `mapping` | **Architecture:** `ARC-08`
 - **Purpose:** Export geocoded masked GeoTIFFs (`mm/yr` LOS + uncertainty), cost-quality trade-off plots, and optional post-core `X1`/`X2` overlays.
 - **Responsibilities:**
@@ -305,16 +313,16 @@ def render_cost_quality_figure(eval_results: list[PairedEvaluationResult], out_p
 
 | Architecture Component | Workflow Coverage | Implementing Module | Status |
 |---|---|---|---|
-| `ARC-01` Configuration & Budget Control | Cross-cutting schema & hashing | `MOD-01` (`config`) | `PROPOSED` |
-| `ARC-02` Data Acquisition Gateway | Burst staging, gap audit, aux fetch | `MOD-03` (`acquisition`) | `PROPOSED` |
-| `ARC-03` Data Prep & Co-registration | Burst prep, DEM/orbits, co-registration (`ESD` if multi-burst) | `MOD-04` (`preprocessing`) | `PROPOSED` |
-| `ARC-04` Interferogram & Coherence Engine | Pair network, IFGs, coherence | `MOD-05` (`interferometry`) | `PROPOSED` |
-| `ARC-05` Phase Filtering & Unwrapping | Optional filtering, masking, `SNAPHU`/`tophu` unwrapping | `MOD-05` (`interferometry`) | `PROPOSED` |
-| `ARC-06` Time-Series & Deformation Estimator | `MintPy` inversion, closure/tropo (opt.), LOS velocity + std error | `MOD-06` (`deformation`) | `PROPOSED` |
-| `ARC-07` Pipeline & Sweep Orchestrator | Shared `B0` runner + `D3` sweep runner | `MOD-07` (`orchestrator`) | `PROPOSED` |
-| `ARC-08` Map Generation & Export | `UTM` GeoTIFFs, masks, cost-quality plots, optional `X1`/`X2` | `MOD-09` (`mapping`) | `PROPOSED` |
-| `ARC-09` Validation & Quality-Gate Engine | Grid alignment, block stats, `Grade A/B/C`, gate verdicts | `MOD-08` (`evaluation`) | `PROPOSED` |
-| `ARC-10` Telemetry, Profiling & Provenance | Recursive RSS/CPU/disk timers & `run_summary.json` | `MOD-02` (`telemetry`) | `PROPOSED` |
+| `ARC-01` Configuration & Budget Control | Cross-cutting schema & hashing | `MOD-01` (`config`) | `IMPLEMENTED` / `VERIFIED` |
+| `ARC-02` Data Acquisition Gateway | Burst staging, gap audit, aux fetch | `MOD-03` (`acquisition`) | `COMPLETE` (minimum viable) |
+| `ARC-03` Data Prep & Co-registration | Burst prep, DEM/orbits, co-registration (`ESD` if multi-burst) | `MOD-04` (`preprocessing`) | `IMPLEMENTED` / `VERIFIED` |
+| `ARC-04` Interferogram & Coherence Engine | Pair network, IFGs, coherence | `MOD-05` (`interferometry`) | `IMPLEMENTED` / `VERIFIED` |
+| `ARC-05` Phase Filtering & Unwrapping | Optional filtering, masking, `SNAPHU`/`tophu` unwrapping | `MOD-05` (`interferometry`) | `IMPLEMENTED` / `VERIFIED` |
+| `ARC-06` Time-Series & Deformation Estimator | `MintPy` inversion, closure/tropo (opt.), LOS velocity + std error | `MOD-06` (`deformation`) | `IMPLEMENTED` / `VERIFIED` |
+| `ARC-07` Pipeline & Sweep Orchestrator | Shared `B0` runner + `D3` sweep runner | `MOD-07` (`orchestrator`) | `IMPLEMENTED` / `ACTIVE` |
+| `ARC-08` Map Generation & Export | `UTM` GeoTIFFs, masks, cost-quality plots, optional `X1`/`X2` | `MOD-09` (`mapping`) | `IMPLEMENTED` / `VERIFIED` |
+| `ARC-09` Validation & Quality-Gate Engine | Grid alignment, block stats, `Grade A/B/C`, gate verdicts | `MOD-08` (`evaluation`) | `IMPLEMENTED` / `VERIFIED` |
+| `ARC-10` Telemetry, Profiling & Provenance | Recursive RSS/CPU/disk timers & `run_summary.json` | `MOD-02` (`telemetry`) | `IMPLEMENTED` / `VERIFIED` |
 
 ### 5.2 Module-to-Expected-Artifact Traceability Table
 

@@ -2,7 +2,7 @@
 
 **Project:** Dhara-Drishti  
 **Challenge ID:** `EYICPS#50` (e-Yantra Innovation Challenge)  
-**Document Version:** 0.2 | **Status:** `CONFIRMED` (Foundation Baseline; Technology & Pilot Recommendations `PROPOSED`) | **Last Updated:** 2026-12-07
+**Document Version:** 0.4 | **Status:** `CONFIRMED` (`PH-01`–`PH-06` Complete; `PH-07`/`PH-08` Active Under `DEC-09`–`DEC-20`) | **Last Updated:** 2026-12-12
 
 ---
 
@@ -18,7 +18,7 @@
 | **Primary Direction** | D3 — Budgeted Land Subsidence Mapping Pipeline | `CONFIRMED` |
 | **Initial Target Cities** | Delhi NCR, Kolkata, Ahmedabad | `CONFIRMED` |
 | **Team Members** | Yash Mishra (`WS-B`), Sohan (`WS-A`), Saksham (`WS-C`), Shivani (`WS-D`); PR reviewers & secondary support `TBD` | `CONFIRMED` |
-| **Current Maturity** | Documentation foundation complete (`PH-01` repository & environment setup not started) | `VERIFIED` |
+| **Current Maturity** | `PH-01`–`PH-06` Complete (`M1`–`M6`); `PH-07` (`D3` sweeps) & `PH-08` staging in progress | `VERIFIED` |
 
 ---
 
@@ -159,9 +159,9 @@ Dhara-Drishti covers end-to-end research, architecture, configurable CPU-first p
 
 | City | Candidate Characteristics (Hypothesis / Literature Context) | Selection Role | Data & Reference Status |
 |---|---|---|---|
-| **Delhi NCR** | Dense inland urban core; strong published subsidence (`Kapashera >11–17 cm/yr`, `Faridabad ~3 cm/yr` LOS in `Garg et al., 2022`); UNR NGL GNSS station `DELH` (`28.581° N, 77.091° E`) confirmed | **`PROPOSED` First Pilot** (burst-cropped SW Delhi–Faridabad corridor, subject to `PH-02`/`PH-03` gap & date-overlap gate) | `VERIFIED` (Published map & `DELH` station page); 2021–2026 gaps & `DELH` active span `TO VERIFY` |
-| **Kolkata** | Vegetated deltaic coastal city (~196 sq km core); slower published rates (`-2.8` to `-5.5 mm/yr` mean in `Thakur et al., 2026`); higher C-band decorrelation risk | Mandatory `PH-08` test of `mm/yr` sensitivity & coherence limits | `VERIFIED` (Published map); `KOLK` not in UNR NGL; gaps & GNSS `TO VERIFY` |
-| **Ahmedabad** | Semi-arid growing urban basin; published SBAS rates (`-1.5` to `-3.5 cm/yr` LOS in SW/SE sectors, `Pandit et al., 2025`) with CGWB link | **Designated Backup Pilot** & mandatory `PH-08` arid-basin test | `VERIFIED` (Published map); `AHMD` not in UNR NGL; gaps & CGWB export `TO VERIFY` |
+| **Delhi NCR** | Dense inland urban core; strong published subsidence (`Kapashera >11–17 cm/yr`, `Faridabad ~3 cm/yr` LOS in `Garg et al., 2022`); UNR NGL `DELH` checked | **`CONFIRMED` Pilot (`DEC-10`/`DEC-19`)** (SW Delhi corridor `[77.00, 28.48, 77.13, 28.62]`) | **`VERIFIED` (`PH-04`–`PH-06` Complete):** `61` epochs (`0` gaps `>12 d`), `DELH` `0` overlap in `2021–2022` (`Grade B/C` w/ `CGWB`), `B0` `934,462` px |
+| **Kolkata** | Vegetated deltaic coastal city (~196 sq km core); slower published rates (`-2.8` to `-5.5 mm/yr` mean in `Thakur et al., 2026`); higher C-band decorrelation risk | Mandatory `PH-08` test of `mm/yr` sensitivity & coherence limits (`DEC-20`) | `VERIFIED` catalog (`61` ep, `0` gaps), DEM & orbits staged; SAR screening & execution queued (`PH-08`) |
+| **Ahmedabad** | Semi-arid growing urban basin; published SBAS rates (`-1.5` to `-3.5 cm/yr` LOS in SW/SE sectors, `Pandit et al., 2025`) with CGWB link | Mandatory `PH-08` arid-basin test (`DEC-20`) | `VERIFIED` track `34` catalog (`59` ep; `3` test epochs staged), DEM & orbits staged; SAR execution queued (`PH-08`) |
 
 **Pilot Selection Rule (`CONFIRMED`):** **Delhi NCR** (burst-cropped SW corridor) is recommended as the **`PROPOSED`** pilot city based on signal-to-noise ratio and `DELH` GNSS potential, with **Ahmedabad** as backup. Final team approval occurs in `PH-03` strictly after completing live `asf_search` gap audits and burst sizing checks (see [DATA_AND_RESEARCH.md](DATA_AND_RESEARCH.md#132-pilot-city-recommendation-proposed--subject-to-verification-gate--team-approval)). Additional cities can be added later via configuration files.
 
@@ -210,14 +210,14 @@ Dhara-Drishti will be considered successful when all of the following structural
 
 | ID | Deliverable | Phase | Status |
 |---|---|---|---|
-| `DEL-01` | Project foundation, architecture, research registry, evaluation protocol, and governance documentation | Documentation Foundation | `IMPLEMENTED` (Docs complete; coding not started) |
-| `DEL-02` | Evidence-backed dataset audit, toolchain license/benchmark report, and pilot city selection matrix | `PH-02`–`PH-03` | `PROPOSED` |
-| `DEL-03` | Reproducible conventional baseline (`B0`) pipeline and initial pilot deformation map | `PH-04` | `PROPOSED` |
-| `DEL-04` | Stage-level CPU/memory/storage baseline profile and bottleneck diagnosis report | `PH-05`–`PH-06` | `PROPOSED` |
-| `DEL-05` | Budgeted parameter sweep results, Pareto cost-vs-quality curves, and gate compliance tables | `PH-07` | `PROPOSED` |
-| `DEL-06` | Multi-city deformation maps (`mm/yr` + uncertainty/quality masks) and cross-city transfer report | `PH-08`–`PH-09` | `PROPOSED` |
-| `DEL-07` | Optional bounded differentiators (`X1` NISAR cross-check, `X2` CGWB groundwater overlay) if core passes | `PH-09` | `PROPOSED` (Optional) |
-| `DEL-08` | Final automated test suite, updated documentation, reproducibility package, and demo artifacts | `PH-10` | `PROPOSED` |
+| `DEL-01` | Project foundation, architecture, research registry, evaluation protocol, and governance documentation | Documentation Foundation | `VERIFIED` (Merged & maintained across `PH-01`–`PH-08`) |
+| `DEL-02` | Evidence-backed dataset audit, toolchain license/benchmark report, and pilot city selection matrix | `PH-02`–`PH-03` | `VERIFIED` ([PH02_ACCEPTANCE.md](PH02_ACCEPTANCE.md), [PH03_ACCEPTANCE.md](PH03_ACCEPTANCE.md)) |
+| `DEL-03` | Reproducible conventional baseline (`B0`) pipeline and initial pilot deformation map | `PH-04` | `VERIFIED` ([PH-04 evidence](evidence/ph04/stage3_summary.json)) |
+| `DEL-04` | Stage-level CPU/memory/storage baseline profile and bottleneck diagnosis report | `PH-05`–`PH-06` | `VERIFIED` ([PH-05](evidence/ph05/ph05_baseline_eval.json), [PH-06](evidence/ph06/ph06_bottleneck_report.json), `DEC-12`) |
+| `DEL-05` | Budgeted parameter sweep results, Pareto cost-vs-quality curves, and gate compliance tables | `PH-07` | `IN PROGRESS` (`D3` sweeps & scaling plan active) |
+| `DEL-06` | Multi-city deformation maps (`mm/yr` + uncertainty/quality masks) and cross-city transfer report | `PH-08`–`PH-09` | `IN PROGRESS` (`compile_ph08_transfer.py` & Delhi `B0` bundle ready) |
+| `DEL-07` | Optional bounded differentiators (`X1` NISAR cross-check, `X2` CGWB groundwater overlay) if core passes | `PH-09` | `IMPLEMENTED` (`X2` verified on Delhi `B0`; `X1` CLI optional post-core) |
+| `DEL-08` | Final automated test suite, updated documentation, reproducibility package, and demo artifacts | `PH-10` | `IN PROGRESS` (`INT-1`–`INT-4` & `frontend/` added) |
 
 ---
 

@@ -1,7 +1,7 @@
 # DOC04 — Implementation Plan
 
 **Project:** Dhara-Drishti (`EYICPS#50`)  
-**Document Version:** 0.2 | **Status:** `PROPOSED` (Dependency-Driven Roadmap — Documentation Foundation Complete; `PH-01` Pending) | **Last Updated:** 2026-12-07
+**Document Version:** 0.4 | **Status:** `ACTIVE` (`PH-01`–`PH-06` Complete [`M1`–`M6`]; `PH-07` Sweeps & `PH-08` Staging In Progress) | **Last Updated:** 2026-12-12
 
 ---
 
@@ -9,18 +9,19 @@
 
 - **Consistent Phase Convention:**
   - **Documentation Foundation (`Complete`):** Establishing project definition, architecture, module interfaces, evaluation rules, research comparison, and governance docs (`DEL-01`) **before** writing code. Repository/environment setup (`PH-01`) is **not** marked complete merely because documentation exists.
-  - **`PH-01` — Repository & Environment Setup (`Pending`):** Initializing `pyproject.toml`, `src/`/`configs/`/`tests/` directories, CPU Python environment (`conda-forge` on Linux/WSL2), and base `MOD-01`/`MOD-02` utilities (**first Python code begins here**).
-  - **`PH-02` — Dataset Research & Toolchain Verification:** Running live `asf_search`/`DELH`/`CGWB`/`LiCSAR` queries and local 2-burst `ISCE2`/`burst2safe`/`MintPy` CPU smoke tests.
-  - **`PH-03` — Pilot Study-Area Selection:** Approving the provisional pilot city (`Delhi NCR` proposed, `Ahmedabad` backup) via live evidence and locking fixed invariants.
-  - **`PH-04` — Conventional Baseline (`M4`, First Major Coding Milestone):** Building the reproducible un-optimised SAR pipeline (`B0`) for the approved pilot city.
-  - **`PH-07` — Optimisation Experiments:** Permitted **strictly after** `PH-04`, `PH-05` profiling, and `PH-06` numerical quality-gate lock complete.
+  - **`PH-01` — Repository & Environment Setup (`Complete`, `M1`):** Initialized `pyproject.toml`, `src/`/`configs/`/`tests/` directories, CPU Python environment (`conda-forge` on Linux/WSL2 & Windows lockfile), and base `MOD-01`/`MOD-02` utilities.
+  - **`PH-02` — Dataset Research & Toolchain Verification (`Complete`, `M2`):** Executed live `asf_search`/`DELH`/`CGWB`/`LiCSAR`/`NISAR` queries and local 2-burst `ISCE2`/`burst2safe`/`SNAPHU`/`tophu`/`MintPy` CPU smoke tests.
+  - **`PH-03` — Pilot Study-Area Selection (`Complete`, `M3`):** Locked **Delhi NCR** (`DEC-10`) invariants, pre-registered gate schema, and checksummed 61-epoch SAFE/orbit/DEM staging.
+  - **`PH-04` — Conventional Baseline (`Complete`, `M4`):** Built and executed the reproducible un-optimised 61-epoch, 230-pair SBAS baseline (`B0`) for Delhi NCR.
+  - **`PH-05`–`PH-06` — Baseline Profiling & Bottleneck Gate (`Complete`, `M5`–`M6`):** Quantified 5-stage runtime/CPU/RSS/storage, validated `B1` (`Garg et al., 2022`), diagnosed `filtering_unwrapping` (`SNAPHU`, `47.58%`) as dominant, and locked `DEC-12` gate (`Path A: D3`).
+  - **`PH-07` — Optimisation Experiments (`In Progress`, `M7`):** Controlled `D3` budget sweeps (`configs/sweeps/delhi_ncr_d3.yaml`) and scaling plan actively executing against the locked `DEC-12` gate.
 - **Dependency-driven phases, no arbitrary dates:** Work advances strictly by verified phase exit gates rather than invented calendar deadlines.
 - **Workstream & Module Ownership (`DEC-17`):** Primary task and module ownership follows the confirmed workstream allocation in [TEAM_AND_TASKS.md](TEAM_AND_TASKS.md) (`WS-A`: Sohan; `WS-B`: Yash Mishra; `WS-C`: Saksham; `WS-D`: Shivani), while PR reviewers and secondary support remain **`TBD`**.
 - **Baseline-First Coding Milestone (`DEC-07`):** No computational optimisation experiment may begin until a reproducible conventional baseline (`B0`) runs end-to-end and is profiled on one evidence-selected city.
 
 ---
 
-## 2. Development Workflow (`PROPOSED`)
+## 2. Development Workflow (`CONFIRMED`)
 
 ```mermaid
 flowchart TD
@@ -49,10 +50,10 @@ flowchart TD
 | **`M4` (First Major Coding Milestone)** | **`PH-04`** | **Reproducible conventional baseline (`B0`) running end-to-end on the pilot city** | **`M1`, `M2`, `M3`** | **`MOD-03`–`MOD-07`** | **Sohan (`WS-A`) & Yash Mishra (`WS-B`)** | **`COMPLETE` (2026-12-11)** |
 | `M5` | `PH-05` | Stage-by-stage CPU/RAM/storage profile of `B0` + sanity checks (`B1`, optional `B2`, stable-area floor) | `M4` | `MOD-02`, `MOD-08` | Sohan (`WS-A`) & Saksham (`WS-C`) | `COMPLETE` (2026-12-11) |
 | `M6` | `PH-06` | Bottleneck diagnosis, numerical quality-gate lock, and formal D3/D2/D1 go/no-go decision | `M5` | `DECISION_LOG.md`, `EVALUATION_PROTOCOL.md` | Yash Mishra (`WS-B`) & Saksham (`WS-C`) | `COMPLETE` (2026-12-11) |
-| `M7` | `PH-07` | Controlled lever sweeps on pilot city with paired cost-vs-quality curves | `M6` | `MOD-05`, `MOD-07`, `MOD-08` | Yash Mishra (`WS-B`) & Saksham (`WS-C`) | `PROPOSED` |
-| `M8` | `PH-08` | Configuration-only extension to remaining 2 cities + leave-one-city-out transfer matrix | `M7` | `MOD-01`, `MOD-07`, `MOD-08` | Yash Mishra (`WS-B`) & Saksham (`WS-C`) (`DEC-20` execution handover from `WS-A`) | `PROPOSED` |
-| `M9` | `PH-09` | Final masked `mm/yr` maps, uncertainty layers, cost charts, and optional `X1`/`X2` overlays | `M8` | `MOD-09` | Shivani (`WS-D`) | `PROPOSED` |
-| `M10` | `PH-10` | Full automated test pass, doc synchronization audit, and reproducibility/demo package | `M9` | All (`MOD-01`–`MOD-09`) | Shivani (`WS-D`, Integration) | `PROPOSED` |
+| `M7` | `PH-07` | Controlled lever sweeps on pilot city with paired cost-vs-quality curves | `M6` | `MOD-05`, `MOD-07`, `MOD-08` | Yash Mishra (`WS-B`) & Saksham (`WS-C`) | `IN PROGRESS` |
+| `M8` | `PH-08` | Configuration-only extension to remaining 2 cities + leave-one-city-out transfer matrix | `M7` | `MOD-01`, `MOD-07`, `MOD-08` | Yash Mishra (`WS-B`) & Saksham (`WS-C`) (`DEC-20` execution handover from `WS-A`) | `IN PROGRESS` (Orbits/DEM/CGWB Staged) |
+| `M9` | `PH-09` | Final masked `mm/yr` maps, uncertainty layers, cost charts, and optional `X1`/`X2` overlays | `M8` | `MOD-09` | Shivani (`WS-D`) | `IN PROGRESS` (Tooling + Delhi `B0` Bundle Exported) |
+| `M10` | `PH-10` | Full automated test pass, doc synchronization audit, and reproducibility/demo package | `M9` | All (`MOD-01`–`MOD-09`) | Shivani (`WS-D`, Integration) | `QUEUED` |
 
 ---
 
@@ -248,13 +249,13 @@ flowchart TD
 
 ## 5. Deliverable Matrix
 
-| Deliverable ID | Deliverable Description | Produced In | Linked Modules | Verification Method |
-|---|---|---|---|---|
-| `DEL-01` | Initial 12-file foundation documentation system | Documentation Foundation | Docs only | Documentation audit checklist |
-| `DEL-02` | Dataset audit, license/toolchain review, pilot city selection & manifest | `PH-02`–`PH-03` | `MOD-01`, `MOD-03` | Source citation verification + checksum manifest |
-| `DEL-03` | Reproducible conventional baseline (`B0`) runner & pilot baseline map | `PH-04` | `MOD-03`–`MOD-07` | Single-command CPU run + unit tests |
-| `DEL-04` | `B0` stage cost profile, `B1` sanity check, bottleneck diagnosis & frozen gate | `PH-05`–`PH-06` | `MOD-02`, `MOD-08` | Profiler logs + committed gate config |
-| `DEL-05` | Controlled pilot sweep dataset, Pareto cost-quality curves & scaling curve | `PH-07` | `MOD-05`, `MOD-07`, `MOD-08` | Gate evaluator outputs + paired tables |
-| `DEL-06` | Multi-city `mm/yr` GeoTIFFs, uncertainty masks & cross-city transfer report | `PH-08`–`PH-09` | `MOD-07`–`MOD-09` | Config-only run test + GIS tag checks |
-| `DEL-07` | Optional `X1` NISAR cross-check & `X2` CGWB overlay (post-core only) | `PH-09` | `MOD-03`, `MOD-09` | CRS alignment + caveat labeling |
-| `DEL-08` | Final automated test suite, synced docs & demo artifact package | `PH-10` | All modules | Clean-clone CPU `pytest` + doc audit |
+| Deliverable ID | Deliverable Description | Produced In | Linked Modules | Verification Method | Current Status |
+|---|---|---|---|---|---|
+| `DEL-01` | Initial 12-file foundation documentation system | Documentation Foundation | Docs only | Documentation audit checklist | `VERIFIED` |
+| `DEL-02` | Dataset audit, license/toolchain review, pilot city selection & manifest | `PH-02`–`PH-03` | `MOD-01`, `MOD-03` | Source citation verification + checksum manifest | `VERIFIED` (`PH02_ACCEPTANCE.md`, `PH03_ACCEPTANCE.md`) |
+| `DEL-03` | Reproducible conventional baseline (`B0`) runner & pilot baseline map | `PH-04` | `MOD-03`–`MOD-07` | Single-command CPU run + unit tests | `VERIFIED` (`docs/evidence/ph04/`) |
+| `DEL-04` | `B0` stage cost profile, `B1` sanity check, bottleneck diagnosis & frozen gate | `PH-05`–`PH-06` | `MOD-02`, `MOD-08` | Profiler logs + committed gate config | `VERIFIED` (`docs/evidence/ph05/`–`ph06/`, `DEC-12`) |
+| `DEL-05` | Controlled pilot sweep dataset, Pareto cost-quality curves & scaling curve | `PH-07` | `MOD-05`, `MOD-07`, `MOD-08` | Gate evaluator outputs + paired tables | `IN PROGRESS` |
+| `DEL-06` | Multi-city `mm/yr` GeoTIFFs, uncertainty masks & cross-city transfer report | `PH-08`–`PH-09` | `MOD-07`–`MOD-09` | Config-only run test + GIS tag checks | `IN PROGRESS` (`compile_ph08_transfer.py` merged) |
+| `DEL-07` | Optional `X1` NISAR cross-check & `X2` CGWB overlay (post-core only) | `PH-09` | `MOD-03`, `MOD-09` | CRS alignment + caveat labeling | `IMPLEMENTED` (`X2` verified on Delhi `B0`) |
+| `DEL-08` | Final automated test suite, synced docs & demo artifact package | `PH-10` | All modules | Clean-clone CPU `pytest` + doc audit | `IN PROGRESS` (`INT-1`–`INT-4` & `frontend/` added) |

@@ -1,7 +1,7 @@
 # Data and Research Registry
 
 **Project:** Dhara-Drishti (`EYICPS#50`)  
-**Document Version:** 0.2 | **Status:** `UNDER EVALUATION` (Technology & Pilot Recommendations `PROPOSED`; Live Catalog & Local Checks `TO VERIFY`) | **Last Updated:** 2026-12-07
+**Document Version:** 0.4 | **Status:** `VERIFIED` (`PH-02` Catalog, GNSS, CGWB, LiCSAR & NISAR Audits Complete; `PH-07`/`PH-08` Execution Active) | **Last Updated:** 2026-12-12
 
 ---
 
@@ -231,14 +231,14 @@ The [PH-02 catalog snapshot](PH02_ACCEPTANCE.md#catalog-results) verifies 2021�
 
 | Dataset / Resource Category | Candidate Option(s) | Selection Status | Locking Phase |
 |---|---|---|---|
-| Primary Multi-Year SAR Imagery | Sentinel-1 IW `SLC-BURST` + `burst2safe` (ASF DAAC) | `PROPOSED` | `PH-02`–`PH-03` |
-| DEM for Co-registration & Topo Removal | Copernicus GLO-30 (`30 m`) / SRTM (`1-arcsec`) | `UNDER EVALUATION` | `PH-02` |
-| Precise Orbit Ephemerides | ESA Sentinel-1 `POEORB` / `RESORB` (`sentineleof`) | `PROPOSED` | `PH-02` |
-| Independent Processor Check (`B2`) | ASF `HyP3` Multi-Burst InSAR (or COMET `LiCSAR` if frame valid) | `PROPOSED` | `PH-02` |
-| Published Literature Sanity Maps (`B1`) | Garg et al. 2022; Pandit et al. 2025; Thakur et al. 2026 | `VERIFIED` (Sources) | `PH-03` |
-| Independent Geodetic Check | UNR NGL `DELH`/`DELI` + CORS/IGS search | `TO VERIFY` (Date overlap) | `PH-02` |
-| Groundwater Attribution (`X2`) | CGWB levels via India-WRIS | `UNDER EVALUATION` (Optional post-core) | `PH-02` / `PH-09` |
-| Cross-Sensor Pattern Check (`X1`) | NISAR L2 `GUNW` (post-21 Oct 2026) | `UNDER EVALUATION` (Optional post-core) | `PH-09` |
+| Primary Multi-Year SAR Imagery | Sentinel-1 IW `SLC-BURST` + `burst2safe` (ASF DAAC) | `CONFIRMED` (`DEC-09`; 61 Delhi epochs staged & processed) | `PH-02`–`PH-03` |
+| DEM for Co-registration & Topo Removal | Copernicus GLO-30 (`30 m`) / EGM2008 (`prepare_dem.py`) | `VERIFIED` (Delhi/Ahmedabad/Kolkata fullburst DEM bundles prepared) | `PH-02`–`PH-08` |
+| Precise Orbit Ephemerides | ESA Sentinel-1 `POEORB` / `RESORB` (`sentineleof`) | `CONFIRMED` (`DEC-09`; matched EOFs staged per city) | `PH-02`–`PH-08` |
+| Independent Processor Check (`B2`) | COMET `LiCSAR` (Delhi/Kolkata frames) / ASF `HyP3` | `VERIFIED` (Preflight; `B2` velocity cross-check optional post-`PH-08`) | `PH-02`–`PH-08` |
+| Published Literature Sanity Maps (`B1`) | Garg et al. 2022; Pandit et al. 2025; Thakur et al. 2026 | `VERIFIED` (`configs/evaluation/b1_hotspots.yaml`; Delhi `B0` `PASS`) | `PH-03`–`PH-05` |
+| Independent Geodetic Check | UNR NGL `DELH`/`DELI` (`0` overlap in `2021–2022` -> `Grade B/C`) | `VERIFIED` (`PH-02` audit; zero temporal overlap documented) | `PH-02` |
+| Groundwater Attribution (`X2`) | CGWB levels via NWIC NWDP (`https://nwdp.nwic.gov.in`) | `VERIFIED` (`n=15` Delhi matches; `X2` overlay integrated) | `PH-02` / `PH-09` |
+| Cross-Sensor Pattern Check (`X1`) | NISAR L2 `GUNW` (post-21 Oct 2026) | `VERIFIED` (ASF `GUNW` catalog queried; `X1` CLI optional post-core) | `PH-02` / `PH-09` |
 
 *(For the centralized register of all open technical, research, team, and experimental `TBD`/`TO VERIFY` items, see [PROJECT_STATUS.md](PROJECT_STATUS.md#8-central-unresolved-items-register-part-8).)*
 
