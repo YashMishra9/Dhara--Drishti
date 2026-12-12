@@ -1,0 +1,152 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ArrowUpRight, Menu, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { LogoMark } from "@/components/ui/logo-mark";
+
+export const NAV_ITEMS = [
+  { href: "/dashboard", label: "Overview" },
+  { href: "/interferometry", label: "Interferometry" },
+  { href: "/deformation", label: "Deformation" },
+  { href: "/experiments", label: "Experiments" },
+  { href: "/data", label: "Data Catalogue" },
+  { href: "/about", label: "Project Info" },
+] as const;
+
+export function TopNav({
+  mobileOpen,
+  onToggleMobile,
+  onCloseMobile,
+}: {
+  mobileOpen: boolean;
+  onToggleMobile: () => void;
+  onCloseMobile: () => void;
+}) {
+  const pathname = usePathname();
+  const normalized = pathname === "/" ? "/dashboard" : pathname;
+  const onMap = normalized === "/deformation";
+
+  return (
+    <>
+      <header className="relative z-40 border-b border-white/[0.07] bg-[#121311]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between gap-4 px-5 lg:px-10">
+          {/* Brand Identity */}
+          <Link
+            href="/dashboard"
+            onClick={onCloseMobile}
+            className="flex items-center gap-3 focus:outline-none"
+          >
+            <LogoMark className="h-8 w-8 shrink-0" />
+            <div className="leading-none">
+              <div className="font-display text-xs font-extrabold uppercase tracking-[0.12em] text-[#f6f6f2]">
+                Dhara-Drishti
+              </div>
+              <div className="mt-1 font-mono text-[10px] tracking-wider text-[#8e9088]">
+                EYICPS#50 · DELHI NCR
+              </div>
+            </div>
+          </Link>
+
+          {/* Center Navigation Links (Easily single-row pattern) */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-1 lg:flex"
+          >
+            {NAV_ITEMS.map((item) => {
+              const active = normalized === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] transition-colors",
+                    active
+                      ? "font-medium text-white"
+                      : "text-[#9a9c93] hover:text-white"
+                  )}
+                >
+                  {active && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#f5c527]" />
+                  )}
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Right Actions + Primary Contrast Pill CTA */}
+          <div className="flex items-center gap-3">
+            <span
+              title="Snapshot (2026-12-12 11:38 UTC): PH-04..06 Complete (7.69h B0); PH-07 D3-005 active (49/176 pairs)"
+              className="hidden items-center gap-2 font-mono text-[11px] text-[#b7b9b2] md:inline-flex"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#6ed491]" />
+              PH-04 COMPLETE · PH-07 (5/8)
+            </span>
+
+            <Link
+              href={onMap ? "/experiments" : "/deformation"}
+              className="hidden items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#121311] transition-colors hover:bg-[#f5c527] sm:inline-flex"
+            >
+              <span>{onMap ? "Cost Ledger" : "Live Atlas"}</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+
+            <button
+              type="button"
+              onClick={onToggleMobile}
+              aria-label={mobileOpen ? "Close menu" : "Open menu"}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] bg-[#1a1b18] text-[#e5e6df] hover:border-[#f5c527]/50 lg:hidden"
+            >
+              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-x-0 top-[68px] bottom-0 z-50 border-t border-white/[0.08] bg-[#121311] px-5 py-6 lg:hidden">
+          <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
+            {NAV_ITEMS.map((item) => {
+              const active = normalized === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onCloseMobile}
+                  className={cn(
+                    "flex items-center justify-between rounded-2xl px-4 py-3.5 text-sm transition-colors",
+                    active
+                      ? "bg-[#1a1b18] font-medium text-[#f5c527]"
+                      : "text-[#b7b9b2] hover:bg-[#1a1b18]/60 hover:text-white"
+                  )}
+                >
+                  <span>{item.label}</span>
+                  {active && <span className="h-1.5 w-1.5 rounded-full bg-[#f5c527]" />}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="mt-6 border-t border-white/[0.08] pt-5">
+            <Link
+              href={onMap ? "/experiments" : "/deformation"}
+              onClick={onCloseMobile}
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#f5c527] px-5 py-3 text-xs font-bold text-[#121311]"
+            >
+              <span>{onMap ? "Cost Ledger" : "Open Deformation Atlas"}</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </Link>
+            <div className="mt-4 flex items-center justify-between font-mono text-[11px] text-[#7e8078]">
+              <span>Track 27 Asc · EPSG:32643</span>
+              <span className="text-[#f5c527]">LOS Only · Grade C</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "stage_name": "build_pair_network",
+    "module_id": "MOD-05",
+    "kind": "compute",
+    "wall_sec": 0.009339630999988913,
+    "cpu_sec": 0.18999999999999995,
+    "peak_rss_bytes": 57782272,
+    "peak_disk_bytes": 41777422796,
+    "peak_raw_bytes": 18734024260,
+    "peak_retained_bytes": null,
+    "transferred_bytes": null,
+    "status": "COMPLETED",
+    "incomplete_samples": 0
+  },
+  {
+    "stage_name": "interferogram_coherence",
+    "module_id": "MOD-05",
+    "kind": "compute",
+    "wall_sec": 720.633112201,
+    "cpu_sec": 1057.55,
+    "peak_rss_bytes": 847314944,
+    "peak_disk_bytes": 49169053086,
+    "peak_raw_bytes": 18734024260,
+    "peak_retained_bytes": null,
+    "transferred_bytes": null,
+    "status": "COMPLETED",
+    "incomplete_samples": 0
+  }
+]

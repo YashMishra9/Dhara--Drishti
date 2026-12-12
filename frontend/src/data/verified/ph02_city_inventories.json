@@ -1,0 +1,3248 @@
+{
+  "summary": [
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "burst_records": 352,
+      "unique_dates": 176,
+      "first_date": "2021-01-04",
+      "last_date": "2026-11-29"
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 107,
+      "burst_records": 334,
+      "unique_dates": 167,
+      "first_date": "2021-01-09",
+      "last_date": "2026-12-04"
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 34,
+      "burst_records": 352,
+      "unique_dates": 176,
+      "first_date": "2021-01-04",
+      "last_date": "2026-11-29"
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 107,
+      "burst_records": 334,
+      "unique_dates": 167,
+      "first_date": "2021-01-09",
+      "last_date": "2026-12-04"
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "burst_records": 358,
+      "unique_dates": 179,
+      "first_date": "2021-01-03",
+      "last_date": "2026-11-28"
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 36,
+      "burst_records": 2,
+      "unique_dates": 1,
+      "first_date": "2026-03-10",
+      "last_date": "2026-03-10"
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "burst_records": 294,
+      "unique_dates": 147,
+      "first_date": "2021-01-11",
+      "last_date": "2026-11-24"
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "ASCENDING",
+      "track": 27,
+      "burst_records": 358,
+      "unique_dates": 179,
+      "first_date": "2021-01-03",
+      "last_date": "2026-11-28"
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "burst_records": 296,
+      "unique_dates": 148,
+      "first_date": "2021-01-11",
+      "last_date": "2026-11-24"
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "burst_records": 360,
+      "unique_dates": 180,
+      "first_date": "2021-01-02",
+      "last_date": "2026-11-27"
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "burst_records": 324,
+      "unique_dates": 162,
+      "first_date": "2021-01-05",
+      "last_date": "2026-11-30"
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 50,
+      "burst_records": 2,
+      "unique_dates": 1,
+      "first_date": "2026-03-10",
+      "last_date": "2026-03-10"
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 150,
+      "burst_records": 322,
+      "unique_dates": 161,
+      "first_date": "2021-01-11",
+      "last_date": "2026-12-06"
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "ASCENDING",
+      "track": 12,
+      "burst_records": 360,
+      "unique_dates": 180,
+      "first_date": "2021-01-02",
+      "last_date": "2026-11-27"
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "burst_records": 326,
+      "unique_dates": 163,
+      "first_date": "2021-01-05",
+      "last_date": "2026-11-30"
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 150,
+      "burst_records": 324,
+      "unique_dates": 162,
+      "first_date": "2021-01-11",
+      "last_date": "2026-12-06"
+    }
+  ],
+  "gaps": [
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2021-03-29",
+      "later": "2021-04-22",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2022-06-28",
+      "later": "2022-07-22",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2022-07-22",
+      "later": "2022-08-15",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2024-07-23",
+      "later": "2024-08-16",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2025-07-30",
+      "later": "2025-08-23",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2026-01-26",
+      "later": "2026-02-19",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2021-03-29",
+      "later": "2021-04-22",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2022-06-28",
+      "later": "2022-07-22",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2022-07-22",
+      "later": "2022-08-15",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2024-07-23",
+      "later": "2024-08-16",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2025-07-30",
+      "later": "2025-08-23",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2026-01-26",
+      "later": "2026-02-19",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2021-12-23",
+      "later": "2022-01-16",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2022-04-10",
+      "later": "2022-05-04",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2023-02-04",
+      "later": "2023-02-28",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2023-04-29",
+      "later": "2023-05-23",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2023-06-16",
+      "later": "2023-07-10",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2023-07-22",
+      "later": "2023-08-27",
+      "days": 36
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2024-02-23",
+      "later": "2024-03-30",
+      "days": 36
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2024-05-05",
+      "later": "2024-05-29",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2024-10-08",
+      "later": "2024-11-01",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2024-12-31",
+      "later": "2025-01-24",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2026-01-07",
+      "later": "2026-01-31",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2026-10-17",
+      "later": "2026-11-10",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2021-03-29",
+      "later": "2021-04-22",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2022-06-28",
+      "later": "2022-07-22",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2022-07-22",
+      "later": "2022-08-15",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2024-07-23",
+      "later": "2024-08-16",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2025-07-30",
+      "later": "2025-08-23",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2026-01-26",
+      "later": "2026-02-19",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2021-03-29",
+      "later": "2021-04-22",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2022-06-28",
+      "later": "2022-07-22",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2022-07-22",
+      "later": "2022-08-15",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2024-07-23",
+      "later": "2024-08-16",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2025-07-30",
+      "later": "2025-08-23",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 34,
+      "earlier": "2026-01-26",
+      "later": "2026-02-19",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2021-10-11",
+      "later": "2021-10-24",
+      "days": 13
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2021-12-23",
+      "later": "2022-01-16",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2022-04-10",
+      "later": "2022-05-04",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2023-02-04",
+      "later": "2023-02-28",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2023-04-29",
+      "later": "2023-05-23",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2023-06-16",
+      "later": "2023-07-10",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2023-07-22",
+      "later": "2023-08-27",
+      "days": 36
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2024-02-23",
+      "later": "2024-03-30",
+      "days": 36
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2024-05-05",
+      "later": "2024-05-29",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2024-10-08",
+      "later": "2024-11-01",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2024-12-31",
+      "later": "2025-01-24",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2026-01-07",
+      "later": "2026-01-31",
+      "days": 24
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 107,
+      "earlier": "2026-10-17",
+      "later": "2026-11-10",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "earlier": "2024-06-16",
+      "later": "2024-07-10",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "earlier": "2024-11-19",
+      "later": "2024-12-13",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "earlier": "2024-06-16",
+      "later": "2024-07-10",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "earlier": "2024-11-19",
+      "later": "2024-12-13",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2021-12-13",
+      "later": "2022-01-06",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2022-04-12",
+      "later": "2022-05-18",
+      "days": 36
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2022-08-10",
+      "later": "2022-11-26",
+      "days": 108
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2022-11-26",
+      "later": "2022-12-20",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-01-01",
+      "later": "2023-01-25",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-01-25",
+      "later": "2023-02-18",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-02-18",
+      "later": "2023-03-14",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-03-14",
+      "later": "2023-04-07",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-04-07",
+      "later": "2023-05-01",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-08-29",
+      "later": "2023-09-22",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-09-22",
+      "later": "2023-10-16",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-10-16",
+      "later": "2023-11-09",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-11-09",
+      "later": "2023-12-03",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-12-03",
+      "later": "2023-12-27",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2024-01-20",
+      "later": "2024-02-25",
+      "days": 36
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2024-04-25",
+      "later": "2024-05-19",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2024-05-31",
+      "later": "2024-07-18",
+      "days": 48
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2024-07-18",
+      "later": "2024-08-23",
+      "days": 36
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2026-02-26",
+      "later": "2026-03-22",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2021-12-13",
+      "later": "2022-01-06",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2022-04-12",
+      "later": "2022-05-18",
+      "days": 36
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2022-08-10",
+      "later": "2022-11-26",
+      "days": 108
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2022-11-26",
+      "later": "2022-12-20",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-01-01",
+      "later": "2023-01-25",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-01-25",
+      "later": "2023-02-18",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-02-18",
+      "later": "2023-03-14",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-03-14",
+      "later": "2023-04-07",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-04-07",
+      "later": "2023-05-01",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-08-29",
+      "later": "2023-09-22",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-09-22",
+      "later": "2023-10-16",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-10-16",
+      "later": "2023-11-09",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-11-09",
+      "later": "2023-12-03",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-12-03",
+      "later": "2023-12-27",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2024-01-20",
+      "later": "2024-02-25",
+      "days": 36
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2024-04-25",
+      "later": "2024-05-19",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2024-05-31",
+      "later": "2024-07-18",
+      "days": 48
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2024-07-18",
+      "later": "2024-08-23",
+      "days": 36
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2026-02-26",
+      "later": "2026-03-22",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2026-09-25",
+      "later": "2026-10-19",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2026-10-19",
+      "later": "2026-11-12",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2026-09-25",
+      "later": "2026-10-19",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2026-10-19",
+      "later": "2026-11-12",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "ASCENDING",
+      "track": 27,
+      "earlier": "2024-06-16",
+      "later": "2024-07-10",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "ASCENDING",
+      "track": 27,
+      "earlier": "2024-11-19",
+      "later": "2024-12-13",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "ASCENDING",
+      "track": 27,
+      "earlier": "2024-06-16",
+      "later": "2024-07-10",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "ASCENDING",
+      "track": 27,
+      "earlier": "2024-11-19",
+      "later": "2024-12-13",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2021-12-13",
+      "later": "2022-01-06",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2022-02-10",
+      "later": "2022-02-23",
+      "days": 13
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2022-04-12",
+      "later": "2022-05-18",
+      "days": 36
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2022-08-10",
+      "later": "2022-11-26",
+      "days": 108
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2022-11-26",
+      "later": "2022-12-20",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-01-01",
+      "later": "2023-01-25",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-01-25",
+      "later": "2023-02-18",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-02-18",
+      "later": "2023-03-14",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-03-14",
+      "later": "2023-04-07",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-04-07",
+      "later": "2023-05-01",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-08-29",
+      "later": "2023-09-22",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-09-22",
+      "later": "2023-10-16",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-10-16",
+      "later": "2023-11-09",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-11-09",
+      "later": "2023-12-03",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-12-03",
+      "later": "2023-12-27",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2024-01-20",
+      "later": "2024-02-25",
+      "days": 36
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2024-04-25",
+      "later": "2024-05-19",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2024-05-31",
+      "later": "2024-07-18",
+      "days": 48
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2024-07-18",
+      "later": "2024-08-23",
+      "days": 36
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2021-12-13",
+      "later": "2022-01-06",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2022-02-10",
+      "later": "2022-02-23",
+      "days": 13
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2022-04-12",
+      "later": "2022-05-18",
+      "days": 36
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2022-08-10",
+      "later": "2022-11-26",
+      "days": 108
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2022-11-26",
+      "later": "2022-12-20",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-01-01",
+      "later": "2023-01-25",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-01-25",
+      "later": "2023-02-18",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-02-18",
+      "later": "2023-03-14",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-03-14",
+      "later": "2023-04-07",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-04-07",
+      "later": "2023-05-01",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-08-29",
+      "later": "2023-09-22",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-09-22",
+      "later": "2023-10-16",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-10-16",
+      "later": "2023-11-09",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-11-09",
+      "later": "2023-12-03",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2023-12-03",
+      "later": "2023-12-27",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2024-01-20",
+      "later": "2024-02-25",
+      "days": 36
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2024-04-25",
+      "later": "2024-05-19",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2024-05-31",
+      "later": "2024-07-18",
+      "days": 48
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2024-07-18",
+      "later": "2024-08-23",
+      "days": 36
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2026-09-25",
+      "later": "2026-10-19",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2026-10-19",
+      "later": "2026-11-12",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2026-09-25",
+      "later": "2026-10-19",
+      "days": 24
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 136,
+      "earlier": "2026-10-19",
+      "later": "2026-11-12",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "earlier": "2023-03-17",
+      "later": "2023-04-10",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "earlier": "2023-03-17",
+      "later": "2023-04-10",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2022-05-12",
+      "later": "2022-06-05",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2022-08-28",
+      "later": "2022-09-21",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2022-10-03",
+      "later": "2022-10-27",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2023-01-31",
+      "later": "2023-02-24",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2023-03-08",
+      "later": "2023-04-13",
+      "days": 36
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2023-05-31",
+      "later": "2023-06-24",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2024-02-07",
+      "later": "2024-03-02",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2024-05-01",
+      "later": "2024-05-25",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2024-06-18",
+      "later": "2024-07-12",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2025-02-25",
+      "later": "2025-03-21",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2025-04-14",
+      "later": "2025-05-08",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2025-05-08",
+      "later": "2025-06-01",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2025-06-01",
+      "later": "2025-06-25",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2022-05-12",
+      "later": "2022-06-05",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2022-08-28",
+      "later": "2022-09-21",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2022-10-03",
+      "later": "2022-10-27",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2023-01-31",
+      "later": "2023-02-24",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2023-03-08",
+      "later": "2023-04-13",
+      "days": 36
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2023-05-31",
+      "later": "2023-06-24",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2024-02-07",
+      "later": "2024-03-02",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2024-05-01",
+      "later": "2024-05-25",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2024-06-18",
+      "later": "2024-07-12",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2025-02-25",
+      "later": "2025-03-21",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2025-04-14",
+      "later": "2025-05-08",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2025-05-08",
+      "later": "2025-06-01",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2025-06-01",
+      "later": "2025-06-25",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2026-06-27",
+      "later": "2026-08-02",
+      "days": 36
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2026-08-14",
+      "later": "2026-09-07",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2026-10-25",
+      "later": "2026-11-30",
+      "days": 36
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2026-06-27",
+      "later": "2026-08-02",
+      "days": 36
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2026-08-14",
+      "later": "2026-09-07",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2026-10-25",
+      "later": "2026-11-30",
+      "days": 36
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2022-04-12",
+      "later": "2022-05-06",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2022-12-08",
+      "later": "2023-01-01",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2023-06-06",
+      "later": "2023-06-30",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2023-10-16",
+      "later": "2023-11-09",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2023-11-09",
+      "later": "2024-01-20",
+      "days": 72
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2024-04-01",
+      "later": "2024-05-19",
+      "days": 48
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2024-06-24",
+      "later": "2024-08-11",
+      "days": 48
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2025-03-03",
+      "later": "2025-03-27",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2025-06-07",
+      "later": "2025-07-13",
+      "days": 36
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2026-02-26",
+      "later": "2026-03-22",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2026-04-27",
+      "later": "2026-05-21",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "ASCENDING",
+      "track": 12,
+      "earlier": "2023-03-17",
+      "later": "2023-04-10",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "ASCENDING",
+      "track": 12,
+      "earlier": "2023-03-17",
+      "later": "2023-04-10",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2022-05-12",
+      "later": "2022-06-05",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2022-08-28",
+      "later": "2022-09-21",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2022-10-03",
+      "later": "2022-10-27",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2023-01-31",
+      "later": "2023-02-24",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2023-03-08",
+      "later": "2023-04-13",
+      "days": 36
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2023-05-31",
+      "later": "2023-06-24",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2024-02-07",
+      "later": "2024-03-02",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2024-05-01",
+      "later": "2024-05-25",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2024-06-18",
+      "later": "2024-07-12",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2025-04-14",
+      "later": "2025-05-08",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2025-05-08",
+      "later": "2025-06-01",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2025-06-01",
+      "later": "2025-06-25",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2022-05-12",
+      "later": "2022-06-05",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2022-08-28",
+      "later": "2022-09-21",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2022-10-03",
+      "later": "2022-10-27",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2023-01-31",
+      "later": "2023-02-24",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2023-03-08",
+      "later": "2023-04-13",
+      "days": 36
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2023-05-31",
+      "later": "2023-06-24",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2024-02-07",
+      "later": "2024-03-02",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2024-05-01",
+      "later": "2024-05-25",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2024-06-18",
+      "later": "2024-07-12",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2025-04-14",
+      "later": "2025-05-08",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2025-05-08",
+      "later": "2025-06-01",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2025-06-01",
+      "later": "2025-06-25",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2026-06-27",
+      "later": "2026-08-02",
+      "days": 36
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2026-08-14",
+      "later": "2026-09-07",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2026-10-25",
+      "later": "2026-11-30",
+      "days": 36
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2026-06-27",
+      "later": "2026-08-02",
+      "days": 36
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2026-08-14",
+      "later": "2026-09-07",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 48,
+      "earlier": "2026-10-25",
+      "later": "2026-11-30",
+      "days": 36
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2022-04-12",
+      "later": "2022-05-06",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2022-12-08",
+      "later": "2023-01-01",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2023-06-06",
+      "later": "2023-06-30",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2023-10-16",
+      "later": "2023-11-09",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2023-11-09",
+      "later": "2024-01-20",
+      "days": 72
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2024-04-01",
+      "later": "2024-05-19",
+      "days": 48
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2024-06-24",
+      "later": "2024-08-11",
+      "days": 48
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2025-03-03",
+      "later": "2025-03-27",
+      "days": 24
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2025-06-07",
+      "later": "2025-07-13",
+      "days": 36
+    },
+    {
+      "city": "kolkata",
+      "provider": "CDSE",
+      "direction": "DESCENDING",
+      "track": 150,
+      "earlier": "2026-04-27",
+      "later": "2026-05-21",
+      "days": 24
+    }
+  ],
+  "licsar_frames": [
+    {
+      "city": "delhi_ncr",
+      "frame": "027A_06190_131313",
+      "full_aoi": true,
+      "portal_products": 1031,
+      "portal_epochs_pct": 83.0,
+      "portal_max_network_years": 10.0,
+      "product_directory": "https://gws-access.jasmin.ac.uk/public/nceo_geohazards/LiCSAR_products/27/027A_06190_131313/"
+    },
+    {
+      "city": "delhi_ncr",
+      "frame": "136D_06053_131313",
+      "full_aoi": true,
+      "portal_products": 954,
+      "portal_epochs_pct": 86.0,
+      "portal_max_network_years": 10.0,
+      "product_directory": "https://gws-access.jasmin.ac.uk/public/nceo_geohazards/LiCSAR_products/136/136D_06053_131313/"
+    },
+    {
+      "city": "kolkata",
+      "frame": "012A_06687_181919",
+      "full_aoi": true,
+      "portal_products": 1386,
+      "portal_epochs_pct": 72.0,
+      "portal_max_network_years": 6.6,
+      "product_directory": "https://gws-access.jasmin.ac.uk/public/nceo_geohazards/LiCSAR_products/12/012A_06687_181919/"
+    },
+    {
+      "city": "kolkata",
+      "frame": "150D_06725_151616",
+      "full_aoi": false,
+      "portal_products": 1386,
+      "portal_epochs_pct": 83.0,
+      "portal_max_network_years": 9.6,
+      "product_directory": "https://gws-access.jasmin.ac.uk/public/nceo_geohazards/LiCSAR_products/150/150D_06725_151616/"
+    }
+  ],
+  "burst_samples": [
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-01-04",
+      "burst_id": "034_071821_IW3",
+      "catalog_id": "S1_071821_IW3_20210104T010217_VV_4D65-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210104T010201_20210104T010228_035981_043719_4D65.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-01-04",
+      "burst_id": "034_071822_IW3",
+      "catalog_id": "S1_071822_IW3_20210104T010220_VV_4D65-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210104T010201_20210104T010228_035981_043719_4D65.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-01-16",
+      "burst_id": "034_071821_IW3",
+      "catalog_id": "S1_071821_IW3_20210116T010217_VV_0898-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210116T010200_20210116T010227_036156_043D3D_0898.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-01-16",
+      "burst_id": "034_071822_IW3",
+      "catalog_id": "S1_071822_IW3_20210116T010219_VV_0898-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210116T010200_20210116T010227_036156_043D3D_0898.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-01-28",
+      "burst_id": "034_071821_IW3",
+      "catalog_id": "S1_071821_IW3_20210128T010216_VV_3289-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210128T010200_20210128T010227_036331_044356_3289.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-01-28",
+      "burst_id": "034_071822_IW3",
+      "catalog_id": "S1_071822_IW3_20210128T010219_VV_3289-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210128T010200_20210128T010227_036331_044356_3289.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-02-09",
+      "burst_id": "034_071821_IW3",
+      "catalog_id": "S1_071821_IW3_20210209T010216_VV_3E81-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210209T010159_20210209T010226_036506_044965_3E81.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-02-09",
+      "burst_id": "034_071822_IW3",
+      "catalog_id": "S1_071822_IW3_20210209T010219_VV_3E81-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210209T010159_20210209T010226_036506_044965_3E81.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-02-21",
+      "burst_id": "034_071821_IW3",
+      "catalog_id": "S1_071821_IW3_20210221T010216_VV_A7CE-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210221T010159_20210221T010226_036681_044F81_A7CE.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-02-21",
+      "burst_id": "034_071822_IW3",
+      "catalog_id": "S1_071822_IW3_20210221T010218_VV_A7CE-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210221T010159_20210221T010226_036681_044F81_A7CE.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-03-05",
+      "burst_id": "034_071821_IW3",
+      "catalog_id": "S1_071821_IW3_20210305T010215_VV_3A41-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210305T010159_20210305T010226_036856_04558C_3A41.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-03-05",
+      "burst_id": "034_071822_IW3",
+      "catalog_id": "S1_071822_IW3_20210305T010218_VV_3A41-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210305T010159_20210305T010226_036856_04558C_3A41.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-03-17",
+      "burst_id": "034_071821_IW3",
+      "catalog_id": "S1_071821_IW3_20210317T010215_VV_D052-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210317T010159_20210317T010226_037031_045BB0_D052.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-03-17",
+      "burst_id": "034_071822_IW3",
+      "catalog_id": "S1_071822_IW3_20210317T010218_VV_D052-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210317T010159_20210317T010226_037031_045BB0_D052.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-03-29",
+      "burst_id": "034_071821_IW3",
+      "catalog_id": "S1_071821_IW3_20210329T010216_VV_A12B-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210329T010159_20210329T010226_037206_0461BA_A12B.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-03-29",
+      "burst_id": "034_071822_IW3",
+      "catalog_id": "S1_071822_IW3_20210329T010219_VV_A12B-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210329T010159_20210329T010226_037206_0461BA_A12B.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-04-22",
+      "burst_id": "034_071821_IW3",
+      "catalog_id": "S1_071821_IW3_20210422T010217_VV_64A9-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210422T010200_20210422T010227_037556_046DDB_64A9.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-04-22",
+      "burst_id": "034_071822_IW3",
+      "catalog_id": "S1_071822_IW3_20210422T010220_VV_64A9-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210422T010200_20210422T010227_037556_046DDB_64A9.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-05-04",
+      "burst_id": "034_071821_IW3",
+      "catalog_id": "S1_071821_IW3_20210504T010217_VV_879E-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210504T010201_20210504T010228_037731_0473ED_879E.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-05-04",
+      "burst_id": "034_071822_IW3",
+      "catalog_id": "S1_071822_IW3_20210504T010220_VV_879E-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210504T010201_20210504T010228_037731_0473ED_879E.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-05-16",
+      "burst_id": "034_071821_IW3",
+      "catalog_id": "S1_071821_IW3_20210516T010218_VV_D824-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210516T010201_20210516T010228_037906_047940_D824.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-05-16",
+      "burst_id": "034_071822_IW3",
+      "catalog_id": "S1_071822_IW3_20210516T010221_VV_D824-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210516T010201_20210516T010228_037906_047940_D824.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-05-28",
+      "burst_id": "034_071821_IW3",
+      "catalog_id": "S1_071821_IW3_20210528T010219_VV_E17A-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210528T010202_20210528T010229_038081_047E89_E17A.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-05-28",
+      "burst_id": "034_071822_IW3",
+      "catalog_id": "S1_071822_IW3_20210528T010221_VV_E17A-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210528T010202_20210528T010229_038081_047E89_E17A.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-06-09",
+      "burst_id": "034_071821_IW3",
+      "catalog_id": "S1_071821_IW3_20210609T010219_VV_8DC0-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210609T010203_20210609T010230_038256_0483BC_8DC0.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-06-09",
+      "burst_id": "034_071822_IW3",
+      "catalog_id": "S1_071822_IW3_20210609T010222_VV_8DC0-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210609T010203_20210609T010230_038256_0483BC_8DC0.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-06-21",
+      "burst_id": "034_071821_IW3",
+      "catalog_id": "S1_071821_IW3_20210621T010220_VV_3A0F-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210621T010203_20210621T010230_038431_0488F2_3A0F.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-06-21",
+      "burst_id": "034_071822_IW3",
+      "catalog_id": "S1_071822_IW3_20210621T010223_VV_3A0F-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210621T010203_20210621T010230_038431_0488F2_3A0F.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-07-03",
+      "burst_id": "034_071821_IW3",
+      "catalog_id": "S1_071821_IW3_20210703T010221_VV_9316-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210703T010204_20210703T010231_038606_048E2E_9316.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "ahmedabad",
+      "provider": "ASF",
+      "direction": "DESCENDING",
+      "track": 34,
+      "day": "2021-07-03",
+      "burst_id": "034_071822_IW3",
+      "catalog_id": "S1_071822_IW3_20210703T010224_VV_9316-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210703T010204_20210703T010231_038606_048E2E_9316.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-01-03",
+      "burst_id": "027_056011_IW2",
+      "catalog_id": "S1_056011_IW2_20210103T125528_VV_D83B-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210103T125505_20210103T125535_035974_0436E3_D83B.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-01-03",
+      "burst_id": "027_056012_IW2",
+      "catalog_id": "S1_056012_IW2_20210103T125531_VV_D83B-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210103T125505_20210103T125535_035974_0436E3_D83B.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-01-15",
+      "burst_id": "027_056011_IW2",
+      "catalog_id": "S1_056011_IW2_20210115T125527_VV_E749-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210115T125504_20210115T125534_036149_043D07_E749.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-01-15",
+      "burst_id": "027_056012_IW2",
+      "catalog_id": "S1_056012_IW2_20210115T125530_VV_E749-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210115T125504_20210115T125534_036149_043D07_E749.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-01-27",
+      "burst_id": "027_056011_IW2",
+      "catalog_id": "S1_056011_IW2_20210127T125527_VV_E7E2-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210127T125504_20210127T125534_036324_04431D_E7E2.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-01-27",
+      "burst_id": "027_056012_IW2",
+      "catalog_id": "S1_056012_IW2_20210127T125530_VV_E7E2-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210127T125504_20210127T125534_036324_04431D_E7E2.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-02-08",
+      "burst_id": "027_056011_IW2",
+      "catalog_id": "S1_056011_IW2_20210208T125527_VV_093F-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210208T125504_20210208T125534_036499_04492C_093F.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-02-08",
+      "burst_id": "027_056012_IW2",
+      "catalog_id": "S1_056012_IW2_20210208T125529_VV_093F-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210208T125504_20210208T125534_036499_04492C_093F.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-02-20",
+      "burst_id": "027_056011_IW2",
+      "catalog_id": "S1_056011_IW2_20210220T125526_VV_027D-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210220T125503_20210220T125533_036674_044F47_027D.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-02-20",
+      "burst_id": "027_056012_IW2",
+      "catalog_id": "S1_056012_IW2_20210220T125529_VV_027D-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210220T125503_20210220T125533_036674_044F47_027D.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-03-04",
+      "burst_id": "027_056011_IW2",
+      "catalog_id": "S1_056011_IW2_20210304T125526_VV_A389-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210304T125503_20210304T125533_036849_045552_A389.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-03-04",
+      "burst_id": "027_056012_IW2",
+      "catalog_id": "S1_056012_IW2_20210304T125529_VV_A389-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210304T125503_20210304T125533_036849_045552_A389.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-03-16",
+      "burst_id": "027_056011_IW2",
+      "catalog_id": "S1_056011_IW2_20210316T125526_VV_7E94-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210316T125503_20210316T125533_037024_045B76_7E94.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-03-16",
+      "burst_id": "027_056012_IW2",
+      "catalog_id": "S1_056012_IW2_20210316T125529_VV_7E94-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210316T125503_20210316T125533_037024_045B76_7E94.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-03-28",
+      "burst_id": "027_056011_IW2",
+      "catalog_id": "S1_056011_IW2_20210328T125527_VV_0908-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210328T125504_20210328T125533_037199_046180_0908.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-03-28",
+      "burst_id": "027_056012_IW2",
+      "catalog_id": "S1_056012_IW2_20210328T125529_VV_0908-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210328T125504_20210328T125533_037199_046180_0908.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-04-09",
+      "burst_id": "027_056011_IW2",
+      "catalog_id": "S1_056011_IW2_20210409T125527_VV_78C2-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210409T125504_20210409T125534_037374_04678B_78C2.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-04-09",
+      "burst_id": "027_056012_IW2",
+      "catalog_id": "S1_056012_IW2_20210409T125530_VV_78C2-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210409T125504_20210409T125534_037374_04678B_78C2.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-04-21",
+      "burst_id": "027_056011_IW2",
+      "catalog_id": "S1_056011_IW2_20210421T125528_VV_AF96-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210421T125505_20210421T125534_037549_046DA0_AF96.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-04-21",
+      "burst_id": "027_056012_IW2",
+      "catalog_id": "S1_056012_IW2_20210421T125530_VV_AF96-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210421T125505_20210421T125534_037549_046DA0_AF96.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-05-03",
+      "burst_id": "027_056011_IW2",
+      "catalog_id": "S1_056011_IW2_20210503T125528_VV_9C58-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210503T125505_20210503T125535_037724_0473B3_9C58.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-05-03",
+      "burst_id": "027_056012_IW2",
+      "catalog_id": "S1_056012_IW2_20210503T125531_VV_9C58-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210503T125505_20210503T125535_037724_0473B3_9C58.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-05-15",
+      "burst_id": "027_056011_IW2",
+      "catalog_id": "S1_056011_IW2_20210515T125529_VV_5244-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210515T125506_20210515T125535_037899_04790E_5244.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-05-15",
+      "burst_id": "027_056012_IW2",
+      "catalog_id": "S1_056012_IW2_20210515T125531_VV_5244-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210515T125506_20210515T125535_037899_04790E_5244.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-05-27",
+      "burst_id": "027_056011_IW2",
+      "catalog_id": "S1_056011_IW2_20210527T125529_VV_928E-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210527T125506_20210527T125536_038074_047E57_928E.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-05-27",
+      "burst_id": "027_056012_IW2",
+      "catalog_id": "S1_056012_IW2_20210527T125532_VV_928E-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210527T125506_20210527T125536_038074_047E57_928E.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-06-08",
+      "burst_id": "027_056011_IW2",
+      "catalog_id": "S1_056011_IW2_20210608T125530_VV_440E-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210608T125507_20210608T125537_038249_04838A_440E.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-06-08",
+      "burst_id": "027_056012_IW2",
+      "catalog_id": "S1_056012_IW2_20210608T125533_VV_440E-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210608T125507_20210608T125537_038249_04838A_440E.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-06-20",
+      "burst_id": "027_056011_IW2",
+      "catalog_id": "S1_056011_IW2_20210620T125531_VV_1D2E-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210620T125508_20210620T125538_038424_0488C0_1D2E.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "delhi_ncr",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 27,
+      "day": "2021-06-20",
+      "burst_id": "027_056012_IW2",
+      "catalog_id": "S1_056012_IW2_20210620T125534_VV_1D2E-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210620T125508_20210620T125538_038424_0488C0_1D2E.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-01-02",
+      "burst_id": "012_023756_IW2",
+      "catalog_id": "S1_023756_IW2_20210102T121240_VV_7694-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210102T121234_20210102T121301_035959_043653_7694.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-01-02",
+      "burst_id": "012_023757_IW2",
+      "catalog_id": "S1_023757_IW2_20210102T121243_VV_7694-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210102T121234_20210102T121301_035959_043653_7694.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-01-14",
+      "burst_id": "012_023756_IW2",
+      "catalog_id": "S1_023756_IW2_20210114T121239_VV_65E6-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210114T121234_20210114T121301_036134_043C7E_65E6.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-01-14",
+      "burst_id": "012_023757_IW2",
+      "catalog_id": "S1_023757_IW2_20210114T121242_VV_65E6-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210114T121234_20210114T121301_036134_043C7E_65E6.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-01-26",
+      "burst_id": "012_023756_IW2",
+      "catalog_id": "S1_023756_IW2_20210126T121239_VV_6CB2-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210126T121233_20210126T121300_036309_04428F_6CB2.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-01-26",
+      "burst_id": "012_023757_IW2",
+      "catalog_id": "S1_023757_IW2_20210126T121242_VV_6CB2-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210126T121233_20210126T121300_036309_04428F_6CB2.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-02-07",
+      "burst_id": "012_023756_IW2",
+      "catalog_id": "S1_023756_IW2_20210207T121239_VV_CBF6-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210207T121233_20210207T121300_036484_04489D_CBF6.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-02-07",
+      "burst_id": "012_023757_IW2",
+      "catalog_id": "S1_023757_IW2_20210207T121241_VV_CBF6-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210207T121233_20210207T121300_036484_04489D_CBF6.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-02-19",
+      "burst_id": "012_023756_IW2",
+      "catalog_id": "S1_023756_IW2_20210219T121238_VV_B9AD-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210219T121233_20210219T121300_036659_044EBC_B9AD.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-02-19",
+      "burst_id": "012_023757_IW2",
+      "catalog_id": "S1_023757_IW2_20210219T121241_VV_B9AD-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210219T121233_20210219T121300_036659_044EBC_B9AD.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-03-03",
+      "burst_id": "012_023756_IW2",
+      "catalog_id": "S1_023756_IW2_20210303T121238_VV_8F43-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210303T121233_20210303T121300_036834_0454C9_8F43.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-03-03",
+      "burst_id": "012_023757_IW2",
+      "catalog_id": "S1_023757_IW2_20210303T121241_VV_8F43-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210303T121233_20210303T121300_036834_0454C9_8F43.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-03-15",
+      "burst_id": "012_023756_IW2",
+      "catalog_id": "S1_023756_IW2_20210315T121238_VV_D0C3-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210315T121233_20210315T121300_037009_045AE4_D0C3.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-03-15",
+      "burst_id": "012_023757_IW2",
+      "catalog_id": "S1_023757_IW2_20210315T121241_VV_D0C3-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210315T121233_20210315T121300_037009_045AE4_D0C3.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-03-27",
+      "burst_id": "012_023756_IW2",
+      "catalog_id": "S1_023756_IW2_20210327T121239_VV_ACF9-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210327T121233_20210327T121300_037184_0460F2_ACF9.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-03-27",
+      "burst_id": "012_023757_IW2",
+      "catalog_id": "S1_023757_IW2_20210327T121241_VV_ACF9-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210327T121233_20210327T121300_037184_0460F2_ACF9.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-04-08",
+      "burst_id": "012_023756_IW2",
+      "catalog_id": "S1_023756_IW2_20210408T121239_VV_8C05-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210408T121233_20210408T121300_037359_0466FA_8C05.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-04-08",
+      "burst_id": "012_023757_IW2",
+      "catalog_id": "S1_023757_IW2_20210408T121242_VV_8C05-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210408T121233_20210408T121300_037359_0466FA_8C05.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-04-20",
+      "burst_id": "012_023756_IW2",
+      "catalog_id": "S1_023756_IW2_20210420T121239_VV_9383-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210420T121234_20210420T121301_037534_046D0C_9383.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-04-20",
+      "burst_id": "012_023757_IW2",
+      "catalog_id": "S1_023757_IW2_20210420T121242_VV_9383-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210420T121234_20210420T121301_037534_046D0C_9383.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-05-02",
+      "burst_id": "012_023756_IW2",
+      "catalog_id": "S1_023756_IW2_20210502T121240_VV_DF5A-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210502T121234_20210502T121301_037709_047321_DF5A.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-05-02",
+      "burst_id": "012_023757_IW2",
+      "catalog_id": "S1_023757_IW2_20210502T121243_VV_DF5A-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210502T121234_20210502T121301_037709_047321_DF5A.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-05-14",
+      "burst_id": "012_023756_IW2",
+      "catalog_id": "S1_023756_IW2_20210514T121240_VV_F41B-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210514T121235_20210514T121302_037884_047898_F41B.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-05-14",
+      "burst_id": "012_023757_IW2",
+      "catalog_id": "S1_023757_IW2_20210514T121243_VV_F41B-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210514T121235_20210514T121302_037884_047898_F41B.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-05-26",
+      "burst_id": "012_023756_IW2",
+      "catalog_id": "S1_023756_IW2_20210526T121241_VV_2B03-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210526T121236_20210526T121303_038059_047DE5_2B03.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-05-26",
+      "burst_id": "012_023757_IW2",
+      "catalog_id": "S1_023757_IW2_20210526T121244_VV_2B03-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210526T121236_20210526T121303_038059_047DE5_2B03.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-06-07",
+      "burst_id": "012_023756_IW2",
+      "catalog_id": "S1_023756_IW2_20210607T121242_VV_7C1A-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210607T121236_20210607T121303_038234_048318_7C1A.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-06-07",
+      "burst_id": "012_023757_IW2",
+      "catalog_id": "S1_023757_IW2_20210607T121245_VV_7C1A-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210607T121236_20210607T121303_038234_048318_7C1A.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-06-19",
+      "burst_id": "012_023756_IW2",
+      "catalog_id": "S1_023756_IW2_20210619T121243_VV_D5E3-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210619T121237_20210619T121304_038409_04884C_D5E3.SAFE",
+      "full_aoi": true
+    },
+    {
+      "city": "kolkata",
+      "provider": "ASF",
+      "direction": "ASCENDING",
+      "track": 12,
+      "day": "2021-06-19",
+      "burst_id": "012_023757_IW2",
+      "catalog_id": "S1_023757_IW2_20210619T121245_VV_D5E3-BURST",
+      "parent_scene": "S1A_IW_SLC__1SDV_20210619T121237_20210619T121304_038409_04884C_D5E3.SAFE",
+      "full_aoi": true
+    }
+  ]
+}

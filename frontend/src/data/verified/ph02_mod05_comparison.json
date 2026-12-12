@@ -1,0 +1,101 @@
+[
+  {
+    "variant": "snaphu",
+    "backend": "snaphu",
+    "callback": null,
+    "total_wall_sec": 94.8874,
+    "shape": [
+      949,
+      2821
+    ],
+    "failed_pairs": [],
+    "cor_median": 0.3319,
+    "cor_p90": 0.6033,
+    "valid_unw_pixels": 2439100,
+    "total_pixels": 2677129,
+    "nonzero_conncomp_pixels": 2235745,
+    "unw_min_rad": -18.2073,
+    "unw_max_rad": 17.4489,
+    "unw_std_rad": 3.5871,
+    "stages": [
+      {
+        "stage": "interferogram_coherence",
+        "wall_sec": 9.4137,
+        "cpu_sec": 9.49,
+        "peak_rss_mb": 751.33
+      },
+      {
+        "stage": "filtering_unwrapping",
+        "wall_sec": 85.4656,
+        "cpu_sec": 86.91,
+        "peak_rss_mb": 1475.61
+      }
+    ]
+  },
+  {
+    "variant": "tophu_icu",
+    "backend": "tophu",
+    "callback": "icu",
+    "total_wall_sec": 10.6163,
+    "shape": [
+      949,
+      2821
+    ],
+    "failed_pairs": [],
+    "cor_median": 0.3319,
+    "cor_p90": 0.6033,
+    "valid_unw_pixels": 2677129,
+    "total_pixels": 2677129,
+    "nonzero_conncomp_pixels": 2460448,
+    "unw_min_rad": -12.2648,
+    "unw_max_rad": 16.212,
+    "unw_std_rad": 3.5187,
+    "stages": [
+      {
+        "stage": "interferogram_coherence",
+        "wall_sec": 5.8158,
+        "cpu_sec": 5.87,
+        "peak_rss_mb": 842.96
+      },
+      {
+        "stage": "filtering_unwrapping",
+        "wall_sec": 4.7933,
+        "cpu_sec": 5.07,
+        "peak_rss_mb": 982.84
+      }
+    ]
+  },
+  {
+    "variant": "tophu_snaphu",
+    "backend": "tophu",
+    "callback": "snaphu",
+    "total_wall_sec": 96.7059,
+    "shape": [
+      949,
+      2821
+    ],
+    "failed_pairs": [],
+    "cor_median": 0.3319,
+    "cor_p90": 0.6033,
+    "valid_unw_pixels": 2677129,
+    "total_pixels": 2677129,
+    "nonzero_conncomp_pixels": 2270999,
+    "unw_min_rad": -11.9661,
+    "unw_max_rad": 15.7367,
+    "unw_std_rad": 3.8938,
+    "stages": [
+      {
+        "stage": "interferogram_coherence",
+        "wall_sec": 5.1278,
+        "cpu_sec": 5.18,
+        "peak_rss_mb": 1310.14
+      },
+      {
+        "stage": "filtering_unwrapping",
+        "wall_sec": 91.5699,
+        "cpu_sec": 108.51,
+        "peak_rss_mb": 2319.38
+      }
+    ]
+  }
+]

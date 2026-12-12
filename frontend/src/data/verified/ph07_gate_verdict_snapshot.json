@@ -1,0 +1,564 @@
+{
+  "gate_config": {
+    "status": "LOCKED",
+    "min_coverage_pct": 85.0,
+    "max_rmse_mmyr": 6.6912,
+    "max_abs_bias_mmyr": 2.2941,
+    "min_spatial_r": 0.9,
+    "min_hotspot_f1": 0.85,
+    "block_spacing_m": 500.0,
+    "hotspot_threshold_mmyr": 11.4707
+  },
+  "pareto": {
+    "pareto_experiment_ids": [
+      "D3-004",
+      "D3-002"
+    ],
+    "dominated_experiment_ids": [
+      "D3-001",
+      "D3-003"
+    ],
+    "selected_experiment_id": null,
+    "selection_status": "No Passing Configuration Found"
+  },
+  "runs": [
+    {
+      "experiment_id": "B0",
+      "run_id": "delhi_ncr_B0_postcoreg",
+      "city_id": "delhi_ncr",
+      "config_hash": "22c362e2e9ebe4c21862fbe077f001bb31e54eb736a0402052645ba3f001c0ef",
+      "baseline_ref_id": "B0",
+      "status": "COMPLETED",
+      "validation_grade": "B",
+      "validation_caveat": "Grade B (Multi-Proxy Cross-Check): No direct GNSS truth available; report reflects cross-geometry (asc/desc), external processor (B2), or hydrological (CGWB) consistency alongside Delta_B0.",
+      "cache_state": "warm_coreg",
+      "resampling_method": "block_average",
+      "block_spacing_m": 500.0,
+      "varied_parameters": {},
+      "held_constant": {
+        "relative_orbit": 27,
+        "direction": "ascending",
+        "date_range": [
+          "2021-01-01",
+          "2022-12-31"
+        ],
+        "aoi_bounds": [
+          77.0,
+          28.48,
+          77.13,
+          28.62
+        ],
+        "reference_point_latlon": [
+          28.61864281,
+          77.03276062
+        ],
+        "utm_epsg": 32643
+      },
+      "computational_cost": {
+        "download_time_sec": 0.0,
+        "compute_wall_sec": 16262.232847,
+        "compute_time_delta_pct_vs_b0": 0.0,
+        "stage_wall_sec": {
+          "interferogram_coherence": 888.665567546,
+          "filtering_unwrapping": 13178.271715044,
+          "estimate_deformation": 2195.2955641860003
+        },
+        "peak_rss_gb": 4.640551,
+        "peak_rss_delta_pct_vs_b0": 0.0,
+        "raw_download_gb": 0.0,
+        "peak_scratch_gb": 52.24862,
+        "retained_output_gb": 10.08548,
+        "cloud_credits_or_cost": 0.0
+      },
+      "output_quality_vs_b0": {
+        "valid_pixel_retention_pct": 100.0,
+        "mask_diff_pct": 0.0,
+        "bias_mmyr": 0.0,
+        "rmse_mmyr": 0.0,
+        "mae_mmyr": 0.0,
+        "spatial_corr_block_pearson": 1.0,
+        "spatial_corr_block_spearman": 1.0,
+        "n_effective_blocks": null,
+        "hotspot_precision": 1.0,
+        "hotspot_recall": 1.0,
+        "hotspot_f1": 1.0,
+        "delta_peak_hotspot_mmyr": 0.0,
+        "median_vel_std_mmyr": 1.6246775388717651,
+        "median_temporal_coherence": 0.7976107597351074
+      },
+      "independent_checks": {
+        "stable_area_std_mmyr": 5.239413623830233,
+        "b1_hotspot_overlap_status": "PASS",
+        "asc_desc_consistency_r": null,
+        "cgwb_correlation_note": "n=15 CGWB wells within 500m: Pearson r=-0.150, Spearman rho=0.100.",
+        "gnss_rmse_mmyr": null,
+        "gnss_mae_mmyr": null
+      },
+      "rule_results": {},
+      "failed_rules": [],
+      "gate_verdict": "BASELINE",
+      "notes": "Un-optimised baseline B0 reference."
+    },
+    {
+      "experiment_id": "D3-001",
+      "run_id": "delhi_ncr_D3-001_d5b893e6c1f9_c479f3e62c10",
+      "city_id": "delhi_ncr",
+      "config_hash": "d5b893e6c1f9aa795fef5d16d787a1e1769c4bcf54593f8760488a8b55fbb95c",
+      "baseline_ref_id": "B0",
+      "status": "COMPLETED",
+      "validation_grade": "B",
+      "validation_caveat": "Grade B (Multi-Proxy Cross-Check): No direct GNSS truth available; report reflects cross-geometry (asc/desc), external processor (B2), or hydrological (CGWB) consistency alongside Delta_B0.",
+      "cache_state": "warm_coreg",
+      "resampling_method": "exact_grid_match",
+      "block_spacing_m": 503.24940426286776,
+      "varied_parameters": {
+        "max_temporal_days": 24
+      },
+      "held_constant": {
+        "relative_orbit": 27,
+        "direction": "ascending",
+        "date_range": [
+          "2021-01-01",
+          "2022-12-31"
+        ],
+        "aoi_bounds": [
+          77.0,
+          28.48,
+          77.13,
+          28.62
+        ],
+        "reference_point_latlon": [
+          28.61864281,
+          77.03276062
+        ],
+        "utm_epsg": 32643
+      },
+      "computational_cost": {
+        "download_time_sec": 0.0,
+        "compute_wall_sec": 8042.272919197998,
+        "compute_time_delta_pct_vs_b0": -50.54631799420084,
+        "stage_wall_sec": {
+          "verify_inputs": 152.89355574299952,
+          "prepare_and_coregister": 0.17192954600068333,
+          "build_pair_network": 0.5258850259997416,
+          "interferogram_coherence": 271.71775114499906,
+          "filtering_unwrapping": 6046.3491873660005,
+          "interferometry_and_unwrap": 6318.329039857001,
+          "inversion_velocity": 1570.1560738359985,
+          "estimate_deformation": 1570.3525090259973
+        },
+        "peak_rss_gb": 6.168809472,
+        "peak_rss_delta_pct_vs_b0": 32.932694242558696,
+        "raw_download_gb": 0.0,
+        "peak_scratch_gb": 5.333752238,
+        "retained_output_gb": 0.055266168,
+        "cloud_credits_or_cost": 0.0
+      },
+      "output_quality_vs_b0": {
+        "valid_pixel_retention_pct": 99.9932581528195,
+        "mask_diff_pct": 15.189825325101827,
+        "bias_mmyr": 1.2355974840195785,
+        "rmse_mmyr": 6.06401214920898,
+        "mae_mmyr": 4.3134437438982545,
+        "spatial_corr_block_pearson": 0.8516983875283449,
+        "spatial_corr_block_spearman": 0.7798245666818845,
+        "n_effective_blocks": 5816,
+        "hotspot_precision": 0.13573189794436777,
+        "hotspot_recall": 0.6747407094319993,
+        "hotspot_f1": 0.22600106722423688,
+        "delta_peak_hotspot_mmyr": 8.078369140625,
+        "median_vel_std_mmyr": 2.1086370944976807,
+        "median_temporal_coherence": 0.8764829039573669
+      },
+      "independent_checks": {
+        "stable_area_std_mmyr": 12.475820858342692,
+        "b1_hotspot_overlap_status": "PASS",
+        "asc_desc_consistency_r": null,
+        "cgwb_correlation_note": "n=15 CGWB wells within 500m: Pearson r=0.123, Spearman rho=0.250.",
+        "gnss_rmse_mmyr": null,
+        "gnss_mae_mmyr": null
+      },
+      "rule_results": {
+        "coverage": true,
+        "rmse": true,
+        "bias": true,
+        "spatial_and_hotspot": false,
+        "independent_sanity": false
+      },
+      "failed_rules": [
+        "spatial_and_hotspot",
+        "independent_sanity"
+      ],
+      "gate_verdict": "FAIL",
+      "notes": "failed_rules=spatial_and_hotspot,independent_sanity"
+    },
+    {
+      "experiment_id": "D3-002",
+      "run_id": "delhi_ncr_D3-002_57db8f0d98cd_de981237ed4f",
+      "city_id": "delhi_ncr",
+      "config_hash": "57db8f0d98cd6c5649b3a4944e7600787caf5eed0f353b7dcc65edfa0f5e3cd5",
+      "baseline_ref_id": "B0",
+      "status": "COMPLETED",
+      "validation_grade": "B",
+      "validation_caveat": "Grade B (Multi-Proxy Cross-Check): No direct GNSS truth available; report reflects cross-geometry (asc/desc), external processor (B2), or hydrological (CGWB) consistency alongside Delta_B0.",
+      "cache_state": "warm_coreg",
+      "resampling_method": "exact_grid_match",
+      "block_spacing_m": 503.24940426286776,
+      "varied_parameters": {
+        "max_temporal_days": 36
+      },
+      "held_constant": {
+        "relative_orbit": 27,
+        "direction": "ascending",
+        "date_range": [
+          "2021-01-01",
+          "2022-12-31"
+        ],
+        "aoi_bounds": [
+          77.0,
+          28.48,
+          77.13,
+          28.62
+        ],
+        "reference_point_latlon": [
+          28.61864281,
+          77.03276062
+        ],
+        "utm_epsg": 32643
+      },
+      "computational_cost": {
+        "download_time_sec": 0.0,
+        "compute_wall_sec": 14218.295181198002,
+        "compute_time_delta_pct_vs_b0": -12.568616407303846,
+        "stage_wall_sec": {
+          "verify_inputs": 260.345481206,
+          "prepare_and_coregister": 0.278630249999992,
+          "build_pair_network": 1.736220144000015,
+          "interferogram_coherence": 567.80139843,
+          "filtering_unwrapping": 11703.329966899999,
+          "interferometry_and_unwrap": 12271.739472867,
+          "inversion_velocity": 1683.8345132640006,
+          "estimate_deformation": 1684.1953767310006
+        },
+        "peak_rss_gb": 4.262576128,
+        "peak_rss_delta_pct_vs_b0": -8.145042948563654,
+        "raw_download_gb": 0.0,
+        "peak_scratch_gb": 7.928322151,
+        "retained_output_gb": 0.053729465,
+        "cloud_credits_or_cost": 0.0
+      },
+      "output_quality_vs_b0": {
+        "valid_pixel_retention_pct": 99.91085779839095,
+        "mask_diff_pct": 3.9835057598685957,
+        "bias_mmyr": 0.06396967688843985,
+        "rmse_mmyr": 2.9489643489601143,
+        "mae_mmyr": 1.9821558565313648,
+        "spatial_corr_block_pearson": 0.9672746494013013,
+        "spatial_corr_block_spearman": 0.9513220476393992,
+        "n_effective_blocks": 5810,
+        "hotspot_precision": 0.3860674232984205,
+        "hotspot_recall": 0.7482458144316438,
+        "hotspot_f1": 0.5093360880624702,
+        "delta_peak_hotspot_mmyr": 0.6298675537109375,
+        "median_vel_std_mmyr": 1.6988708972930908,
+        "median_temporal_coherence": 0.8278957605361938
+      },
+      "independent_checks": {
+        "stable_area_std_mmyr": 7.009675322805416,
+        "b1_hotspot_overlap_status": "PASS",
+        "asc_desc_consistency_r": null,
+        "cgwb_correlation_note": "n=15 CGWB wells within 500m: Pearson r=-0.055, Spearman rho=0.186.",
+        "gnss_rmse_mmyr": null,
+        "gnss_mae_mmyr": null
+      },
+      "rule_results": {
+        "coverage": true,
+        "rmse": true,
+        "bias": true,
+        "spatial_and_hotspot": false,
+        "independent_sanity": false
+      },
+      "failed_rules": [
+        "spatial_and_hotspot",
+        "independent_sanity"
+      ],
+      "gate_verdict": "FAIL",
+      "notes": "failed_rules=spatial_and_hotspot,independent_sanity"
+    },
+    {
+      "experiment_id": "D3-003",
+      "run_id": "delhi_ncr_D3-003_3e2a523ba263_e0e00d803f4f",
+      "city_id": "delhi_ncr",
+      "config_hash": "3e2a523ba2636ba080e3acf11b48cc8b05a9314f1863916e669a3de1847ff117",
+      "baseline_ref_id": "B0",
+      "status": "COMPLETED",
+      "validation_grade": "B",
+      "validation_caveat": "Grade B (Multi-Proxy Cross-Check): No direct GNSS truth available; report reflects cross-geometry (asc/desc), external processor (B2), or hydrological (CGWB) consistency alongside Delta_B0.",
+      "cache_state": "warm_coreg",
+      "resampling_method": "block_average",
+      "block_spacing_m": 542.4259811381847,
+      "varied_parameters": {
+        "multilook_looks": [
+          18,
+          6
+        ]
+      },
+      "held_constant": {
+        "relative_orbit": 27,
+        "direction": "ascending",
+        "date_range": [
+          "2021-01-01",
+          "2022-12-31"
+        ],
+        "aoi_bounds": [
+          77.0,
+          28.48,
+          77.13,
+          28.62
+        ],
+        "reference_point_latlon": [
+          28.61864281,
+          77.03276062
+        ],
+        "utm_epsg": 32643
+      },
+      "computational_cost": {
+        "download_time_sec": 0.0,
+        "compute_wall_sec": 3492.0980798570004,
+        "compute_time_delta_pct_vs_b0": -78.52633083838047,
+        "stage_wall_sec": {
+          "verify_inputs": 190.566571272,
+          "prepare_and_coregister": 0.16060131200001138,
+          "build_pair_network": 0.340609489000002,
+          "interferogram_coherence": 826.4795506639999,
+          "filtering_unwrapping": 2017.641542208,
+          "interferometry_and_unwrap": 2844.403693971,
+          "inversion_velocity": 456.28410607800015,
+          "estimate_deformation": 456.6266038130002
+        },
+        "peak_rss_gb": 3.418161152,
+        "peak_rss_delta_pct_vs_b0": -26.341480742265304,
+        "raw_download_gb": 0.0,
+        "peak_scratch_gb": 2.615134441,
+        "retained_output_gb": 0.013711293,
+        "cloud_credits_or_cost": 0.0
+      },
+      "output_quality_vs_b0": {
+        "valid_pixel_retention_pct": 98.07202278348197,
+        "mask_diff_pct": 12.246336847118988,
+        "bias_mmyr": -3.1023818198218582,
+        "rmse_mmyr": 4.384840041525799,
+        "mae_mmyr": 3.619283753539895,
+        "spatial_corr_block_pearson": 0.9164470235402367,
+        "spatial_corr_block_spearman": 0.849503571577586,
+        "n_effective_blocks": 4351,
+        "hotspot_precision": 0.4856564292946338,
+        "hotspot_recall": 0.3977335544499724,
+        "hotspot_f1": 0.4373195562984349,
+        "delta_peak_hotspot_mmyr": -0.17333984375,
+        "median_vel_std_mmyr": 1.6832663416862488,
+        "median_temporal_coherence": 0.8867321014404297
+      },
+      "independent_checks": {
+        "stable_area_std_mmyr": 5.442366731207093,
+        "b1_hotspot_overlap_status": "PASS",
+        "asc_desc_consistency_r": null,
+        "cgwb_correlation_note": "n=15 CGWB wells within 500m: Pearson r=-0.195, Spearman rho=0.018.",
+        "gnss_rmse_mmyr": null,
+        "gnss_mae_mmyr": null
+      },
+      "rule_results": {
+        "coverage": true,
+        "rmse": true,
+        "bias": false,
+        "spatial_and_hotspot": false,
+        "independent_sanity": true
+      },
+      "failed_rules": [
+        "bias",
+        "spatial_and_hotspot"
+      ],
+      "gate_verdict": "FAIL",
+      "notes": "failed_rules=bias,spatial_and_hotspot"
+    },
+    {
+      "experiment_id": "D3-004",
+      "run_id": "delhi_ncr_D3-004_3c6df4d0d473_4bed7810f13c",
+      "city_id": "delhi_ncr",
+      "config_hash": "3c6df4d0d4736da77cd1ff9ebdbba1ece80aa00ba629bacc2f6195bcb664d16e",
+      "baseline_ref_id": "B0",
+      "status": "COMPLETED",
+      "validation_grade": "B",
+      "validation_caveat": "Grade B (Multi-Proxy Cross-Check): No direct GNSS truth available; report reflects cross-geometry (asc/desc), external processor (B2), or hydrological (CGWB) consistency alongside Delta_B0.",
+      "cache_state": "warm_coreg",
+      "resampling_method": "block_average",
+      "block_spacing_m": 581.1639162714893,
+      "varied_parameters": {
+        "multilook_looks": [
+          27,
+          9
+        ]
+      },
+      "held_constant": {
+        "relative_orbit": 27,
+        "direction": "ascending",
+        "date_range": [
+          "2021-01-01",
+          "2022-12-31"
+        ],
+        "aoi_bounds": [
+          77.0,
+          28.48,
+          77.13,
+          28.62
+        ],
+        "reference_point_latlon": [
+          28.61864281,
+          77.03276062
+        ],
+        "utm_epsg": 32643
+      },
+      "computational_cost": {
+        "download_time_sec": 0.0,
+        "compute_wall_sec": 1519.5421408680008,
+        "compute_time_delta_pct_vs_b0": -90.65600551188565,
+        "stage_wall_sec": {
+          "verify_inputs": 41.608465253000304,
+          "prepare_and_coregister": 0.08890378700016299,
+          "build_pair_network": 0.01417539600015516,
+          "interferogram_coherence": 682.7376445690002,
+          "filtering_unwrapping": 578.6625708539996,
+          "interferometry_and_unwrap": 1261.5617482540006,
+          "inversion_velocity": 216.20933325100032,
+          "estimate_deformation": 216.26884817799964
+        },
+        "peak_rss_gb": 2.67237376,
+        "peak_rss_delta_pct_vs_b0": -42.41257643758252,
+        "raw_download_gb": 0.0,
+        "peak_scratch_gb": 1.163132711,
+        "retained_output_gb": 0.006234725,
+        "cloud_credits_or_cost": 0.0
+      },
+      "output_quality_vs_b0": {
+        "valid_pixel_retention_pct": 99.35708292876065,
+        "mask_diff_pct": 17.535165827848758,
+        "bias_mmyr": -2.461169160060247,
+        "rmse_mmyr": 3.7565635910902997,
+        "mae_mmyr": 3.003609234406959,
+        "spatial_corr_block_pearson": 0.9246593909871702,
+        "spatial_corr_block_spearman": 0.8872251642797616,
+        "n_effective_blocks": 4336,
+        "hotspot_precision": 0.5846994535519126,
+        "hotspot_recall": 0.4288577154308617,
+        "hotspot_f1": 0.49479768786127165,
+        "delta_peak_hotspot_mmyr": -7.147590637207031,
+        "median_vel_std_mmyr": 1.7227853536605835,
+        "median_temporal_coherence": 0.9481269121170044
+      },
+      "independent_checks": {
+        "stable_area_std_mmyr": 5.464098173391973,
+        "b1_hotspot_overlap_status": "PASS",
+        "asc_desc_consistency_r": null,
+        "cgwb_correlation_note": "n=15 CGWB wells within 500m: Pearson r=-0.280, Spearman rho=-0.218.",
+        "gnss_rmse_mmyr": null,
+        "gnss_mae_mmyr": null
+      },
+      "rule_results": {
+        "coverage": true,
+        "rmse": true,
+        "bias": false,
+        "spatial_and_hotspot": false,
+        "independent_sanity": true
+      },
+      "failed_rules": [
+        "bias",
+        "spatial_and_hotspot"
+      ],
+      "gate_verdict": "FAIL",
+      "notes": "failed_rules=bias,spatial_and_hotspot"
+    },
+    {
+      "experiment_id": "D3-006",
+      "run_id": "delhi_ncr_D3-006_dc8dcd0f0f31_abc0c2b4ec1e",
+      "city_id": "delhi_ncr",
+      "config_hash": "dc8dcd0f0f318c3c70a2ac03d4235e1e059a824c9b85453a925ed47c19e342c6",
+      "baseline_ref_id": "B0",
+      "status": "FAILED",
+      "validation_grade": "C",
+      "validation_caveat": "Run FAILED; no valid deformation map produced.",
+      "cache_state": "warm_coreg",
+      "resampling_method": "none",
+      "block_spacing_m": 500.0,
+      "varied_parameters": {
+        "network_strategy": "sparse_long_baseline"
+      },
+      "held_constant": {
+        "relative_orbit": 27,
+        "direction": "ascending",
+        "date_range": [
+          "2021-01-01",
+          "2022-12-31"
+        ],
+        "aoi_bounds": [
+          77.0,
+          28.48,
+          77.13,
+          28.62
+        ],
+        "reference_point_latlon": [
+          28.61864281,
+          77.03276062
+        ],
+        "utm_epsg": 32643
+      },
+      "computational_cost": {
+        "download_time_sec": 0.0,
+        "compute_wall_sec": 55.18957717399917,
+        "compute_time_delta_pct_vs_b0": null,
+        "stage_wall_sec": {
+          "verify_inputs": 55.05117642999994,
+          "prepare_and_coregister": 0.1092625589999443,
+          "build_pair_network": 0.029138184999283112
+        },
+        "peak_rss_gb": 0.20625408,
+        "peak_rss_delta_pct_vs_b0": null,
+        "raw_download_gb": 0.0,
+        "peak_scratch_gb": 0.0,
+        "retained_output_gb": 0.0,
+        "cloud_credits_or_cost": 0.0
+      },
+      "output_quality_vs_b0": {
+        "valid_pixel_retention_pct": null,
+        "mask_diff_pct": null,
+        "bias_mmyr": null,
+        "rmse_mmyr": null,
+        "mae_mmyr": null,
+        "spatial_corr_block_pearson": null,
+        "spatial_corr_block_spearman": null,
+        "n_effective_blocks": null,
+        "hotspot_precision": null,
+        "hotspot_recall": null,
+        "hotspot_f1": null,
+        "delta_peak_hotspot_mmyr": null,
+        "median_vel_std_mmyr": null,
+        "median_temporal_coherence": null
+      },
+      "independent_checks": {
+        "stable_area_std_mmyr": null,
+        "b1_hotspot_overlap_status": "FAIL",
+        "asc_desc_consistency_r": null,
+        "cgwb_correlation_note": "N/A",
+        "gnss_rmse_mmyr": null,
+        "gnss_mae_mmyr": null
+      },
+      "rule_results": {
+        "run_completed": false
+      },
+      "failed_rules": [
+        "run_completed"
+      ],
+      "gate_verdict": "FAIL",
+      "notes": "FAILED at stage=build_pair_network: PairNetworkError: Disconnected pair network: 22 components, matrix rank 39 < 60, max acquisition gap 12 days. Components: [('20210103',), ('20210115', '20210127', '20210208', '20210220', '20210304', '20210316', '20210328', '20210515', '20210527', '20210807', '20210819', '20211205', '20211217', '20220122', '20220215', '20220826', '20221025', '20221224'), ('20210409',), ('20210421', '20210620', '20210702', '20211030', '20211111', '20211123', '20220110', '20220627', '20221118', '20221212'), ('20210503',), ('20210608', '20210714', '20220311', '20220416', '20220814'), ('20210726', '20211229', '20220615', '20220919', '20221013'), ('20210831',), ('20210912', '20220802'), ('20210924', '20211018', '20220522'), ('20211006',), ('20220203',), ('20220227',), ('20220323', '20221001'), ('20220404',), ('20220428',), ('20220510', '20221130'), ('20220603',), ('20220709',), ('20220721',), ('20220907',), ('20221106',)]."
+    }
+  ]
+}

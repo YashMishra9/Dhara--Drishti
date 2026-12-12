@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #121311;
+  --bg-surface: #1a1b18;
+  --bg-subtle: #232420;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --text-primary: #f6f6f2;
+  --text-secondary: #b7b9b2;
+  --text-muted: #7e8078;
+  --accent-gold: #f5c527;
+  --accent-lime: #b5ea32;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Subtle Dribbble-inspired warm charcoal coordinate grid + ambient olive glow */
+.bg-radar-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.bg-olive-glow {
+  background-image: radial-gradient(
+    ellipse 70% 55% at 50% 0%,
+    rgba(245, 197, 39, 0.11),
+    rgba(78, 101, 72, 0.08) 45%,
+    transparent 76%
+  );
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2b2c27;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3e4038;
+}
+
+/* MapLibre GL restrained matte dark styling */
+.maplibregl-ctrl-group {
+  background: #1a1b18 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: none !important;
+}
+
+.maplibregl-ctrl-group button span {
+  filter: invert(0.9);
+}
+
+.maplibregl-ctrl-scale {
+  background-color: rgba(18, 19, 17, 0.9) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+  color: #e5e6df !important;
+  font-family: var(--font-mono), monospace !important;
+  font-size: 11px !important;
+}
+
+.maplibregl-popup-content {
+  background: #1a1b18 !important;
+  color: #f6f6f2 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 12px !important;
+  padding: 12px 14px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6) !important;
+}
+
+.maplibregl-popup-tip {
+  border-top-color: #1a1b18 !important;
+  border-bottom-color: #1a1b18 !important;
+}
