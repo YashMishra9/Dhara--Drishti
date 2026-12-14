@@ -14,7 +14,6 @@ import { cn, formatBytes } from "@/lib/utils";
 import { CopyChip } from "@/components/ui/copy-chip";
 import { Eyebrow } from "@/components/ui/badge";
 import { useReadingMode } from "@/lib/mode-context";
-import { ModeIndicatorNote } from "@/components/ui/mode-gate";
 import { CaveatBlock } from "@/components/ui/caveat-block";
 
 interface DeliverablesManifestShape {
@@ -117,12 +116,9 @@ export function DataCatalogueView({
 
   return (
     <div className="space-y-10">
-      <section className="max-w-3xl space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Eyebrow>WHERE THE DATA CAME FROM · VERIFIED CHECKSUMS</Eyebrow>
-          <ModeIndicatorNote />
-        </div>
-        <h1 className="font-display text-2xl font-extrabold uppercase tracking-tight text-white sm:text-4xl">
+      <section className="max-w-3xl space-y-2">
+        <Eyebrow>WHERE THE DATA CAME FROM · VERIFIED CHECKSUMS</Eyebrow>
+        <h1 className="font-display text-2xl font-extrabold uppercase tracking-tight text-white sm:text-3xl">
           SATELLITE DATA CATALOGUE
         </h1>
         <p className="text-sm leading-relaxed text-[#9a9c93]">
@@ -135,7 +131,7 @@ export function DataCatalogueView({
       </section>
 
       {/* Matte Summary Band */}
-      <section className="grid grid-cols-2 gap-6 rounded-[24px] border border-white/[0.08] bg-[#191a17] px-6 py-6 sm:grid-cols-4 sm:gap-4 sm:divide-x sm:divide-white/[0.07]">
+      <section className="grid grid-cols-2 gap-6 rounded-2xl border border-white/[0.08] bg-[#181916] px-6 py-5 sm:grid-cols-4 sm:gap-4 sm:divide-x sm:divide-white/[0.07]">
         <div className="sm:pr-5">
           <div className="text-xs text-[#8e9088]">Downloaded Radar Files</div>
           <div className="mt-1.5 font-mono text-2xl font-semibold text-white tabular-nums">

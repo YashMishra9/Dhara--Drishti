@@ -1,12 +1,12 @@
 {
-  "generated_utc": "2026-12-14T16:33:12Z",
+  "generated_utc": "2026-12-14T16:54:19Z",
   "pdf_brief": {
     "id": "pdf_regional_brief",
     "title": "Delhi NCR Regional Land Deformation Brief (PDF)",
     "filename": "dhara_drishti_delhi_ncr_brief.pdf",
     "path": "/downloads/dhara_drishti_delhi_ncr_brief.pdf",
     "bytes": 562361,
-    "sha256": "aba70d0dfc68e7a97ffd6af34db0b4d47671629b6c2ed62ff9b2e9d992062185",
+    "sha256": "019f3d31c925a42f9bb5bc34beb82625c3adc75dec660ec5e0b1eb6a018901f1",
     "pages": 2,
     "description": "2-page A4 briefing synthesized directly from verified B0 GeoTIFFs, derived hotspots, 61-epoch H5 curves, compute ledger, and mandatory caveats."
   },

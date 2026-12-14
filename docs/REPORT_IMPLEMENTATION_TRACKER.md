@@ -116,3 +116,19 @@
 | `AVOID-4` | Claims of `"first InSAR map of Delhi/Kolkata/Ahmedabad"` or `"AI-powered"` | Peer-reviewed papers already exist for all three cities (`2017–2026`); no ML is used (`§2.2`, `§3.1`) | Copy & Docs | **FORBIDDEN** |
 | `AVOID-5` | Custom InSAR processor, `PS-InSAR` over vegetated/mining terrain, separate baseline/optimised codebases, or dedicated native mobile app | `ISCE2+MintPy` + single-pipeline rule already solves processing; PS fails over farms/mines; mobile app fragments focus without proving science (`§2.3`, `§4.1`, `§9.3 #11`, `§9.4`) | Architecture | **DO NOT BUILD** |
 | `AVOID-6` | Processing 4+ cities simultaneously or treating landslide/rural/mining identically to urban subsidence | Dilutes compute & validation quality across incompatible physics (`§4.1`, `§9.4`) | `PH-08` / Roadmap | **DO NOT DO** |
+
+---
+
+## Independent Scientific Audit & UI/UX Polish Pass (2026-12-14)
+
+- **Scientific Verification (`PASSED`):** Independently checked raw `MOD-09` GeoTIFFs (`velocity_los_mmyr.tif`, `velocity_std_mmyr.tif`, `temporal_coherence.tif`, `quality_mask.tif`) against `delhi_b0_raster_meta.json`, `delhi_b0_hotspots.geojson`, `delhi_b0_timeseries.json`, CSV exports, and PDF brief:
+  - `934,462` masked UTM valid pixels (`-87.26` to `+31.41 mm/yr`, median `+3.81 mm/yr`, median `1σ = ±1.625 mm/yr`, median `tcoh = 0.7976`) and SHA-256 checksums across all 4 GitHub Release `ph04-b0-delhi-v1` assets matched 100%.
+  - Re-running `ndimage.label` 8-connected (`3×3`, `>= 25 px`, `|v| > 11.4707 mm/yr` from `quality_gate.yaml`) matched all `24` negative-LOS and `25` positive-LOS clusters (`49` total; `NEG-01` `1,895` px, `-35.5` median, `-83.92` peak). Note: `delhi_b0_raster_meta.json` bin counts differ by 4 border pixels (`0.0004%`) between `3.8236` vs full float `sigma_stable`, and H5 geographic-grid counts (`2,050` px for `NEG-01`) differ slightly from `38.71m` UTM (`1,895` px) purely due to geographic vs metric pixel posting.
+  - Direct `geo_timeseries_ramp_demErr.h5` extraction matched `NEG-01` `[7.5, -25.9, -76.7 mm]` and `POS-01` `[2.7, 19.2, 21.8 mm]` identically.
+  - All `9` local downloadable files matched `SHA256SUMS_deliverables.txt`. Core `src/dhara_drishti/*` and `configs/gates/quality_gate.yaml` untouched (`0` commits).
+- **Bugs Caught & Fixed During Audit + UI Polish:**
+  1. Fixed `map-info-drawer.tsx` Basic-mode legend lookup bug where `neg_moderate` and `pos_moderate` IDs fell through to `"Fast toward"` instead of `"Mild away"` / `"Mild toward"`.
+  2. Fixed mobile `/deformation` `mapCanvasH = 0px` collapse by setting explicit responsive container sizing (`h-[460px] sm:h-[540px] lg:flex-1` + `absolute inset-0`) and eliminated `402px` mobile `/interferometry` horizontal overflow (`scrollW = 390/390` across all 6 mobile routes).
+  3. Scrubbed internal host `/home/yashmish/...` paths from `ph07_scaling_snapshot.json` and `/api/v1/experiments.json`, updated `"30.3× faster"` badge in `UnwrapComparison` to `"30.3× faster (1-pair)"`, fixed bottom Recharts X-axis clipping on `/experiments`, removed redundant page-top `<ModeIndicatorNote />` banners, and unified radii/surface contrast across all 6 pages.
+- **Confirmed Open Limitations:** Zero overlapping 2021–2022 GNSS (`Grade C`), LOS-only single-track viewing geometry, `0/7 D3` experiments passing `quality_gate.yaml`, `D3-008` + 230-pair `tophu` stack + Kolkata/Jharia/Sikkim compute runs deferred.
+

@@ -5,7 +5,7 @@ import { PLAIN_GLOSSARY } from "@/lib/glossary";
 import { PipelineFlow } from "@/components/dashboard/pipeline-flow";
 import { Ph04ExperimentPanel } from "@/components/dashboard/ph04-experiment-panel";
 import { Eyebrow, SubtleNote } from "@/components/ui/badge";
-import { ModeIndicatorNote, ModeOnly } from "@/components/ui/mode-gate";
+import { ModeOnly } from "@/components/ui/mode-gate";
 import { CaveatBlock } from "@/components/ui/caveat-block";
 
 export default function DashboardPage() {
@@ -21,45 +21,35 @@ export default function DashboardPage() {
     }));
 
   return (
-    <div className="space-y-16">
-      {/* HERO SECTION: Inspired directly by Phenomenon Studio "THE MODERN WAY TO LIVE" composition */}
-      <section className="relative overflow-hidden rounded-[32px] border border-white/[0.08] bg-[#161714] bg-olive-glow px-6 pt-12 pb-10 sm:px-10 lg:px-14 lg:pt-16">
-        {/* Subtle Earth Elevation Contour Lines Silhouette */}
+    <div className="space-y-12">
+      {/* HERO SECTION: Clean workstation charcoal surface with subtle top elevation rule */}
+      <section className="relative overflow-hidden rounded-2xl border border-white/[0.09] bg-[#161714] px-6 pt-9 pb-8 sm:px-10 lg:px-12 lg:pt-11">
+        {/* Restrained Topographic Reference Contours */}
         <svg
           aria-hidden="true"
           viewBox="0 0 1200 420"
           fill="none"
-          className="pointer-events-none absolute bottom-0 right-0 h-72 w-[780px] opacity-[0.16]"
+          className="pointer-events-none absolute bottom-0 right-0 h-64 w-[720px] opacity-[0.08]"
         >
           <path
             d="M360 410C480 280 610 180 740 165C880 150 940 245 1060 220C1130 205 1175 155 1210 135"
             stroke="#f5c527"
-            strokeWidth="1.8"
+            strokeWidth="1.5"
           />
           <path
             d="M420 410C540 295 650 215 765 205C890 194 940 280 1075 255C1140 242 1175 198 1210 182"
-            stroke="#b5ea32"
-            strokeWidth="1.4"
-          />
-          <path
-            d="M490 410C600 315 695 250 795 244C910 237 955 310 1090 290C1150 280 1185 245 1210 230"
-            stroke="#6ed491"
+            stroke="#94a3b8"
             strokeWidth="1.2"
           />
         </svg>
 
-        {/* Centered Editorial Headline + Pill CTAs */}
+        {/* Centered Editorial Headline + Action Bar */}
         <div className="relative z-10 mx-auto max-w-3xl text-center">
-          <div className="mb-3 flex justify-center">
-            <ModeIndicatorNote />
-          </div>
           <Eyebrow>SATELLITE GROUND MONITORING · PILOT: SOUTHWEST DELHI NCR</Eyebrow>
-          <h1 className="mt-4 font-display text-3xl font-extrabold uppercase leading-[1.06] tracking-tight text-white sm:text-5xl">
-            LAND SUBSIDENCE
-            <br />
-            FROM SPACE
+          <h1 className="mt-3 font-display text-3xl font-extrabold uppercase leading-[1.08] tracking-tight text-white sm:text-[42px]">
+            LAND SUBSIDENCE FROM SPACE
           </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-[#b7b9b2] sm:text-base">
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#b7b9b2] sm:text-[15px]">
             Tracking where Indian cities are slowly sinking using{" "}
             <strong className="font-medium text-white">Sentinel-1</strong>{" "}
             <strong className="font-medium text-white">
@@ -70,59 +60,58 @@ export default function DashboardPage() {
             settings across Delhi NCR, Kolkata, and Ahmedabad.
           </p>
 
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
             <Link
-              href="/interferometry"
-              className="inline-flex items-center gap-2 rounded-full bg-[#f5c527] px-6 py-3 text-xs font-bold text-[#121311] transition-colors hover:bg-[#ffd647]"
+              href="/deformation"
+              className="inline-flex items-center gap-2 rounded-full bg-[#f5c527] px-5 py-2.5 text-xs font-bold text-[#121311] transition-colors hover:bg-[#ffd647]"
             >
-              <span>Inspect Radar Images</span>
+              <span>Explore Ground Movement Map</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             <Link
-              href="/deformation"
-              className="inline-flex items-center gap-2 rounded-full border border-white/[0.14] bg-[#232420] px-6 py-3 text-xs font-semibold text-white transition-colors hover:border-[#f5c527]/50"
+              href="/interferometry"
+              className="inline-flex items-center gap-2 rounded-full border border-white/[0.14] bg-[#20211d] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:border-[#f5c527]/50"
             >
-              <span>Explore Ground Movement Map</span>
+              <span>Inspect Radar Images</span>
             </Link>
             <a
               href="/downloads/dhara_drishti_delhi_ncr_brief.pdf"
               download
-              className="inline-flex items-center gap-2 rounded-full border border-white/[0.14] bg-[#191a17] px-5 py-3 text-xs font-medium text-[#e5e6df] transition-colors hover:border-[#f5c527]/50 hover:text-white"
+              className="inline-flex items-center gap-2 rounded-full border border-white/[0.12] bg-[#191a17] px-4 py-2.5 text-xs font-medium text-[#d6d8cf] transition-colors hover:border-[#f5c527]/50 hover:text-white"
             >
-              <span>Download Delhi Brief (PDF)</span>
+              <span>Delhi Brief (PDF)</span>
             </a>
           </div>
         </div>
 
-        {/* Sculpted Bento Product Showcase */}
-        <div className="relative z-10 mt-10 grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Left Plum Stratum Tile */}
-          <div className="flex flex-col justify-between rounded-[22px] border border-white/[0.08] bg-[#362930]/85 p-5 lg:col-span-3">
+        {/* Unified Workstation Telemetry Strip + Center Pair Preview */}
+        <div className="relative z-10 mt-8 grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="flex flex-col justify-between rounded-2xl border border-white/[0.08] border-t-2 border-t-[#f5c527]/80 bg-[#1b1c18] p-5 lg:col-span-3">
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-widest text-[#e5c2d1]">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9a9c93]">
                 Satellite Observation Dates
               </div>
-              <div className="mt-3 font-mono text-3xl font-semibold tabular-nums text-white">
+              <div className="mt-2.5 font-mono text-3xl font-semibold tabular-nums text-white">
                 {ph04.epochCount}
-                <span className="ml-1.5 text-sm font-normal text-[#d4bac6]">dates</span>
+                <span className="ml-1.5 text-sm font-normal text-[#8e9088]">dates</span>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-[#d4bac6]">
-                122 Sentinel-1 radar strips (18.73 GB) collected over 2021–2022 with no gaps longer
-                than 12 days.
+              <p className="mt-2 text-xs leading-relaxed text-[#9a9c93]">
+                122 Sentinel-1 radar strips (18.73 GB) over 2021–2022 with zero gaps longer than 12
+                days.
               </p>
             </div>
-            <div className="mt-5">
+            <div className="mt-4">
               <Link
                 href="/data"
-                className="inline-flex rounded-full bg-white px-4 py-1.5 text-[11px] font-semibold text-[#121311] transition-colors hover:bg-[#f5c527]"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#f5c527] hover:underline"
               >
-                Browse All 61 Dates
+                <span>Browse Dates &amp; Downloads</span>
+                <ArrowRight className="h-3 w-3" />
               </Link>
             </div>
           </div>
 
-          {/* Center Product Preview Bezel (Real Coherence Imagery + Stage Bar Sparkline) */}
-          <div className="rounded-[22px] border border-white/[0.12] bg-[#1f201d]/95 p-5 shadow-2xl lg:col-span-6">
+          <div className="rounded-2xl border border-white/[0.1] bg-[#1b1c18] p-5 lg:col-span-6">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
               <span className="text-xs font-medium text-white">
                 First Image Pair · 2021-01-03 vs 2021-01-15
@@ -151,13 +140,12 @@ export default function DashboardPage() {
                   <div className="mt-0.5 font-mono text-2xl font-semibold tabular-nums text-white">
                     7h 41.6m
                   </div>
-                  <div className="text-[11px] text-[#9a9c93]">4.64 GB peak RAM · 934k points</div>
+                  <div className="text-[11px] text-[#9a9c93]">4.64 GB peak RAM · 934,462 px</div>
                 </div>
 
-                {/* Mini bar chart showing relative processing duration per step */}
                 <div
                   title="Relative time taken by the main processing steps (tallest bar = Phase Unwrapping)."
-                  className="flex h-14 items-end gap-1.5 pt-2"
+                  className="flex h-12 items-end gap-1.5 pt-1"
                 >
                   {barPreview.map((b) => (
                     <div
@@ -179,35 +167,34 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Right Stacked Sage & Slate Tiles */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-1">
             <div
               title={PLAIN_GLOSSARY.sbas.summary}
-              className="rounded-[22px] border border-white/[0.08] bg-[#2d382b]/90 p-5"
+              className="rounded-2xl border border-white/[0.08] border-t-2 border-t-[#6ed491]/70 bg-[#1b1c18] p-4"
             >
-              <div className="text-[11px] font-semibold uppercase tracking-widest text-[#b8deb0]">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9a9c93]">
                 SBAS Image Pairs
               </div>
-              <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-white">
-                {network.nPairs} <span className="text-xs font-normal text-[#b8deb0]">pairs</span>
+              <div className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-white">
+                {network.nPairs} <span className="text-xs font-normal text-[#8e9088]">pairs</span>
               </div>
-              <p className="mt-1 text-xs text-[#c7dec2]">
-                Combines closely spaced observations ({network.matrixRank}/{network.requiredRank}{" "}
-                dates linked, {network.triangleCount} check loops) to track gradual movement.
+              <p className="mt-1 text-xs text-[#9a9c93]">
+                Links {network.matrixRank}/{network.requiredRank} dates with{" "}
+                {network.triangleCount} closure loops.
               </p>
             </div>
 
-            <div className="rounded-[22px] border border-white/[0.08] bg-[#2a3138]/95 p-5">
-              <div className="text-[11px] font-semibold uppercase tracking-widest text-[#b6cad9]">
+            <div className="rounded-2xl border border-white/[0.08] border-t-2 border-t-sky-400/70 bg-[#1b1c18] p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9a9c93]">
                 1-Pair Unwrap Benchmark
               </div>
-              <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-white">
-                30.3× <span className="text-xs font-normal text-[#b6cad9]">on 1 pair only</span>
+              <div className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-white">
+                30.3× <span className="text-xs font-normal text-[#8e9088]">on 1 pair only</span>
               </div>
-              <p className="mt-1 text-xs text-[#c2d0db]">
-                Single-pair <span className="font-mono">tophu ICU</span> vs{" "}
-                <span className="font-mono">SNAPHU</span> (<span className="font-mono">r=0.9999</span>
-                ); full 230-pair speed not yet verified.
+              <p className="mt-1 text-xs text-[#9a9c93]">
+                <span className="font-mono text-[#e5e6df]">tophu ICU</span> vs{" "}
+                <span className="font-mono text-[#e5e6df]">SNAPHU</span> (
+                <span className="font-mono">r=0.9999</span>); full 230-pair speed untested.
               </p>
             </div>
           </div>
@@ -331,21 +318,21 @@ export default function DashboardPage() {
                 (<span className="font-mono">N=15..61</span>) measured{" "}
                 <span className="font-mono">T ~ N^0.7654</span>.
               </SubtleNote>
+              <SubtleNote tone="warning">
+                <strong>LOS &amp; External Checks:</strong> Motion reflects Pass 27 ascending{" "}
+                <strong>Line-of-Sight</strong> (<span className="font-mono">mm/yr</span>), matching{" "}
+                <span className="font-mono">Garg et al. (2022)</span> and weakly tracking{" "}
+                <span className="font-mono">n=10</span> CGWB wells (
+                <span className="font-mono">r=0.276</span>), with zero 2021–2022{" "}
+                <span className="font-mono">DELH</span> GNSS overlap.
+              </SubtleNote>
             </ModeOnly>
-            <SubtleNote tone="warning">
-              <strong>LOS &amp; Validation Grade C Caveat:</strong> Velocities report motion along
-              Pass 27 ascending <strong>Line-of-Sight</strong> (<span className="font-mono">mm/yr</span>
-              ), not pure vertical sinking. Direction agrees with <span className="font-mono">Garg et al. (2022)</span>{" "}
-              and weakly with <span className="font-mono">n=10</span> groundwater wells (
-              <span className="font-mono">r=0.276</span>), while UNR <span className="font-mono">DELH</span>{" "}
-              GNSS has zero 2021–2022 overlap.
-            </SubtleNote>
           </div>
         </div>
 
         {/* Verified Publication Outputs */}
         <div className="grid grid-cols-1 gap-6 border-t border-white/[0.08] pt-8 lg:grid-cols-3">
-          <div className="overflow-hidden rounded-[22px] border border-white/[0.08] bg-[#191a17] p-4">
+          <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#181916] p-4">
             <div className="mb-1 text-xs font-semibold text-white">
               Ground Movement Rate &amp; Uncertainty (Delhi NCR)
             </div>
@@ -360,7 +347,7 @@ export default function DashboardPage() {
               className="w-full rounded-xl bg-white"
             />
           </div>
-          <div className="overflow-hidden rounded-[22px] border border-white/[0.08] bg-[#191a17] p-4">
+          <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#181916] p-4">
             <div className="mb-1 text-xs font-semibold text-white">
               Cost vs. Quality Evaluation (All Tested D3 FAIL Gate)
             </div>
@@ -374,7 +361,7 @@ export default function DashboardPage() {
               className="w-full rounded-xl bg-white"
             />
           </div>
-          <div className="overflow-hidden rounded-[22px] border border-white/[0.08] bg-[#191a17] p-4">
+          <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#181916] p-4">
             <div className="mb-1 text-xs font-semibold text-white">
               Comparison With Groundwater Wells (10 Sites)
             </div>

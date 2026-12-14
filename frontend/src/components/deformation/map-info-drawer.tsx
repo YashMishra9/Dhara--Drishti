@@ -25,27 +25,40 @@ export function MapInfoDrawer({
   const { isAdvanced } = useReadingMode();
   const isDelhi = city.cityId === "delhi_ncr";
 
+  const basicBinLabels: Record<string, string> = {
+    neg_severe: "Fast away",
+    neg_hotspot: "Strong away",
+    neg_moderate: "Mild away",
+    noise_floor: "Noise floor",
+    pos_moderate: "Mild toward",
+    pos_hotspot: "Strong toward",
+    pos_high: "Fast toward",
+  };
+
   return (
-    <aside className="flex h-full w-full flex-col divide-y divide-white/[0.08] bg-[#191a17] text-xs lg:w-[390px] lg:overflow-y-auto">
+    <aside className="flex h-full w-full flex-col divide-y divide-white/[0.08] bg-[#181916] text-xs lg:w-[404px] lg:overflow-y-auto">
       {/* 1. City & Verified Product Basis */}
       <section className="px-6 py-5">
         <div className="flex items-center justify-between gap-2">
           <Eyebrow>{isDelhi ? "Active Pilot Site" : "Queued Transfer City"}</Eyebrow>
-          <span className="font-mono text-[10px] text-[#8e9088]">
+          <span className="rounded-md border border-white/[0.1] bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] text-[#b7b9b2]">
             {isDelhi ? `GRADE ${rasterMeta.validation_grade}` : "PH-08 QUEUED"}
           </span>
         </div>
-        <h2 className="mt-1.5 font-display text-lg font-extrabold uppercase tracking-tight text-white">
+        <h2 className="mt-1.5 font-display text-lg font-bold tracking-tight text-white">
           {city.name}
         </h2>
-        <p className="mt-1 text-xs text-[#9a9c93]">{city.role}</p>
+        <p className="mt-0.5 text-xs text-[#9a9c93]">{city.role}</p>
 
-        <dl className="mt-3 divide-y divide-white/[0.06] text-xs">
+        <dl className="mt-3.5 divide-y divide-white/[0.06] text-xs">
           <MetaRow label="Measurement Period">
-            <span className="font-mono text-[11px] text-[#e5e6df]">
+            <span className="whitespace-nowrap font-mono text-[11px] text-[#e5e6df]">
               {isDelhi
-                ? `${rasterMeta.epoch_start} to ${rasterMeta.epoch_end} (${rasterMeta.epoch_count} dates)`
-                : "2021-01-01 to 2022-12-31 (Queued)"}
+                ? `${rasterMeta.epoch_start} → ${rasterMeta.epoch_end}`
+                : "2021-01-01 → 2022-12-31"}
+            </span>
+            <span className="ml-1.5 font-mono text-[10px] text-[#8e9088]">
+              {isDelhi ? `(${rasterMeta.epoch_count})` : "(Queued)"}
             </span>
           </MetaRow>
           <MetaRow label="Source CRS / Posting">
@@ -118,17 +131,7 @@ export function MapInfoDrawer({
                     ? "Noise floor"
                     : isAdvanced
                     ? `${formatNumber(b.pixelCount)} px`
-                    : b.id === "neg_severe"
-                    ? "Fast away"
-                    : b.id === "neg_hotspot"
-                    ? "Strong away"
-                    : b.id === "neg_mild"
-                    ? "Mild away"
-                    : b.id === "pos_mild"
-                    ? "Mild toward"
-                    : b.id === "pos_hotspot"
-                    ? "Strong toward"
-                    : "Fast toward"}
+                    : basicBinLabels[b.id] ?? b.plainLabel.split("(")[0].trim()}
                 </span>
               </div>
             ))}
@@ -399,18 +402,19 @@ function LayerRow({
   return (
     <button
       type="button"
+      aria-pressed={checked}
       disabled={disabled}
       onClick={onToggle}
       className={cn(
-        "flex w-full items-center justify-between gap-2 rounded-full px-3 py-1.5 text-left transition-colors",
+        "flex w-full items-center justify-between gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors",
         disabled
-          ? "cursor-not-allowed opacity-35"
+          ? "cursor-not-allowed border-transparent opacity-35"
           : checked
-          ? "bg-white/[0.07] text-white"
-          : "text-[#8e9088] hover:bg-white/[0.03] hover:text-white"
+          ? "border-white/[0.1] bg-white/[0.06] text-white"
+          : "border-transparent text-[#8e9088] hover:bg-white/[0.03] hover:text-white"
       )}
     >
-      <span className="flex min-w-0 items-center gap-2">
+      <span className="flex min-w-0 items-center gap-2.5">
         {checked && !disabled ? (
           <Eye className="h-3.5 w-3.5 shrink-0 text-[#f5c527]" />
         ) : (
@@ -418,7 +422,22 @@ function LayerRow({
         )}
         <span className="truncate text-xs">{label}</span>
       </span>
-      {note && <span className="shrink-0 font-mono text-[10px] text-[#8e9088]">{note}</span>}
+      <span className="flex shrink-0 items-center gap-2">
+        {note && <span className="font-mono text-[10px] text-[#7e8078]">{note}</span>}
+        <span
+          className={cn(
+            "inline-flex h-4 w-7 items-center rounded-full p-0.5 transition-colors",
+            checked && !disabled ? "bg-[#f5c527]" : "bg-white/[0.12]"
+          )}
+        >
+          <span
+            className={cn(
+              "h-3 w-3 rounded-full bg-[#121311] transition-transform",
+              checked && !disabled ? "translate-x-3" : "translate-x-0"
+            )}
+          />
+        </span>
+      </span>
     </button>
   );
 }

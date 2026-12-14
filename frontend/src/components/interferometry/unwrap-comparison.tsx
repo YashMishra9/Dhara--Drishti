@@ -67,8 +67,8 @@ export function UnwrapComparison({
             <div className="flex items-baseline justify-between gap-2">
               <h3 className="text-base font-semibold text-white">{b.label}</h3>
               {b.variant === "tophu_icu" && (
-                <span className="font-mono text-xs font-semibold text-[#b5ea32]">
-                  30.3× faster
+                <span className="font-mono text-[11px] font-semibold text-[#b5ea32]">
+                  30.3× faster (1-pair)
                 </span>
               )}
             </div>

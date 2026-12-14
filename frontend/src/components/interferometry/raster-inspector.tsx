@@ -285,12 +285,12 @@ export function RasterInspector({
             </>
           )}
 
-          <div className="pointer-events-none absolute bottom-3 left-4 rounded-full bg-[#121311]/90 px-3 py-1 text-[11px] font-medium text-white">
+          <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-[#121311]/90 px-3 py-1 text-[11px] font-medium text-white">
             {compareMode
               ? `${primaryLayer.label}  |  ${secondaryLayer.label}`
               : primaryLayer.label}
           </div>
-          <div className="pointer-events-none absolute bottom-3 right-4 rounded-full bg-[#121311]/90 px-3 py-1 font-mono text-[11px] text-[#b7b9b2]">
+          <div className="pointer-events-none hidden sm:block absolute bottom-3 right-4 rounded-full bg-[#121311]/90 px-3 py-1 font-mono text-[11px] text-[#b7b9b2]">
             {radarShape[0]} × {radarShape[1]} px · drag to move · scroll to zoom
           </div>
         </div>

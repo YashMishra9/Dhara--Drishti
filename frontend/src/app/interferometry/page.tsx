@@ -7,7 +7,6 @@ import { PLAIN_GLOSSARY } from "@/lib/glossary";
 import { CopyChip } from "@/components/ui/copy-chip";
 import { Eyebrow, SubtleNote } from "@/components/ui/badge";
 import { useReadingMode } from "@/lib/mode-context";
-import { ModeIndicatorNote } from "@/components/ui/mode-gate";
 import { CaveatBlock } from "@/components/ui/caveat-block";
 import { RasterInspector } from "@/components/interferometry/raster-inspector";
 import { UnwrapComparison } from "@/components/interferometry/unwrap-comparison";
@@ -34,14 +33,11 @@ export default function InterferometryPage() {
   const isAnchorWithImages = activePair.pair_id === previews.meta.pair_id;
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-10">
       {/* Editorial Section Header */}
-      <section className="max-w-3xl space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Eyebrow>RADAR PAIR IMAGES &amp; SATELLITE PAIR EXPLORER</Eyebrow>
-          <ModeIndicatorNote />
-        </div>
-        <h1 className="font-display text-2xl font-extrabold uppercase tracking-tight text-white sm:text-4xl">
+      <section className="max-w-3xl space-y-2">
+        <Eyebrow>RADAR PAIR IMAGES &amp; SATELLITE PAIR EXPLORER</Eyebrow>
+        <h1 className="font-display text-2xl font-extrabold uppercase tracking-tight text-white sm:text-3xl">
           SENTINEL-1 INTERFEROMETRY
         </h1>
         <p className="text-sm leading-relaxed text-[#9a9c93]">
@@ -54,35 +50,34 @@ export default function InterferometryPage() {
         </p>
       </section>
 
-      {/* Plain-English "What You Are Looking At" Educational Strip */}
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="rounded-[20px] border border-white/[0.08] bg-[#191a17] p-4 text-xs">
-          <div className="font-semibold text-white">1. Interferogram (Wrapped Phase)</div>
-          <p className="mt-1.5 leading-relaxed text-[#9a9c93]">
-            Repeating phase bands between <span className="font-mono text-white">2021-01-03</span>{" "}
-            and <span className="font-mono text-white">2021-01-15</span>. Tighter color bands mark
-            stronger surface distance or height differences between those two passes.
+      {/* Open Editorial 3-Column Educational Band (No nested box clutter) */}
+      <section className="grid grid-cols-1 divide-y divide-white/[0.08] border-y border-white/[0.08] md:grid-cols-3 md:divide-x md:divide-y-0">
+        <div className="py-4 md:pr-6">
+          <div className="text-xs font-semibold text-white">1. Interferogram (Wrapped Phase)</div>
+          <p className="mt-1 text-xs leading-relaxed text-[#9a9c93]">
+            Repeating phase bands between <span className="font-mono text-[#e5e6df]">2021-01-03</span>{" "}
+            and <span className="font-mono text-[#e5e6df]">2021-01-15</span>. Tighter color bands
+            mark stronger surface distance or height differences.
           </p>
         </div>
-        <div className="rounded-[20px] border border-white/[0.08] bg-[#191a17] p-4 text-xs">
-          <div className="font-semibold text-white">2. Coherence (Signal Quality)</div>
-          <p className="mt-1.5 leading-relaxed text-[#9a9c93]">
-            Shows where the radar beam bounced back steadily. Bright green/yellow blocks highlight
-            concrete rooftops and roads; dark patches mark fields or water that changed too fast to
-            read clearly.
+        <div className="py-4 md:px-6">
+          <div className="text-xs font-semibold text-white">2. Coherence (Signal Quality)</div>
+          <p className="mt-1 text-xs leading-relaxed text-[#9a9c93]">
+            Shows where the radar beam bounced back steadily. Bright green/yellow blocks mark
+            rooftops and roads; dark purple patches scatter over fields.
           </p>
         </div>
-        <div className="rounded-[20px] border border-white/[0.08] bg-[#191a17] p-4 text-xs">
-          <div className="font-semibold text-white">3. Unwrapped Phase</div>
-          <p className="mt-1.5 leading-relaxed text-[#9a9c93]">
-            Stitches wrapped wave cycles into a continuous map so later steps in MintPy can stack 230
-            pairs into yearly surface speeds.
+        <div className="py-4 md:pl-6">
+          <div className="text-xs font-semibold text-white">3. Unwrapped Phase</div>
+          <p className="mt-1 text-xs leading-relaxed text-[#9a9c93]">
+            Stitches repeating wave cycles into a smooth relative shift map before MintPy stacks all
+            230 pairs into multi-year speeds.
           </p>
         </div>
       </section>
 
       {/* Main Optical Gallery + Right Metadata & Pair Rail */}
-      <section className="rounded-[28px] border border-white/[0.08] bg-[#191a17] p-6 sm:p-8">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#181916] p-5 sm:p-7">
         <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
           <div className="xl:col-span-8">
             <RasterInspector

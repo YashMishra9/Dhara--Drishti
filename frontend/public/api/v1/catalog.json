@@ -4,7 +4,7 @@
   "id": "dhara-drishti-catalog-v1",
   "title": "Dhara-Drishti Static Earth Observation & Benchmark Catalog",
   "description": "Read-only static JSON index exposing verified Sentinel-1 B0 InSAR outputs, derived hotspots, spatial grid summaries, reproducible configs, and D3 gate evaluation records.",
-  "updated_utc": "2026-12-14T16:33:12Z",
+  "updated_utc": "2026-12-14T16:54:19Z",
   "links": [
     {
       "rel": "self",

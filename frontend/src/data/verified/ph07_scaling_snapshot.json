@@ -3,7 +3,7 @@
   "phase": "PH-07",
   "city_id": "delhi_ncr",
   "experiment_id": "B0",
-  "scaling_plan_path": "/home/yashmish/dhara_ph07_sweeps/scaling_curve/scaling_plan.json",
+  "scaling_plan_path": "configs/sweeps/delhi_ncr_d3_scaling_plan.json",
   "points": [
     {
       "label": "B0-N15",
@@ -18,7 +18,7 @@
       "peak_rss_gb": 4.8644,
       "peak_scratch_gb": 2.284,
       "retained_output_gb": 0.0549,
-      "run_dir": "/home/yashmish/dhara_ph07_sweeps/scaling_curve/n15/delhi_ncr/B0/857538ae4cd3/delhi_ncr_B0_857538ae4cd3_cc33389b0363"
+      "run_dir": "outputs/delhi_ncr/scaling_curve/n15/delhi_ncr_B0_857538ae4cd3_cc33389b0363"
     },
     {
       "label": "B0-N30",
@@ -33,7 +33,7 @@
       "peak_rss_gb": 5.3527,
       "peak_scratch_gb": 5.0101,
       "retained_output_gb": 0.0532,
-      "run_dir": "/home/yashmish/dhara_ph07_sweeps/scaling_curve/n30/delhi_ncr/B0/ba4e3062daaa/delhi_ncr_B0_ba4e3062daaa_abad263da1d7"
+      "run_dir": "outputs/delhi_ncr/scaling_curve/n30/delhi_ncr_B0_ba4e3062daaa_abad263da1d7"
     },
     {
       "label": "B0-N45",
@@ -48,7 +48,7 @@
       "peak_rss_gb": 5.0305,
       "peak_scratch_gb": 7.7007,
       "retained_output_gb": 0.0533,
-      "run_dir": "/home/yashmish/dhara_ph07_sweeps/scaling_curve/n45/delhi_ncr/B0/b6b188e4e5b4/delhi_ncr_B0_b6b188e4e5b4_fa7f5128144a"
+      "run_dir": "outputs/delhi_ncr/scaling_curve/n45/delhi_ncr_B0_b6b188e4e5b4_fa7f5128144a"
     },
     {
       "label": "B0-N61-postcoreg",
@@ -63,7 +63,7 @@
       "peak_rss_gb": 4.6406,
       "peak_scratch_gb": 52.2486,
       "retained_output_gb": 10.0855,
-      "run_dir": "/home/yashmish/dhara_ph04_b0/b0_eval_bundle_postcoreg"
+      "run_dir": "outputs/delhi_ncr/ph04/delhi_ncr_B0_postcoreg"
     },
     {
       "label": "B0-N61-cold",
@@ -78,7 +78,7 @@
       "peak_rss_gb": 4.6426,
       "peak_scratch_gb": 86.877,
       "retained_output_gb": 10.0632,
-      "run_dir": "/home/yashmish/dhara_ph04_b0/b0_eval_bundle_total"
+      "run_dir": "outputs/delhi_ncr/ph04/delhi_ncr_B0_total"
     }
   ],
   "scaling_fit": {
@@ -92,6 +92,6 @@
       "coef_sec": 332.2369
     }
   },
-  "figure_path": "/home/yashmish/dhara_ph07_sweeps/del05_scaling/scaling_curve.png",
-  "csv_path": "/home/yashmish/dhara_ph07_sweeps/del05_scaling/scaling_curve.csv"
+  "figure_path": "/previews/scaling_curve.png",
+  "csv_path": "docs/evidence/ph07/scaling_curve.csv"
 }

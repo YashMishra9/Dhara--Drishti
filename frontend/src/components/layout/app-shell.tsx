@@ -13,7 +13,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <ModeProvider>
-      <div className="flex min-h-screen flex-col bg-[#121311] bg-radar-grid text-[#f6f6f2]">
+      <div className="flex min-h-screen flex-col overflow-x-clip bg-[#121311] bg-radar-grid text-[#f6f6f2]">
         <TopNav
           mobileOpen={mobileOpen}
           onToggleMobile={() => setMobileOpen((v) => !v)}

@@ -33,10 +33,20 @@ const TOOLTIP_STYLE = {
 function shortenStageName(raw: string): string {
   return raw
     .replace(/^run_\d+_/, "")
-    .replace("_fullBurst_", "_")
     .replace("reference_secondary_slc", "ref_sec_slc")
-    .replace("secondary_slc", "sec_slc")
-    .replace("interferogram_coherence", "ifg_coherence");
+    .replace("extract_stack_valid_region", "valid_reg")
+    .replace("merge_reference_secondary_slc", "merge_slc")
+    .replace("interferogram_coherence", "ifg_coh")
+    .replace("filtering_unwrapping", "unwrap")
+    .replace("estimate_deformation", "mintpy")
+    .replace("fullBurst_geo2rdr", "burst_coreg")
+    .replace("fullBurst_resample", "burst_resamp")
+    .replace("overlap_geo2rdr", "ovl_coreg")
+    .replace("overlap_resample", "ovl_resamp")
+    .replace("pairs_misreg", "misreg")
+    .replace("average_baseline", "avg_base")
+    .replace("topo_reference", "topo_ref")
+    .replace("unpack_sec_slc", "unpack");
 }
 
 export function ExperimentCharts({
@@ -78,16 +88,16 @@ export function ExperimentCharts({
 
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        <section className="rounded-[26px] border border-white/[0.08] bg-[#191a17] p-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section className="rounded-2xl border border-white/[0.08] bg-[#181916] p-6">
           <SectionHeader
             eyebrow="Baseline Step Timings (Ubuntu Laptop CPU)"
             title="How Long Each Baseline Step Took (min)"
             subtitle="All 18 steps finished in 7.69 h clock time. CPU work exceeds clock time when multiple worker cores run together; Phase Unwrapping was 47.58% of the wait."
           />
-          <div className="mt-5 h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={stageBars} margin={{ top: 8, right: 12, left: 4, bottom: 38 }}>
+          <div className="mt-5 h-[300px] w-full">
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={stageBars} margin={{ top: 8, right: 14, left: 16, bottom: 56 }}>
                 <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
                 <XAxis
                   dataKey="stage"
@@ -95,9 +105,9 @@ export function ExperimentCharts({
                   axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
                   tickLine={false}
                   interval={0}
-                  angle={-24}
+                  angle={-32}
                   textAnchor="end"
-                  height={48}
+                  height={68}
                 />
                 <YAxis
                   width={40}
@@ -191,7 +201,7 @@ export function ExperimentCharts({
         </section>
       </div>
 
-      <section className="rounded-[26px] border border-white/[0.08] bg-[#191a17] bg-olive-glow p-6">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#181916] p-6">
         <SectionHeader
           eyebrow="1-Pair Unwrapper Benchmark vs. Full-Stack Gate Failures"
           title="Cost vs. Quality Trade-Off (0/7 D3 Pass Gate Yet)"
@@ -245,7 +255,7 @@ export function ExperimentCharts({
         </div>
       </section>
 
-      <section className="rounded-[26px] border border-white/[0.08] bg-[#191a17] p-6">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#181916] p-6">
         <SectionHeader
           eyebrow="4-Point Baseline Scaling Evidence (Not Optimisation)"
           title="How Processing Time &amp; Memory Grow With More Dates (N = 15, 30, 45, 61)"

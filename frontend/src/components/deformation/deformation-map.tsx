@@ -971,9 +971,9 @@ export function DeformationMap({
         </div>
       )}
 
-      {/* Full-Viewport Map Canvas */}
-      <div className="relative min-h-[520px] flex-1 w-full lg:min-h-0">
-        <div ref={mapContainerRef} className="h-full w-full" />
+      {/* Full-Viewport Map Canvas (explicit mobile height + absolute fill ensures WebGL canvas never collapses) */}
+      <div className="relative h-[460px] sm:h-[540px] w-full lg:h-auto lg:flex-1">
+        <div ref={mapContainerRef} className="absolute inset-0 h-full w-full" />
 
         {/* Top-left Study Region Pill Dock + Locality Search */}
         <div className="absolute left-4 top-4 z-10 flex flex-wrap items-start gap-2.5 pr-16">
@@ -1003,14 +1003,17 @@ export function DeformationMap({
           </div>
 
           {selectedCityId === "delhi_ncr" && (
-            <div className="relative w-64 sm:w-72">
-              <div className="flex items-center rounded-full border border-white/[0.12] bg-[#191a17]/95 px-3 py-1.5 backdrop-blur-md focus-within:border-[#f5c527]">
+            <div className="relative w-56 sm:w-72">
+              <div className="flex items-center rounded-full border border-white/[0.14] bg-[#191a17]/95 px-3 py-1.5 backdrop-blur-md transition-colors focus-within:border-[#f5c527]">
                 <Search className="mr-2 h-3.5 w-3.5 shrink-0 text-[#9a9c93]" />
                 <input
                   type="text"
                   aria-label="Search Delhi NCR locality, ward, or district"
                   value={searchQuery}
                   onFocus={() => setSearchOpen(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setSearchOpen(false);
+                  }}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
                     setSearchOpen(true);
@@ -1153,15 +1156,17 @@ export function DeformationMap({
         )}
 
         {/* Bottom-right Coordinate & Projection Telemetry */}
-        <div className="pointer-events-none absolute bottom-4 right-4 z-10 flex items-center gap-2.5 rounded-full border border-white/[0.1] bg-[#191a17]/95 px-3.5 py-1.5 font-mono text-[11px] text-[#e5e6df] backdrop-blur-md">
-          <Compass className="h-3.5 w-3.5 text-[#f5c527]" />
+        <div className="pointer-events-none absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#191a17]/95 px-2.5 py-1 sm:px-3.5 sm:py-1.5 font-mono text-[10px] sm:text-[11px] text-[#e5e6df] backdrop-blur-md">
+          <Compass className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#f5c527]" />
           <span className="tabular-nums">
             {cursorCoords
-              ? `${cursorCoords.lat.toFixed(5)}° N, ${cursorCoords.lon.toFixed(5)}° E`
-              : `${activeCity.centerLatLon[0].toFixed(4)}° N, ${activeCity.centerLatLon[1].toFixed(4)}° E`}
+              ? `${cursorCoords.lat.toFixed(4)}°N, ${cursorCoords.lon.toFixed(4)}°E`
+              : `${activeCity.centerLatLon[0].toFixed(4)}°N, ${activeCity.centerLatLon[1].toFixed(4)}°E`}
           </span>
-          <span className="text-[#5e6058]">·</span>
-          <span className="text-[#9a9c93]">{basemapFallback ? "Coord Grid" : "Dark Basemap"}</span>
+          <span className="hidden sm:inline text-[#5e6058]">·</span>
+          <span className="hidden sm:inline text-[#9a9c93]">
+            {basemapFallback ? "Coord Grid" : "Dark Basemap"}
+          </span>
         </div>
       </div>
     </div>

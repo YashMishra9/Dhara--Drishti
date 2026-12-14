@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils";
 import { PLAIN_GLOSSARY } from "@/lib/glossary";
 import { Eyebrow, SectionHeader, StatusIndicator, SubtleNote } from "@/components/ui/badge";
 import { useReadingMode } from "@/lib/mode-context";
-import { ModeIndicatorNote } from "@/components/ui/mode-gate";
 import { CaveatBlock } from "@/components/ui/caveat-block";
 import type { StageStatus } from "@/lib/data/types";
 
@@ -71,14 +70,11 @@ export function ProjectInfoView() {
   const visibleDecisions = DECISIONS.filter((d) => decFilter === "ALL" || d.status === decFilter);
 
   return (
-    <div className="max-w-5xl space-y-12">
+    <div className="max-w-5xl space-y-10">
       {/* Editorial Header */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Eyebrow>ABOUT THE PROJECT · METHODOLOGY &amp; CREDIBILITY</Eyebrow>
-          <ModeIndicatorNote />
-        </div>
-        <h1 className="font-display text-2xl font-extrabold uppercase tracking-tight text-white sm:text-4xl">
+      <section className="space-y-2.5">
+        <Eyebrow>ABOUT THE PROJECT · METHODOLOGY &amp; CREDIBILITY</Eyebrow>
+        <h1 className="font-display text-2xl font-extrabold uppercase tracking-tight text-white sm:text-3xl">
           HOW DHARA-DRISHTI WORKS
         </h1>
         <p className="max-w-3xl text-sm leading-relaxed text-[#9a9c93]">
@@ -95,9 +91,9 @@ export function ProjectInfoView() {
         </p>
       </section>
 
-      {/* Plain-English Guide: What, Why, How Satellites Help */}
-      <section className="grid grid-cols-1 gap-6 border-t border-white/[0.08] pt-8 md:grid-cols-3">
-        <div className="space-y-2 rounded-[22px] border border-white/[0.08] bg-[#191a17] p-5">
+      {/* Open Editorial 3-Column Explainer Band */}
+      <section className="grid grid-cols-1 divide-y divide-white/[0.08] border-y border-white/[0.08] md:grid-cols-3 md:divide-x md:divide-y-0">
+        <div className="space-y-2 py-5 md:pr-6">
           <h2 className="text-sm font-semibold text-white">1. Why Land Subsidence Matters</h2>
           <p className="text-xs leading-relaxed text-[#9a9c93]">
             {PLAIN_GLOSSARY.landSubsidence.summary} Over years, centimeters of yearly settling can
@@ -105,7 +101,7 @@ export function ProjectInfoView() {
             zones.
           </p>
         </div>
-        <div className="space-y-2 rounded-[22px] border border-white/[0.08] bg-[#191a17] p-5">
+        <div className="space-y-2 py-5 md:px-6">
           <h2 className="text-sm font-semibold text-white">2. How Satellite Radar Helps</h2>
           <p className="text-xs leading-relaxed text-[#9a9c93]">
             <strong className="font-medium text-[#e5e6df]">{PLAIN_GLOSSARY.sar.term}</strong> from{" "}
@@ -116,7 +112,7 @@ export function ProjectInfoView() {
             and roads return a clean signal.
           </p>
         </div>
-        <div className="space-y-2 rounded-[22px] border border-white/[0.08] bg-[#191a17] p-5">
+        <div className="space-y-2 py-5 md:pl-6">
           <h2 className="text-sm font-semibold text-white">3. From Pairs to Speed Maps</h2>
           <p className="text-xs leading-relaxed text-[#9a9c93]">
             <strong className="font-medium text-[#e5e6df]">Phase Unwrapping</strong> converts wave
@@ -129,11 +125,11 @@ export function ProjectInfoView() {
         </div>
       </section>
 
-      {/* Stack + Limitations */}
-      <section className="grid grid-cols-1 gap-10 border-t border-white/[0.08] pt-10 lg:grid-cols-2">
-        <div className="rounded-[24px] border border-white/[0.08] bg-[#191a17] p-6">
+      {/* Aligned Stack + Limitations Editorial Split */}
+      <section className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+        <div className="space-y-3">
           <SectionHeader title="4. Core Open-Source Tools We Use" />
-          <dl className="mt-4 divide-y divide-white/[0.06] text-xs">
+          <dl className="divide-y divide-white/[0.06] border-t border-white/[0.06] text-xs">
             <StackRow stage="Satellite Download" tool="asf_search · burst2safe" />
             <StackRow stage="Image Alignment" tool="ISCE2 2.6.3 (topsStack)" />
             <StackRow stage="Phase Unwrapping" tool="SNAPHU 2.0.7 / tophu 0.2.1" />
@@ -141,9 +137,9 @@ export function ProjectInfoView() {
           </dl>
         </div>
 
-        <div className="space-y-4 py-2">
+        <div className="space-y-4">
           <SectionHeader title="5. What It Can &amp; Cannot Do Today" />
-          <ul className="space-y-4 text-xs leading-relaxed text-[#b7b9b2]">
+          <ul className="space-y-3.5 text-xs leading-relaxed text-[#b7b9b2]">
             <li className="border-l-2 border-[#f5c527] pl-4">
               <strong className="font-semibold text-white">Not Real-Time (Archival 2021–2022 12-Day Stack; 6-Day Repeat Restored 2026):</strong>{" "}
               Our Delhi NCR dataset spans 61 dates in 2021–2022 at nominal 12-day spacing, while ESA
@@ -171,7 +167,7 @@ export function ProjectInfoView() {
       <CaveatBlock />
 
       {/* Open Data & Boundary Attribution */}
-      <section className="rounded-[24px] border border-white/[0.08] bg-[#191a17] p-6">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#181916] p-6">
         <SectionHeader
           eyebrow="Licensing & Attribution"
           title="Open Scientific &amp; Boundary Data Sources"
