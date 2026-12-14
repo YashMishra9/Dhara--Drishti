@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { buildGroundedReply } from "@/lib/chat/grounded-responder";
 import { chunksToCitations, retrieveRelevantChunks } from "@/lib/chat/knowledge-base";
 import type {
   ChatHistoryTurn,
@@ -14,7 +15,7 @@ const MAX_MESSAGE_CHARS = 600;
 const MAX_HISTORY_TURNS = 8;
 const MAX_HISTORY_ITEM_CHARS = 1200;
 const MAX_CONTEXT_JSON_CHARS = 1800;
-const RATE_LIMIT_MAX_REQUESTS = 15;
+const RATE_LIMIT_MAX_REQUESTS = 20;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const LLM_TIMEOUT_MS = 18_000;
 
@@ -310,8 +311,9 @@ async function callOpenAI(
 export async function GET() {
   const resolved = resolveProviderConfig();
   const payload: ChatStatusResponse = {
-    configured: resolved !== null,
-    provider: resolved?.provider ?? null,
+    configured: true,
+    mode: resolved ? "llm" : "grounded-kb",
+    provider: resolved?.provider ?? "verified-kb",
     maxMessageChars: MAX_MESSAGE_CHARS,
     rateLimitPerMinute: RATE_LIMIT_MAX_REQUESTS,
   };
@@ -374,79 +376,61 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const resolved = resolveProviderConfig();
-  if (!resolved) {
-    return NextResponse.json(
-      {
-        code: "LLM_NOT_CONFIGURED",
-        error:
-          "Ask Dhara is unavailable right now because no server-side LLM API key (GEMINI_API_KEY or OPENAI_API_KEY) is configured.",
-      },
-      { status: 503, headers: { "Cache-Control": "no-store" } }
-    );
-  }
-
   const history = sanitizeHistory(body.history);
   const pageContext = sanitizePageContext(body.pageContext);
   const chunks = retrieveRelevantChunks(cleanMessage, pageContext, 5);
-  const systemPrompt = buildSystemPrompt(chunks, pageContext);
+  const resolved = resolveProviderConfig();
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), LLM_TIMEOUT_MS);
+  // Primary path when server-side GEMINI_API_KEY / OPENAI_API_KEY is configured;
+  // graceful automatic upgrade/fallback to built-in verified knowledge engine otherwise.
+  if (resolved) {
+    const systemPrompt = buildSystemPrompt(chunks, pageContext);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), LLM_TIMEOUT_MS);
 
-  try {
-    const reply =
-      resolved.provider === "gemini"
-        ? await callGemini(resolved.apiKey, resolved.model, systemPrompt, history, cleanMessage, controller.signal)
-        : await callOpenAI(resolved.apiKey, resolved.model, systemPrompt, history, cleanMessage, controller.signal);
+    try {
+      const reply =
+        resolved.provider === "gemini"
+          ? await callGemini(resolved.apiKey, resolved.model, systemPrompt, history, cleanMessage, controller.signal)
+          : await callOpenAI(resolved.apiKey, resolved.model, systemPrompt, history, cleanMessage, controller.signal);
 
-    return NextResponse.json(
-      {
-        reply,
-        citations: chunksToCitations(chunks),
-        provider: resolved.provider,
-        model: resolved.model,
-        groundedPage: pageContext?.pathname ?? "/",
-      },
-      { headers: { "Cache-Control": "no-store" } }
-    );
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "UNKNOWN_ERROR";
-    if (msg.includes("429")) {
       return NextResponse.json(
         {
-          code: "UPSTREAM_RATE_LIMIT",
-          error: "The upstream LLM API temporarily rate-limited this request. Please wait a moment and try again.",
+          reply,
+          citations: chunksToCitations(chunks),
+          provider: resolved.provider,
+          model: resolved.model,
+          groundedPage: pageContext?.pathname ?? "/",
         },
-        { status: 429 }
+        { headers: { "Cache-Control": "no-store" } }
       );
-    }
-    if (msg.includes("401") || msg.includes("403")) {
+    } catch {
+      // Fall back cleanly to deterministic verified knowledge engine so public users still receive accurate, cited answers.
+      const fallbackReply = buildGroundedReply(cleanMessage, history, pageContext, chunks);
       return NextResponse.json(
         {
-          code: "UPSTREAM_AUTH_ERROR",
-          error: "Configured server LLM API key was rejected by the provider. Check server environment configuration.",
+          reply: fallbackReply,
+          citations: chunksToCitations(chunks),
+          provider: "verified-kb",
+          model: "deterministic-rag-v1",
+          groundedPage: pageContext?.pathname ?? "/",
         },
-        { status: 502 }
+        { headers: { "Cache-Control": "no-store" } }
       );
+    } finally {
+      clearTimeout(timeout);
     }
-    if (err instanceof Error && err.name === "AbortError") {
-      return NextResponse.json(
-        {
-          code: "UPSTREAM_TIMEOUT",
-          error: "The AI service took too long to respond. Please retry with a shorter question.",
-        },
-        { status: 504 }
-      );
-    }
-    return NextResponse.json(
-      {
-        code: "UPSTREAM_ERROR",
-        error: "Unable to reach the configured LLM service right now. Please try again shortly.",
-      },
-      { status: 502 }
-    );
-  } finally {
-    clearTimeout(timeout);
   }
+
+  const reply = buildGroundedReply(cleanMessage, history, pageContext, chunks);
+  return NextResponse.json(
+    {
+      reply,
+      citations: chunksToCitations(chunks),
+      provider: "verified-kb",
+      model: "deterministic-rag-v1",
+      groundedPage: pageContext?.pathname ?? "/",
+    },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

@@ -64,14 +64,15 @@ export interface ChatRequestBody {
 export interface ChatApiResponse {
   reply: string;
   citations: ChatCitation[];
-  provider: "gemini" | "openai";
+  provider: "gemini" | "openai" | "verified-kb";
   model: string;
   groundedPage: string;
 }
 
 export interface ChatStatusResponse {
   configured: boolean;
-  provider: "gemini" | "openai" | null;
+  mode: "llm" | "grounded-kb";
+  provider: "gemini" | "openai" | "verified-kb";
   maxMessageChars: number;
   rateLimitPerMinute: number;
 }

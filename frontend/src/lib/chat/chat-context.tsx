@@ -79,9 +79,10 @@ interface ChatContextValue {
 
 const DEFAULT_STATUS: ChatStatusResponse = {
   configured: true,
-  provider: null,
+  mode: "grounded-kb",
+  provider: "verified-kb",
   maxMessageChars: 600,
-  rateLimitPerMinute: 15,
+  rateLimitPerMinute: 20,
 };
 
 const ChatContext = createContext<ChatContextValue | null>(null);

@@ -269,17 +269,14 @@ npm run build
 npm run dev
 ```
 
-To enable the built-in **Ask Dhara** floating research assistant (`/api/chat`), set a server-side LLM credential in `frontend/.env.local` (or Vercel project environment variables; never expose keys with `NEXT_PUBLIC_`):
+The built-in **Ask Dhara** floating research assistant (`/api/chat`) works out of the box with zero API keys using a server-side deterministic verified knowledge engine (`verified-kb`). To optionally upgrade responses with an external conversational LLM, set a server-side key in `frontend/.env.local` (or Vercel project environment variables; never use `NEXT_PUBLIC_`):
 
 ```sh
-# Recommended default provider
-GEMINI_API_KEY=your_gemini_api_key_here
-# Optional model override or OpenAI fallback
+# Optional external LLM provider (otherwise verified-kb runs automatically)
+# GEMINI_API_KEY=your_gemini_api_key_here
 # DHARA_GEMINI_MODEL=gemini-2.5-flash
 # OPENAI_API_KEY=your_openai_api_key_here
 ```
-
-When neither `GEMINI_API_KEY` nor `OPENAI_API_KEY` is configured, `/api/chat` returns HTTP `503` (`LLM_NOT_CONFIGURED`) and displays a credential notice instead of returning synthetic responses.
 
 ## 11. Team Members
 

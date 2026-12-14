@@ -30,9 +30,21 @@ function renderFormattedText(text: string) {
         const parts = cleanLine.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
         const renderedParts = parts.map((part, idx) => {
           if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+            const inner = part.slice(2, -2).split(/(`[^`]+`)/g);
             return (
               <strong key={idx} className="font-semibold text-white">
-                {part.slice(2, -2)}
+                {inner.map((sub, subIdx) =>
+                  sub.startsWith("`") && sub.endsWith("`") && sub.length > 2 ? (
+                    <code
+                      key={subIdx}
+                      className="rounded bg-white/[0.08] px-1 py-0.5 font-mono text-[11px] font-medium text-[#f5c527]"
+                    >
+                      {sub.slice(1, -1)}
+                    </code>
+                  ) : (
+                    <span key={subIdx}>{sub}</span>
+                  )
+                )}
               </strong>
             );
           }
@@ -144,7 +156,12 @@ export function AskDharaWidget() {
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const maxChars = status?.maxMessageChars ?? 600;
-  const isUnconfigured = status !== null && !status.configured;
+  const statusBadge =
+    status?.mode === "llm"
+      ? status.provider === "openai"
+        ? "OpenAI"
+        : "Gemini AI"
+      : "Verified KB";
 
   useEffect(() => {
     if (isOpen) {
@@ -210,15 +227,8 @@ export function AskDharaWidget() {
                   <h2 className="truncate font-display text-sm font-bold tracking-tight text-white">
                     Ask Dhara
                   </h2>
-                  <span
-                    className={cn(
-                      "rounded-full px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider",
-                      isUnconfigured
-                        ? "bg-amber-500/15 text-amber-300"
-                        : "bg-emerald-500/15 text-emerald-300"
-                    )}
-                  >
-                    {isUnconfigured ? "Key needed" : "Read-only"}
+                  <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-emerald-300">
+                    {statusBadge}
                   </span>
                 </div>
                 <p className="truncate text-[10.5px] text-[#8e9088]">
@@ -260,22 +270,6 @@ export function AskDharaWidget() {
 
           {/* Conversation History + Starter Questions */}
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3.5">
-            {/* Unconfigured Server Key Notice (honest, zero silent fallback) */}
-            {isUnconfigured && (
-              <div
-                role="status"
-                data-testid="ask-dhara-unconfigured"
-                className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200"
-              >
-                <strong className="font-semibold text-amber-100">Credentials required:</strong> Set{" "}
-                <code className="rounded bg-black/30 px-1 font-mono text-[10px]">GEMINI_API_KEY</code>{" "}
-                (or{" "}
-                <code className="rounded bg-black/30 px-1 font-mono text-[10px]">OPENAI_API_KEY</code>)
-                on the server (<code className="font-mono text-[10px]">frontend/.env.local</code>) to
-                enable live AI answers.
-              </div>
-            )}
-
             {/* Persistent Welcome Guidance Card */}
             <div className="rounded-2xl border border-white/[0.07] bg-[#1b1c19] p-3.5 text-[12px] leading-relaxed text-[#cfd1c9]">
               <p className="font-medium text-white">
@@ -381,12 +375,7 @@ export function AskDharaWidget() {
         >
           <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-[#f5c527]/15 text-[#f5c527]">
             <MessageSquareText className="h-3.5 w-3.5" />
-            <span
-              className={cn(
-                "absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full ring-2 ring-[#161714]",
-                isUnconfigured ? "bg-amber-400" : "bg-[#6ed491]"
-              )}
-            />
+            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#6ed491] ring-2 ring-[#161714]" />
           </span>
           <span className="tracking-tight">Ask Dhara</span>
         </button>
