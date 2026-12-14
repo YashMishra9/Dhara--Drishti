@@ -35,30 +35,30 @@ const FACETS: {
 }[] = [
   {
     id: "unwrap",
-    label: "Stage 2b · SNAPHU Done",
+    label: "Step 2b · Phase Unwrapping",
     headline: "PHASE UNWRAPPING",
-    copy: "Completed all 230 SBAS pairs on CPU in 13,178.27 s (47.58% of B0 compute — empirically confirmed as the dominant bottleneck triggering Path A D3 sweeps in PH-06).",
+    copy: "Phase Unwrapping converts wrapped radar cycles into a continuous map for measuring ground movement. Running SNAPHU across all 230 pairs took 13,178.27 s (47.58% of all CPU time)—making it our main target for speed improvements.",
     icon: Activity,
   },
   {
     id: "coreg",
-    label: "Stage 1 · Coreg Done",
-    headline: "TOPS COREGISTRATION",
-    copy: "All 61 Sentinel-1 acquisitions (122 IW2 bursts) coregistered via ISCE2 topsStack + Copernicus GLO-30 DEM in 3h 10.6m with zero temporal gaps above 12 days.",
+    label: "Step 1 · Image Alignment",
+    headline: "ALIGNING RADAR IMAGES",
+    copy: "All 61 Sentinel-1 observation dates (122 radar burst strips) were lined up down to a tiny fraction of a pixel using ISCE2 topsStack and terrain elevation data in 3h 10.6m, with zero missing 12-day intervals.",
     icon: Layers,
   },
   {
     id: "ifg",
-    label: "Stage 2a · IFG Done",
+    label: "Step 2a · 230 Interferograms",
     headline: "230 INTERFEROGRAMS",
-    copy: "Connected dense SBAS network (max 48 d temporal, 200 m perpendicular baseline) generated on CPU in 888.67 s with rank 60/60 and 330 closure loops.",
+    copy: "Generated 230 interferograms (images comparing two radar passes within 48 days and 200 m orbit offset) on CPU in 888.67 s using SBAS (combining closely spaced pairs across 60/60 dates and 330 check loops).",
     icon: Cpu,
   },
   {
     id: "mintpy",
-    label: "Stage 3 · MintPy Done",
-    headline: "MINTPY LOS VELOCITY",
-    copy: "Completed in 2,195.30 s (4.64 GB RSS): 934,462 valid pixels (24.32%), peak -87.26 mm/yr LOS, sigma_stable = 3.824 mm/yr, and Garg et al. (2022) B1 hotspot PASS (-83.92 mm/yr).",
+    label: "Step 3 · Movement Rates",
+    headline: "GROUND MOVEMENT (MINTPY)",
+    copy: "MintPy converted all pairs in 2,195.30 s (4.64 GB RAM): 934,462 reliable points (24.32%), peak rate -87.26 mm/yr along the radar beam (3.824 mm/yr quiet-area noise), matching Garg et al. (2022) (-83.92 mm/yr).",
     icon: Sparkles,
   },
 ];
@@ -132,7 +132,7 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
           {/* Left Narrative Column */}
           <div className="space-y-5 lg:col-span-5">
             <div className="flex flex-wrap items-center gap-3">
-              <Eyebrow>PH-04..PH-06 · EXPERIMENT {ph04.experimentId}</Eyebrow>
+              <Eyebrow>FULL BASELINE RUN · EXPERIMENT {ph04.experimentId}</Eyebrow>
               <StatusIndicator status="Completed" />
             </div>
 
@@ -144,22 +144,22 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
 
             <div className="space-y-2 border-t border-white/[0.08] pt-4 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#8e9088]">Study Region &amp; Track</span>
+                <span className="text-[#8e9088]">Study Area &amp; Satellite Pass</span>
                 <span className="font-mono text-[#e5e6df]">
-                  Delhi NCR · Track {ph04.track} {ph04.direction}
+                  Delhi NCR · Pass {ph04.track} (Ascending)
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#8e9088]">Locked Stable Reference</span>
+                <span className="text-[#8e9088]">Comparison Location (Stable)</span>
                 <CopyChip
                   value={`${ph04.referenceLatLon[0]}, ${ph04.referenceLatLon[1]}`}
                   display={`${ph04.referenceLatLon[0].toFixed(5)}°N, ${ph04.referenceLatLon[1].toFixed(5)}°E`}
                 />
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#8e9088]">Measured B0 Total Compute</span>
+                <span className="text-[#8e9088]">Total Computing Time (Excl. Download)</span>
                 <span className="font-mono text-[#e5e6df]">
-                  7h 41.6m (coreg {formatDuration(stage1Wall)} · IFG {formatDuration(stage2aWall)} · SNAPHU 3h 39.6m)
+                  7h 41.6m (align {formatDuration(stage1Wall)} · pairs {formatDuration(stage2aWall)} · unwrap 3h 39.6m)
                 </span>
               </div>
             </div>
@@ -177,14 +177,14 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
                 )}
                 <span>
                   {showLedger
-                    ? "Hide stage telemetry"
-                    : `Inspect ${ph04.stageMetrics.length} measured stages`}
+                    ? "Hide step-by-step timings"
+                    : `View timings for all ${ph04.stageMetrics.length} steps`}
                 </span>
               </button>
             </div>
           </div>
 
-          {/* Right Chartreuse Telemetry Card (Slide 3 Edit-Goal composition) */}
+          {/* Right Chartreuse Telemetry Card */}
           <div className="rounded-[22px] border border-white/[0.08] bg-[#131412]/92 p-5 sm:p-6 lg:col-span-7">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -192,12 +192,12 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
                   {ph04.experimentName}
                 </div>
                 <div className="mt-0.5 text-[11px] text-[#8e9088]">
-                  Cumulative verified 5-stage B0 CPU runtime (excl. download) &amp; PH-07 sweep status
+                  Total running CPU time across processing steps (minutes, excluding downloads)
                 </div>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#242521] px-3 py-1 font-mono text-[11px] text-[#f5c527]">
                 <Clock className="h-3 w-3" />
-                Snapshot {ph04.snapshotProgress.snapshotTimestampIst}
+                Saved {ph04.snapshotProgress.snapshotTimestampIst}
               </span>
             </div>
 
@@ -235,7 +235,7 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
                   <Area
                     type="monotone"
                     dataKey="cumMin"
-                    name="Cumulative Wall (min)"
+                    name="Running Total (min)"
                     stroke="#b5ea32"
                     strokeWidth={2}
                     fill="url(#dharaLimeFill)"
@@ -245,25 +245,25 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
               </ResponsiveContainer>
             </div>
 
-            {/* 3-Column Tabular Readout (Direct homage to Slide 3 KPI strip) */}
+            {/* 3-Column Tabular Readout */}
             <div className="mt-5 grid grid-cols-3 gap-4 border-t border-white/[0.07] pt-4">
               <div>
                 <div className="font-mono text-xl font-semibold tabular-nums text-white sm:text-2xl">
                   934,462
                 </div>
-                <div className="mt-0.5 text-[11px] text-[#8e9088]">Valid LOS pixels (24.3%)</div>
+                <div className="mt-0.5 text-[11px] text-[#8e9088]">Reliable ground points (24.3%)</div>
               </div>
               <div>
                 <div className="font-mono text-xl font-semibold tabular-nums text-white sm:text-2xl">
                   -87.26
                 </div>
-                <div className="mt-0.5 text-[11px] text-[#8e9088]">Peak LOS mm/yr (B1 PASS)</div>
+                <div className="mt-0.5 text-[11px] text-[#8e9088]">Fastest rate mm/yr (radar beam)</div>
               </div>
               <div>
                 <div className="font-mono text-xl font-semibold tabular-nums text-white sm:text-2xl">
                   86.88 GB
                 </div>
-                <div className="mt-0.5 text-[11px] text-[#8e9088]">Peak scratch (10.06 retained)</div>
+                <div className="mt-0.5 text-[11px] text-[#8e9088]">Peak temp disk (10.06 GB kept)</div>
               </div>
             </div>
 
@@ -285,10 +285,10 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="inline-flex items-center rounded-full bg-[#6ed491] px-3.5 py-1 text-xs font-bold text-[#121311]">
-                  PH-04 B0 Complete · 230/230 Pairs (7.69h)
+                  61-Date Delhi Baseline Complete · 230/230 Pairs (7.69h)
                 </span>
                 <span className="text-xs text-[#9a9c93]">
-                  PH-07 D3 sweeps active: 5/8 evaluated · D3-005 running (49/176)
+                  Speed tests: 6 of 8 checked · 2 remaining + scaling runs queued
                 </span>
               </div>
             </div>
@@ -302,12 +302,12 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
               <thead className="border-b border-white/[0.08] text-[11px] font-medium text-[#8e9088]">
                 <tr>
                   <th className="py-2 pr-4">Phase</th>
-                  <th className="py-2 pr-4">Stage Identifier</th>
+                  <th className="py-2 pr-4">Processing Step</th>
                   <th className="py-2 pr-4">Module</th>
-                  <th className="py-2 pr-4 text-right">Wall</th>
-                  <th className="py-2 pr-4 text-right">CPU</th>
-                  <th className="py-2 pr-4 text-right">Peak RSS</th>
-                  <th className="py-2 text-right">Disk</th>
+                  <th className="py-2 pr-4 text-right">Clock Time</th>
+                  <th className="py-2 pr-4 text-right">CPU Time</th>
+                  <th className="py-2 pr-4 text-right">Peak RAM</th>
+                  <th className="py-2 text-right">Disk Used</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.05] font-mono">

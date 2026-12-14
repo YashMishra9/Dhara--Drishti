@@ -31,6 +31,15 @@ const LAYER_ICONS: Record<InterferogramPreviewLayer["id"], typeof Eye> = {
   unwrapped: Activity,
 };
 
+const WHAT_TO_LOOK_FOR: Record<InterferogramPreviewLayer["id"], string> = {
+  wrapped:
+    "What to look for: Smooth repeating colour stripes (fringes) show ground height or surface shifts; speckled snowy patches usually come from farms or vegetation.",
+  coherence:
+    "What to look for: Bright yellow zones show paved roads and urban buildings with crisp radar consistency; dark purple zones are fields or water where signals scatter.",
+  unwrapped:
+    "What to look for: Instead of repeating bands, strong blue-vs-red gradients reveal relative movement or atmospheric delay smoothly across the city.",
+};
+
 export function RasterInspector({
   layers,
   pairId,
@@ -114,8 +123,8 @@ export function RasterInspector({
         <button
           type="button"
           onClick={() => setCompareMode((v) => !v)}
-          title={compareMode ? "Disable split comparison" : "Enable split comparison"}
-          aria-label="Toggle split comparison"
+          title={compareMode ? "Turn off side-by-side comparison" : "Compare two image layers side by side"}
+          aria-label="Toggle side-by-side comparison"
           className={cn(
             "flex h-11 w-11 items-center justify-center rounded-full border transition-all",
             compareMode
@@ -282,13 +291,13 @@ export function RasterInspector({
               : primaryLayer.label}
           </div>
           <div className="pointer-events-none absolute bottom-3 right-4 rounded-full bg-[#121311]/90 px-3 py-1 font-mono text-[11px] text-[#b7b9b2]">
-            {radarShape[0]} × {radarShape[1]} px · drag to pan · scroll to zoom
+            {radarShape[0]} × {radarShape[1]} px · drag to move · scroll to zoom
           </div>
         </div>
 
         {compareMode && (
           <div className="flex items-center gap-3 pt-1 text-xs">
-            <span className="text-[#9a9c93]">Split divider</span>
+            <span className="text-[#9a9c93]">Split slider</span>
             <input
               aria-label="Compare split divider slider"
               type="range"
@@ -320,11 +329,14 @@ export function RasterInspector({
             <span>{primaryLayer.midLabel}</span>
             <span>{primaryLayer.maxLabel}</span>
           </div>
-          <div className="flex flex-wrap items-baseline justify-between gap-2 pt-1 text-xs text-[#9a9c93]">
-            <p>{primaryLayer.description}</p>
-            <span className="font-mono text-[11px] text-white">
-              Median coh {medianCoh.toFixed(4)} · {formatNumber(validPixels)} valid px
-            </span>
+          <div className="space-y-1.5 pt-1 text-xs text-[#9a9c93]">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p>{primaryLayer.description}</p>
+              <span className="font-mono text-[11px] text-white">
+                Typical coherence {medianCoh.toFixed(4)} · {formatNumber(validPixels)} usable px
+              </span>
+            </div>
+            <p className="text-[11px] text-[#e5e6df]">{WHAT_TO_LOOK_FOR[primaryLayer.id]}</p>
           </div>
         </div>
       </div>
@@ -340,8 +352,8 @@ export function RasterInspector({
           <div className="w-full max-w-6xl space-y-4 rounded-[28px] border border-white/[0.12] bg-[#191a17] p-6">
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
               <div className="font-display text-sm font-bold uppercase text-white">
-                Fullscreen Inspection — <span className="font-mono text-[#f5c527]">{pairId}</span>{" "}
-                (9×3 looks)
+                Expanded Image View — <span className="font-mono text-[#f5c527]">{pairId}</span>{" "}
+                (9×3 averaging)
               </div>
               <button
                 type="button"

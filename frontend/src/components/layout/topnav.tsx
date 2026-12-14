@@ -9,7 +9,7 @@ import { LogoMark } from "@/components/ui/logo-mark";
 export const NAV_ITEMS = [
   { href: "/dashboard", label: "Overview" },
   { href: "/interferometry", label: "Interferometry" },
-  { href: "/deformation", label: "Deformation" },
+  { href: "/deformation", label: "Ground Movement" },
   { href: "/experiments", label: "Experiments" },
   { href: "/data", label: "Data Catalogue" },
   { href: "/about", label: "Project Info" },
@@ -44,12 +44,12 @@ export function TopNav({
                 Dhara-Drishti
               </div>
               <div className="mt-1 font-mono text-[10px] tracking-wider text-[#8e9088]">
-                EYICPS#50 · DELHI NCR
+                DELHI NCR · GROUND MONITOR
               </div>
             </div>
           </Link>
 
-          {/* Center Navigation Links (Easily single-row pattern) */}
+          {/* Center Navigation Links (Single-row desktop bar) */}
           <nav
             aria-label="Primary navigation"
             className="hidden items-center gap-1 lg:flex"
@@ -79,18 +79,18 @@ export function TopNav({
           {/* Right Actions + Primary Contrast Pill CTA */}
           <div className="flex items-center gap-3">
             <span
-              title="Snapshot (2026-12-12 19:45 UTC): PH-04..06 Complete (7.69h B0); PH-07 6/8 sweeps evaluated & B0-N15/N30 scaling done"
+              title="Saved snapshot (2026-12-13 01:15 IST): 61-date Delhi baseline completed in 7.69 hours; 6 of 8 speed-vs-quality tests and initial scaling runs finished."
               className="hidden items-center gap-2 font-mono text-[11px] text-[#b7b9b2] md:inline-flex"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[#6ed491]" />
-              PH-04 COMPLETE · PH-07 (6/8 + N15/30)
+              BASELINE DONE · 6/8 TESTS CHECKED
             </span>
 
             <Link
               href={onMap ? "/experiments" : "/deformation"}
               className="hidden items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#121311] transition-colors hover:bg-[#f5c527] sm:inline-flex"
             >
-              <span>{onMap ? "Cost Ledger" : "Live Atlas"}</span>
+              <span>{onMap ? "View Benchmarks" : "Movement Map"}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
 
@@ -137,12 +137,12 @@ export function TopNav({
               onClick={onCloseMobile}
               className="flex w-full items-center justify-center gap-2 rounded-full bg-[#f5c527] px-5 py-3 text-xs font-bold text-[#121311]"
             >
-              <span>{onMap ? "Cost Ledger" : "Open Deformation Atlas"}</span>
+              <span>{onMap ? "View Experiment Benchmarks" : "Open Ground Movement Map"}</span>
               <ArrowUpRight className="h-4 w-4" />
             </Link>
             <div className="mt-4 flex items-center justify-between font-mono text-[11px] text-[#7e8078]">
-              <span>Track 27 Asc · EPSG:32643</span>
-              <span className="text-[#f5c527]">LOS Only · Grade C</span>
+              <span>Sentinel-1 Path 27 (Ascending)</span>
+              <span className="text-[#f5c527]">Radar Beam (LOS) Only</span>
             </div>
           </div>
         </div>

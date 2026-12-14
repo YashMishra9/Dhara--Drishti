@@ -24,9 +24,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Dhara-Drishti — Orbital Land Subsidence Observatory",
+  title: "Dhara-Drishti — Satellite Land Subsidence Monitor",
   description:
-    "Satellite-powered urban land deformation intelligence and CPU-budgeted Sentinel-1 InSAR research platform (EYICPS#50).",
+    "Affordable satellite-based ground movement tracking for Indian cities using Sentinel-1 InSAR on standard laptop CPUs (EYICPS#50).",
 };
 
 export default function RootLayout({

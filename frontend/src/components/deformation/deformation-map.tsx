@@ -393,14 +393,14 @@ export function DeformationMap({
       if (!feature || feature.geometry.type !== "Point") return;
       const p = feature.properties;
       const statusTxt = p?.accepted
-        ? `Accepted · corr=${Number(p.correlation).toFixed(4)}<br/>az=${Number(p.azimuth_px).toFixed(4)} px · rg=${Number(p.range_px).toFixed(4)} px`
-        : "Rejected / unscreened chip (< 0.35 corr)";
+        ? `Accepted match · signal score ${Number(p.correlation).toFixed(4)}<br/>shift along path: ${Number(p.azimuth_px).toFixed(4)} px · across: ${Number(p.range_px).toFixed(4)} px`
+        : "Filtered out (weak signal consistency < 0.35)";
       new maplibregl.Popup({ offset: 10 })
         .setLngLat(feature.geometry.coordinates as [number, number])
         .setHTML(
           `<div style="font-size:11px;font-family:monospace;">
-            <div style="color:#6ed491;font-weight:600;">ISCE2 Residual Offset QC Window</div>
-            <div style="color:#e5e6df;margin-top:2px;">row=${p?.row}, col=${p?.column}</div>
+            <div style="color:#6ed491;font-weight:600;">Image Alignment Check Point</div>
+            <div style="color:#e5e6df;margin-top:2px;">grid row=${p?.row}, col=${p?.column}</div>
             <div style="color:#9a9c93;margin-top:2px;">${statusTxt}</div>
           </div>`
         )
@@ -501,12 +501,12 @@ export function DeformationMap({
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#f5c527]" />
           <span>
             <strong className="font-semibold text-white">
-              Non-scientific interactive web vector layer:
+              Illustrative Demo Layer Only (Not Final Measurement):
             </strong>{" "}
-            Illustrative Gaussian LOS contour aligned with{" "}
-            <span className="italic">Garg et al. (2022)</span> extents. Completed 61-epoch{" "}
-            <span className="font-mono">B0</span> GeoTIFF (<span className="font-mono">934,462 px</span>, peak{" "}
-            <span className="font-mono">-87.26 mm/yr LOS</span>) and X2 CGWB overlay are archived in MOD-09 previews.
+            Smooth sample overlay aligned with <span className="italic">Garg et al. (2022)</span>{" "}
+            zones. The actual 61-date baseline map (<span className="font-mono">934,462 points</span>
+            , peak rate <span className="font-mono">-87.26 mm/yr</span> along the radar beam) and
+            groundwater comparison are shown in the Overview figures.
           </span>
         </div>
       )}
@@ -590,7 +590,7 @@ export function DeformationMap({
               : `${activeCity.centerLatLon[0].toFixed(4)}° N, ${activeCity.centerLatLon[1].toFixed(4)}° E`}
           </span>
           <span className="text-[#5e6058]">·</span>
-          <span className="text-[#9a9c93]">{basemapFallback ? "Graticule" : "Esri Dark"}</span>
+          <span className="text-[#9a9c93]">{basemapFallback ? "Coord Grid" : "Dark Basemap"}</span>
         </div>
       </div>
     </div>

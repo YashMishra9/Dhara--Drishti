@@ -10,27 +10,35 @@ export function PipelineFlow({ stages }: { stages: PipelineStageRecord[] }) {
   const defaultSelected = stages.find((s) => s.status === "Running")?.id ?? stages[0].id;
   const [selectedId, setSelectedId] = useState<string>(defaultSelected);
   const selected = stages.find((s) => s.id === selectedId) ?? stages[0];
+  const completedCount = stages.filter((s) => s.status === "Completed").length;
+  const runningCount = stages.filter((s) => s.status === "Running").length;
+  const otherCount = stages.length - completedCount - runningCount;
 
   return (
     <section
-      aria-label="Eight-stage InSAR pipeline"
+      aria-label="Eight-step InSAR processing workflow"
       className="space-y-6 rounded-[28px] border border-white/[0.08] bg-[#191a17] p-6 sm:p-9"
     >
       <SectionHeader
-        eyebrow="Shared Pipeline Architecture"
-        title="Eight-Stage Processing Workflow"
-        subtitle="One configurable pipeline (MOD-03 to MOD-09). Select any stage to contrast PH-02 validation runs against full 61-epoch PH-04 execution."
+        eyebrow="Shared Processing Flow"
+        title="How Raw Satellite Data Becomes a Movement Map"
+        subtitle="One unified pipeline powers both our full-quality baseline and faster speed tests. Click any step below to compare the initial 2-date check with the full 61-date Delhi run."
         action={
           <div className="flex flex-wrap items-center gap-4 text-xs text-[#9a9c93]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#6ed491]" />4 Completed
+              <span className="h-1.5 w-1.5 rounded-full bg-[#6ed491]" />
+              {completedCount} Completed
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#f5c527]" />1 Running
+              <span className="h-1.5 w-1.5 rounded-full bg-[#f5c527]" />
+              {runningCount} Active
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#7e8078]" />3 Queued / Unvalidated
-            </span>
+            {otherCount > 0 && (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#7e8078]" />
+                {otherCount} Queued
+              </span>
+            )}
           </div>
         }
       />
@@ -92,7 +100,7 @@ export function PipelineFlow({ stages }: { stages: PipelineStageRecord[] }) {
                   {stage.status === "Completed" && stage.measuredWallSec
                     ? formatDuration(stage.measuredWallSec)
                     : stage.status === "Running"
-                    ? "55 / 230"
+                    ? "Active (Multi-City)"
                     : stage.status}
                 </div>
               </button>
@@ -106,7 +114,7 @@ export function PipelineFlow({ stages }: { stages: PipelineStageRecord[] }) {
         <div className="space-y-2.5 lg:col-span-5">
           <div className="flex flex-wrap items-center gap-3">
             <span className="font-mono text-xs text-[#f5c527]">
-              Stage 0{selected.order} · {selected.moduleId} ({selected.architectureId})
+              Step 0{selected.order} · {selected.moduleId} ({selected.architectureId})
             </span>
             <StatusIndicator status={selected.status} />
           </div>
@@ -114,13 +122,13 @@ export function PipelineFlow({ stages }: { stages: PipelineStageRecord[] }) {
           <p className="text-sm leading-relaxed text-[#b7b9b2]">{selected.summary}</p>
           <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-xs text-[#8e9088]">
             <span>
-              Owner: <strong className="font-medium text-white">{selected.owner}</strong>
+              Maintained by: <strong className="font-medium text-white">{selected.owner}</strong>
             </span>
             {selected.measuredWallSec !== undefined && (
-              <span className="font-mono">Wall {formatDuration(selected.measuredWallSec)}</span>
+              <span className="font-mono">Time {formatDuration(selected.measuredWallSec)}</span>
             )}
             {selected.peakRssGb !== undefined && (
-              <span className="font-mono">Peak RSS {selected.peakRssGb.toFixed(2)} GB</span>
+              <span className="font-mono">Peak RAM {selected.peakRssGb.toFixed(2)} GB</span>
             )}
             {selected.diskFootprintGb !== undefined && (
               <span className="font-mono">Disk {selected.diskFootprintGb.toFixed(2)} GB</span>
@@ -131,13 +139,13 @@ export function PipelineFlow({ stages }: { stages: PipelineStageRecord[] }) {
         <div className="grid grid-cols-1 gap-6 border-t border-white/[0.07] pt-5 sm:grid-cols-2 lg:col-span-7 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
           <div>
             <div className="text-xs font-medium text-[#8e9088]">
-              PH-02 Validation Baseline (2–3 Epochs)
+              Early Check (2–3 Observation Dates)
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-[#b7b9b2]">{selected.ph02Status}</p>
           </div>
           <div>
             <div className="text-xs font-medium text-white">
-              PH-04 Baseline Execution (61 Epochs)
+              Full Delhi Baseline (61 Dates)
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-[#e5e6df]">{selected.ph04Status}</p>
           </div>

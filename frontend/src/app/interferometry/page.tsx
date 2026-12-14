@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { dharaClient } from "@/lib/data/client";
+import { PLAIN_GLOSSARY } from "@/lib/glossary";
 import { CopyChip } from "@/components/ui/copy-chip";
 import { Eyebrow, SubtleNote } from "@/components/ui/badge";
 import { RasterInspector } from "@/components/interferometry/raster-inspector";
@@ -32,13 +33,17 @@ export default function InterferometryPage() {
     <div className="space-y-12">
       {/* Editorial Section Header */}
       <section className="max-w-3xl space-y-2.5">
-        <Eyebrow>PH-02 OPTICAL RASTER STUDIO &amp; SBAS PAIR EXPLORER</Eyebrow>
+        <Eyebrow>RADAR PAIR IMAGES &amp; SATELLITE PAIR EXPLORER</Eyebrow>
         <h1 className="font-display text-2xl font-extrabold uppercase tracking-tight text-white sm:text-4xl">
           SENTINEL-1 INTERFEROMETRY
         </h1>
         <p className="text-sm leading-relaxed text-[#9a9c93]">
-          Inspect real wrapped phase, spatial coherence, and unwrapped phase previews for Delhi
-          NCR alongside geometric baselines across all {network.nPairs} PH-04 SBAS network edges.
+          Inspect a real <strong className="font-medium text-white" title={PLAIN_GLOSSARY.interferogram.summary}>Interferogram</strong> (an
+          image comparing two radar passes to spot ground changes),{" "}
+          <strong className="font-medium text-white" title={PLAIN_GLOSSARY.coherence.summary}>Coherence</strong> (how reliably the radar
+          signal matched between dates), and{" "}
+          <strong className="font-medium text-white" title={PLAIN_GLOSSARY.phaseUnwrapping.summary}>Phase Unwrapping</strong> (turning repeating
+          wave cycles into a smooth movement map) across all {network.nPairs} Delhi NCR pairs.
         </p>
       </section>
 
@@ -58,40 +63,45 @@ export default function InterferometryPage() {
           <aside className="space-y-6 border-t border-white/[0.08] pt-6 xl:col-span-4 xl:border-l xl:border-t-0 xl:pl-8 xl:pt-0">
             <div>
               <div className="flex items-baseline justify-between gap-2 border-b border-white/[0.08] pb-2.5">
-                <h2 className="text-sm font-semibold text-white">Pair Geometry</h2>
+                <h2 className="text-sm font-semibold text-white">Pair of Satellite Observations</h2>
                 <CopyChip value={activePair.pair_id} />
               </div>
 
               <dl className="mt-3 divide-y divide-white/[0.06] text-xs">
                 <div className="flex justify-between py-2.5">
-                  <dt className="text-[#8e9088]">Temporal baseline</dt>
+                  <dt className="text-[#8e9088]">Time between observations</dt>
                   <dd className="font-mono text-white">{activePair.temporal_baseline_days} days</dd>
                 </div>
                 <div className="flex justify-between py-2.5">
-                  <dt className="text-[#8e9088]">Perpendicular baseline</dt>
+                  <dt
+                    title="Smaller orbit shift keeps geometric distortion low when comparing two radar images."
+                    className="text-[#8e9088]"
+                  >
+                    Difference in satellite position
+                  </dt>
                   <dd className="font-mono text-[#f5c527]">
                     {activePair.perp_baseline_m.toFixed(2)} m
                   </dd>
                 </div>
                 <div className="flex justify-between py-2.5">
-                  <dt className="text-[#8e9088]">Orbit / Swath / Pol</dt>
-                  <dd className="font-mono text-[#e5e6df]">Track 27 Asc · IW2 · VV</dd>
+                  <dt className="text-[#8e9088]">Satellite pass &amp; radar beam</dt>
+                  <dd className="font-mono text-[#e5e6df]">Pass 27 (Asc) · IW2 · VV</dd>
                 </div>
                 <div className="flex justify-between py-2.5">
-                  <dt className="text-[#8e9088]">Bursts</dt>
+                  <dt className="text-[#8e9088]">Radar burst strips</dt>
                   <dd className="font-mono text-[#e5e6df]">027_056011 + 027_056012</dd>
                 </div>
                 <div className="flex justify-between py-2.5">
-                  <dt className="text-[#8e9088]">Looks &amp; Coherence Window</dt>
+                  <dt className="text-[#8e9088]">Pixel averaging &amp; check window</dt>
                   <dd className="font-mono text-[#e5e6df]">9 × 3 · 5 × 5 px</dd>
                 </div>
               </dl>
 
               {!isAnchorWithImages && (
                 <SubtleNote tone="warning" className="mt-3">
-                  Raster viewer stays anchored to verified pair{" "}
-                  <span className="font-mono">20210103_20210115</span> while Stage 2b SNAPHU
-                  completes across all {network.nPairs} pairs.
+                  The preview image remains on our verified reference pair{" "}
+                  <span className="font-mono">20210103_20210115</span> while letting you browse
+                  exact timing and orbit offsets for all {network.nPairs} network pairs.
                 </SubtleNote>
               )}
             </div>
@@ -99,10 +109,13 @@ export default function InterferometryPage() {
             <div className="space-y-3 border-t border-white/[0.08] pt-5">
               <div className="flex items-baseline justify-between">
                 <h2 className="text-sm font-semibold text-white">
-                  SBAS Network ({network.nPairs})
+                  SBAS Observation Pairs ({network.nPairs})
                 </h2>
-                <span className="font-mono text-[11px] text-[#8e9088]">
-                  Rank {network.matrixRank}/60
+                <span
+                  title="All 60 transition intervals across 61 dates stay connected in one continuous network."
+                  className="font-mono text-[11px] text-[#8e9088]"
+                >
+                  {network.matrixRank}/60 linked
                 </span>
               </div>
 
@@ -114,7 +127,7 @@ export default function InterferometryPage() {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Filter pair by YYYYMMDD..."
+                  placeholder="Search date (YYYYMMDD)..."
                   className="w-full rounded-full border border-white/[0.1] bg-[#121311] py-2 pl-9 pr-4 font-mono text-xs text-white placeholder:text-[#6e7068] focus:border-[#f5c527] focus:outline-none"
                 />
               </div>
@@ -123,42 +136,50 @@ export default function InterferometryPage() {
                 <table className="w-full text-left font-mono text-[11px]">
                   <thead className="sticky top-0 border-b border-white/[0.08] bg-[#191a17] text-[10px] text-[#8e9088]">
                     <tr>
-                      <th className="py-2 pr-2 font-medium">Pair ID</th>
-                      <th className="py-2 pr-2 text-right font-medium">Btemp</th>
-                      <th className="py-2 text-right font-medium">Bperp</th>
+                      <th className="py-2 pr-2 font-medium">Date Pair</th>
+                      <th className="py-2 pr-2 text-right font-medium">Days Apart</th>
+                      <th className="py-2 text-right font-medium">Orbit Shift</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.04]">
-                    {filteredPairs.map((edge) => {
-                      const selected = edge.pair_id === activePair.pair_id;
-                      const isAnchor = edge.pair_id === previews.meta.pair_id;
-                      return (
-                        <tr
-                          key={edge.pair_id}
-                          onClick={() => setSelectedPairId(edge.pair_id)}
-                          className={
-                            selected
-                              ? "cursor-pointer bg-white/[0.07] text-white"
-                              : "cursor-pointer text-[#9a9c93] hover:bg-white/[0.03] hover:text-white"
-                          }
-                        >
-                          <td className="py-2 pr-2">
-                            <span>{edge.pair_id}</span>
-                            {isAnchor && (
-                              <span className="ml-2 font-sans text-[10px] text-[#f5c527]">
-                                preview
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-2 pr-2 text-right tabular-nums">
-                            {edge.temporal_baseline_days}d
-                          </td>
-                          <td className="py-2 text-right tabular-nums">
-                            {edge.perp_baseline_m.toFixed(1)}m
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {filteredPairs.length === 0 ? (
+                      <tr>
+                        <td colSpan={3} className="py-6 text-center font-sans text-xs text-[#8e9088]">
+                          No satellite observation pairs match &ldquo;{search}&rdquo;. Try a date like 20210103.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredPairs.map((edge) => {
+                        const selected = edge.pair_id === activePair.pair_id;
+                        const isAnchor = edge.pair_id === previews.meta.pair_id;
+                        return (
+                          <tr
+                            key={edge.pair_id}
+                            onClick={() => setSelectedPairId(edge.pair_id)}
+                            className={
+                              selected
+                                ? "cursor-pointer bg-white/[0.07] text-white"
+                                : "cursor-pointer text-[#9a9c93] hover:bg-white/[0.03] hover:text-white"
+                            }
+                          >
+                            <td className="py-2 pr-2">
+                              <span>{edge.pair_id}</span>
+                              {isAnchor && (
+                                <span className="ml-2 font-sans text-[10px] text-[#f5c527]">
+                                  preview
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-2 pr-2 text-right tabular-nums">
+                              {edge.temporal_baseline_days}d
+                            </td>
+                            <td className="py-2 text-right tabular-nums">
+                              {edge.perp_baseline_m.toFixed(1)}m
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
                   </tbody>
                 </table>
               </div>

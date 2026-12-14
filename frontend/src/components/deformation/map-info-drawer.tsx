@@ -24,12 +24,12 @@ export function MapInfoDrawer({
 
   return (
     <aside className="flex h-full w-full flex-col divide-y divide-white/[0.08] bg-[#191a17] text-xs lg:w-[368px] lg:overflow-y-auto">
-      {/* 1. City & CRS Overview */}
+      {/* 1. City & Map Overview */}
       <section className="px-6 py-6">
         <div className="flex items-center justify-between gap-2">
-          <Eyebrow>{isDelhi ? "Active Pilot Site" : "Queued Transfer City"}</Eyebrow>
+          <Eyebrow>{isDelhi ? "Active Study City" : "Next Transfer City"}</Eyebrow>
           <span className="font-mono text-[10px] text-[#8e9088]">
-            {isDelhi ? "PH-04" : "PH-08"}
+            {isDelhi ? "PH-04 PILOT" : "PH-08 QUEUED"}
           </span>
         </div>
         <h2 className="mt-1.5 font-display text-lg font-extrabold uppercase tracking-tight text-white">
@@ -38,22 +38,22 @@ export function MapInfoDrawer({
         <p className="mt-1 text-xs text-[#9a9c93]">{city.role}</p>
 
         <dl className="mt-4 divide-y divide-white/[0.06] text-xs">
-          <MetaRow label="Target CRS">
+          <MetaRow label="Map Coordinate Grid (CRS)">
             <CopyChip value={`EPSG:${city.utmEpsg}`} />
           </MetaRow>
-          <MetaRow label="AOI Bounds">
+          <MetaRow label="Area Covered (Lon/Lat)">
             <span className="font-mono text-[11px] text-[#e5e6df]">
               [{city.aoiBounds.join(", ")}]
             </span>
           </MetaRow>
-          <MetaRow label="Track Geometry">
+          <MetaRow label="Satellite Pass">
             <span className="font-mono text-[11px] text-[#e5e6df]">{city.trackLabel}</span>
           </MetaRow>
-          <MetaRow label="Product Units">
-            <span className="font-mono text-[11px] text-[#f5c527]">mm/yr · LOS only</span>
+          <MetaRow label="Measurement Units">
+            <span className="font-mono text-[11px] text-[#f5c527]">mm/yr · Radar Beam (LOS)</span>
           </MetaRow>
           {isDelhi && (
-            <MetaRow label="Reference Point">
+            <MetaRow label="Comparison Location">
               <CopyChip value={`${ph04.referenceLatLon[0]}, ${ph04.referenceLatLon[1]}`} />
             </MetaRow>
           )}
@@ -62,48 +62,62 @@ export function MapInfoDrawer({
         <p className="mt-4 border-l-2 border-[#f5c527]/50 pl-3 text-[11px] leading-relaxed text-[#b7b9b2]">
           {city.status}
         </p>
+
+        <div className="mt-3 space-y-1.5 rounded-xl border border-white/[0.07] bg-[#141512] px-3 py-2.5 text-[11px] leading-relaxed text-[#9a9c93]">
+          <p>
+            <strong className="font-medium text-white">Reading positive vs. negative values:</strong>{" "}
+            Measured along the satellite&apos;s angled beam (<strong>Line-of-Sight</strong>).{" "}
+            <span className="text-[#e25b4b]">Negative (mm/yr)</span> means ground moved away from
+            the satellite (consistent with sinking);{" "}
+            <span className="text-[#b5ea32]">positive</span> means toward it (uplift).
+          </p>
+          <p>
+            <strong className="font-medium text-white">Rate vs. Total Movement:</strong> Maps report{" "}
+            <em>yearly average speed</em> (mm/year) rather than total cumulative drop from day one.
+          </p>
+        </div>
       </section>
 
-      {/* 2. Layer Controls & Opacity */}
+      {/* 2. Map Layer Controls & Transparency */}
       <section className="px-6 py-5">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-white">Geospatial Layers</h3>
+          <h3 className="text-xs font-semibold text-white">Map Layers</h3>
           <span className="font-mono text-[10px] text-[#7e8078]">
-            {basemapFallback ? "Grid fallback" : "Esri Dark Gray"}
+            {basemapFallback ? "Grid fallback" : "Street & Terrain Base"}
           </span>
         </div>
 
         <div className="mt-3 space-y-1.5">
           <LayerRow
-            label="Spatial Coherence (PH-02)"
+            label="Coherence (Signal Consistency)"
             checked={layers.coherence}
             disabled={!isDelhi}
             onToggle={() => onChangeLayers((p) => ({ ...p, coherence: !p.coherence }))}
           />
           <LayerRow
-            label="Valid Coverage Mask"
+            label="Usable Pixel Area Mask"
             checked={layers.mask}
             disabled={!isDelhi}
             onToggle={() => onChangeLayers((p) => ({ ...p, mask: !p.mask }))}
           />
           <LayerRow
-            label="Offset QC Chips (236 pts)"
+            label="Alignment Check Points (236)"
             checked={layers.qcGrid}
             disabled={!isDelhi}
             onToggle={() => onChangeLayers((p) => ({ ...p, qcGrid: !p.qcGrid }))}
           />
           <LayerRow
-            label="Study AOI Boundary"
+            label="Monitored City Boundary"
             checked={layers.aoi}
             onToggle={() => onChangeLayers((p) => ({ ...p, aoi: !p.aoi }))}
           />
           <LayerRow
-            label="Reference & B1 Zones"
+            label="Comparison Point & Study Zones"
             checked={layers.anchors}
             onToggle={() => onChangeLayers((p) => ({ ...p, anchors: !p.anchors }))}
           />
           <LayerRow
-            label="LOS Velocity Sample"
+            label="Sample Movement Overlay"
             note="Demo"
             checked={layers.demoVelocity}
             disabled={!isDelhi}
@@ -113,7 +127,7 @@ export function MapInfoDrawer({
 
         <div className="mt-4">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="text-[#9a9c93]">Raster Opacity</span>
+            <span className="text-[#9a9c93]">Layer Transparency (Opacity)</span>
             <span className="font-mono text-white tabular-nums">
               {Math.round(layers.opacity * 100)}%
             </span>
@@ -133,9 +147,9 @@ export function MapInfoDrawer({
         </div>
       </section>
 
-      {/* 3. Symbology Legend */}
+      {/* 3. Map Legend */}
       <section className="px-6 py-4">
-        <h3 className="text-xs font-semibold text-white">Symbology</h3>
+        <h3 className="text-xs font-semibold text-white">Map Key / Legend</h3>
         <div className="mt-2.5 space-y-2 text-[11px] text-[#b7b9b2]">
           <div className="flex items-center justify-between gap-2">
             <span>Coherence [0 – 0.85]</span>
@@ -146,22 +160,22 @@ export function MapInfoDrawer({
           </div>
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full border border-white bg-[#f5c527]" />
-            <span>Locked Reference Point</span>
+            <span>Stable Comparison Location</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full border border-white bg-[#e25b4b]" />
-            <span>B1 Literature / GNSS Zone</span>
+            <span>Published Study / GPS Station</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-[#6ed491]" />
-            <span>Accepted Offset QC Window (corr ≥ 0.35)</span>
+            <span>High-Confidence Alignment Point (≥ 0.35)</span>
           </div>
         </div>
       </section>
 
       {/* 4. Literature Benchmarks & Disclosure */}
       <section className="px-6 py-5">
-        <h3 className="text-xs font-semibold text-white">Published Literature (B1)</h3>
+        <h3 className="text-xs font-semibold text-white">Reference Locations From Prior Studies</h3>
         <p className="mt-1 text-[11px] text-[#9a9c93]">
           {city.publishedLiterature.citation} — {city.publishedLiterature.reportedRate}
         </p>
@@ -184,8 +198,10 @@ export function MapInfoDrawer({
         </div>
 
         <SubtleNote tone="warning" className="mt-4">
-          <strong>Validation Caveat:</strong> A 2-epoch 12-day InSAR check measures single-pair
-          coherence/phase and is <strong>not</strong> a validated multi-year subsidence trend.
+          <strong>Important Caveat:</strong> The interactive map background shows a 12-day radar
+          coherence preview to demonstrate spatial clarity—it is <strong>not</strong> a multi-year
+          subsidence trend by itself. All long-term rates represent single-track motion along the
+          radar beam (<span className="font-mono">mm/yr</span>), not independent GPS validation.
         </SubtleNote>
       </section>
     </aside>

@@ -13,7 +13,7 @@ const DeformationMap = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex h-full min-h-[500px] items-center justify-center bg-[#121311] font-mono text-xs text-[#8e9088]">
-        Initializing MapLibre GL JS atlas...
+        Loading interactive ground movement map...
       </div>
     ),
   }

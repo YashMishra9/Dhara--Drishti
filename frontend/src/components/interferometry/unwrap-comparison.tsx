@@ -46,9 +46,9 @@ export function UnwrapComparison({
       className="space-y-8 border-t border-white/[0.08] pt-10"
     >
       <SectionHeader
-        eyebrow="PH-02 UNWRAPPER ABLATION · REAL PAIR 2021-01-03 × 2021-01-15"
-        title="Unwrapping Backend Comparison"
-        subtitle="Measured CPU runtime, peak resident memory, and phase fidelity on Ubuntu WSL2 dhara-insar (949 × 2,821 px @ 9×3 looks)"
+        eyebrow="SPEED COMPARISON · FIRST REAL IMAGE PAIR (2021-01-03 × 2021-01-15)"
+        title="Comparing Phase Unwrapping Methods"
+        subtitle="Phase Unwrapping converts wrapped colour cycles into continuous movement values. Below is the measured speed, peak memory, and result match across three open tools on an ordinary CPU."
       />
 
       {/* 3-Column Editorial Comparison */}
@@ -76,19 +76,24 @@ export function UnwrapComparison({
 
             <dl className="mt-5 grid grid-cols-2 gap-4 text-xs">
               <div>
-                <dt className="text-[#8e9088]">Unwrap runtime</dt>
+                <dt className="text-[#8e9088]">Time to unwrap</dt>
                 <dd className="mt-0.5 font-mono text-xl font-semibold tabular-nums text-white">
                   {b.unwrapSecReal.toFixed(2)} s
                 </dd>
               </div>
               <div>
-                <dt className="text-[#8e9088]">Peak memory</dt>
+                <dt className="text-[#8e9088]">Peak RAM used</dt>
                 <dd className="mt-0.5 font-mono text-xl font-semibold tabular-nums text-white">
                   {b.peakRssMbReal.toFixed(0)} MB
                 </dd>
               </div>
               <div>
-                <dt className="text-[#8e9088]">Phase within π</dt>
+                <dt
+                  title="Share of points whose phase agrees closely (within ±π radians) with standard SNAPHU."
+                  className="text-[#8e9088]"
+                >
+                  Close pixel match
+                </dt>
                 <dd className="mt-0.5 font-mono text-sm tabular-nums text-[#6ed491]">
                   {b.withinPiPctVsSnaphu !== null
                     ? `${b.withinPiPctVsSnaphu.toFixed(2)}%`
@@ -96,7 +101,12 @@ export function UnwrapComparison({
                 </dd>
               </div>
               <div>
-                <dt className="text-[#8e9088]">UTM r / RMSE</dt>
+                <dt
+                  title="Pearson map correlation (r) and root-mean-square error compared against SNAPHU."
+                  className="text-[#8e9088]"
+                >
+                  Map match / Diff
+                </dt>
                 <dd className="mt-0.5 font-mono text-sm tabular-nums text-[#e5e6df]">
                   {b.pearsonRUtmVsSnaphu !== null
                     ? `${b.pearsonRUtmVsSnaphu.toFixed(4)} / ${b.rmseRadVsSnaphu?.toFixed(3)}`
@@ -114,9 +124,9 @@ export function UnwrapComparison({
         <div className="rounded-[22px] border border-white/[0.08] bg-[#191a17] p-5">
           <div className="mb-4 flex items-baseline justify-between">
             <h4 className="text-xs font-semibold text-white">
-              Unwrapping Wall-Clock Runtime (seconds)
+              How Long Unwrapping Took (seconds)
             </h4>
-            <span className="font-mono text-[11px] text-[#8e9088]">Real pair 949 × 2821</span>
+            <span className="font-mono text-[11px] text-[#8e9088]">949 × 2,821 px image</span>
           </div>
           <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -127,7 +137,7 @@ export function UnwrapComparison({
                 <Tooltip contentStyle={TOOLTIP_STYLE} />
                 <Bar
                   dataKey="unwrapSec"
-                  name="Unwrap Wall (s)"
+                  name="Time Taken (seconds)"
                   fill="#f5c527"
                   radius={[6, 6, 0, 0]}
                   isAnimationActive={false}
@@ -139,9 +149,9 @@ export function UnwrapComparison({
 
         <div className="rounded-[22px] border border-white/[0.08] bg-[#191a17] p-5">
           <div className="mb-4 flex items-baseline justify-between gap-2">
-            <h4 className="text-xs font-semibold text-white">Peak Resident Memory (MB)</h4>
+            <h4 className="text-xs font-semibold text-white">Peak Memory Usage (MB)</h4>
             <span className="font-mono text-[11px] text-[#8e9088]">
-              {scaling1024.map((s) => `${s.backend}: ${s.wallSec.toFixed(2)}s`).join(" · ")} (1024²)
+              Test grid (1024²): {scaling1024.map((s) => `${s.backend} ${s.wallSec.toFixed(2)}s`).join(" · ")}
             </span>
           </div>
           <div className="h-60 w-full">
@@ -153,7 +163,7 @@ export function UnwrapComparison({
                 <Tooltip contentStyle={TOOLTIP_STYLE} />
                 <Bar
                   dataKey="rssMb"
-                  name="Peak RSS (MB)"
+                  name="Peak Memory (MB)"
                   fill="#b5ea32"
                   radius={[6, 6, 0, 0]}
                   isAnimationActive={false}

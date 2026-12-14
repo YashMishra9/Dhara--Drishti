@@ -81,9 +81,9 @@ export function ExperimentCharts({
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <section className="rounded-[26px] border border-white/[0.08] bg-[#191a17] p-6">
           <SectionHeader
-            eyebrow="WSL2 Measured CPU Telemetry"
-            title="PH-04 B0 Stage Wall vs CPU Runtime (min)"
-            subtitle="All 18 compute stages complete (27,697.4 s / 7.69 h total; SNAPHU = 47.58%)"
+            eyebrow="Baseline Step Timings (Ubuntu Laptop CPU)"
+            title="How Long Each Baseline Step Took (min)"
+            subtitle="All 18 steps finished in 7.69 h clock time. CPU work exceeds clock time when multiple worker cores run together; Phase Unwrapping was 47.58% of the wait."
           />
           <div className="mt-5 h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -113,14 +113,14 @@ export function ExperimentCharts({
                 />
                 <Bar
                   dataKey="wallMin"
-                  name="Wall (min)"
+                  name="Clock Wait Time (min)"
                   fill="#f5c527"
                   radius={[4, 4, 0, 0]}
                   isAnimationActive={false}
                 />
                 <Bar
                   dataKey="cpuMin"
-                  name="CPU (min)"
+                  name="Total CPU Core Work (min)"
                   fill="#58697a"
                   radius={[4, 4, 0, 0]}
                   isAnimationActive={false}
@@ -132,9 +132,9 @@ export function ExperimentCharts({
 
         <section className="rounded-[26px] border border-white/[0.08] bg-[#191a17] p-6">
           <SectionHeader
-            eyebrow="PH-02 Synthetic Benchmark"
-            title="Unwrapper Grid Scaling (seconds)"
-            subtitle="Wall-clock scaling across 256² to 1024² noisy wrapped grids"
+            eyebrow="Synthetic Speed Benchmark"
+            title="How Image Size Affects Unwrapping Speed"
+            subtitle="Time taken (seconds) across test images from 256×256 up to 1024×1024 pixels"
           />
           <div className="mt-5 h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -193,9 +193,9 @@ export function ExperimentCharts({
 
       <section className="rounded-[26px] border border-white/[0.08] bg-[#191a17] bg-olive-glow p-6">
         <SectionHeader
-          eyebrow="PH-02 Unwrapper vs PH-07 Paired Frontier"
-          title="Quality vs Computational Cost Trade-Off"
-          subtitle="2-epoch unwrapper agreement (left) and PH-07 D3-001..D3-006 Pareto frontier (D3-004, D3-002, D3-005)"
+          eyebrow="Fast Shortcuts vs. Output Quality"
+          title="Speed vs. Accuracy Trade-Off"
+          subtitle="Left: 2-date unwrapping speed vs. match score (top-left = fastest & closest). Right: 61-date experiment speed vs. baseline error (best balance: D3-004, D3-002, D3-005)."
         />
         <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="h-64 w-full lg:col-span-6">
@@ -205,7 +205,7 @@ export function ExperimentCharts({
               <XAxis
                 type="number"
                 dataKey="unwrapSec"
-                name="Unwrap Wall"
+                name="Time Taken"
                 unit=" s"
                 tick={{ fill: "#8e9088", fontSize: 11 }}
                 axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
@@ -215,18 +215,18 @@ export function ExperimentCharts({
                 width={52}
                 type="number"
                 dataKey="utmCorrelation"
-                name="UTM Pearson r"
+                name="Map Match Score (r)"
                 tick={{ fill: "#8e9088", fontSize: 11 }}
                 axisLine={false}
                 domain={[0.995, 1.0005]}
               />
-              <ZAxis type="number" dataKey="rssMb" range={[150, 360]} name="Peak RSS (MB)" />
+              <ZAxis type="number" dataKey="rssMb" range={[150, 360]} name="Peak Memory (MB)" />
               <Tooltip
                 cursor={{ strokeDasharray: "3 3", stroke: "rgba(255,255,255,0.2)" }}
                 contentStyle={TOOLTIP_STYLE}
               />
               <Scatter
-                name="PH-02 Backends (2021-01-03 x 2021-01-15)"
+                name="2-Date Unwrappers (2021-01-03 vs 2021-01-15)"
                 data={tradeoffPoints}
                 fill="#f5c527"
                 isAnimationActive={false}
@@ -238,7 +238,7 @@ export function ExperimentCharts({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/previews/cost_quality_pareto.png"
-              alt="PH-07 Paired Cost-vs-Quality Pareto Frontier across D3-001 to D3-006"
+              alt="Speed versus map quality comparison across Delhi NCR shortcut tests"
               className="h-full w-full object-contain"
             />
           </div>
@@ -247,9 +247,9 @@ export function ExperimentCharts({
 
       <section className="rounded-[26px] border border-white/[0.08] bg-[#191a17] p-6">
         <SectionHeader
-          eyebrow="PH-07 Stack-Length Scaling (DEL-05)"
-          title="Empirical Warm-Coreg Runtime &amp; Memory Scaling (N = 15, 30, 61)"
-          subtitle="Measured post-coreg scaling T ~ N^0.7639 (50, 110, 230 pairs; B0-N45 queued next)"
+          eyebrow="Stack Size Scaling"
+          title="How Processing Time &amp; Memory Grow With More Dates (15, 30, 61)"
+          subtitle="After image alignment, processing time grows slower than linearly (T ~ N^0.7639 across 50, 110, 230 image pairs), while peak RAM remains near ~5 GB."
         />
         <div className="mt-5 overflow-hidden rounded-2xl border border-white/[0.08] bg-white p-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
