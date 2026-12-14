@@ -1,0 +1,37 @@
+{
+  "updated_utc": "2026-12-14",
+  "sources": [
+    {
+      "id": "copernicus_sentinel1",
+      "title": "Copernicus Sentinel-1 IW SLC Imagery",
+      "provider": "European Space Agency (ESA) / Alaska Satellite Facility",
+      "license": "Copernicus Sentinel Data Terms (Open & Free, attribution required)",
+      "url": "https://dataspace.copernicus.eu/",
+      "used_in": "B0 61-date InSAR stack (Track 27 Ascending, IW2, 2021-01-03..2022-12-24)"
+    },
+    {
+      "id": "geoboundaries_ind_adm2",
+      "title": "geoBoundaries India ADM2 District Boundaries (2021)",
+      "provider": "William & Mary geoLab / PathwaysData GeoNode",
+      "license": "Open Data Commons Open Database License 1.0 (ODbL-1.0)",
+      "url": "https://www.geoboundaries.org/api/current/gbOpen/IND/ADM2/",
+      "used_in": "delhi_ncr_districts.geojson & District locality index"
+    },
+    {
+      "id": "datameet_delhi_wards",
+      "title": "DataMeet Delhi Municipal Ward Boundaries",
+      "provider": "DataMeet India Community Municipal Spatial Data",
+      "license": "Creative Commons Attribution-ShareAlike 2.5 India (CC BY-SA 2.5 IN)",
+      "url": "https://github.com/datameet/Municipal_Spatial_Data/tree/master/Delhi",
+      "used_in": "delhi_ncr_wards.geojson & Delhi Ward locality search"
+    },
+    {
+      "id": "copernicus_dem",
+      "title": "Copernicus DEM GLO-30 & SRTM 1-Arcsecond",
+      "provider": "ESA / NASA",
+      "license": "Copernicus DEM Licence (Free and Open Access)",
+      "url": "https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model",
+      "used_in": "ISCE2 topsStack topographic coregistration & MintPy DEM error modeling"
+    }
+  ]
+}

@@ -4,6 +4,9 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { PLAIN_GLOSSARY } from "@/lib/glossary";
 import { Eyebrow, SectionHeader, StatusIndicator, SubtleNote } from "@/components/ui/badge";
+import { useReadingMode } from "@/lib/mode-context";
+import { ModeIndicatorNote } from "@/components/ui/mode-gate";
+import { CaveatBlock } from "@/components/ui/caveat-block";
 import type { StageStatus } from "@/lib/data/types";
 
 const WORKSTREAMS = [
@@ -63,6 +66,7 @@ const DECISIONS = [
 ];
 
 export function ProjectInfoView() {
+  const { isAdvanced } = useReadingMode();
   const [decFilter, setDecFilter] = useState<"ALL" | "CONFIRMED" | "PROPOSED">("ALL");
   const visibleDecisions = DECISIONS.filter((d) => decFilter === "ALL" || d.status === decFilter);
 
@@ -70,7 +74,10 @@ export function ProjectInfoView() {
     <div className="max-w-5xl space-y-12">
       {/* Editorial Header */}
       <section className="space-y-3">
-        <Eyebrow>ABOUT THE PROJECT · PLAIN-ENGLISH GUIDE</Eyebrow>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Eyebrow>ABOUT THE PROJECT · METHODOLOGY &amp; CREDIBILITY</Eyebrow>
+          <ModeIndicatorNote />
+        </div>
         <h1 className="font-display text-2xl font-extrabold uppercase tracking-tight text-white sm:text-4xl">
           HOW DHARA-DRISHTI WORKS
         </h1>
@@ -160,105 +167,127 @@ export function ProjectInfoView() {
         </div>
       </section>
 
-      {/* Workstreams Table */}
-      <section className="space-y-5 border-t border-white/[0.08] pt-10">
+      {/* Fixed Non-Collapsible Caveats + Attribution */}
+      <CaveatBlock />
+
+      {/* Open Data & Boundary Attribution */}
+      <section className="rounded-[24px] border border-white/[0.08] bg-[#191a17] p-6">
         <SectionHeader
-          eyebrow="Project Team &amp; Responsibilities"
-          title="Who Builds &amp; Reviews Each Part"
-          subtitle="Clear ownership across the four student research tracks (WS-A through WS-D)"
+          eyebrow="Licensing & Attribution"
+          title="Open Scientific &amp; Boundary Data Sources"
         />
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/[0.08] text-[11px] font-medium text-[#8e9088]">
-              <tr>
-                <th className="py-2.5 pr-4">Track</th>
-                <th className="py-2.5 pr-4">Lead</th>
-                <th className="py-2.5 pr-4">Code Modules</th>
-                <th className="py-2.5 pr-4">Responsibilities</th>
-                <th className="py-2.5">Reviewer</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/[0.05]">
-              {WORKSTREAMS.map((w) => (
-                <tr key={w.ws}>
-                  <td className="py-3.5 pr-4 font-mono font-semibold text-[#f5c527]">{w.ws}</td>
-                  <td className="py-3.5 pr-4 font-medium text-white">{w.owner}</td>
-                  <td className="py-3.5 pr-4 font-mono text-[11px] text-[#e5e6df]">{w.modules}</td>
-                  <td className="max-w-md py-3.5 pr-4 leading-relaxed text-[#9a9c93]">
-                    {w.focus}
-                  </td>
-                  <td className="py-3.5 text-[#b7b9b2]">{w.reviewer}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <dl className="mt-4 divide-y divide-white/[0.06] text-xs">
+          <StackRow stage="Copernicus Sentinel-1 IW SLC" tool="ESA / Alaska Satellite Facility (Open Terms)" />
+          <StackRow stage="NCR District Boundaries" tool="geoBoundaries IND ADM2 (ODbL-1.0)" />
+          <StackRow stage="Delhi Municipal Wards" tool="DataMeet Municipal Data (CC-BY-SA-2.5-IN)" />
+          <StackRow stage="Elevation Model" tool="Copernicus DEM GLO-30 & NASA SRTM" />
+        </dl>
       </section>
 
-      {/* Milestones & Decision Registry */}
-      <section className="grid grid-cols-1 gap-10 border-t border-white/[0.08] pt-10 lg:grid-cols-2">
-        <div>
-          <SectionHeader title="Implementation Milestones (M1 – M10)" />
-          <div className="mt-4 divide-y divide-white/[0.06]">
-            {MILESTONES.map((m) => (
-              <div key={m.id} className="flex items-start justify-between gap-4 py-3.5 text-xs">
-                <div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-mono text-[11px] text-[#f5c527]">{m.id}</span>
-                    <span className="font-medium text-white">{m.name}</span>
-                  </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-[#9a9c93]">{m.note}</p>
-                </div>
-                <StatusIndicator status={m.status} className="shrink-0 pt-0.5" />
-              </div>
-            ))}
-          </div>
-        </div>
+      {/* Workstreams & Decision Log: Advanced Mode Only (Report §6.3) */}
+      {isAdvanced && (
+        <>
+          {/* Workstreams Table */}
+          <section className="space-y-5 border-t border-white/[0.08] pt-10">
+            <SectionHeader
+              eyebrow="Project Team &amp; Responsibilities"
+              title="Who Builds &amp; Reviews Each Part"
+              subtitle="Clear ownership across the four student research tracks (WS-A through WS-D)"
+            />
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-white/[0.08] text-[11px] font-medium text-[#8e9088]">
+                  <tr>
+                    <th className="py-2.5 pr-4">Track</th>
+                    <th className="py-2.5 pr-4">Lead</th>
+                    <th className="py-2.5 pr-4">Code Modules</th>
+                    <th className="py-2.5 pr-4">Responsibilities</th>
+                    <th className="py-2.5">Reviewer</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.05]">
+                  {WORKSTREAMS.map((w) => (
+                    <tr key={w.ws}>
+                      <td className="py-3.5 pr-4 font-mono font-semibold text-[#f5c527]">{w.ws}</td>
+                      <td className="py-3.5 pr-4 font-medium text-white">{w.owner}</td>
+                      <td className="py-3.5 pr-4 font-mono text-[11px] text-[#e5e6df]">{w.modules}</td>
+                      <td className="max-w-md py-3.5 pr-4 leading-relaxed text-[#9a9c93]">
+                        {w.focus}
+                      </td>
+                      <td className="py-3.5 text-[#b7b9b2]">{w.reviewer}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
-        <div>
-          <SectionHeader
-            title="Decision Log Summary"
-            action={
-              <div className="flex gap-1 rounded-full border border-white/[0.08] bg-[#191a17] p-1">
-                {(["ALL", "CONFIRMED", "PROPOSED"] as const).map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    onClick={() => setDecFilter(f)}
-                    className={cn(
-                      "rounded-full px-3 py-1 text-[11px] transition-colors",
-                      decFilter === f
-                        ? "bg-[#f5c527] font-semibold text-[#121311]"
-                        : "text-[#9a9c93] hover:text-white"
-                    )}
-                  >
-                    {f === "ALL" ? "All" : f === "CONFIRMED" ? "Confirmed" : "Proposed"}
-                  </button>
+          {/* Milestones & Decision Registry */}
+          <section className="grid grid-cols-1 gap-10 border-t border-white/[0.08] pt-10 lg:grid-cols-2">
+            <div>
+              <SectionHeader title="Implementation Milestones (M1 – M10)" />
+              <div className="mt-4 divide-y divide-white/[0.06]">
+                {MILESTONES.map((m) => (
+                  <div key={m.id} className="flex items-start justify-between gap-4 py-3.5 text-xs">
+                    <div>
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-mono text-[11px] text-[#f5c527]">{m.id}</span>
+                        <span className="font-medium text-white">{m.name}</span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-relaxed text-[#9a9c93]">{m.note}</p>
+                    </div>
+                    <StatusIndicator status={m.status} className="shrink-0 pt-0.5" />
+                  </div>
                 ))}
               </div>
-            }
-          />
-          <div className="mt-4 max-h-[390px] divide-y divide-white/[0.06] overflow-y-auto pr-1">
-            {visibleDecisions.length === 0 ? (
-              <p className="py-6 text-xs text-[#8e9088]">
-                No pending proposals right now—all logged architecture choices above are confirmed.
-              </p>
-            ) : (
-              visibleDecisions.map((d) => (
-                <div key={d.id} className="py-3 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-semibold text-[#f5c527]">
-                      {d.id}
-                    </span>
-                    <span className="font-mono text-[10px] text-[#8e9088]">{d.status}</span>
+            </div>
+
+            <div>
+              <SectionHeader
+                title="Decision Log Summary"
+                action={
+                  <div className="flex gap-1 rounded-full border border-white/[0.08] bg-[#191a17] p-1">
+                    {(["ALL", "CONFIRMED", "PROPOSED"] as const).map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => setDecFilter(f)}
+                        className={cn(
+                          "rounded-full px-3 py-1 text-[11px] transition-colors",
+                          decFilter === f
+                            ? "bg-[#f5c527] font-semibold text-[#121311]"
+                            : "text-[#9a9c93] hover:text-white"
+                        )}
+                      >
+                        {f === "ALL" ? "All" : f === "CONFIRMED" ? "Confirmed" : "Proposed"}
+                      </button>
+                    ))}
                   </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-[#b7b9b2]">{d.text}</p>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </section>
+                }
+              />
+              <div className="mt-4 max-h-[390px] divide-y divide-white/[0.06] overflow-y-auto pr-1">
+                {visibleDecisions.length === 0 ? (
+                  <p className="py-6 text-xs text-[#8e9088]">
+                    No pending proposals right now—all logged architecture choices above are confirmed.
+                  </p>
+                ) : (
+                  visibleDecisions.map((d) => (
+                    <div key={d.id} className="py-3 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] font-semibold text-[#f5c527]">
+                          {d.id}
+                        </span>
+                        <span className="font-mono text-[10px] text-[#8e9088]">{d.status}</span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-relaxed text-[#b7b9b2]">{d.text}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </section>
+        </>
+      )}
 
       <SubtleNote>
         This website is a standalone presentation layer over verified project outputs inside{" "}

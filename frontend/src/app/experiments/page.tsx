@@ -6,6 +6,9 @@ import { dharaClient } from "@/lib/data/client";
 import type { ExperimentRunSummary } from "@/lib/data/types";
 import { cn, formatDuration } from "@/lib/utils";
 import { Eyebrow, SectionHeader, StatusIndicator } from "@/components/ui/badge";
+import { useReadingMode } from "@/lib/mode-context";
+import { ModeIndicatorNote } from "@/components/ui/mode-gate";
+import { CaveatBlock } from "@/components/ui/caveat-block";
 import { ExperimentCharts } from "@/components/experiments/experiment-charts";
 
 const GATE_THRESHOLDS = [
@@ -27,6 +30,7 @@ const SCOPE_FILTERS = [
 ] as const;
 
 export default function ExperimentsPage() {
+  const { isAdvanced } = useReadingMode();
   const { runs, benchmarks, ph04 } = dharaClient.getExperiments();
   const [scopeFilter, setScopeFilter] = useState<string>("ALL");
 
@@ -38,7 +42,10 @@ export default function ExperimentsPage() {
   return (
     <div className="space-y-12">
       <section className="max-w-3xl space-y-2.5">
-        <Eyebrow>PROCESSING TIME, MEMORY USAGE &amp; HONEST GATE VERDICTS</Eyebrow>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Eyebrow>PROCESSING TIME, MEMORY USAGE &amp; HONEST GATE VERDICTS</Eyebrow>
+          <ModeIndicatorNote />
+        </div>
         <h1 className="font-display text-2xl font-extrabold uppercase tracking-tight text-white sm:text-4xl">
           EXPERIMENTS &amp; RESOURCE USAGE
         </h1>
@@ -47,11 +54,24 @@ export default function ExperimentsPage() {
           <strong className="font-medium text-white">Sentinel-1 B0 Baseline</strong>. All 7
           evaluated <span className="font-mono text-white">D3</span> shortcuts (
           <span className="font-mono text-white">D3-001..007</span>) currently fail the locked{" "}
-          <span className="font-mono text-white">DEC-12</span> quality gate; <span className="font-mono text-white">30.3×</span>{" "}
-          refers strictly to a single-pair benchmark, and <span className="font-mono text-white">B0-N15/N30/N45</span>{" "}
-          measure stack scaling rather than optimisation.
+          <span className="font-mono text-white">DEC-12</span> quality gate;{" "}
+          <span className="font-mono text-white">30.3×</span> refers strictly to a single-pair
+          benchmark, and <span className="font-mono text-white">B0-N15/N30/N45</span> measure stack
+          scaling rather than optimisation.
         </p>
       </section>
+
+      {!isAdvanced && (
+        <section className="rounded-[22px] border border-white/[0.08] bg-[#191a17] p-5 text-xs leading-relaxed text-[#d6d8cf]">
+          <strong className="text-white">Plain Summary of Speed Tests:</strong> Our slow full-detail
+          baseline (<span className="font-mono text-[#6ed491]">B0 · 7h 41.6m</span>) is the ONLY
+          setting that passes all accuracy rules. We tested 7 faster or filtered shortcuts ({" "}
+          <span className="font-mono text-[#f87171]">D3-001 to D3-007</span>): every one either
+          dropped too many reliable city points, distorted sinking hotspot boundaries, or failed
+          during final map stitching. Switch to <strong className="text-white">Advanced</strong>{" "}
+          above to inspect exact mathematical pass/fail limits.
+        </section>
+      )}
 
       <ExperimentCharts
         ph04={ph04}
@@ -144,44 +164,48 @@ export default function ExperimentsPage() {
         </div>
       </section>
 
-      {/* Quality Gate Registry */}
-      <section className="space-y-4 border-t border-white/[0.08] pt-10">
-        <SectionHeader
-          eyebrow="PRE-REGISTERED PASS / FAIL RULES (DEC-12)"
-          title="Minimum Quality Standards"
-          subtitle="Faster settings must pass every rule below—calibrated from the Delhi baseline's quiet-zone noise (3.8236 mm/yr)—to qualify as a reliable shortcut."
-          action={
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#242521] px-3.5 py-1.5 font-mono text-[11px] text-[#6ed491]">
-              <Lock className="h-3.5 w-3.5" />
-              LOCKED STANDARDS
-            </span>
-          }
-        />
+      {/* Quality Gate Registry (Detailed thresholds in Advanced Mode) */}
+      {isAdvanced && (
+        <section className="space-y-4 border-t border-white/[0.08] pt-10">
+          <SectionHeader
+            eyebrow="PRE-REGISTERED PASS / FAIL RULES (DEC-12)"
+            title="Minimum Quality Standards"
+            subtitle="Faster settings must pass every rule below—calibrated from the Delhi baseline's quiet-zone noise (3.8236 mm/yr)—to qualify as a reliable shortcut."
+            action={
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#242521] px-3.5 py-1.5 font-mono text-[11px] text-[#6ed491]">
+                <Lock className="h-3.5 w-3.5" />
+                LOCKED STANDARDS
+              </span>
+            }
+          />
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/[0.08] text-[11px] font-medium text-[#8e9088]">
-              <tr>
-                <th className="py-2.5 pr-4">Quality Indicator</th>
-                <th className="py-2.5 pr-4">Required Limit</th>
-                <th className="py-2.5">What It Checks</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/[0.05]">
-              {GATE_THRESHOLDS.map((t) => (
-                <tr key={t.codeKey}>
-                  <td className="py-3 pr-4">
-                    <div className="font-medium text-white">{t.metric}</div>
-                    <div className="font-mono text-[10px] text-[#7e8078]">{t.codeKey}</div>
-                  </td>
-                  <td className="py-3 pr-4 font-mono text-[11px] text-[#f5c527]">{t.value}</td>
-                  <td className="py-3 text-[#9a9c93]">{t.note}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-white/[0.08] text-[11px] font-medium text-[#8e9088]">
+                <tr>
+                  <th className="py-2.5 pr-4">Quality Indicator</th>
+                  <th className="py-2.5 pr-4">Required Limit</th>
+                  <th className="py-2.5">What It Checks</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+              </thead>
+              <tbody className="divide-y divide-white/[0.05]">
+                {GATE_THRESHOLDS.map((t) => (
+                  <tr key={t.codeKey}>
+                    <td className="py-3 pr-4">
+                      <div className="font-medium text-white">{t.metric}</div>
+                      <div className="font-mono text-[10px] text-[#7e8078]">{t.codeKey}</div>
+                    </td>
+                    <td className="py-3 pr-4 font-mono text-[11px] text-[#f5c527]">{t.value}</td>
+                    <td className="py-3 text-[#9a9c93]">{t.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      <CaveatBlock />
     </div>
   );
 }

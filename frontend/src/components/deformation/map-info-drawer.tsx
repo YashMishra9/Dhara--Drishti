@@ -4,7 +4,9 @@ import { Eye, EyeOff, Layers } from "lucide-react";
 import type { CityProfile, DelhiB0RasterMeta } from "@/lib/data/types";
 import type { DeformationLayerState } from "@/components/deformation/deformation-map";
 import { CopyChip } from "@/components/ui/copy-chip";
-import { Eyebrow, SubtleNote } from "@/components/ui/badge";
+import { Eyebrow } from "@/components/ui/badge";
+import { CaveatBlock } from "@/components/ui/caveat-block";
+import { useReadingMode } from "@/lib/mode-context";
 import { cn, formatNumber } from "@/lib/utils";
 
 export function MapInfoDrawer({
@@ -20,6 +22,7 @@ export function MapInfoDrawer({
   onChangeLayers: (updater: (prev: DeformationLayerState) => DeformationLayerState) => void;
   basemapFallback: boolean;
 }) {
+  const { isAdvanced } = useReadingMode();
   const isDelhi = city.cityId === "delhi_ncr";
 
   return (
@@ -106,10 +109,26 @@ export function MapInfoDrawer({
                     className="h-3 w-3 shrink-0 rounded-sm border border-white/20"
                     style={{ backgroundColor: b.hex }}
                   />
-                  <span className="truncate font-mono text-[#e5e6df]">{b.label}</span>
+                  <span className="truncate font-mono text-[#e5e6df]">
+                    {isAdvanced ? b.label : `${b.label}`}
+                  </span>
                 </div>
                 <span className="shrink-0 font-mono text-[10px] text-[#8e9088] tabular-nums">
-                  {b.isNoiseFloor ? "Noise floor" : `${formatNumber(b.pixelCount)} px`}
+                  {b.isNoiseFloor
+                    ? "Noise floor"
+                    : isAdvanced
+                    ? `${formatNumber(b.pixelCount)} px`
+                    : b.id === "neg_severe"
+                    ? "Fast away"
+                    : b.id === "neg_hotspot"
+                    ? "Strong away"
+                    : b.id === "neg_mild"
+                    ? "Mild away"
+                    : b.id === "pos_mild"
+                    ? "Mild toward"
+                    : b.id === "pos_hotspot"
+                    ? "Strong toward"
+                    : "Fast toward"}
                 </span>
               </div>
             ))}
@@ -196,55 +215,86 @@ export function MapInfoDrawer({
           <div className="flex items-center justify-between rounded-full bg-white/[0.07] px-3 py-1.5 text-xs text-white">
             <span className="flex items-center gap-2">
               <Eye className="h-3.5 w-3.5 text-[#f5c527]" />
-              <span>B0 LOS Velocity (Base Layer)</span>
+              <span>{isAdvanced ? "B0 LOS Velocity (Base Layer)" : "Ground Movement Rate (Base)"}</span>
             </span>
             <span className="font-mono text-[10px] text-[#6ed491]">Primary</span>
           </div>
           <LayerRow
-            label="Velocity Uncertainty (1σ mm/yr)"
+            label={
+              isAdvanced
+                ? "Velocity Uncertainty (1σ mm/yr)"
+                : "Measurement Reliability (±1σ)"
+            }
             checked={layers.uncertainty}
             disabled={!isDelhi}
             onToggle={() => onChangeLayers((p) => ({ ...p, uncertainty: !p.uncertainty }))}
           />
+          {isAdvanced && (
+            <>
+              <LayerRow
+                label="Temporal Coherence (≥ 0.70)"
+                checked={layers.temporalCoherence}
+                disabled={!isDelhi}
+                onToggle={() =>
+                  onChangeLayers((p) => ({ ...p, temporalCoherence: !p.temporalCoherence }))
+                }
+              />
+              <LayerRow
+                label="Valid Pixel Quality Mask"
+                checked={layers.mask}
+                disabled={!isDelhi}
+                onToggle={() => onChangeLayers((p) => ({ ...p, mask: !p.mask }))}
+              />
+            </>
+          )}
           <LayerRow
-            label="Temporal Coherence (≥ 0.70)"
-            checked={layers.temporalCoherence}
+            label={isAdvanced ? "NCR District Boundaries (ODbL-1.0)" : "NCR District Boundaries"}
+            checked={layers.districts}
             disabled={!isDelhi}
-            onToggle={() =>
-              onChangeLayers((p) => ({ ...p, temporalCoherence: !p.temporalCoherence }))
+            onToggle={() => onChangeLayers((p) => ({ ...p, districts: !p.districts }))}
+          />
+          {isAdvanced && (
+            <LayerRow
+              label="Delhi Municipal Wards (CC-BY-SA)"
+              note="Off default"
+              checked={layers.wards}
+              disabled={!isDelhi}
+              onToggle={() => onChangeLayers((p) => ({ ...p, wards: !p.wards }))}
+            />
+          )}
+          <LayerRow
+            label={
+              isAdvanced
+                ? "Derived LOS Hotspot Outlines"
+                : "Observed Hotspot Zones"
             }
-          />
-          <LayerRow
-            label="Valid Pixel Quality Mask"
-            checked={layers.mask}
-            disabled={!isDelhi}
-            onToggle={() => onChangeLayers((p) => ({ ...p, mask: !p.mask }))}
-          />
-          <LayerRow
-            label="Derived LOS Hotspot Outlines"
             checked={layers.hotspots}
             disabled={!isDelhi}
             onToggle={() => onChangeLayers((p) => ({ ...p, hotspots: !p.hotspots }))}
           />
           <LayerRow
-            label="Locked Reference Point"
+            label={isAdvanced ? "Locked Reference Point" : "Zero-Motion Reference Anchor"}
             checked={layers.referencePoint}
             disabled={!isDelhi}
             onToggle={() => onChangeLayers((p) => ({ ...p, referencePoint: !p.referencePoint }))}
           />
-          <LayerRow
-            label="Study Evaluation Box (AOI)"
-            checked={layers.aoi}
-            onToggle={() => onChangeLayers((p) => ({ ...p, aoi: !p.aoi }))}
-          />
-          <LayerRow
-            label="Published Studies / DELH GNSS"
-            note="Off default"
-            checked={layers.literatureAnchors}
-            onToggle={() =>
-              onChangeLayers((p) => ({ ...p, literatureAnchors: !p.literatureAnchors }))
-            }
-          />
+          {isAdvanced && (
+            <>
+              <LayerRow
+                label="Study Evaluation Box (AOI)"
+                checked={layers.aoi}
+                onToggle={() => onChangeLayers((p) => ({ ...p, aoi: !p.aoi }))}
+              />
+              <LayerRow
+                label="Published Studies / DELH GNSS"
+                note="Off default"
+                checked={layers.literatureAnchors}
+                onToggle={() =>
+                  onChangeLayers((p) => ({ ...p, literatureAnchors: !p.literatureAnchors }))
+                }
+              />
+            </>
+          )}
         </div>
 
         <div className="mt-4">
@@ -269,14 +319,15 @@ export function MapInfoDrawer({
         </div>
       </section>
 
-      {/* 4. Scientific Reprojection & Caveats */}
+      {/* 4. Fixed Caveats + Boundary Licenses */}
       <section className="space-y-3 px-6 py-5">
-        <SubtleNote tone="warning">
-          <strong>Validation Grade {rasterMeta.validation_grade}:</strong> No GNSS vertical truth
-          station overlaps 2021–2022 (`DELH` began late 2023). Visual overlay uses{" "}
+        <CaveatBlock compact />
+        <p className="text-[10px] leading-relaxed text-[#7e8078]">
+          Boundaries: geoBoundaries IND ADM2 (ODbL-1.0) &amp; DataMeet Delhi Wards
+          (CC-BY-SA-2.5-IN). Imagery: Copernicus Sentinel-1 (ESA). Overlay uses{" "}
           <span className="font-mono">EPSG:4326</span> nearest-neighbor resampling directly from{" "}
-          <span className="font-mono">velocity_los_mmyr.tif</span> without interpolation.
-        </SubtleNote>
+          <span className="font-mono">velocity_los_mmyr.tif</span>.
+        </p>
       </section>
     </aside>
   );

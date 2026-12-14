@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "@/components/ui/logo-mark";
+import { useReadingMode } from "@/lib/mode-context";
 
 export const NAV_ITEMS = [
   { href: "/dashboard", label: "Overview" },
@@ -27,6 +28,7 @@ export function TopNav({
   const pathname = usePathname();
   const normalized = pathname === "/" ? "/dashboard" : pathname;
   const onMap = normalized === "/deformation";
+  const { mode, setMode } = useReadingMode();
 
   return (
     <>
@@ -43,7 +45,7 @@ export function TopNav({
               <div className="font-display text-xs font-extrabold uppercase tracking-[0.12em] text-[#f6f6f2]">
                 Dhara-Drishti
               </div>
-              <div className="mt-1 font-mono text-[10px] tracking-wider text-[#8e9088]">
+              <div className="mt-1 hidden font-mono text-[10px] tracking-wider text-[#8e9088] sm:block">
                 DELHI NCR · GROUND MONITOR
               </div>
             </div>
@@ -76,14 +78,50 @@ export function TopNav({
             })}
           </nav>
 
-          {/* Right Actions + Primary Contrast Pill CTA */}
-          <div className="flex shrink-0 items-center gap-3 whitespace-nowrap">
+          {/* Right Actions: Reading Mode Switch + Status + CTA */}
+          <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
+            <div
+              role="radiogroup"
+              aria-label="Interface reading mode"
+              title="Basic: plain language, core layers & fixed caveats. Advanced: full technical parameters, uncertainty layers, gate diagnostics & data exports."
+              className="inline-flex items-center rounded-full border border-white/[0.12] bg-[#191a17] p-0.5 text-[11px]"
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={mode === "basic"}
+                onClick={() => setMode("basic")}
+                className={cn(
+                  "rounded-full px-2.5 py-1 font-medium transition-colors",
+                  mode === "basic"
+                    ? "bg-[#f5c527] font-semibold text-[#121311]"
+                    : "text-[#9a9c93] hover:text-white"
+                )}
+              >
+                Basic
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={mode === "advanced"}
+                onClick={() => setMode("advanced")}
+                className={cn(
+                  "rounded-full px-2.5 py-1 font-medium transition-colors",
+                  mode === "advanced"
+                    ? "bg-white font-semibold text-[#121311]"
+                    : "text-[#9a9c93] hover:text-white"
+                )}
+              >
+                Advanced
+              </button>
+            </div>
+
             <span
               title="Saved snapshot (2026-12-14 00:24 IST): 61-date Delhi baseline completed in 7.69h; 7 of 8 D3 gate runs failed (D3-008 queued); 4-point B0 scaling compiled."
-              className="hidden items-center gap-2 whitespace-nowrap font-mono text-[11px] text-[#b7b9b2] xl:inline-flex"
+              className="hidden items-center gap-1.5 whitespace-nowrap font-mono text-[11px] text-[#b7b9b2] 2xl:inline-flex"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[#6ed491]" />
-              B0 DONE · 0/7 D3 PASS · 4-PT SCALING
+              B0 DONE · 0/7 GATE
             </span>
 
             <Link

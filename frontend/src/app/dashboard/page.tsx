@@ -5,6 +5,8 @@ import { PLAIN_GLOSSARY } from "@/lib/glossary";
 import { PipelineFlow } from "@/components/dashboard/pipeline-flow";
 import { Ph04ExperimentPanel } from "@/components/dashboard/ph04-experiment-panel";
 import { Eyebrow, SubtleNote } from "@/components/ui/badge";
+import { ModeIndicatorNote, ModeOnly } from "@/components/ui/mode-gate";
+import { CaveatBlock } from "@/components/ui/caveat-block";
 
 export default function DashboardPage() {
   const { ph04, stages, network } = dharaClient.getOverview();
@@ -48,6 +50,9 @@ export default function DashboardPage() {
 
         {/* Centered Editorial Headline + Pill CTAs */}
         <div className="relative z-10 mx-auto max-w-3xl text-center">
+          <div className="mb-3 flex justify-center">
+            <ModeIndicatorNote />
+          </div>
           <Eyebrow>SATELLITE GROUND MONITORING · PILOT: SOUTHWEST DELHI NCR</Eyebrow>
           <h1 className="mt-4 font-display text-3xl font-extrabold uppercase leading-[1.06] tracking-tight text-white sm:text-5xl">
             LAND SUBSIDENCE
@@ -273,7 +278,10 @@ export default function DashboardPage() {
           </Link>
         </div>
 
-        {/* Scientific Reality & Validation Disclosures */}
+        {/* Fixed Non-Collapsible Caveats (Report §6.4) */}
+        <CaveatBlock />
+
+        {/* Scientific Reality & Mode-Adapted Disclosures */}
         <div className="grid grid-cols-1 gap-8 border-t border-white/[0.08] pt-8 lg:grid-cols-2">
           <div className="space-y-3">
             <h3 className="text-base font-semibold text-white">
@@ -292,19 +300,31 @@ export default function DashboardPage() {
           </div>
 
           <div className="space-y-3">
-            <SubtleNote>
-              <strong>Baseline Complete · No Optimisation Passes Gate Yet:</strong> The 61-date
-              Delhi NCR baseline (<span className="font-mono">B0</span>) finished in 7.69 h CPU
-              (<span className="font-mono">934,462</span> valid px, peak{" "}
-              <span className="font-mono">-87.26 mm/yr LOS</span>, noise floor{" "}
-              <span className="font-mono">3.824 mm/yr</span>). All 7 evaluated budget shortcuts (
-              <span className="font-mono">D3-001..007</span>) currently{" "}
-              <strong>FAIL</strong> the locked quality gate (best speed{" "}
-              <span className="font-mono">D3-004</span> reaches only F1=0.495 vs 0.85 required;{" "}
-              <span className="font-mono">D3-007</span> failed in MintPy); 4-point stack scaling (
-              <span className="font-mono">N=15..61</span>) measured{" "}
-              <span className="font-mono">T ~ N^0.7654</span>.
-            </SubtleNote>
+            <ModeOnly mode="basic">
+              <SubtleNote>
+                <strong>What Works Today:</strong> Our full 61-date Southwest Delhi reference map
+                finished cleanly on laptop hardware, spotting concentrated sinking near the
+                Kapashera–Bijwasan corridor and steady uplift around Dwarka above the{" "}
+                <span className="font-mono">±3.82 mm/yr</span> noise limit. All 7 faster processing
+                shortcuts tested so far failed our accuracy check, so only full-detail reference
+                outputs are shown.
+              </SubtleNote>
+            </ModeOnly>
+            <ModeOnly mode="advanced">
+              <SubtleNote>
+                <strong>Baseline Complete · 0/7 D3 Shortcuts Pass Gate:</strong> The 61-date Delhi NCR
+                baseline (<span className="font-mono">B0</span>) finished in 7.69 h CPU (
+                <span className="font-mono">934,462</span> valid px, peak{" "}
+                <span className="font-mono">-87.26 mm/yr LOS</span>, noise floor{" "}
+                <span className="font-mono">3.824 mm/yr</span>). All 7 evaluated shortcuts (
+                <span className="font-mono">D3-001..007</span>) currently <strong>FAIL</strong>{" "}
+                the locked quality gate (fastest candidate{" "}
+                <span className="font-mono">D3-004</span> reaches only F1=0.495 vs 0.85 required;{" "}
+                <span className="font-mono">D3-007</span> failed in MintPy); 4-point stack scaling
+                (<span className="font-mono">N=15..61</span>) measured{" "}
+                <span className="font-mono">T ~ N^0.7654</span>.
+              </SubtleNote>
+            </ModeOnly>
             <SubtleNote tone="warning">
               <strong>LOS &amp; Validation Grade C Caveat:</strong> Velocities report motion along
               Pass 27 ascending <strong>Line-of-Sight</strong> (<span className="font-mono">mm/yr</span>

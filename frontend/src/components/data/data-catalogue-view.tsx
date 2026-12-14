@@ -12,6 +12,9 @@ import type {
 import { cn, formatBytes } from "@/lib/utils";
 import { CopyChip } from "@/components/ui/copy-chip";
 import { Eyebrow } from "@/components/ui/badge";
+import { useReadingMode } from "@/lib/mode-context";
+import { ModeIndicatorNote } from "@/components/ui/mode-gate";
+import { CaveatBlock } from "@/components/ui/caveat-block";
 
 type TabId = "epochs" | "inventories" | "gaps" | "aux";
 
@@ -28,6 +31,7 @@ export function DataCatalogueView({
   licsarFrames: LicsarFrameRecord[];
   ph04: Ph04BaselineState;
 }) {
+  const { isAdvanced } = useReadingMode();
   const [tab, setTab] = useState<TabId>("epochs");
   const [search, setSearch] = useState("");
   const [cityFilter, setCityFilter] = useState<string>("all");
@@ -77,15 +81,19 @@ export function DataCatalogueView({
   return (
     <div className="space-y-10">
       <section className="max-w-3xl space-y-2.5">
-        <Eyebrow>WHERE THE DATA CAME FROM · VERIFIED CHECKSUMS</Eyebrow>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Eyebrow>WHERE THE DATA CAME FROM · VERIFIED CHECKSUMS</Eyebrow>
+          <ModeIndicatorNote />
+        </div>
         <h1 className="font-display text-2xl font-extrabold uppercase tracking-tight text-white sm:text-4xl">
           SATELLITE DATA CATALOGUE
         </h1>
         <p className="text-sm leading-relaxed text-[#9a9c93]">
           All radar imagery comes from public European{" "}
           <strong className="font-medium text-white">Sentinel-1</strong> archives (Alaska Satellite
-          Facility and Copernicus). This page reads saved verification manifests so browsing never
-          interrupts computing jobs.
+          Facility and Copernicus). Administrative boundaries use{" "}
+          <strong className="font-medium text-white">geoBoundaries (ODbL-1.0)</strong> and{" "}
+          <strong className="font-medium text-white">DataMeet (CC-BY-SA-2.5-IN)</strong>.
         </p>
       </section>
 
@@ -202,17 +210,19 @@ export function DataCatalogueView({
               <thead className="sticky top-0 z-10 border-b border-white/[0.08] bg-[#121311] text-[11px] font-medium text-[#8e9088]">
                 <tr>
                   <th className="py-3 pr-4">Observation Date</th>
-                  <th className="py-3 pr-4">Orbit #</th>
-                  <th className="py-3 pr-4">Radar Strips (IW2 Bursts)</th>
-                  <th className="py-3 pr-4">Processing Status</th>
+                  {isAdvanced && <th className="py-3 pr-4">Orbit #</th>}
+                  <th className="py-3 pr-4">
+                    {isAdvanced ? "Radar Strips (IW2 Bursts)" : "Satellite Pass Window"}
+                  </th>
+                  <th className="py-3 pr-4">Status</th>
                   <th className="py-3 pr-4 text-right">Download Size</th>
-                  <th className="py-3">Orbit File Checksum (SHA-256)</th>
+                  {isAdvanced && <th className="py-3">Orbit File Checksum (SHA-256)</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.05]">
                 {filteredEpochs.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-6 text-center text-xs text-[#8e9088]">
+                    <td colSpan={isAdvanced ? 6 : 4} className="py-6 text-center text-xs text-[#8e9088]">
                       No observation dates match &ldquo;{search}&rdquo;.
                     </td>
                   </tr>
@@ -222,25 +232,37 @@ export function DataCatalogueView({
                       <td className="whitespace-nowrap py-3 pr-4 font-mono font-medium text-white tabular-nums">
                         {ep.date}
                       </td>
-                      <td className="py-3 pr-4 font-mono text-[#e5e6df] tabular-nums">
-                        {ep.absolute_orbit}
-                      </td>
+                      {isAdvanced && (
+                        <td className="py-3 pr-4 font-mono text-[#e5e6df] tabular-nums">
+                          {ep.absolute_orbit}
+                        </td>
+                      )}
                       <td className="py-3 pr-4 font-mono text-[11px]">
-                        <div className="text-[#e5e6df]">{ep.burst_1}</div>
-                        <div className="text-[#7e8078]">{ep.burst_2}</div>
+                        {isAdvanced ? (
+                          <>
+                            <div className="text-[#e5e6df]">{ep.burst_1}</div>
+                            <div className="text-[#7e8078]">{ep.burst_2}</div>
+                          </>
+                        ) : (
+                          <div className="text-[#d6d8cf]">
+                            Sentinel-1 Track 27 · 2 verified strips ({ep.date})
+                          </div>
+                        )}
                       </td>
                       <td className="py-3 pr-4 text-[11px] text-[#6ed491]">
-                        Downloaded · Aligned · Paired
+                        {isAdvanced ? "Downloaded · Aligned · Paired" : "Verified & Included"}
                       </td>
                       <td className="whitespace-nowrap py-3 pr-4 text-right font-mono tabular-nums text-[#e5e6df]">
                         {formatBytes(ep.asf_catalog_bytes)}
                       </td>
-                      <td className="py-3">
-                        <CopyChip
-                          value={ep.orbit_sha256}
-                          display={`${ep.orbit_sha256.slice(0, 12)}...`}
-                        />
-                      </td>
+                      {isAdvanced && (
+                        <td className="py-3">
+                          <CopyChip
+                            value={ep.orbit_sha256}
+                            display={`${ep.orbit_sha256.slice(0, 12)}...`}
+                          />
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}
@@ -408,6 +430,8 @@ export function DataCatalogueView({
           </div>
         )}
       </section>
+
+      <CaveatBlock />
     </div>
   );
 }

@@ -6,10 +6,14 @@ import { dharaClient } from "@/lib/data/client";
 import { PLAIN_GLOSSARY } from "@/lib/glossary";
 import { CopyChip } from "@/components/ui/copy-chip";
 import { Eyebrow, SubtleNote } from "@/components/ui/badge";
+import { useReadingMode } from "@/lib/mode-context";
+import { ModeIndicatorNote } from "@/components/ui/mode-gate";
+import { CaveatBlock } from "@/components/ui/caveat-block";
 import { RasterInspector } from "@/components/interferometry/raster-inspector";
 import { UnwrapComparison } from "@/components/interferometry/unwrap-comparison";
 
 export default function InterferometryPage() {
+  const { isAdvanced } = useReadingMode();
   const { previews, network, benchmarks } = dharaClient.getInterferometry();
   const [search, setSearch] = useState("");
   const [selectedPairId, setSelectedPairId] = useState(previews.meta.pair_id);
@@ -33,7 +37,10 @@ export default function InterferometryPage() {
     <div className="space-y-12">
       {/* Editorial Section Header */}
       <section className="max-w-3xl space-y-2.5">
-        <Eyebrow>RADAR PAIR IMAGES &amp; SATELLITE PAIR EXPLORER</Eyebrow>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Eyebrow>RADAR PAIR IMAGES &amp; SATELLITE PAIR EXPLORER</Eyebrow>
+          <ModeIndicatorNote />
+        </div>
         <h1 className="font-display text-2xl font-extrabold uppercase tracking-tight text-white sm:text-4xl">
           SENTINEL-1 INTERFEROMETRY
         </h1>
@@ -45,6 +52,33 @@ export default function InterferometryPage() {
           <strong className="font-medium text-white" title={PLAIN_GLOSSARY.phaseUnwrapping.summary}>Phase Unwrapping</strong> (turning repeating
           wave cycles into a smooth movement map) across all {network.nPairs} Delhi NCR pairs.
         </p>
+      </section>
+
+      {/* Plain-English "What You Are Looking At" Educational Strip */}
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="rounded-[20px] border border-white/[0.08] bg-[#191a17] p-4 text-xs">
+          <div className="font-semibold text-white">1. Interferogram (Wrapped Phase)</div>
+          <p className="mt-1.5 leading-relaxed text-[#9a9c93]">
+            Repeating phase bands between <span className="font-mono text-white">2021-01-03</span>{" "}
+            and <span className="font-mono text-white">2021-01-15</span>. Tighter color bands mark
+            stronger surface distance or height differences between those two passes.
+          </p>
+        </div>
+        <div className="rounded-[20px] border border-white/[0.08] bg-[#191a17] p-4 text-xs">
+          <div className="font-semibold text-white">2. Coherence (Signal Quality)</div>
+          <p className="mt-1.5 leading-relaxed text-[#9a9c93]">
+            Shows where the radar beam bounced back steadily. Bright green/yellow blocks highlight
+            concrete rooftops and roads; dark patches mark fields or water that changed too fast to
+            read clearly.
+          </p>
+        </div>
+        <div className="rounded-[20px] border border-white/[0.08] bg-[#191a17] p-4 text-xs">
+          <div className="font-semibold text-white">3. Unwrapped Phase</div>
+          <p className="mt-1.5 leading-relaxed text-[#9a9c93]">
+            Stitches wrapped wave cycles into a continuous map so later steps in MintPy can stack 230
+            pairs into yearly surface speeds.
+          </p>
+        </div>
       </section>
 
       {/* Main Optical Gallery + Right Metadata & Pair Rail */}
@@ -87,14 +121,18 @@ export default function InterferometryPage() {
                   <dt className="text-[#8e9088]">Satellite pass &amp; radar beam</dt>
                   <dd className="font-mono text-[#e5e6df]">Pass 27 (Asc) · IW2 · VV</dd>
                 </div>
-                <div className="flex justify-between py-2.5">
-                  <dt className="text-[#8e9088]">Radar burst strips</dt>
-                  <dd className="font-mono text-[#e5e6df]">027_056011 + 027_056012</dd>
-                </div>
-                <div className="flex justify-between py-2.5">
-                  <dt className="text-[#8e9088]">Pixel averaging &amp; check window</dt>
-                  <dd className="font-mono text-[#e5e6df]">9 × 3 · 5 × 5 px</dd>
-                </div>
+                {isAdvanced && (
+                  <>
+                    <div className="flex justify-between py-2.5">
+                      <dt className="text-[#8e9088]">Radar burst strips</dt>
+                      <dd className="font-mono text-[#e5e6df]">027_056011 + 027_056012</dd>
+                    </div>
+                    <div className="flex justify-between py-2.5">
+                      <dt className="text-[#8e9088]">Pixel averaging &amp; check window</dt>
+                      <dd className="font-mono text-[#e5e6df]">9 × 3 · 5 × 5 px</dd>
+                    </div>
+                  </>
+                )}
               </dl>
 
               {!isAnchorWithImages && (
@@ -193,8 +231,10 @@ export default function InterferometryPage() {
         syntheticScaling={benchmarks.syntheticScaling}
       />
 
-      {/* Coregistration Alignment QC Chips (moved from Ground Movement map per visual hierarchy) */}
-      <AlignmentQcSection />
+      {/* Coregistration Alignment QC Chips (Advanced Mode Technical Detail) */}
+      {isAdvanced && <AlignmentQcSection />}
+
+      <CaveatBlock />
     </div>
   );
 }
