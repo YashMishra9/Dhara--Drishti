@@ -1,4 +1,5 @@
 import localitiesRaw from "@/../public/data/delhi_ncr_localities.json";
+import timeseriesRaw from "@/../public/data/delhi_b0_timeseries.json";
 import d3007Raw from "@/data/verified/ph07_d3_007_record.json";
 import gateSnapshotRaw from "@/data/verified/ph07_gate_verdict_snapshot.json";
 import scalingRaw from "@/data/verified/ph07_scaling_snapshot.json";
@@ -17,7 +18,25 @@ interface LocalityEntry {
   timeseries_key: string | null;
 }
 
+interface HotspotSeriesEntry {
+  id: string;
+  label: string;
+  class: string;
+  valid_px: number;
+  median_vel_mmyr: number;
+  mean_vel_mmyr: number;
+  peak_neg_mmyr: number;
+  peak_pos_mmyr: number;
+  median_std_mmyr: number;
+  median_tcoh: number;
+  series_mean_mm: number[];
+  r2_linear?: number;
+}
+
 const LOCALITIES = localitiesRaw as LocalityEntry[];
+const HOTSPOT_TS = (
+  timeseriesRaw as { hotspots?: Record<string, HotspotSeriesEntry> }
+).hotspots ?? {};
 
 const LOCALITY_ALIASES: Record<string, string> = {
   noida: "DIST_GAUTAM_BUDDHA_NAGAR",
@@ -26,22 +45,25 @@ const LOCALITY_ALIASES: Record<string, string> = {
   "vasant kunj": "WARD_171",
   "rk puram": "WARD_167",
   "r k puram": "WARD_167",
+  janakpuri: "WARD_117",
+  "janak puri": "WARD_117",
   "igi airport": "LOC_IGI",
   airport: "LOC_IGI",
+  samalkha: "LOC_IGI",
   "reference point": "LOC_REF_PT",
   "ref point": "LOC_REF_PT",
   kapashera: "NEG-01",
-  "dwarka sector": "LOC_DWARKA_SEC",
+  bijwasan: "NEG-01",
+  "mayur vihar": "NEG-02",
+  khoda: "NEG-02",
+  dwarka: "POS-01",
+  "dwarka sector 21": "LOC_DWARKA_21",
 };
 
 function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/**
- * Word/phrase boundary matcher so short tokens like "sar", "plan", "well", "mode", "delh"
- * never false-trigger inside words like "Sarita Vihar", "explanation", "how well", or "Delhi".
- */
 function hasPhrase(q: string, phrases: readonly string[]): boolean {
   return phrases.some((phrase) => {
     const clean = phrase.trim().toLowerCase();
@@ -67,12 +89,11 @@ function findMatchingLocalities(q: string): LocalityEntry[] {
   for (const [alias, id] of Object.entries(LOCALITY_ALIASES)) {
     if (normQNoDash.includes(` ${alias} `)) {
       const found = LOCALITIES.find((l) => l.id === id);
-      if (found) matches.push({ item: found, score: alias.length + 10 });
+      if (found) matches.push({ item: found, score: alias.length + 12 });
     }
   }
 
   for (const loc of LOCALITIES) {
-    // Explicit hotspot IDs like NEG-01, POS-01
     if (/^(neg|pos)-\d+$/i.test(loc.id)) {
       const idRe = new RegExp(`(^|[^a-z0-9])${escapeRegExp(loc.id)}([^a-z0-9]|$)`, "i");
       if (idRe.test(q)) {
@@ -85,7 +106,6 @@ function findMatchingLocalities(q: string): LocalityEntry[] {
       .replace(/\bsub los\b|\buplift los\b|\bhotspot\b|\buplift zone\b|\bsubsidence core\b/g, "")
       .trim();
 
-    // Skip ultra-generic single district tokens unless mentioned explicitly with full phrasing
     if (!cleanName || cleanName.length < 4) continue;
     if (["east", "west", "north", "south", "central"].includes(cleanName)) {
       if (normQNoDash.includes(` ${cleanName} delhi `)) {
@@ -99,7 +119,6 @@ function findMatchingLocalities(q: string): LocalityEntry[] {
     }
   }
 
-  // Deduplicate by id keeping best match
   const seen = new Set<string>();
   return matches
     .sort((a, b) => b.score - a.score)
@@ -117,30 +136,48 @@ function formatLocalityReply(loc: LocalityEntry): string {
     return [
       `**${loc.name}** (*${loc.subtitle}*):`,
       `- **0 valid masked pixels** intersect this area in our 61-epoch Delhi NCR B0 radar coverage.`,
-      `- Either it falls outside our Southwest-centered Pass 27 IW2 bounding corridor or dense vegetation/water lowered temporal coherence below \`0.70\`. No interpolated measurements are shown.`,
+      `- Either it lies outside our Southwest-centered Pass 27 IW2 bounding corridor or vegetation/water reduced temporal coherence below \`0.70\`. No interpolated values are shown.`,
     ].join("\n");
   }
 
+  const tsEntry = loc.timeseries_key ? HOTSPOT_TS[loc.timeseries_key] : undefined;
+  const isPositiveCluster = loc.id.startsWith("POS-") || tsEntry?.class === "uplift_los";
   const vel = loc.median_vel_mmyr;
   const withinNoise = Math.abs(vel) < 3.8236;
-  const directionNote = withinNoise
-    ? `Its median rate (\`${fmtSigned(vel)} mm/yr\`) sits inside the map's quiet-area noise floor (\`±3.824 mm/yr\`), meaning the overall area is indistinguishable from background radar/atmospheric noise.`
-    : vel < 0
-    ? `Overall median motion is **away from** the ascending Pass 27 satellite beam (\`${fmtSigned(vel)} mm/yr\`), consistent with downward settling or eastward horizontal motion.`
-    : `Overall median motion is slow **toward** the ascending Pass 27 satellite beam (\`${fmtSigned(vel)} mm/yr\`).`;
 
-  const localizedPocketNote =
-    loc.peak_neg_mmyr !== null && loc.peak_neg_mmyr <= -11.4707 && Math.abs(vel) < 11.4707
-      ? `- **Localized extreme pixel inside boundary:** Peak negative pixel reaches \`${loc.peak_neg_mmyr.toFixed(2)} mm/yr\` LOS; verify on \`/deformation\` whether that reflects a narrow localized hotspot or edge pixels rather than area-wide subsidence.`
-      : loc.peak_neg_mmyr !== null
-      ? `- **Strongest negative pixel inside boundary:** \`${loc.peak_neg_mmyr.toFixed(2)} mm/yr\` LOS.`
-      : null;
+  const directionNote = withinNoise
+    ? `Its median rate (\`${fmtSigned(vel)} mm/yr\`) sits inside the map's quiet-area noise floor (\`±3.824 mm/yr\`), so area-wide motion is indistinguishable from background noise.`
+    : vel < 0
+    ? `Overall median motion is **away from** the ascending Pass 27 satellite beam (\`${fmtSigned(vel)} mm/yr\`), consistent with surface settling or eastward horizontal motion.`
+    : `Overall median motion is **toward** the ascending Pass 27 satellite beam (\`${fmtSigned(vel)} mm/yr\`, consistent with slight uplift/rebound or westward shift).`;
+
+  let extremeLine: string | null = null;
+  if (isPositiveCluster && tsEntry) {
+    extremeLine = `- **Peak positive LOS pixel:** \`+${tsEntry.peak_pos_mmyr.toFixed(2)} mm/yr\` (2-year H5 cumulative \`${fmtSigned(
+      tsEntry.series_mean_mm[tsEntry.series_mean_mm.length - 1],
+      1
+    )} mm\`, median coherence \`${tsEntry.median_tcoh.toFixed(3)}\`).`;
+  } else if (tsEntry && loc.kind === "hotspot") {
+    extremeLine = `- **Peak negative LOS pixel:** \`${tsEntry.peak_neg_mmyr.toFixed(2)} mm/yr\` (2-year H5 cumulative \`${fmtSigned(
+      tsEntry.series_mean_mm[tsEntry.series_mean_mm.length - 1],
+      1
+    )} mm\`, median coherence \`${tsEntry.median_tcoh.toFixed(3)}\`).`;
+  } else if (loc.peak_neg_mmyr !== null) {
+    if (loc.peak_neg_mmyr < 0) {
+      extremeLine =
+        loc.peak_neg_mmyr <= -11.4707 && Math.abs(vel) < 11.4707
+          ? `- **Localized negative pocket inside boundary:** Strongest negative pixel reaches \`${loc.peak_neg_mmyr.toFixed(2)} mm/yr\` LOS; inspect \`/deformation\` to see whether it is a compact local pocket rather than district-wide sinking.`
+          : `- **Strongest negative pixel inside boundary:** \`${loc.peak_neg_mmyr.toFixed(2)} mm/yr\` LOS.`;
+    } else {
+      extremeLine = `- **Minimum pixel inside boundary:** \`+${loc.peak_neg_mmyr.toFixed(2)} mm/yr\` LOS (no negative/away pixels detected inside boundary).`;
+    }
+  }
 
   return [
     `**${loc.name}** (*${loc.subtitle}* — Verified 2021–2022 B0 Result):`,
     `- **Median LOS velocity:** \`${fmtSigned(vel)} mm/yr\` (${loc.valid_px.toLocaleString("en-US")} valid masked UTM pixels, formal 1σ fit uncertainty \`±${(loc.median_std_mmyr ?? 0).toFixed(2)} mm/yr\`)`,
-    localizedPocketNote,
-    `- **Interpretation & Caveat:** ${directionNote} Single-geometry LOS rates are never automatically confirmed vertical subsidence without descending-track decomposition.`,
+    extremeLine,
+    `- **Interpretation & Caveat:** ${directionNote} Single-geometry LOS rates are never automatically confirmed pure vertical subsidence without descending-track decomposition.`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -153,7 +190,7 @@ function formatSelectedAreaSection(pageContext: ChatPageContext): string | null 
   if (area.validPixels === 0 || area.kind === "empty_nodata") {
     return [
       `**Currently Selected Area — ${area.name}:**`,
-      `- **0 valid masked pixels:** Surface coherence over this selection dropped below \`0.70\` (e.g., water, crops, or trees), so B0 intentionally masks it out rather than inventing values.`,
+      `- **0 valid masked pixels:** Surface coherence over this selection dropped below \`0.70\` (e.g., water, crops, or trees), so B0 masks it out rather than inventing measurements.`,
     ].join("\n");
   }
 
@@ -165,7 +202,7 @@ function formatSelectedAreaSection(pageContext: ChatPageContext): string | null 
       : withinNoise
       ? "Within the `±3.824 mm/yr` quiet-area noise floor — indistinguishable from background noise."
       : vel < 0
-      ? "Negative LOS (moving **away** from ascending Pass 27 beam — consistent with subsidence or eastward horizontal motion, NOT confirmed vertical subsidence alone)."
+      ? "Negative LOS (moving **away** from ascending Pass 27 beam — consistent with subsidence or eastward horizontal motion, NOT confirmed pure vertical subsidence alone)."
       : "Positive LOS (moving **toward** ascending Pass 27 beam — consistent with uplift/rebound or westward horizontal motion).";
 
   return [
@@ -191,66 +228,78 @@ function formatSelectedAreaSection(pageContext: ChatPageContext): string | null 
     .join("\n");
 }
 
-function findSpecificExperimentReply(q: string): string | null {
-  const d3Match = q.match(/\bd3[-\s]?0*([1-8])\b/i);
-  if (d3Match) {
-    const expId = `D3-00${d3Match[1]}`;
-    if (expId === "D3-007") {
-      const hours = (d3007Raw.compute_wall_sec / 3600).toFixed(2);
-      return [
-        `**Experiment D3-007 (\`pre_unwrap_coherence_min = 0.25\`) — Gate Verdict: \`FAIL\`**`,
-        `- **Runtime:** \`${Math.round(d3007Raw.compute_wall_sec).toLocaleString("en-US")} s\` (\`${hours} h\`, \`+71.3%\` **slower** than warm B0's \`16,262 s\`!), \`${d3007Raw.peak_rss_gb.toFixed(2)} GB\` peak RAM.`,
-        `- **Why it failed:** ${d3007Raw.error_summary}`,
-      ].join("\n");
-    }
-    if (expId === "D3-008") {
-      return [
-        `**Experiment D3-008 (\`pre_unwrap_coherence_min = 0.45\`) — Status: \`QUEUED / PAUSED\`**`,
-        `- Paused early at \`24/230\` pairs on WSL2. Expected to encounter even stronger SNAPHU connected-component fragmentation than \`D3-007\` (\`0.25\`).`,
-      ].join("\n");
-    }
-
-    const run = gateSnapshotRaw.runs.find((r) => r.experiment_id === expId);
-    if (run) {
-      const qMetrics = run.output_quality_vs_b0;
-      const cost = run.computational_cost;
-      const failed = run.failed_rules.length > 0 ? run.failed_rules.join(", ") : "none";
-      const deltaPct = cost.compute_time_delta_pct_vs_b0;
-      const wallLabel =
-        cost.compute_wall_sec !== null && cost.compute_wall_sec !== undefined
-          ? `\`${Math.round(cost.compute_wall_sec).toLocaleString("en-US")} s\``
-          : "unavailable";
-      const deltaLabel =
-        deltaPct !== null && deltaPct !== undefined
-          ? ` (${deltaPct > 0 ? "+" : ""}${deltaPct.toFixed(1)}% vs warm B0)`
-          : "";
-      const rssLabel =
-        cost.peak_rss_gb !== null && cost.peak_rss_gb !== undefined
-          ? `, \`${cost.peak_rss_gb.toFixed(2)} GB\` peak RAM`
-          : "";
-      return [
-        `**Experiment ${run.experiment_id} — Gate Verdict: \`${run.gate_verdict}\`**`,
-        `- **Changed setting:** \`${JSON.stringify(run.varied_parameters)}\``,
-        `- **Post-coreg compute time:** ${wallLabel}${deltaLabel}${rssLabel}.`,
-        run.status === "COMPLETED" && qMetrics.rmse_mmyr !== null
-          ? `- **Quality vs B0:** Coverage \`${qMetrics.valid_pixel_retention_pct?.toFixed(1)}%\`, RMSE \`${qMetrics.rmse_mmyr.toFixed(2)} mm/yr\` (limit \`<= 6.69\`), Bias \`${fmtSigned(qMetrics.bias_mmyr)} mm/yr\`, Spatial \`r = ${qMetrics.spatial_corr_block_pearson?.toFixed(3)}\`, Hotspot \`F1 = ${qMetrics.hotspot_f1?.toFixed(3)}\` (limit \`>= 0.85\`).`
-          : `- **Execution stopped:** Status \`${run.status}\` before deformation map completion.`,
-        `- **Failed DEC-12 gate rules:** \`${failed}\`.`,
-      ].join("\n");
-    }
+function formatSingleExperiment(expId: string): string | null {
+  if (expId === "D3-007") {
+    const hours = (d3007Raw.compute_wall_sec / 3600).toFixed(2);
+    return [
+      `**Experiment D3-007 (\`pre_unwrap_coherence_min = 0.25\`) — Gate Verdict: \`FAIL\`**`,
+      `- **Runtime:** \`${Math.round(d3007Raw.compute_wall_sec).toLocaleString("en-US")} s\` (\`${hours} h\`, \`+71.3%\` **slower** than warm B0's \`16,262 s\`), \`${d3007Raw.peak_rss_gb.toFixed(2)} GB\` peak RAM.`,
+      `- **Why it failed:** ${d3007Raw.error_summary}`,
+    ].join("\n");
+  }
+  if (expId === "D3-008") {
+    return [
+      `**Experiment D3-008 (\`pre_unwrap_coherence_min = 0.45\`) — Status: \`QUEUED / PAUSED\`**`,
+      `- Paused early at \`24/230\` pairs on WSL2. Expected to encounter even stronger SNAPHU connected-component fragmentation than \`D3-007\` (\`0.25\`).`,
+    ].join("\n");
   }
 
-  const scalingMatch = q.match(/\bb0[-\s]?(n15|n30|n45|n61)\b/i);
-  if (scalingMatch) {
-    const label = `B0-${scalingMatch[1].toUpperCase()}`;
-    const pt = scalingRaw.points.find((p) => p.label.toUpperCase().startsWith(label));
-    if (pt) {
-      return [
-        `**${pt.label} (${pt.n_epochs} epochs / ${pt.n_pairs} pairs — Scaling Study Evidence):**`,
-        `- **Post-coreg compute:** \`${Math.round(pt.compute_wall_sec).toLocaleString("en-US")} s\`, Peak RAM \`${pt.peak_rss_gb.toFixed(2)} GB\`, Peak scratch \`${pt.peak_scratch_gb.toFixed(2)} GB\`.`,
-        `- **Important framing:** Subset runs measure how runtime scales with stack length (\`T ~ N^0.7654\`) rather than representing a passing optimisation shortcut.`,
-      ].join("\n");
-    }
+  const run = gateSnapshotRaw.runs.find((r) => r.experiment_id === expId);
+  if (!run) return null;
+
+  const qMetrics = run.output_quality_vs_b0;
+  const cost = run.computational_cost;
+  const failed = run.failed_rules.length > 0 ? run.failed_rules.join(", ") : "none";
+  const deltaPct = cost.compute_time_delta_pct_vs_b0;
+  const wallLabel =
+    cost.compute_wall_sec !== null && cost.compute_wall_sec !== undefined
+      ? `\`${Math.round(cost.compute_wall_sec).toLocaleString("en-US")} s\``
+      : "unavailable";
+  const deltaLabel =
+    deltaPct !== null && deltaPct !== undefined
+      ? ` (${deltaPct > 0 ? "+" : ""}${deltaPct.toFixed(1)}% vs warm B0)`
+      : "";
+  const rssLabel =
+    cost.peak_rss_gb !== null && cost.peak_rss_gb !== undefined
+      ? `, \`${cost.peak_rss_gb.toFixed(2)} GB\` peak RAM`
+      : "";
+
+  return [
+    `**Experiment ${run.experiment_id} — Gate Verdict: \`${run.gate_verdict}\`**`,
+    `- **Setting:** \`${JSON.stringify(run.varied_parameters)}\``,
+    `- **Post-coreg compute time:** ${wallLabel}${deltaLabel}${rssLabel}.`,
+    run.status === "COMPLETED" && qMetrics.rmse_mmyr !== null
+      ? `- **Quality vs B0:** Coverage \`${qMetrics.valid_pixel_retention_pct?.toFixed(1)}%\`, RMSE \`${qMetrics.rmse_mmyr.toFixed(2)} mm/yr\` (limit \`<= 6.69\`), Bias \`${fmtSigned(qMetrics.bias_mmyr)} mm/yr\`, Spatial \`r = ${qMetrics.spatial_corr_block_pearson?.toFixed(3)}\`, Hotspot \`F1 = ${qMetrics.hotspot_f1?.toFixed(3)}\` (limit \`>= 0.85\`).`
+      : `- **Execution stopped:** Status \`${run.status}\` before deformation map completion.`,
+    `- **Failed DEC-12 gate rules:** \`${failed}\`.`,
+  ].join("\n");
+}
+
+function findSpecificExperimentReply(q: string): string | null {
+  const d3Matches = [...q.matchAll(/\bd3[-\s]?0*([1-8])\b/gi)];
+  if (d3Matches.length > 0) {
+    const ids = Array.from(new Set(d3Matches.map((m) => `D3-00${m[1]}`))).slice(0, 2);
+    const blocks = ids.map(formatSingleExperiment).filter((x): x is string => Boolean(x));
+    if (blocks.length > 0) return blocks.join("\n\n");
+  }
+
+  const scalingMatches = [...q.matchAll(/\bb0[-\s]?(n15|n30|n45|n61)\b/gi)];
+  if (scalingMatches.length > 0) {
+    const labels = Array.from(
+      new Set(scalingMatches.map((m) => `B0-${m[1].toUpperCase()}`))
+    ).slice(0, 2);
+    const blocks = labels
+      .map((label) => {
+        const pt = scalingRaw.points.find((p) => p.label.toUpperCase().startsWith(label));
+        if (!pt) return null;
+        return [
+          `**${pt.label} (${pt.n_epochs} epochs / ${pt.n_pairs} pairs — Scaling Study Evidence):**`,
+          `- **Post-coreg compute:** \`${Math.round(pt.compute_wall_sec).toLocaleString("en-US")} s\`, Peak RAM \`${pt.peak_rss_gb.toFixed(2)} GB\`, Peak scratch \`${pt.peak_scratch_gb.toFixed(2)} GB\`.`,
+          `- **Important framing:** Subset runs measure how runtime scales with stack length (\`T ~ N^0.7654\`) rather than representing an optimisation speedup.`,
+        ].join("\n");
+      })
+      .filter((x): x is string => Boolean(x));
+    if (blocks.length > 0) return blocks.join("\n\n");
   }
 
   return null;
@@ -271,11 +320,15 @@ function buildPendingCityHonesty(cityName: string): string {
   ].join("\n");
 }
 
-/**
- * Precision word-boundary + entity-backed QA synthesizer for Ask Dhara.
- * Resolves exact 348 Delhi NCR localities, D3-001..008 / B0-N45 records, specific InSAR concepts,
- * and route context without false substring hijacking.
- */
+function buildDelhiResultsSummary(): string {
+  return [
+    `**Verified Delhi NCR 61-Epoch Findings (\`2021-01-03\` to \`2022-12-24\`):**`,
+    `- **Overall City Picture:** Across \`934,462\` valid masked urban pixels (\`24.32%\` of the box at \`38.71 m\` UTM resolution), \`42.5%\` (\`397,059\` px) fall within the \`±3.824 mm/yr\` quiet noise floor, \`47.8%\` (\`446,277\` px) show mild positive shift (\`+3.82 to +11.47 mm/yr\`), and \`1.2%\` (\`11,211\` px) show fast negative-LOS motion below \`-11.47 mm/yr\`.`,
+    `- **Fastest Negative-LOS Corridors (\`24\` clusters):** Largest sustained cluster is **\`NEG-01\` (Kapashera–Bijwasan: \`1,895\` px / \`2.84 km²\`, median \`-35.5 mm/yr\`, peak \`-83.92 mm/yr\`, \`-76.7 mm\` 2-yr cumulative)**. Sharpest single pixel on the grid reaches **\`-87.26 mm/yr\`** inside **\`NEG-02\`** (East Delhi / Khoda–Vasundhara border near Gautam Buddha Nagar, median \`-31.29 mm/yr\`).`,
+    `- **Positive-LOS Zones (\`25\` clusters):** Led by **\`POS-01\` (Dwarka Sector 9–12: \`+14.28 mm/yr\` UTM median / \`+14.32 mm/yr\` H5, \`+21.8 mm\` 2-yr shift)**. Reminder: single-track ascending LOS motion is not automatically pure vertical subsidence (\`Grade C\` zero-GNSS overlap).`,
+  ].join("\n");
+}
+
 export function buildGroundedReply(
   rawQuery: string,
   history: ChatHistoryTurn[],
@@ -301,18 +354,57 @@ export function buildGroundedReply(
     "explain this",
     "what does this",
     "about this",
+    "tell me more",
+    "explain more",
+    "why?",
+    "why did it fail",
   ]);
 
   // 1. Unsupported live predictions / real-time alerts / pending city velocity requests
-  if (hasPhrase(q, ["kolkata", "ahmedabad"]) && hasPhrase(q, ["velocity", "map", "maps", "rate", "rates", "subsidence", "sinking", "moving", "data", "result", "results"])) {
+  if (
+    hasPhrase(q, ["kolkata", "ahmedabad"]) &&
+    hasPhrase(q, [
+      "velocity",
+      "map",
+      "maps",
+      "rate",
+      "rates",
+      "subsidence",
+      "sinking",
+      "moving",
+      "data",
+      "result",
+      "results",
+      "why not",
+      "why isn",
+      "missing",
+    ])
+  ) {
     const parts: string[] = [];
     if (hasPhrase(q, ["kolkata"])) parts.push(buildPendingCityHonesty("kolkata"));
     if (hasPhrase(q, ["ahmedabad"])) parts.push(buildPendingCityHonesty("ahmedabad"));
-    parts.push("Today, only the **Delhi NCR 61-epoch B0 baseline** has verified velocity, uncertainty, and time-series maps.");
+    parts.push(
+      "Today, only the **Delhi NCR 61-epoch B0 baseline** has verified velocity, uncertainty, and time-series maps."
+    );
     return parts.join("\n\n");
   }
 
-  if (hasPhrase(q, ["real-time", "realtime", "alert", "alerts", "notification", "predict", "prediction", "forecast", "2027", "ai score", "risk score"])) {
+  if (
+    hasPhrase(q, [
+      "real-time",
+      "realtime",
+      "alert",
+      "alerts",
+      "notification",
+      "predict",
+      "prediction",
+      "forecast",
+      "2027",
+      "future subsidence",
+      "ai score",
+      "risk score",
+    ])
+  ) {
     return [
       `Dhara-Drishti does **not** provide real-time alerts, future movement forecasts, or synthetic "AI risk scores".`,
       `- **Observation window:** Our verified Delhi NCR dataset covers historical acquisitions from \`2021-01-03\` to \`2022-12-24\` (\`61\` Sentinel-1 epochs; \`Validation Grade C\`).`,
@@ -331,14 +423,14 @@ export function buildGroundedReply(
     return [
       `I am **Ask Dhara**, Dhara-Drishti's grounded research assistant. ${pageNote}${selectedNote}`,
       `Try asking about:`,
-      `- **Any Delhi NCR Place:** e.g. *"Is Sarita Vihar sinking?"*, *"Check Gurugram"*, *"Dwarka POS-01"*, or *"Noida"* (\`348\` indexed districts, wards & hotspots)`,
-      `- **Maps & Science:** How to read the map, LOS velocity vs vertical subsidence, coherence, uncertainty & \`Grade C\` limits`,
-      `- **Experiments & Compute:** Specific runs like \`D3-004\`, \`D3-007\`, \`B0-N45\`, or *"Why did optimisation experiments fail?"*`,
+      `- **Delhi NCR Results & Any Place:** e.g. *"Is Delhi sinking?"*, *"Is Sarita Vihar sinking?"*, *"Dwarka"*, *"Noida"*, or *"Gurgaon"* (\`348\` indexed districts, wards & hotspots)`,
+      `- **Maps & Science:** *"How do I read the deformation map?"*, *"Why are parts of the map blank?"*, or *"What does LOS velocity mean?"*`,
+      `- **Experiments & Compute:** *"Why did D3-004 fail?"*, *"Compare D3-002 and D3-004"*, or *"Why did optimisation experiments fail?"*`,
       `- **Downloads:** *"Where can I download the Delhi NCR report?"*`,
     ].join("\n");
   }
 
-  // 3. Direct lookup of a specific D3-001..008 or B0-N15..61 experiment ID
+  // 3. Direct lookup of specific D3-001..008 or B0-N15..61 experiments
   const specificExp = findSpecificExperimentReply(q);
   if (specificExp) {
     return specificExp;
@@ -351,7 +443,12 @@ export function buildGroundedReply(
   }
 
   // 5. Currently selected map area on /deformation
-  if (pageContext?.selectedArea && (isDeicticFollowUp || (pageContext.pathname === "/deformation" && hasPhrase(q, ["area", "spot", "hotspot", "measure", "moving", "cluster", "sinking"])))) {
+  if (
+    pageContext?.selectedArea &&
+    (isDeicticFollowUp ||
+      (pageContext.pathname === "/deformation" &&
+        hasPhrase(q, ["spot", "cluster", "selected"])))
+  ) {
     const areaSection = formatSelectedAreaSection(pageContext);
     if (areaSection) return areaSection;
   }
@@ -368,18 +465,69 @@ export function buildGroundedReply(
       `- Currently displaying **${p.activeLayer ?? "wrapped"}** layer${p.compareMode ? " (compare split active)" : ""}${
         p.temporalDays ? ` spanning **${p.temporalDays} days**` : ""
       }${p.perpBaselineM !== null && p.perpBaselineM !== undefined ? ` with \`${p.perpBaselineM} m\` perpendicular baseline` : ""}.`,
-      `- Full visual previews are rendered from our verified anchor pair \`20210103_20210115\`; all \`230\` SBAS pairs combine inside MintPy.`,
+      `- Full visual previews come from our verified anchor pair \`20210103_20210115\`; all \`230\` SBAS pairs combine inside MintPy.`,
     ].join("\n");
   }
 
-  // 7. Focused topic handlers (checked with strict word-boundary phrases)
+  // 7. Focused topic handlers
   const sections: string[] = [];
 
+  // A. "Is Delhi sinking?", "Which areas are sinking fastest?", "What did Sentinel-1 find in Delhi?"
+  if (
+    (hasPhrase(q, ["delhi", "delhi ncr"]) &&
+      hasPhrase(q, [
+        "sinking",
+        "subsiding",
+        "subsidence",
+        "moving",
+        "movement",
+        "happening",
+        "find",
+        "found",
+        "result",
+        "results",
+        "fastest",
+        "worst",
+        "hotspots",
+        "areas",
+        "zones",
+        "how much",
+        "summary",
+      ])) ||
+    hasPhrase(q, [
+      "fastest sinking",
+      "worst subsidence",
+      "top hotspots",
+      "which areas are sinking",
+      "where is it sinking",
+      "how much subsidence",
+      "sinking fastest",
+    ])
+  ) {
+    sections.push(buildDelhiResultsSummary());
+  }
+
+  // B. Hotspot definition rule
+  if (hasPhrase(q, ["hotspot rule", "how are hotspots", "defined", "hotspots defined", "threshold", "11.47", "8-connected", "cluster"])) {
+    sections.push(
+      [
+        `**How Derived Hotspot Polygons Are Defined (\`quality_gate.yaml\` Rule):**`,
+        `- A valid quality-masked pixel (\`tcoh >= 0.70\`) must exceed **\`|v| > 11.4707 mm/yr\`** — i.e., \`3 × sigma_stable\` (\`3 × 3.8236 mm/yr\`, the quiet-area noise floor).`,
+        `- Qualifying pixels are grouped using **\`8-connected\` (\`3×3\`) adjacency** on the \`38.71 m\` UTM grid with minimum size **\`25\` pixels (\`>= 0.0375 km²\`)**, yielding \`24\` negative-LOS clusters and \`25\` positive-LOS clusters (\`49\` total).`,
+      ].join("\n")
+    );
+  }
+
+  // C. Project Identity
   if (
     hasPhrase(q, [
       "what is dhara",
       "what is dhara-drishti",
       "dhara-drishti",
+      "what is this website",
+      "what does this website do",
+      "what is this platform",
+      "what is this project",
       "about dhara",
       "about this project",
       "why was it built",
@@ -411,16 +559,45 @@ export function buildGroundedReply(
     );
   }
 
+  // D. Why parts of map are blank/empty/masked
+  if (
+    hasPhrase(q, [
+      "hole",
+      "holes",
+      "gap",
+      "gaps",
+      "empty",
+      "blank",
+      "missing",
+      "uncolored",
+      "uncoloured",
+      "nodata",
+      "no data",
+      "transparent",
+      "why no data",
+    ])
+  ) {
+    sections.push(
+      [
+        `**Why Parts of the Map Are Transparent / Uncolored (\`75.68%\` Masked):**`,
+        `- Pixels whose temporal radar coherence falls below **\`0.70\`** (farmland, floodplains, vegetated parks, trees, water bodies) are excluded by \`quality_mask.tif\`.`,
+        `- Masking out noisy pixels instead of interpolating over them guarantees that uncolored ground never displays false movement values.`,
+      ].join("\n")
+    );
+  }
+
+  // E. How to read the deformation map
   if (
     hasPhrase(q, [
       "read the deformation map",
       "read the map",
+      "explain this map",
+      "explain the map",
       "legend",
       "colors",
       "colours",
       "color scale",
       "colour scale",
-      "transparent",
       "red areas",
       "blue areas",
       "grey",
@@ -432,13 +609,14 @@ export function buildGroundedReply(
       [
         `**How to Read the Ground Movement Map (\`/deformation\`):**`,
         `- **Red / Orange:** Negative LOS velocity — ground moving **away from** the satellite beam (deep red \`< -30 mm/yr\`; orange-red \`-30.0 to -11.47 mm/yr\` exceeds \`3×\` background noise).`,
-        `- **Light Gray (\`-3.82 to +3.82 mm/yr\`):** Inside the measured quiet-area noise floor (\`sigma_stable = 3.824 mm/yr\`) — treat as background noise, not confirmed motion.`,
+        `- **Light Gray (\`-3.82 to +3.82 mm/yr\`):** Inside the quiet-area noise floor (\`sigma_stable = 3.824 mm/yr\`) — treat as background noise, not reliable motion.`,
         `- **Light Blue / Teal:** Positive LOS velocity — surface moving **toward** the satellite beam (\`> +3.82\` / \`> +11.47 mm/yr\`).`,
-        `- **Transparent gaps (\`75.68%\`):** Excluded because temporal coherence fell below \`0.70\` (fields, trees, water). White ring at \`[28.6186°N, 77.0328°E]\` is the zero-motion reference anchor; thin hollow borders mark \`49\` derived hotspot clusters (\`|v| > 11.47 mm/yr\`, \`>= 25\` px).`,
+        `- **Reference & Overlays:** White ring at \`[28.6186°N, 77.0328°E]\` is the zero-motion reference anchor; thin hollow borders mark \`49\` derived hotspot clusters; toggle **Uncertainty (1σ)** to dim lower-confidence areas.`,
       ].join("\n")
     );
   }
 
+  // F. LOS vs Vertical
   if (
     hasPhrase(q, [
       "los",
@@ -450,18 +628,20 @@ export function buildGroundedReply(
       "negative mean",
       "positive mean",
       "toward or away",
+      "-87.26",
     ])
   ) {
     sections.push(
       [
         `**What LOS Velocity Means (and Why It Differs From Vertical Subsidence):**`,
         `**LOS (Line-of-Sight) velocity** measures movement in \`mm/yr\` directly along Sentinel-1's slanted radar beam (Pass 27 Ascending, South-to-North).`,
-        `- **Negative LOS** = ground moved **away** from the satellite; **Positive LOS** = ground moved **toward** the satellite.`,
-        `- **Critical Limitation:** A single ascending track mixes **vertical settling/uplift** with **~east-west horizontal shift**. Negative LOS never automatically proves pure vertical subsidence until paired with an opposing descending geometry.`,
+        `- **Negative LOS** = ground moved **away** from the satellite (\`-87.26 mm/yr\` is the sharpest negative pixel in Delhi B0); **Positive LOS** = ground moved **toward** the satellite.`,
+        `- **Critical Limitation:** A single ascending track mixes **vertical settling/uplift** with **~east-west horizontal shift**. Negative LOS never automatically proves pure vertical subsidence until paired with a descending track.`,
       ].join("\n")
     );
   }
 
+  // G. Optimisation / D3 / Speed-vs-Accuracy
   if (
     hasPhrase(q, [
       "optimisation",
@@ -481,6 +661,16 @@ export function buildGroundedReply(
       "did any",
       "fastest experiment",
       "d3",
+      "reduce pairs",
+      "fewer pairs",
+      "speed up",
+      "shortcut",
+      "shortcuts",
+      "multilook",
+      "multilooking",
+      "trade-off",
+      "tradeoff",
+      "cost vs quality",
     ]) ||
     (isDeicticFollowUp && lastAssistantText?.includes("d3-"))
   ) {
@@ -497,6 +687,7 @@ export function buildGroundedReply(
     );
   }
 
+  // H. Accuracy, Literature, GNSS, CGWB
   if (
     hasPhrase(q, [
       "accurate",
@@ -517,20 +708,26 @@ export function buildGroundedReply(
       "limitations",
       "caveat",
       "caveats",
+      "garg",
+      "thakur",
+      "pandit",
+      "literature",
     ])
   ) {
     sections.push(
       [
-        `**Measurement Accuracy, Uncertainty & Validation Limits (\`Grade C\`):**`,
-        `- **Noise Floor & Uncertainty:** Measured scatter across quiet urban reference ground is \`sigma_stable = 3.824 mm/yr\` (changes smaller than ~\`4 mm/yr\` fall within background noise). Median \`1σ\` formal velocity uncertainty is \`±1.625 mm/yr\` (\`P95 = ±2.155 mm/yr\`); median temporal coherence is \`0.7976\`.`,
-        `- **Validation Grade C:** Zero GNSS stations overlap \`2021–2022\` (public station \`DELH\` starts Sept 2023). Direction & magnitude agree with published InSAR (*Garg et al. 2022*, \`B1 PASS\`), while \`10–15\` CGWB groundwater wells show weak linear correlation (\`r = 0.276\` / \`-0.150\`) because well screen depths and delay are unmodelled.`,
+        `**Measurement Accuracy, Validation Grade \`C\` & Literature Checks:**`,
+        `- **Noise Floor & Uncertainty:** Scatter over stable urban reference ground is \`sigma_stable = 3.824 mm/yr\` (changes smaller than ~\`4 mm/yr\` lie in noise). Median \`1σ\` velocity uncertainty is \`±1.625 mm/yr\` (\`P95 = ±2.155 mm/yr\`); median temporal coherence is \`0.7976\`.`,
+        `- **Validation Grade C (Zero Overlapping GNSS):** No continuous GPS station overlaps \`2021–2022\` (\`DELH\` began Sept 2023). Our \`B1\` literature check **PASSES** (*Garg et al. 2022* reported Kapashera sinking \`>11–17 cm/yr\` & Dwarka rebound in \`2014–2020\`). \`10–15\` CGWB groundwater wells show weak linear correlation (\`r = 0.276\` / \`-0.150\`) because well screen depths and clay delay are uncontrolled.`,
       ].join("\n")
     );
   }
 
+  // I. Downloads & Provenance
   if (
     hasPhrase(q, [
       "download",
+      "downloads",
       "report",
       "pdf",
       "brief",
@@ -560,57 +757,55 @@ export function buildGroundedReply(
     );
   }
 
-  // Fine-grained InSAR concepts — answer specifically what was asked!
+  // J. Fine-grained InSAR concepts
   if (hasPhrase(q, ["coherence", "temporal coherence"])) {
     sections.push(
       [
         `**Coherence (Signal Consistency):**`,
-        `- Measures on a \`0–1\` scale how stably radar waves scattered back from the same surface across two passes (computed over a \`5×5\` window per pair). Bright concrete/rooftops stay high; crops, bare fields, and water lose coherence.`,
-        `- In our final Delhi B0 map, only pixels with **temporal coherence \`>= 0.70\`** (\`934,462\` pixels, median \`0.7976\`) are kept. High coherence indicates consistent phase, *not* automatically zero displacement error.`,
+        `- Measures on a \`0–1\` scale how stably radar waves scattered back from the same surface across two passes (\`5×5\` window per pair). Concrete/rooftops stay high; crops and water scatter low.`,
+        `- Final B0 retains only **temporal coherence \`>= 0.70\`** (\`934,462\` pixels, median \`0.7976\`). High coherence means consistent phase, *not* automatically zero displacement error.`,
       ].join("\n")
     );
   } else if (hasPhrase(q, ["interferogram", "wrapped phase", "wrapped"])) {
     sections.push(
       [
         `**Interferogram (Wrapped Phase):**`,
-        `- Created by cross-multiplying two co-registered Sentinel-1 radar images of the same swath so phase differences appear as repeating \`-π to +π\` color fringes.`,
-        `- Tightly packed smooth fringes indicate surface distance or elevation gradients; speckled patches reflect vegetated/water noise. Inspect real fringes from pair \`2021-01-03\` vs \`2021-01-15\` on \`/interferometry\`.`,
+        `- Cross-multiplies two aligned Sentinel-1 radar passes so phase differences appear as repeating \`-π to +π\` color fringes. Smooth fringes highlight deformation or elevation gradients; inspect real pair \`2021-01-03\` vs \`2021-01-15\` on \`/interferometry\`.`,
       ].join("\n")
     );
   } else if (hasPhrase(q, ["unwrapping", "unwrap", "snaphu"])) {
     sections.push(
       [
         `**Phase Unwrapping (SNAPHU):**`,
-        `- Stitches repeating \`-π to +π\` modulo radar cycles inside an interferogram into a continuous relative phase surface so MintPy can convert radians into \`mm/yr\`.`,
-        `- Across all \`230\` B0 pairs, **SNAPHU took \`13,178 s\` (\`47.58%\` of total runtime)** — our single biggest computational bottleneck on CPU laptops.`,
+        `- Stitches repeating \`-π to +π\` modulo radar cycles inside each interferogram into continuous relative radians for MintPy inversion.`,
+        `- Across \`230\` B0 pairs, **SNAPHU consumed \`13,178 s\` (\`47.58%\` of runtime)** — the single dominant bottleneck on laptop CPUs.`,
       ].join("\n")
     );
   } else if (hasPhrase(q, ["sbas", "mintpy"])) {
     sections.push(
       [
         `**SBAS & MintPy Deformation Inversion:**`,
-        `- **SBAS (Small Baseline Subset)** connects short-interval pairs (\`<= 48\` days apart, perpendicular baseline \`-101.2\` to \`+170.4 m\`) into a redundant \`230\`-pair network with \`330\` triangle closure loops.`,
-        `- **MintPy** inverts those unwrapped pairs anchored to reference point \`[28.6186°N, 77.0328°E]\`, filtering out \`tcoh < 0.70\` noise to output geocoded LOS velocity (\`mm/yr\`) and \`1σ\` uncertainty.`,
+        `- **SBAS** connects short-interval pairs (\`<= 48\` days, perpendicular baseline \`-101.2\` to \`+170.4 m\`) into \`230\` pairs with \`330\` triangle closure loops; **MintPy** inverts them into LOS velocity (\`mm/yr\`) and \`1σ\` uncertainty relative to \`[28.6186°N, 77.0328°E]\`.`,
       ].join("\n")
     );
   } else if (hasPhrase(q, ["isce2", "topsstack", "coregistration"])) {
     sections.push(
       [
         `**ISCE2 TOPS Coregistration:**`,
-        `- Aligns all \`61\` Sentinel-1 SLC bursts onto a single sub-pixel radar geometry grid relative to \`2021-01-03\` using Copernicus GLO-30 DEM and precise orbits (\`< 0.02\` pixel shift). Completed in \`3h 10.6m\` (\`41.78 GB\` peak disk).`,
+        `- Aligns all \`61\` Sentinel-1 SLC bursts onto one sub-pixel geometry grid (\`< 0.02\` px shift) using Copernicus GLO-30 DEM and precise orbits in \`3h 10.6m\` (\`41.78 GB\` peak disk).`,
       ].join("\n")
     );
   } else if (hasPhrase(q, ["insar", "sentinel-1", "sentinel", "sar", "cadence", "6-day", "12-day"])) {
     sections.push(
       [
         `**Sentinel-1 SAR Cadence & InSAR Method:**`,
-        `- Dhara-Drishti processes ESA Sentinel-1 C-band (\`5.55 cm\`) radar imagery via **InSAR** (comparing radar wave phase between repeated passes) to track millimeter-to-centimeter yearly surface movement regardless of clouds or daylight.`,
-        `- **Repeat Cadence:** Our \`2021–2022\` Delhi study stack has \`12-day\` single-satellite spacing following Sentinel-1B's end of service; on **24 June 2026**, Sentinel-1C and 1D restored global nominal **6-day** interferometric coverage.`,
+        `- Processes ESA Sentinel-1 C-band (\`5.55 cm\`) radar imagery via **InSAR** to measure ground movement day/night and through clouds.`,
+        `- Our \`2021–2022\` Delhi stack has \`12-day\` single-satellite spacing; on **24 June 2026**, Sentinel-1C and 1D restored nominal **6-day** global interferometric coverage.`,
       ].join("\n")
     );
   }
 
-  // Runtime / RAM / Disk / Status / Coverage factual questions
+  // K. Compute / Specs / Status
   if (
     hasPhrase(q, [
       "runtime",
@@ -619,6 +814,7 @@ export function buildGroundedReply(
       "memory",
       "disk",
       "storage",
+      "gb",
       "bottleneck",
       "cpu",
       "epochs",
@@ -633,27 +829,51 @@ export function buildGroundedReply(
       "progress",
       "ph-04",
       "baseline",
+      "b0",
     ]) &&
     sections.length === 0
   ) {
     sections.push(
       [
-        `**Delhi NCR 61-Epoch Baseline (\`B0\`) Summary Specs & Compute:**`,
-        `- **Coverage & Resolution:** \`61\` Sentinel-1 dates (\`2021-01-03\` to \`2022-12-24\`), \`122\` IW2 bursts, \`230\` SBAS pairs, \`38.71 m\` UTM posting (\`EPSG:32643\`), yielding \`934,462\` valid masked pixels (\`24.32%\`).`,
-        `- **Observed Extremes (LOS only):** \`-87.26\` to \`+31.41 mm/yr\` across \`49\` hotspot clusters (\`24\` away / \`25\` toward, led by **Kapashera \`NEG-01\`** at \`-83.92 mm/yr\` peak & **Dwarka \`POS-01\`** at \`+14.32 mm/yr\` median).`,
-        `- **Laptop CPU Cost:** \`7h 41.6m\` cold compute (\`27,697 s\`; \`4h 31m\` warm post-coreg), \`4.64 GB\` peak RAM, \`86.88 GB\` peak scratch disk — with **SNAPHU phase unwrapping (\`47.58%\`)** as primary bottleneck.`,
+        `**Delhi NCR 61-Epoch Baseline (\`B0\`) Specs & CPU Cost:**`,
+        `- **Coverage & Grid:** \`61\` dates (\`2021-01-03\` to \`2022-12-24\`), \`122\` IW2 bursts, \`230\` SBAS pairs, \`38.71 m\` UTM grid (\`EPSG:32643\`), \`934,462\` valid pixels (\`24.32%\`).`,
+        `- **Observed Range (LOS):** \`-87.26\` to \`+31.41 mm/yr\` across \`49\` hotspots (\`NEG-01\` Kapashera \`-83.92 mm/yr\` peak, \`NEG-02\` \`-87.26 mm/yr\` peak pixel; \`POS-01\` Dwarka \`+14.28\` UTM / \`+14.32 mm/yr\` H5).`,
+        `- **Laptop CPU Cost:** \`7h 41.6m\` cold (\`27,697 s\`; \`4h 31m\` post-coreg), \`4.64 GB\` peak RAM, \`86.88 GB\` peak scratch disk (**SNAPHU = \`47.58%\`** bottleneck).`,
       ].join("\n")
     );
   }
 
-  if (hasPhrase(q, ["roadmap", "future", "next steps", "kolkata", "ahmedabad", "jharia", "sikkim", "landslide", "mining", "nisar", "other cities"])) {
+  // L. Roadmap & Pending / Non-Supported Cities
+  if (
+    hasPhrase(q, [
+      "roadmap",
+      "future",
+      "next steps",
+      "kolkata",
+      "ahmedabad",
+      "jharia",
+      "sikkim",
+      "landslide",
+      "mining",
+      "nisar",
+      "mumbai",
+      "chennai",
+      "guwahati",
+      "bengaluru",
+      "bangalore",
+      "hyderabad",
+      "other cities",
+      "supported cities",
+      "how many cities",
+    ])
+  ) {
     sections.push(
       [
-        `**Staged Geographic & Research Roadmap (Pending Compute):**`,
-        `1. **Delhi NCR (\`PH-07\`):** Finish \`D3-008\`, full 230-pair \`tophu\` benchmark, and independent \`B2\` cross-comparison (\`LiCSAR/HyP3\`).`,
-        `2. **Kolkata (\`PH-08\`):** Humid delta C-band coherence test (\`61\` scenes queued; DEM/orbits ready).`,
-        `3. **Ahmedabad & Jharia Coalfield:** Semi-arid basin (\`3/58\` SAFEs staged) + steep-gradient mining SBAS gate rules.`,
-        `4. **Sikkim Landslide Module & Optional NISAR (\`X1\`):** Kept strictly separate from urban subsidence (dual geometry + coherence primary product); NISAR post-Oct 2026 L0–L2 spatial cross-check only.`,
+        `**City Coverage & Staged Roadmap:**`,
+        `Today, only **Delhi NCR** has completed \`B0\` velocity maps. Expansion proceeds strictly city-by-city as compute finishes:`,
+        `1. **Delhi NCR (\`PH-07\`):** Complete \`D3-008\`, full 230-pair \`tophu\` check, and \`B2\` cross-comparison (\`LiCSAR/HyP3\`).`,
+        `2. **Kolkata & Ahmedabad (\`PH-08\` queued):** Staged DEM/orbits; Ahmedabad has \`3/58\` SAFEs staged.`,
+        `3. **Jharia Mining & Sikkim Landslides (Future):** Steep-gradient mining gate for Jharia; dual-geometry + coherence-first module strictly separate for Sikkim landslides. Cities outside our config (\`Mumbai\`, \`Chennai\`, \`Guwahati\`) are deferred Stage 5 targets with zero data today.`,
       ].join("\n")
     );
   }
@@ -662,9 +882,9 @@ export function buildGroundedReply(
     sections.push(
       [
         `**Basic vs Advanced Reading Modes:**`,
-        `Toggle **Basic / Advanced** anytime in the top header (\`?mode=basic|advanced\`) without resetting your map view.`,
+        `Toggle **Basic / Advanced** anytime in the top header (\`?mode=basic|advanced\`) without losing your map position.`,
         `- **Basic Mode (default):** Plain-English labels, core movement map, noise floor, and visible caveats.`,
-        `- **Advanced Mode:** Adds temporal coherence/mask layers, 61-date time-series charts, \`DEC-12\` gate thresholds, and direct GeoTIFF specs.`,
+        `- **Advanced Mode:** Adds temporal coherence/mask overlays, 61-date point charts, \`DEC-12\` gate thresholds, and direct GeoTIFF specs.`,
       ].join("\n")
     );
   }
@@ -673,21 +893,18 @@ export function buildGroundedReply(
     return sections.slice(0, 2).join("\n\n");
   }
 
-  // 8. Honest non-matching guard: NEVER return an unrelated canned paragraph on an unmatched query!
+  // 8. Honest fallback when no specific verified topic/entity matches cleanly
   const contextLine = pageContext?.selectedArea
-    ? ` (Tip: You currently have **${pageContext.selectedArea.name}** selected — ask *"Explain this selected area"* for its verified metrics.)`
+    ? ` (You currently have **${pageContext.selectedArea.name}** selected — ask *"Explain this selected area"* for its verified metrics.)`
     : "";
 
   const bestChunk = chunks[0];
   return [
-    `I could not match **"${rawQuery.trim()}"** cleanly to a specific locality, experiment, or metric in Dhara-Drishti's verified records.${contextLine}`,
+    `I could not match **"${rawQuery.trim()}"** cleanly to a specific locality, experiment, or measurement in Dhara-Drishti's verified records.${contextLine}`,
     bestChunk
-      ? `- Closest documentation topic retrieved: **${bestChunk.title}** (*${bestChunk.source}*).`
+      ? `- Closest documentation topic: **${bestChunk.title}** (*${bestChunk.source}*).`
       : null,
-    `Try asking more specifically, for example:`,
-    `- **A Delhi NCR area:** *"Is Sarita Vihar sinking?"*, *"Check Gurgaon"*, *"Noida"*, *"Dwarka"*, or *"Hotspot NEG-01"*`,
-    `- **A specific run or metric:** *"Why did D3-004 fail?"*, *"How much RAM did B0 use?"*, or *"What is coherence?"*`,
-    `- **Maps & downloads:** *"How do I read the deformation map?"* or *"Where can I download the Delhi NCR report?"*`,
+    `Try asking about a specific place, run, or metric — for example: *"Is Delhi sinking?"*, *"Is Sarita Vihar sinking?"*, *"Dwarka"*, *"Compare D3-002 and D3-004"*, *"Why are parts of the map blank?"*, or *"Where can I download the Delhi NCR report?"*.`,
   ]
     .filter(Boolean)
     .join("\n");
