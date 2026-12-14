@@ -1,0 +1,61 @@
+# Dhara-Drishti Verified Scientific CSV Export
+# Study Region: Delhi NCR (Southwest Corridor Pilot)
+# Measurement Period: 2021-01-03 to 2022-12-24 (61 Sentinel-1 dates)
+# Viewing Geometry: LOS (Path 27 Ascending / Track 27) (positive=toward satellite, negative=away/subsiding LOS)
+# Note: Single-track LOS rates are not automatically equivalent to pure vertical subsidence.
+# Source CRS: EPSG:32643 (Grid posting 38.71 m) | Export Coordinates: WGS84 (EPSG:4326)
+# Reference Point (Zero-Motion Control): lat=28.61864281, lon=77.03276062
+# Noise Floor (sigma_stable): +/-3.8236 mm/yr | Median 1-sigma Uncertainty: +/-1.625 mm/yr
+# Validation Grade: C (Baseline + Garg et al. 2022 B1 PASS; zero overlapping 2021-2022 GNSS)
+# License & Attribution: Copernicus Sentinel-1 Data (ESA/ASF) | Processing Code & Exports: MIT License
+# Hotspot Rule: |v| > 11.4707 mm/yr (3x sigma_stable), quality_mask applied, 8-connected clusters >= 25 pixels (0.0375 km2)
+hotspot_id,class,direction_los,centroid_lat,centroid_lon,pixel_count,area_km2,median_vel_mmyr,mean_vel_mmyr,peak_vel_mmyr,median_std_mmyr,median_tcoh,trend_class,slope_2021_mmyr,slope_2022_mmyr,r2_linear,cumulative_end_mm
+NEG-01,subsidence_los,away_subsiding_los,28.52124,77.08138,1895,2.8398,-35.5,-38.47,-83.92,1.13,0.903,persistent_subsiding,-37.78,-42.12,0.963,-76.7
+NEG-02,subsidence_los,away_subsiding_los,28.61263,77.34614,495,0.7418,-31.29,-35.34,-87.26,1.81,0.944,accelerating_away,-33.68,-50.84,0.823,-64.8
+NEG-03,subsidence_los,away_subsiding_los,28.40662,77.29127,201,0.3012,-18.01,-17.98,-26.75,1.36,0.954,persistent_subsiding,-25.46,-16.44,0.741,-40.4
+NEG-04,subsidence_los,away_subsiding_los,28.53286,77.05501,178,0.2667,-15.79,-15.9,-24.51,0.96,0.939,persistent_subsiding,-18.16,-13.8,0.848,-34.3
+NEG-05,subsidence_los,away_subsiding_los,28.62589,77.32407,136,0.2038,-33.85,-34.51,-60.29,1.77,0.747,persistent_subsiding,-40.86,-41.5,0.862,-73.5
+NEG-06,subsidence_los,away_subsiding_los,28.46951,76.86098,119,0.1783,-20.18,-20.52,-35.64,2.27,0.557,accelerating_away,-23.01,-28.92,0.549,-42.1
+NEG-07,subsidence_los,away_subsiding_los,28.4728,77.08522,116,0.1738,-20.93,-21.91,-37.36,1.6,0.945,accelerating_away,-20.91,-32.84,0.783,-52.0
+NEG-08,subsidence_los,away_subsiding_los,28.51425,77.06724,109,0.1633,-23.05,-23.35,-36.04,1.12,0.863,persistent_subsiding,-26.89,-24.64,0.892,-48.9
+NEG-09,subsidence_los,away_subsiding_los,28.41553,77.28951,103,0.1544,-14.69,-15.03,-23.96,1.29,0.948,persistent_subsiding,-20.89,-13.0,0.707,-30.0
+NEG-10,subsidence_los,away_subsiding_los,28.54001,77.11922,78,0.1169,-18.14,-18.29,-30.78,1.23,0.97,persistent_subsiding,-25.58,-15.23,0.74,-38.8
+NEG-11,subsidence_los,away_subsiding_los,28.35107,76.75221,72,0.1079,-14.81,-15.13,-22.09,3.39,0.53,variable_away,-26.28,-13.8,0.244,-34.0
+NEG-12,subsidence_los,away_subsiding_los,28.38247,76.76971,46,0.0689,-15.7,-15.66,-19.95,3.16,0.523,variable_away,-26.12,-13.49,0.265,-35.3
+NEG-13,subsidence_los,away_subsiding_los,28.45522,76.8924,40,0.0599,-17.83,-18.41,-31.74,2.2,0.544,accelerating_away,-14.75,-28.82,0.534,-42.7
+NEG-14,subsidence_los,away_subsiding_los,28.53606,77.29873,35,0.0525,-17.95,-17.94,-24.98,1.88,0.962,accelerating_away,-22.58,-27.58,0.537,-44.7
+NEG-15,subsidence_los,away_subsiding_los,28.69765,77.06883,32,0.048,-13.56,-14.33,-23.7,1.44,0.885,variable_away,-15.65,-5.34,0.504,-23.2
+NEG-16,subsidence_los,away_subsiding_los,28.34573,76.75533,32,0.048,-13.93,-14.11,-19.15,3.38,0.517,variable_away,-22.23,-18.05,0.216,-32.8
+NEG-17,subsidence_los,away_subsiding_los,28.32736,76.90663,32,0.048,-16.66,-17.15,-33.01,2.36,0.607,variable_away,-21.22,-17.73,0.476,-37.2
+NEG-18,subsidence_los,away_subsiding_los,28.34986,76.75788,31,0.0465,-13.47,-13.82,-18.1,3.35,0.499,variable_away,-23.75,-12.62,0.202,-31.5
+NEG-19,subsidence_los,away_subsiding_los,28.65304,77.01227,30,0.045,-15.52,-16.12,-24.37,1.35,0.566,persistent_subsiding,-20.25,-23.54,0.748,-30.9
+NEG-20,subsidence_los,away_subsiding_los,28.40949,77.19085,29,0.0435,-13.65,-13.9,-21.19,2.06,0.593,accelerating_away,-11.37,-24.22,0.426,-37.1
+NEG-21,subsidence_los,away_subsiding_los,28.49482,77.44775,27,0.0405,-20.64,-20.72,-28.42,1.88,0.552,persistent_subsiding,-23.66,-19.93,0.723,-35.7
+NEG-22,subsidence_los,away_subsiding_los,28.65267,77.5146,26,0.039,-13.12,-13.83,-18.28,1.85,0.545,variable_away,-18.37,-20.38,0.398,-34.3
+NEG-23,subsidence_los,away_subsiding_los,28.40775,77.2971,26,0.039,-13.88,-14.67,-19.78,1.33,0.578,persistent_subsiding,-17.65,-17.17,0.701,-33.5
+NEG-24,subsidence_los,away_subsiding_los,28.55011,77.04365,25,0.0375,-14.06,-14.72,-21.08,1.26,0.598,persistent_subsiding,-21.53,-12.53,0.795,-33.6
+POS-01,uplift_los,toward_uplift_los,28.58775,77.07773,2501,3.7479,14.28,14.64,27.83,1.21,0.933,persistent_uplift,10.92,9.22,0.77,21.8
+POS-02,uplift_los,toward_uplift_los,28.53252,76.92565,273,0.4091,16.71,16.69,22.68,1.88,0.704,variable_toward,23.53,16.46,0.584,23.8
+POS-03,uplift_los,toward_uplift_los,28.53346,76.93658,233,0.3492,18.8,18.25,22.7,1.85,0.785,variable_toward,24.06,17.14,0.62,25.9
+POS-04,uplift_los,toward_uplift_los,28.55566,76.8661,165,0.2473,17.18,17.44,24.15,2.72,0.538,variable_toward,32.03,6.01,0.422,27.8
+POS-05,uplift_los,toward_uplift_los,28.61073,77.0789,120,0.1798,12.25,12.49,17.12,1.13,0.95,persistent_uplift,9.2,9.04,0.718,20.0
+POS-06,uplift_los,toward_uplift_los,28.60058,77.08616,116,0.1738,13.14,13.34,16.51,1.38,0.861,variable_toward,9.41,3.17,0.658,20.2
+POS-07,uplift_los,toward_uplift_los,28.73929,77.444,114,0.1708,15.73,16.2,22.0,1.84,0.682,variable_toward,23.18,6.82,0.547,19.1
+POS-08,uplift_los,toward_uplift_los,28.57563,76.86612,98,0.1469,14.82,14.78,20.55,2.65,0.566,variable_toward,22.21,9.22,0.377,22.7
+POS-09,uplift_los,toward_uplift_los,28.55901,76.9639,79,0.1184,15.47,15.75,22.04,1.54,0.652,persistent_uplift,15.86,17.76,0.668,23.7
+POS-10,uplift_los,toward_uplift_los,28.45627,77.4187,71,0.1064,13.93,14.49,23.5,2.1,0.737,accelerating_toward,1.63,34.22,0.476,18.9
+POS-11,uplift_los,toward_uplift_los,28.57768,76.88142,61,0.0914,16.07,16.02,22.19,2.6,0.569,variable_toward,10.95,5.06,0.416,18.6
+POS-12,uplift_los,toward_uplift_los,28.42932,77.39749,60,0.0899,13.71,14.19,22.85,1.69,0.76,variable_toward,13.37,13.01,0.584,21.7
+POS-13,uplift_los,toward_uplift_los,28.48455,77.22107,46,0.0689,14.76,14.73,18.63,1.57,0.592,accelerating_toward,7.87,18.02,0.602,20.7
+POS-14,uplift_los,toward_uplift_los,28.53711,76.91422,43,0.0644,14.58,15.15,21.7,1.93,0.704,variable_toward,20.98,16.39,0.517,21.5
+POS-15,uplift_los,toward_uplift_los,28.59073,77.06106,42,0.0629,12.35,12.83,17.53,1.09,0.842,persistent_uplift,9.84,11.66,0.761,19.5
+POS-16,uplift_los,toward_uplift_los,28.54773,76.95926,41,0.0614,13.37,13.92,19.62,1.67,0.608,variable_toward,19.77,5.52,0.561,14.0
+POS-17,uplift_los,toward_uplift_los,28.56573,77.11121,40,0.0599,13.72,14.92,22.19,1.43,0.619,persistent_uplift,8.05,12.19,0.698,22.5
+POS-18,uplift_los,toward_uplift_los,28.54181,76.88632,38,0.0569,13.67,14.44,19.18,2.24,0.554,variable_toward,21.89,16.93,0.419,25.2
+POS-19,uplift_los,toward_uplift_los,28.55141,76.9017,37,0.0554,12.85,13.3,20.23,2.2,0.709,variable_toward,23.65,10.34,0.417,17.7
+POS-20,uplift_los,toward_uplift_los,28.35355,77.04939,37,0.0554,13.49,13.78,17.77,1.83,0.597,variable_toward,7.3,9.49,0.514,11.2
+POS-21,uplift_los,toward_uplift_los,28.73756,77.35713,30,0.045,13.25,13.49,16.86,1.83,0.749,variable_toward,11.5,8.45,0.409,13.0
+POS-22,uplift_los,toward_uplift_los,28.50608,76.76391,30,0.045,14.17,14.74,22.9,3.69,0.558,variable_toward,48.28,-18.18,0.248,19.0
+POS-23,uplift_los,toward_uplift_los,28.44188,77.3804,28,0.042,15.61,15.79,21.14,1.81,0.543,variable_toward,20.79,12.0,0.614,25.8
+POS-24,uplift_los,toward_uplift_los,28.50355,76.77234,25,0.0375,19.84,20.11,26.72,3.13,0.519,variable_toward,36.07,9.2,0.447,28.9
+POS-25,uplift_los,toward_uplift_los,28.47732,77.01196,25,0.0375,12.28,12.22,13.46,1.47,0.966,variable_toward,8.95,10.15,0.576,14.7

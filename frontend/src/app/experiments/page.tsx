@@ -179,6 +179,41 @@ export default function ExperimentsPage() {
             }
           />
 
+          {isAdvanced && (
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
+              <span className="text-[#8e9088]">Reproducible configs:</span>
+              <a
+                href="/downloads/configs/baseline_b0.yaml"
+                download
+                className="rounded-full border border-white/[0.12] bg-[#191a17] px-3 py-1 font-mono text-[#e5e6df] hover:border-[#f5c527] hover:text-[#f5c527]"
+              >
+                baseline_b0.yaml
+              </a>
+              <a
+                href="/downloads/configs/delhi_ncr_d3.yaml"
+                download
+                className="rounded-full border border-white/[0.12] bg-[#191a17] px-3 py-1 font-mono text-[#e5e6df] hover:border-[#f5c527] hover:text-[#f5c527]"
+              >
+                delhi_ncr_d3.yaml
+              </a>
+              <a
+                href="/downloads/configs/quality_gate.yaml"
+                download
+                className="rounded-full border border-white/[0.12] bg-[#191a17] px-3 py-1 font-mono text-[#e5e6df] hover:border-[#f5c527] hover:text-[#f5c527]"
+              >
+                quality_gate.yaml
+              </a>
+              <a
+                href="/api/v1/experiments.json"
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full border border-white/[0.12] bg-[#191a17] px-3 py-1 font-mono text-[#6ed491] hover:border-[#f5c527]"
+              >
+                /api/v1/experiments.json
+              </a>
+            </div>
+          )}
+
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-white/[0.08] text-[11px] font-medium text-[#8e9088]">

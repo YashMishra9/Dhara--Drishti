@@ -319,8 +319,49 @@ export function MapInfoDrawer({
         </div>
       </section>
 
-      {/* 4. Fixed Caveats + Boundary Licenses */}
+      {/* 4. Downloads, Attribution & Fixed Caveats */}
       <section className="space-y-3 px-6 py-5">
+        <div className="space-y-2">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white">
+            Verified Downloads
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="/downloads/dhara_drishti_delhi_ncr_brief.pdf"
+              download
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#f5c527] px-3 py-1.5 text-[11px] font-semibold text-[#121311] transition-colors hover:bg-[#ffd647]"
+            >
+              Regional Brief (PDF)
+            </a>
+            <a
+              href="/downloads/delhi_b0_hotspot_clusters.csv"
+              download
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#141512] px-3 py-1.5 text-[11px] text-white transition-colors hover:border-[#f5c527]"
+            >
+              Hotspots CSV
+            </a>
+            {isAdvanced && (
+              <>
+                <a
+                  href="/downloads/delhi_b0_grid_700m.csv"
+                  download
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#141512] px-3 py-1.5 text-[11px] text-white transition-colors hover:border-[#f5c527]"
+                >
+                  700m Grid CSV
+                </a>
+                <a
+                  href={rasterMeta.release_assets[0]?.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#141512] px-3 py-1.5 text-[11px] text-[#6ed491] transition-colors hover:border-[#f5c527]"
+                >
+                  Velocity GeoTIFF
+                </a>
+              </>
+            )}
+          </div>
+        </div>
+
         <CaveatBlock compact />
         <p className="text-[10px] leading-relaxed text-[#7e8078]">
           Boundaries: geoBoundaries IND ADM2 (ODbL-1.0) &amp; DataMeet Delhi Wards

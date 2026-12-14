@@ -84,6 +84,13 @@ export default function DashboardPage() {
             >
               <span>Explore Ground Movement Map</span>
             </Link>
+            <a
+              href="/downloads/dhara_drishti_delhi_ncr_brief.pdf"
+              download
+              className="inline-flex items-center gap-2 rounded-full border border-white/[0.14] bg-[#191a17] px-5 py-3 text-xs font-medium text-[#e5e6df] transition-colors hover:border-[#f5c527]/50 hover:text-white"
+            >
+              <span>Download Delhi Brief (PDF)</span>
+            </a>
           </div>
         </div>
 

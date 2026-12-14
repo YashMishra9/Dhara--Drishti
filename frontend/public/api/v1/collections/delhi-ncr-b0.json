@@ -1,0 +1,188 @@
+{
+  "stac_version": "1.0.0",
+  "type": "Collection",
+  "id": "delhi-ncr-b0",
+  "title": "Delhi NCR (SW Corridor) 61-Date Sentinel-1 B0 Baseline",
+  "license": "various",
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          76.5871808812837,
+          28.264058104084977,
+          77.62006822900538,
+          28.798733717379775
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2021-01-03T12:55:28Z",
+          "2022-12-24T12:55:39Z"
+        ]
+      ]
+    }
+  },
+  "properties": {
+    "sar:instrument_mode": "IW",
+    "sar:polarizations": [
+      "VV"
+    ],
+    "sat:relative_orbit": 27,
+    "sat:orbit_state": "ascending",
+    "dhara:validation_grade": "C",
+    "dhara:sigma_stable_mmyr": 3.8236,
+    "dhara:geometry_caveat": "LOS only; single-track ascending velocity is not pure vertical subsidence.",
+    "dhara:hotspot_rule": {
+      "threshold_mmyr": 11.4707,
+      "threshold_basis": "3 * sigma_stable (quality_gate.yaml)",
+      "connectivity": "8-connected (3x3 pixel neighborhood on native UTM grid)",
+      "min_cluster_pixels": 25,
+      "min_cluster_area_km2": 0.0375,
+      "subsidence_cluster_count": 24,
+      "uplift_cluster_count": 25
+    }
+  },
+  "assets": {
+    "regional_pdf_brief": {
+      "id": "pdf_regional_brief",
+      "title": "Delhi NCR Regional Land Deformation Brief (PDF)",
+      "filename": "dhara_drishti_delhi_ncr_brief.pdf",
+      "path": "/downloads/dhara_drishti_delhi_ncr_brief.pdf",
+      "bytes": 562361,
+      "sha256": "aba70d0dfc68e7a97ffd6af34db0b4d47671629b6c2ed62ff9b2e9d992062185",
+      "pages": 2,
+      "description": "2-page A4 briefing synthesized directly from verified B0 GeoTIFFs, derived hotspots, 61-epoch H5 curves, compute ledger, and mandatory caveats."
+    },
+    "geotiff_release_tag": "ph04-b0-delhi-v1",
+    "geotiffs": [
+      {
+        "id": "velocity_geotiff",
+        "filename": "velocity_los_mmyr.tif",
+        "label": "LOS Displacement Velocity (mm/yr)",
+        "crs": "EPSG:32643",
+        "nodata": "NaN",
+        "units": "mm/yr (Line-of-Sight)",
+        "size_bytes": 3896728,
+        "sha256": "22b0d3fec769e9a277b25bb4f4e03fbc0ac257c6dabd287756f7bd203bc37a97",
+        "url": "https://github.com/YashMishra9/Dhara--Drishti/releases/download/ph04-b0-delhi-v1/velocity_los_mmyr.tif",
+        "license": "Derived from ESA Copernicus Sentinel-1 (2021-2022) via ASF DAAC; open CC-BY-4.0 / MIT code"
+      },
+      {
+        "id": "uncertainty_geotiff",
+        "filename": "velocity_std_mmyr.tif",
+        "label": "LOS Velocity Standard Error (mm/yr)",
+        "crs": "EPSG:32643",
+        "nodata": "NaN",
+        "units": "mm/yr (1-sigma formal velocity uncertainty)",
+        "size_bytes": 3679054,
+        "sha256": "1ff43ca2c820a28742c36a116715e214e16faac746601f27e22bb5b8cf43c859",
+        "url": "https://github.com/YashMishra9/Dhara--Drishti/releases/download/ph04-b0-delhi-v1/velocity_std_mmyr.tif",
+        "license": "Derived from ESA Copernicus Sentinel-1 (2021-2022) via ASF DAAC; open CC-BY-4.0 / MIT code"
+      },
+      {
+        "id": "temporal_coherence_geotiff",
+        "filename": "temporal_coherence.tif",
+        "label": "Temporal Coherence [0, 1]",
+        "crs": "EPSG:32643",
+        "nodata": "NaN",
+        "units": "dimensionless [0, 1]",
+        "size_bytes": 3672756,
+        "sha256": "c76c2c3056035986b645b3db7fb967d7176f843a9d3fa22edc1d93cdda8b736a",
+        "url": "https://github.com/YashMishra9/Dhara--Drishti/releases/download/ph04-b0-delhi-v1/temporal_coherence.tif",
+        "license": "Derived from ESA Copernicus Sentinel-1 (2021-2022) via ASF DAAC; open CC-BY-4.0 / MIT code"
+      },
+      {
+        "id": "quality_mask_geotiff",
+        "filename": "quality_mask.tif",
+        "label": "Valid Pixel Quality Mask (temporal_coherence >= 0.70)",
+        "crs": "EPSG:32643",
+        "nodata": "0",
+        "units": "binary {0, 1}",
+        "size_bytes": 232326,
+        "sha256": "3fd103b0846700de66fb1d4933cacc03755855d3d65a31825c122bc66f895238",
+        "url": "https://github.com/YashMishra9/Dhara--Drishti/releases/download/ph04-b0-delhi-v1/quality_mask.tif",
+        "license": "Derived from ESA Copernicus Sentinel-1 (2021-2022) via ASF DAAC; open CC-BY-4.0 / MIT code"
+      }
+    ],
+    "csv_exports": [
+      {
+        "id": "csv_hotspots",
+        "title": "Derived LOS Hotspot Clusters (CSV)",
+        "filename": "delhi_b0_hotspot_clusters.csv",
+        "path": "/downloads/delhi_b0_hotspot_clusters.csv",
+        "bytes": 7965,
+        "sha256": "78b033b6f91bd4ce9a014b02dbaaf641cd95bdd192e0be8f9fe9476ab7220bb7",
+        "rows": 49,
+        "description": "All 49 connected negative-LOS (24) & positive-LOS (25) hotspot summaries with uncertainty & 2021-2022 trend metrics."
+      },
+      {
+        "id": "csv_grid_700m",
+        "title": "Delhi NCR ~700 m Valid Cell Summary Grid (CSV)",
+        "filename": "delhi_b0_grid_700m.csv",
+        "path": "/downloads/delhi_b0_grid_700m.csv",
+        "bytes": 412668,
+        "sha256": "b848b16abb43a914ca06c86b771cbb098cad67650e2c309d30d27ad1756c285b",
+        "rows": 4749,
+        "description": "4,749 spatially aggregated grid blocks covering all masked Sentinel-1 urban ground points across Delhi NCR."
+      },
+      {
+        "id": "csv_timeseries_summary",
+        "title": "61-Epoch Key Corridors Displacement Series (CSV)",
+        "filename": "delhi_b0_timeseries_summary.csv",
+        "path": "/downloads/delhi_b0_timeseries_summary.csv",
+        "bytes": 3691,
+        "sha256": "d6d02586e1daf0063181143aed5f2766362755f95eb38e41bf76897612e05bad",
+        "rows": 61,
+        "description": "Exact 61-date (2021-01-03..2022-12-24) cumulative LOS shift trajectories for Kapashera NEG-01, NEG-02, Dwarka POS-01, South West District, and Reference Control."
+      }
+    ],
+    "configs": [
+      {
+        "id": "cfg_delhi_ncr",
+        "title": "delhi_ncr.yaml",
+        "path": "/downloads/configs/delhi_ncr.yaml",
+        "bytes": 361,
+        "sha256": "5aa6ba8cc7f21d3656e46a6c83a5a1bf7812c993cbe291e51a476bb80c453b27",
+        "description": "City study area bounds & reference anchor"
+      },
+      {
+        "id": "cfg_baseline_b0",
+        "title": "baseline_b0.yaml",
+        "path": "/downloads/configs/baseline_b0.yaml",
+        "bytes": 515,
+        "sha256": "11760e279d76bab5872b4aa75c1ae8a7a3a8df25be675f4d226f3d5868ec924a",
+        "description": "Conventional B0 dense SBAS configuration"
+      },
+      {
+        "id": "cfg_quality_gate",
+        "title": "quality_gate.yaml",
+        "path": "/downloads/configs/quality_gate.yaml",
+        "bytes": 334,
+        "sha256": "28e3b3eee89133f274d9fcd81a0c2897fb8904c85f2471322596b935e8dc48ce",
+        "description": "Locked DEC-12 pass/fail quality gate rules"
+      },
+      {
+        "id": "cfg_delhi_ncr_d3",
+        "title": "delhi_ncr_d3.yaml",
+        "path": "/downloads/configs/delhi_ncr_d3.yaml",
+        "bytes": 454,
+        "sha256": "8b2134b5a1c819bbc26c878745435060a7834ecba5edeb9b4085baec23796630",
+        "description": "D3 one-at-a-time budget lever sweep specification"
+      },
+      {
+        "id": "cfg_b1_hotspots",
+        "title": "b1_hotspots.yaml",
+        "path": "/downloads/configs/b1_hotspots.yaml",
+        "bytes": 3551,
+        "sha256": "d3d92f2cd8fd73cc7ca1a3f96da89c810c059869a66af0b0464d3c961da17155",
+        "description": "Literature B1 hotspot sanity check anchors"
+      }
+    ],
+    "geojson_hotspots": "/data/delhi_b0_hotspots.geojson",
+    "geojson_districts": "/data/delhi_ncr_districts.geojson",
+    "geojson_wards": "/data/delhi_ncr_wards.geojson",
+    "timeseries_json": "/data/delhi_b0_timeseries.json"
+  }
+}

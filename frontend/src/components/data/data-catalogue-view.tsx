@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowUpDown, Search } from "lucide-react";
+import { ArrowUpDown, Download, ExternalLink, FileCode2, FileSpreadsheet, FileText, Globe, Search } from "lucide-react";
 import type {
   CatalogEpochItem,
   CityInventorySummary,
+  DelhiB0RasterMeta,
   GapRecord,
   LicsarFrameRecord,
   Ph04BaselineState,
@@ -16,7 +17,39 @@ import { useReadingMode } from "@/lib/mode-context";
 import { ModeIndicatorNote } from "@/components/ui/mode-gate";
 import { CaveatBlock } from "@/components/ui/caveat-block";
 
-type TabId = "epochs" | "inventories" | "gaps" | "aux";
+interface DeliverablesManifestShape {
+  generated_utc: string;
+  pdf_brief: {
+    title: string;
+    filename: string;
+    path: string;
+    bytes: number;
+    sha256: string;
+    pages: number;
+    description: string;
+  };
+  csv_exports: Array<{
+    id: string;
+    title: string;
+    filename: string;
+    path: string;
+    bytes: number;
+    sha256: string;
+    rows: number;
+    description: string;
+  }>;
+  configs: Array<{
+    id: string;
+    title: string;
+    path: string;
+    bytes: number;
+    sha256: string;
+    description: string;
+  }>;
+  static_api_endpoints: Array<{ title: string; path: string }>;
+}
+
+type TabId = "downloads" | "epochs" | "inventories" | "gaps" | "aux";
 
 export function DataCatalogueView({
   epochs,
@@ -24,15 +57,19 @@ export function DataCatalogueView({
   gaps,
   licsarFrames,
   ph04,
+  delhiB0Raster,
+  deliverables,
 }: {
   epochs: CatalogEpochItem[];
   cityInventories: CityInventorySummary[];
   gaps: GapRecord[];
   licsarFrames: LicsarFrameRecord[];
   ph04: Ph04BaselineState;
+  delhiB0Raster: DelhiB0RasterMeta;
+  deliverables: DeliverablesManifestShape;
 }) {
   const { isAdvanced } = useReadingMode();
-  const [tab, setTab] = useState<TabId>("epochs");
+  const [tab, setTab] = useState<TabId>("downloads");
   const [search, setSearch] = useState("");
   const [cityFilter, setCityFilter] = useState<string>("all");
   const [sortAsc, setSortAsc] = useState(true);
@@ -138,6 +175,7 @@ export function DataCatalogueView({
           <div className="flex flex-wrap gap-1.5 rounded-full border border-white/[0.08] bg-[#191a17] p-1">
             {(
               [
+                { id: "downloads", label: "Public Downloads & PDF Brief" },
                 { id: "epochs", label: `Delhi Observation Dates (${epochs.length})` },
                 { id: "inventories", label: `3-City Archive Counts (${cityInventories.length})` },
                 { id: "gaps", label: `Gaps Between Passes (${gaps.length})` },
@@ -202,6 +240,239 @@ export function DataCatalogueView({
             )}
           </div>
         </div>
+
+        {/* Tab 0: Public Downloads, Regional Brief PDF, GeoTIFFs, CSVs, Configs & Static API */}
+        {tab === "downloads" && (
+          <div className="space-y-8 pt-2">
+            {/* Regional Brief Hero Card */}
+            <div className="flex flex-col justify-between gap-5 rounded-[24px] border border-[#f5c527]/30 bg-[#1c1d18] p-6 md:flex-row md:items-center">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#f5c527]">
+                  <FileText className="h-3.5 w-3.5" />
+                  Official Regional Briefing · {deliverables.pdf_brief.pages} Pages (A4 PDF)
+                </div>
+                <h2 className="text-base font-bold text-white sm:text-lg">
+                  {deliverables.pdf_brief.title}
+                </h2>
+                <p className="max-w-2xl text-xs leading-relaxed text-[#b7b9b2]">
+                  {deliverables.pdf_brief.description}
+                </p>
+                {isAdvanced && (
+                  <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px]">
+                    <span className="font-mono text-[#8e9088]">
+                      Size: {formatBytes(deliverables.pdf_brief.bytes)}
+                    </span>
+                    <CopyChip
+                      value={deliverables.pdf_brief.sha256}
+                      display={`SHA-256: ${deliverables.pdf_brief.sha256.slice(0, 12)}...`}
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-2.5">
+                <a
+                  href={deliverables.pdf_brief.path}
+                  download
+                  className="inline-flex items-center gap-2 rounded-full bg-[#f5c527] px-5 py-2.5 text-xs font-bold text-[#121311] transition-colors hover:bg-[#ffd647]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Download PDF Brief</span>
+                </a>
+                <a
+                  href={deliverables.pdf_brief.path}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#141512] px-4 py-2.5 text-xs text-white transition-colors hover:border-[#f5c527]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>Open in Tab</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Verified CSV Exports & Derived Boundaries */}
+            <div className="space-y-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <FileSpreadsheet className="h-4 w-4 text-[#f5c527]" />
+                  Ready-to-Use CSV Tables &amp; Vector Polygons
+                </h3>
+                <span className="text-[11px] text-[#8e9088]">
+                  Includes CRS, units, noise floor &amp; Validation Grade C headers
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                {deliverables.csv_exports.map((c) => (
+                  <div
+                    key={c.id}
+                    className="flex flex-col justify-between gap-4 rounded-[20px] border border-white/[0.08] bg-[#191a17] p-5"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="font-mono text-[10px] text-[#f5c527]">
+                        {c.rows.toLocaleString("en-US")} rows · {formatBytes(c.bytes)}
+                      </div>
+                      <div className="text-xs font-semibold text-white">{c.title}</div>
+                      <p className="text-[11px] leading-relaxed text-[#9a9c93]">{c.description}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
+                      <a
+                        href={c.path}
+                        download
+                        className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-[#f5c527] hover:text-[#121311]"
+                      >
+                        <Download className="h-3 w-3" />
+                        <span>Download CSV</span>
+                      </a>
+                      {isAdvanced && (
+                        <CopyChip value={c.sha256} display={`${c.sha256.slice(0, 10)}...`} />
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Original 4 MOD-09 GeoTIFF Release Assets */}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <Globe className="h-4 w-4 text-[#6ed491]" />
+                  Original Scientific GeoTIFF Rasters (GitHub Release{" "}
+                  <span className="font-mono text-[#6ed491]">ph04-b0-delhi-v1</span>)
+                </h3>
+                <a
+                  href="https://github.com/YashMishra9/Dhara--Drishti/releases/tag/ph04-b0-delhi-v1"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[11px] text-[#f5c527] underline underline-offset-2 hover:text-white"
+                >
+                  Open Release &amp; SHA256SUMS.txt ↗
+                </a>
+              </div>
+              <div className="overflow-x-auto rounded-[20px] border border-white/[0.08] bg-[#191a17]">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-white/[0.08] text-[11px] font-medium text-[#8e9088]">
+                    <tr>
+                      <th className="px-4 py-3">GeoTIFF Layer</th>
+                      <th className="px-4 py-3">CRS / NoData</th>
+                      <th className="px-4 py-3">Units</th>
+                      <th className="px-4 py-3 text-right">File Size</th>
+                      {isAdvanced && <th className="px-4 py-3">SHA-256 Checksum</th>}
+                      <th className="px-4 py-3 text-right">Download</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.05]">
+                    {delhiB0Raster.release_assets.map((asset) => (
+                      <tr key={asset.id} className="hover:bg-white/[0.025]">
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-white">{asset.label}</div>
+                          <div className="font-mono text-[10px] text-[#8e9088]">{asset.filename}</div>
+                        </td>
+                        <td className="px-4 py-3 font-mono text-[11px] text-[#d6d8cf]">
+                          {asset.crs} · NoData {asset.nodata}
+                        </td>
+                        <td className="px-4 py-3 text-[11px] text-[#b7b9b2]">{asset.units}</td>
+                        <td className="px-4 py-3 text-right font-mono tabular-nums text-[#e5e6df]">
+                          {formatBytes(asset.size_bytes)}
+                        </td>
+                        {isAdvanced && (
+                          <td className="px-4 py-3">
+                            <CopyChip
+                              value={asset.sha256}
+                              display={`${asset.sha256.slice(0, 12)}...`}
+                            />
+                          </td>
+                        )}
+                        <td className="px-4 py-3 text-right">
+                          <a
+                            href={asset.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-full border border-white/[0.14] bg-[#141512] px-3 py-1 text-[11px] text-white hover:border-[#f5c527] hover:text-[#f5c527]"
+                          >
+                            <Download className="h-3 w-3" />
+                            <span>.tif</span>
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-[11px] text-[#8e9088]">
+                GeoTIFF License: Derived from ESA Copernicus Sentinel-1 IW SLC (2021–2022) via ASF
+                DAAC; open CC-BY-4.0 / MIT processing code. Boundaries: geoBoundaries IND ADM2
+                (ODbL-1.0) &amp; DataMeet Delhi Wards (CC-BY-SA-2.5-IN).
+              </p>
+            </div>
+
+            {/* Reproducible Configs & Static Read-Only STAC JSON API (Advanced Mode) */}
+            {isAdvanced && (
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <div className="rounded-[20px] border border-white/[0.08] bg-[#191a17] p-5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white">
+                      <FileCode2 className="h-4 w-4 text-[#f5c527]" />
+                      Reproducible Pipeline Configs (YAML)
+                    </h3>
+                    <a
+                      href="/downloads/SHA256SUMS_deliverables.txt"
+                      download
+                      className="font-mono text-[10px] text-[#f5c527] underline"
+                    >
+                      SHA256SUMS_deliverables.txt
+                    </a>
+                  </div>
+                  <div className="divide-y divide-white/[0.06] text-xs">
+                    {deliverables.configs.map((cfg) => (
+                      <div key={cfg.id} className="flex items-center justify-between gap-3 py-2.5">
+                        <div>
+                          <div className="font-mono font-medium text-white">{cfg.title}</div>
+                          <div className="text-[11px] text-[#8e9088]">{cfg.description}</div>
+                        </div>
+                        <a
+                          href={cfg.path}
+                          download
+                          className="shrink-0 rounded-full border border-white/[0.12] bg-[#141512] px-3 py-1 font-mono text-[10px] text-[#e5e6df] hover:border-[#f5c527]"
+                        >
+                          Download
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-[20px] border border-white/[0.08] bg-[#191a17] p-5 space-y-3">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
+                    Static STAC / JSON Programmatic Endpoints (v1)
+                  </h3>
+                  <p className="text-[11px] leading-relaxed text-[#9a9c93]">
+                    Read-only edge-cached JSON endpoints exposing extent, checksums, and gate
+                    records without requiring an active processing database.
+                  </p>
+                  <div className="divide-y divide-white/[0.06] text-xs">
+                    {deliverables.static_api_endpoints.map((ep) => (
+                      <div key={ep.path} className="flex items-center justify-between gap-3 py-2.5">
+                        <div>
+                          <div className="font-medium text-white">{ep.title}</div>
+                          <div className="font-mono text-[11px] text-[#6ed491]">{ep.path}</div>
+                        </div>
+                        <a
+                          href={ep.path}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="shrink-0 rounded-full border border-white/[0.12] bg-[#141512] px-3 py-1 font-mono text-[10px] text-white hover:border-[#f5c527]"
+                        >
+                          Inspect JSON
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Tab 1 */}
         {tab === "epochs" && (

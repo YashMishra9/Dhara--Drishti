@@ -12,7 +12,16 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Activity, AlertCircle, MapPin, TrendingDown, TrendingUp, X } from "lucide-react";
+import {
+  Activity,
+  AlertCircle,
+  Download,
+  FileText,
+  MapPin,
+  TrendingDown,
+  TrendingUp,
+  X,
+} from "lucide-react";
 import { useReadingMode } from "@/lib/mode-context";
 import { cn } from "@/lib/utils";
 import { CaveatBlock } from "@/components/ui/caveat-block";
@@ -125,6 +134,40 @@ export function AreaInspectorPanel({
   const isPos = medVel !== null && medVel >= 3.8236;
   const lineColor = isNeg ? "#f87171" : isPos ? "#38bdf8" : "#d4d4c8";
   const trendInfo = TREND_LABELS[area.trendClass ?? "within_noise_floor"] ?? TREND_LABELS.within_noise_floor;
+
+  function handleDownloadAreaCsv() {
+    if (!area || !area.dates?.length || !area.seriesMeanMm?.length) return;
+    const lines = [
+      `# Dhara-Drishti Selected Area 61-Epoch LOS Displacement Export`,
+      `# Area: ${area.title.replace(/#/g, "")} (${area.kind})`,
+      `# Coordinates (WGS84): lat=${area.lat.toFixed(5)}, lon=${area.lon.toFixed(5)} | Valid Pixels=${area.validPx}`,
+      `# Velocity Summary (LOS mm/yr): median=${area.medianVelMmyr ?? ""}, mean=${area.meanVelMmyr ?? ""}, uncertainty_1sigma=+/-${area.medianStdMmyr ?? ""} mm/yr`,
+      `# Noise Floor (sigma_stable): +/-3.8236 mm/yr | Geometry: Sentinel-1 Track 27 Ascending (LOS only, not pure vertical)`,
+      `# Validation Grade: C (2021-01-03..2022-12-24; no overlapping 2021-2022 GNSS)`,
+      `# License: Copernicus Sentinel-1 (ESA/ASF) | Exports: MIT License`,
+      `epoch_index,date_utc,cumulative_mean_los_mm,p25_los_mm,p75_los_mm,bperp_m`,
+    ];
+    for (let i = 0; i < area.dates.length; i++) {
+      lines.push(
+        [
+          i + 1,
+          area.dates[i],
+          area.seriesMeanMm[i] ?? "",
+          area.seriesP25Mm?.[i] ?? "",
+          area.seriesP75Mm?.[i] ?? "",
+          area.bperp?.[i] ?? "",
+        ].join(",")
+      );
+    }
+    const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const safeId = area.id.toLowerCase().replace(/[^a-z0-9_-]+/g, "_");
+    a.href = url;
+    a.download = `dhara_drishti_${safeId}_61epochs.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   return (
     <section
@@ -305,6 +348,24 @@ export function AreaInspectorPanel({
                   </p>
                 </div>
                 <span className="font-mono text-[10px] text-[#8e9088]">Units: mm (LOS)</span>
+              </div>
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadAreaCsv}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-[#141512] px-3 py-1 text-[11px] font-medium text-white transition-colors hover:border-[#f5c527] hover:text-[#f5c527]"
+                >
+                  <Download className="h-3 w-3" />
+                  <span>Download 61-Date CSV</span>
+                </button>
+                <a
+                  href="/downloads/dhara_drishti_delhi_ncr_brief.pdf"
+                  download
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-[#141512] px-3 py-1 text-[11px] font-medium text-[#b7b9b2] transition-colors hover:border-[#f5c527] hover:text-[#f5c527]"
+                >
+                  <FileText className="h-3 w-3" />
+                  <span>Regional Brief (PDF)</span>
+                </a>
               </div>
 
               {chartRows.length > 0 ? (
