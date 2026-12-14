@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { dharaClient } from "@/lib/data/client";
 import { PLAIN_GLOSSARY } from "@/lib/glossary";
@@ -10,6 +10,7 @@ import { useReadingMode } from "@/lib/mode-context";
 import { CaveatBlock } from "@/components/ui/caveat-block";
 import { RasterInspector } from "@/components/interferometry/raster-inspector";
 import { UnwrapComparison } from "@/components/interferometry/unwrap-comparison";
+import { usePublishPageContext } from "@/lib/chat/chat-context";
 
 export default function InterferometryPage() {
   const { isAdvanced } = useReadingMode();
@@ -31,6 +32,29 @@ export default function InterferometryPage() {
   const activePair =
     network.edges.find((e) => e.pair_id === selectedPairId) ?? network.edges[0];
   const isAnchorWithImages = activePair.pair_id === previews.meta.pair_id;
+  const [inspectorView, setInspectorView] = useState<{
+    activeLayer: string;
+    compareMode: boolean;
+  }>({ activeLayer: "wrapped", compareMode: false });
+
+  const handleInspectorChange = useCallback(
+    (next: { activeLayer: string; compareMode: boolean }) => {
+      setInspectorView(next);
+    },
+    []
+  );
+
+  usePublishPageContext("/interferometry", {
+    pageTitle: "Sentinel-1 Interferometry",
+    summary: `Viewing interferogram stage (${inspectorView.activeLayer}) and pair ${activePair.pair_id} (${activePair.temporal_baseline_days}d gap).`,
+    activePair: {
+      pairId: activePair.pair_id,
+      temporalDays: activePair.temporal_baseline_days,
+      perpBaselineM: activePair.perp_baseline_m,
+      activeLayer: inspectorView.activeLayer,
+      compareMode: inspectorView.compareMode,
+    },
+  });
 
   return (
     <div className="space-y-10">
@@ -86,6 +110,7 @@ export default function InterferometryPage() {
               radarShape={previews.meta.radar_shape}
               validPixels={previews.meta.valid_pixels}
               medianCoh={previews.meta.cor_median}
+              onViewStateChange={handleInspectorChange}
             />
           </div>
 

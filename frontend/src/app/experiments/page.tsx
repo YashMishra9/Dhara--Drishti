@@ -9,6 +9,7 @@ import { Eyebrow, SectionHeader, StatusIndicator } from "@/components/ui/badge";
 import { useReadingMode } from "@/lib/mode-context";
 import { CaveatBlock } from "@/components/ui/caveat-block";
 import { ExperimentCharts } from "@/components/experiments/experiment-charts";
+import { usePublishPageContext } from "@/lib/chat/chat-context";
 
 const GATE_THRESHOLDS = [
   { metric: "Minimum area kept", codeKey: "min_coverage_pct", value: "85.0%", note: "Must retain at least 85% of the reliable ground pixels mapped by the baseline run" },
@@ -37,6 +38,12 @@ export default function ExperimentsPage() {
     if (scopeFilter === "ALL") return runs;
     return runs.filter((r) => r.scope === scopeFilter);
   }, [runs, scopeFilter]);
+
+  usePublishPageContext("/experiments", {
+    pageTitle: "Experiments & Resource Usage",
+    summary: `Comparing B0 baseline, failed D3-001..007 quality-gate runs, and 4-point stack scaling (filter: ${scopeFilter}, ${visibleRuns.length} runs shown).`,
+    experimentScope: scopeFilter,
+  });
 
   return (
     <div className="space-y-10">

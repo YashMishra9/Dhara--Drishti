@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import type { CityProfile, DelhiB0RasterMeta } from "@/lib/data/types";
 import type { DeformationLayerState } from "./deformation-map";
 import { MapInfoDrawer } from "./map-info-drawer";
 import { AreaInspectorPanel, type SelectedAreaData } from "./area-inspector-panel";
+import { usePublishPageContext } from "@/lib/chat/chat-context";
 
 const DeformationMap = dynamic(
   () => import("./deformation-map").then((m) => m.DeformationMap),
@@ -46,6 +47,44 @@ export function DeformationWorkspace({
   });
 
   const activeCity = cities.find((c) => c.cityId === selectedCityId) ?? cities[0];
+
+  const activeLayerNames = useMemo(() => {
+    const enabled = ["B0 LOS Velocity"];
+    if (layers.uncertainty) enabled.push("Velocity Uncertainty (1σ)");
+    if (layers.temporalCoherence) enabled.push("Temporal Coherence");
+    if (layers.mask) enabled.push("Valid Quality Mask");
+    if (layers.districts) enabled.push("NCR Districts");
+    if (layers.wards) enabled.push("Delhi Wards");
+    if (layers.hotspots) enabled.push("Hotspot Outlines");
+    if (layers.literatureAnchors) enabled.push("Published Literature Pins");
+    return enabled;
+  }, [layers]);
+
+  usePublishPageContext("/deformation", {
+    pageTitle: "Ground Movement Map",
+    summary: `Interactive MapLibre GIS workspace focused on ${activeCity.name}.`,
+    activeCityId: activeCity.cityId,
+    activeCityName: activeCity.name,
+    activeLayers: activeLayerNames,
+    selectedArea: selectedArea
+      ? {
+          id: selectedArea.id,
+          name: selectedArea.title,
+          kind: selectedArea.kind,
+          velocityMmYr: selectedArea.meanVelMmyr,
+          medianVelocityMmYr: selectedArea.medianVelMmyr,
+          uncertaintyMmYr: selectedArea.medianStdMmyr,
+          temporalCoherence: selectedArea.medianTcoh ?? null,
+          cumulativeDispMm:
+            selectedArea.seriesMeanMm && selectedArea.seriesMeanMm.length > 0
+              ? selectedArea.seriesMeanMm[selectedArea.seriesMeanMm.length - 1]
+              : null,
+          validPixels: selectedArea.validPx,
+          measurementPeriod: "2021-01-03 to 2022-12-24 (61 epochs)",
+          provenance: selectedArea.subtitle,
+        }
+      : null,
+  });
 
   function handleQuickJump(id: string) {
     setSelectedCityId("delhi_ncr");

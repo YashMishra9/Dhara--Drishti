@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type WheelEvent } from "react";
+import { useEffect, useState, type WheelEvent } from "react";
 import {
   Activity,
   Contrast,
@@ -46,15 +46,21 @@ export function RasterInspector({
   radarShape,
   validPixels,
   medianCoh,
+  onViewStateChange,
 }: {
   layers: InterferogramPreviewLayer[];
   pairId: string;
   radarShape: number[];
   validPixels: number;
   medianCoh: number;
+  onViewStateChange?: (state: { activeLayer: InterferogramPreviewLayer["id"]; compareMode: boolean }) => void;
 }) {
   const [activeId, setActiveId] = useState<InterferogramPreviewLayer["id"]>("wrapped");
   const [compareMode, setCompareMode] = useState(false);
+
+  useEffect(() => {
+    onViewStateChange?.({ activeLayer: activeId, compareMode });
+  }, [activeId, compareMode, onViewStateChange]);
   const [compareSecondaryId, setCompareSecondaryId] =
     useState<InterferogramPreviewLayer["id"]>("unwrapped");
   const [splitPct, setSplitPct] = useState(50);

@@ -36,7 +36,7 @@ export function MapInfoDrawer({
   };
 
   return (
-    <aside className="flex h-full w-full flex-col divide-y divide-white/[0.08] bg-[#181916] text-xs lg:w-[404px] lg:overflow-y-auto">
+    <aside className="flex h-full w-full flex-col divide-y divide-white/[0.08] bg-[#181916] pb-24 text-xs lg:w-[404px] lg:overflow-y-auto">
       {/* 1. City & Verified Product Basis */}
       <section className="px-6 py-5">
         <div className="flex items-center justify-between gap-2">

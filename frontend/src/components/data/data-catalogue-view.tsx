@@ -15,6 +15,7 @@ import { CopyChip } from "@/components/ui/copy-chip";
 import { Eyebrow } from "@/components/ui/badge";
 import { useReadingMode } from "@/lib/mode-context";
 import { CaveatBlock } from "@/components/ui/caveat-block";
+import { usePublishPageContext } from "@/lib/chat/chat-context";
 
 interface DeliverablesManifestShape {
   generated_utc: string;
@@ -72,6 +73,13 @@ export function DataCatalogueView({
   const [search, setSearch] = useState("");
   const [cityFilter, setCityFilter] = useState<string>("all");
   const [sortAsc, setSortAsc] = useState(true);
+
+  usePublishPageContext("/data", {
+    pageTitle: "Data Catalogue",
+    summary: `Browsing deliverables, GeoTIFFs, 61-epoch scene inventory, and static API endpoints (tab: ${tab}${cityFilter !== "all" ? `, city: ${cityFilter}` : ""}).`,
+    catalogueTab: tab,
+    catalogueSearch: search.trim() || undefined,
+  });
 
   const filteredEpochs = useMemo(() => {
     const q = search.trim().toLowerCase();

@@ -269,6 +269,18 @@ npm run build
 npm run dev
 ```
 
+To enable the built-in **Ask Dhara** floating research assistant (`/api/chat`), set a server-side LLM credential in `frontend/.env.local` (or Vercel project environment variables; never expose keys with `NEXT_PUBLIC_`):
+
+```sh
+# Recommended default provider
+GEMINI_API_KEY=your_gemini_api_key_here
+# Optional model override or OpenAI fallback
+# DHARA_GEMINI_MODEL=gemini-2.5-flash
+# OPENAI_API_KEY=your_openai_api_key_here
+```
+
+When neither `GEMINI_API_KEY` nor `OPENAI_API_KEY` is configured, `/api/chat` returns HTTP `503` (`LLM_NOT_CONFIGURED`) and displays a credential notice instead of returning synthetic responses.
+
 ## 11. Team Members
 
 - **Yash Mishra** (`WS-B`) — Interferometry, deformation estimation, optimisation experiments (`MOD-05`, `MOD-06`, `MOD-07` sweeps)
