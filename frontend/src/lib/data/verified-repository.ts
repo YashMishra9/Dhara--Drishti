@@ -4,6 +4,8 @@ import stage2aRaw from "@/data/verified/ph04_stage2a_metrics.json";
 import ph04ConsolidatedRaw from "@/data/verified/ph04_consolidated_summary.json";
 import ph07GateVerdictRaw from "@/data/verified/ph07_gate_verdict_snapshot.json";
 import ph07ScalingRaw from "@/data/verified/ph07_scaling_snapshot.json";
+import ph07D3007Raw from "@/data/verified/ph07_d3_007_record.json";
+import delhiB0RasterMetaRaw from "@/data/verified/delhi_b0_raster_meta.json";
 import pairNetworkRaw from "@/data/verified/ph04_pair_network.json";
 import coregManifestRaw from "@/data/verified/ph04_coreg_manifest.json";
 import anchorPreviewMeta from "@/data/verified/anchor_pair_preview_meta.json";
@@ -18,6 +20,7 @@ import type {
   CatalogEpochItem,
   CityInventorySummary,
   CityProfile,
+  DelhiB0RasterMeta,
   ExperimentRunSummary,
   GapRecord,
   InterferogramPreviewLayer,
@@ -92,17 +95,17 @@ export function getPh04BaselineState(): Ph04BaselineState {
     multilookLooks: [9, 3],
     unwrapper: "snaphu",
     referenceLatLon: [28.61864281, 77.03276062],
-    validationGrade: "Grade B",
-    currentStage: "Baseline Complete · 6 of 8 Speed Tests & Early Scaling Checked",
+    validationGrade: "Grade C",
+    currentStage: "Baseline B0 Complete · 0/7 D3 Shortcuts Pass Gate · 4-Pt Scaling Complete",
     snapshotProgress: {
       completedPairs: 230,
       totalPairs: 230,
       percent: 100.0,
-      snapshotTimestampIst: "2026-12-13 01:15 IST",
+      snapshotTimestampIst: "2026-12-14 00:24 IST",
       measuredRateSecPerPair: 57.3,
       estimatedRemainingHours: 0.0,
       sourceNote:
-        "Delhi 61-date baseline (B0) finished in 7.69 hours (27,697.4 s) across 934,462 valid points, with peak rate -87.26 mm/yr along the radar beam (matches published Kapashera hotspot zone) and 3.824 mm/yr noise over stable ground. Six of eight speed tests and N=15/30 stack-size checks are also evaluated.",
+        "Delhi 61-date baseline (B0) finished in 7.69 hours (27,697.4 s) across 934,462 valid points (-87.26 mm/yr peak LOS, 3.824 mm/yr quiet-area noise floor, B1 literature PASS, Validation Grade C — zero overlapping GNSS). Across 7 evaluated D3 optimisation sweeps (D3-001..007), ALL 7 FAILED the locked DEC-12 gate. 4-point stack scaling (N=15, 30, 45, 61) measured T ~ N^0.7654.",
     },
     stageMetrics: [...s1a, ...s1bc, ...s2a, ...consolidatedStages],
   };
@@ -248,12 +251,12 @@ export function getPipelineStages(): PipelineStageRecord[] {
       owner: "Saksham (WS-C) / Yash (WS-B)",
       status: "Completed",
       provenance: "VERIFIED",
-      summary: "Checked baseline noise over stable zones (3.824 mm/yr), verified hotspot match, and locked minimum quality rules.",
+      summary: "Checked baseline noise over stable zones (3.824 mm/yr), verified hotspot comparison, and evaluated 7/8 D3 sweeps.",
       ph02Status: "Unit tests complete; checked GPS station availability and Central Ground Water Board well logs for 2021–2022.",
-      ph04Status: "Kapashera sinking zone matches Garg et al. (2022) (-83.92 mm/yr PASS); 6 of 8 faster settings tested.",
+      ph04Status: "Kapashera zone matches Garg et al. (2022) sign/magnitude (-83.92 mm/yr PASS); however, all 7 evaluated D3 sweeps (D3-001..007) FAILED the locked quality gate.",
       details: [
-        "Locked quality rules require >= 85% coverage, <= 6.69 mm/yr difference vs baseline, >= 0.90 map match, and >= 0.85 hotspot match.",
-        "Best speed-vs-quality trade-offs observed so far: D3-004 (much faster), D3-002, and D3-005 (closer accuracy).",
+        "Locked quality rules require >= 85% coverage, <= 6.69 mm/yr RMSE vs B0, >= 0.90 spatial r, and >= 0.85 hotspot F1.",
+        "Honest gate result: 0/7 D3 configurations pass yet (fastest D3-004 gets F1 = 0.495 vs 0.85 required; D3-007 failed MOD-06 maskConnComp at +71.3% slower runtime).",
       ],
     },
     {
@@ -477,7 +480,7 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
     },
     {
       id: "ph02-2epoch-tophu-icu",
-      name: "Early Check: 2 Dates with tophu ICU",
+      name: "Early Benchmark (1 Pair Only): tophu ICU",
       scope: "PH-02 Validation",
       cityId: "delhi_ncr",
       epochs: 2,
@@ -491,12 +494,12 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
       unwrapWallSec: 2.84,
       peakRssGb: 1.458,
       validUtmPixels: 1380469,
-      qualityNote: "99.88% pixels within half-cycle of SNAPHU; 0.9968 overall map agreement.",
+      qualityNote: "Single-pair unwrapper benchmark only (30.3x faster on 1 pair; full 230-pair stack speed/quality NOT YET VERIFIED).",
       citationOrRef: "PH-02 Benchmark Evidence (real_pair_handoff.json)",
     },
     {
       id: "ph02-2epoch-tophu-snaphu",
-      name: "Early Check: 2 Dates with tophu + SNAPHU",
+      name: "Early Benchmark (1 Pair Only): tophu + SNAPHU",
       scope: "PH-02 Validation",
       cityId: "delhi_ncr",
       epochs: 2,
@@ -510,7 +513,7 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
       unwrapWallSec: 90.43,
       peakRssGb: 2.261,
       validUtmPixels: 1380469,
-      qualityNote: "99.99% pixels within half-cycle of SNAPHU; 0.9999 map agreement.",
+      qualityNote: "Single-pair benchmark only (99.99% pixels within half-cycle of SNAPHU, r = 0.9999; 2.26 GB peak RAM).",
       citationOrRef: "PH-02 Benchmark Evidence (real_pair_handoff.json)",
     },
     {
@@ -534,7 +537,7 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
     },
     {
       id: "ph03-3epoch-exp001",
-      name: "Early Speed Test: 3 Dates Coarser Grid (18x6)",
+      name: "Early Coarser-Grid Check: 3 Dates (18x6 looks)",
       scope: "PH-02 Validation",
       cityId: "delhi_ncr",
       epochs: 3,
@@ -548,12 +551,12 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
       unwrapWallSec: 57.0,
       peakRssGb: null,
       validUtmPixels: null,
-      qualityNote: "6.2x faster phase unwrapping (353 s -> 57 s) by reusing aligned files + coarser pixels.",
+      qualityNote: "3-pair warm-cache sanity check only; full 61-date 18x6 sweep (D3-003) later FAILED the locked quality gate.",
       citationOrRef: "PR #21 · Issue #1 Log",
     },
     {
       id: "ph04-61epoch-b0",
-      name: "Full Delhi NCR Baseline B0 (61 Dates)",
+      name: "Full Delhi NCR Baseline B0 (61 Dates · Reference Standard)",
       scope: "PH-04 Completed Baseline",
       cityId: "delhi_ncr",
       epochs: 61,
@@ -571,13 +574,13 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
       rmseMmYr: 0.0,
       hotspotF1: 1.0,
       qualityNote:
-        "Reference baseline complete (7.69 h CPU, 86.88 GB temp disk, fastest zone -87.26 mm/yr along radar beam, matches published hotspot, 3.824 mm/yr quiet noise).",
+        "Reference baseline complete (7.69 h cold / 4.52 h post-coreg, 86.88 GB peak scratch, peak -87.26 mm/yr LOS, 3.824 mm/yr noise floor, B1 literature PASS, Grade C).",
       citationOrRef: "PH-04–PH-06 Baseline Summary",
     },
     ...(
       ph07GateVerdictRaw.runs.filter((r) => r.experiment_id !== "B0").map((r) => ({
         id: `ph07-${r.experiment_id.toLowerCase()}`,
-        name: `Speed Test ${r.experiment_id} (${Object.entries(r.varied_parameters)
+        name: `Gate FAIL · ${r.experiment_id} (${Object.entries(r.varied_parameters)
           .map(([k, v]) => `${k}=${Array.isArray(v) ? JSON.stringify(v) : v}`)
           .join(", ")})`,
         scope: "PH-07 D3 Sweep" as const,
@@ -611,17 +614,39 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
         hotspotF1: r.output_quality_vs_b0.hotspot_f1,
         qualityNote:
           r.status === "FAILED"
-            ? `Did not connect all dates into one network (${r.failed_rules.join(", ")})`
-            : `Diff vs baseline: ${r.output_quality_vs_b0.rmse_mmyr?.toFixed(2) ?? "N/A"} mm/yr · map match r=${r.output_quality_vs_b0.spatial_corr_block_pearson?.toFixed(3) ?? "N/A"} · hotspot score=${r.output_quality_vs_b0.hotspot_f1?.toFixed(3) ?? "N/A"} -> Failed rule(s): ${r.failed_rules.join(", ")}`,
-        citationOrRef: "PH-07 Quality Audit (Warm Align)",
+            ? `GATE FAIL: Topology check failed before processing (${r.failed_rules.join(", ")}).`
+            : `GATE FAIL (${r.failed_rules.join(", ")}): RMSE=${r.output_quality_vs_b0.rmse_mmyr?.toFixed(2) ?? "N/A"} mm/yr, r=${r.output_quality_vs_b0.spatial_corr_block_pearson?.toFixed(3) ?? "N/A"}, hotspot F1=${r.output_quality_vs_b0.hotspot_f1?.toFixed(3) ?? "N/A"} (requires >=0.85).`,
+        citationOrRef: "PH-07 Gate Evaluation (eval_postcoreg)",
       }))
     ),
+    {
+      id: "ph07-d3-007",
+      name: `Gate FAIL · ${ph07D3007Raw.experiment_id} (pre_unwrap_coherence_min=0.25)`,
+      scope: "PH-07 D3 Sweep",
+      cityId: "delhi_ncr",
+      epochs: 61,
+      pairs: 230,
+      unwrapper: "snaphu",
+      multilookLooks: "9 x 3",
+      cacheState: "warm",
+      status: "Failed",
+      provenance: "VERIFIED",
+      totalComputeWallSec: ph07D3007Raw.compute_wall_sec,
+      unwrapWallSec: ph07D3007Raw.filtering_unwrapping_wall_sec,
+      peakRssGb: ph07D3007Raw.peak_rss_gb,
+      validUtmPixels: null,
+      gateVerdict: "FAIL",
+      rmseMmYr: null,
+      hotspotF1: null,
+      qualityNote: `GATE FAIL (run_completed, +71.3% SLOWER than B0): ${ph07D3007Raw.error_summary}`,
+      citationOrRef: "PH-07 Local Run (D3-007 run_summary.json)",
+    },
     ...(
       ph07ScalingRaw.points
-        .filter((p) => p.label === "B0-N15" || p.label === "B0-N30")
+        .filter((p) => p.label === "B0-N15" || p.label === "B0-N30" || p.label === "B0-N45")
         .map((p) => ({
           id: `ph07-${p.label.toLowerCase()}`,
-          name: `Stack Size Test ${p.label} (${p.n_epochs} Dates / ${p.n_pairs} Pairs)`,
+          name: `Scaling Evidence (Not Optimisation) · ${p.label} (${p.n_epochs} Dates / ${p.n_pairs} Pairs)`,
           scope: "PH-07 Scaling Curve" as const,
           cityId: "delhi_ncr",
           epochs: p.n_epochs,
@@ -638,13 +663,13 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
           gateVerdict: "SCALING" as const,
           rmseMmYr: null,
           hotspotF1: null,
-          qualityNote: `CPU work ${(p.compute_cpu_sec / 3600).toFixed(2)}h, peak temp storage ${p.peak_scratch_gb.toFixed(2)} GB; runtime grows sub-linearly as N^${ph07ScalingRaw.scaling_fit.postcoreg_power_law_vs_epochs.exponent}.`,
-          citationOrRef: "PH-07 Scaling Study (compile_ph07_scaling.py)",
+          qualityNote: `Baseline B0 subset used strictly to measure runtime growth across stack length (CPU ${(p.compute_cpu_sec / 3600).toFixed(2)}h, peak scratch ${p.peak_scratch_gb.toFixed(2)} GB; 4-pt fit T ~ N^${ph07ScalingRaw.scaling_fit.postcoreg_power_law_vs_epochs.exponent}). Not an optimisation.`,
+          citationOrRef: "PH-07 4-Point Scaling Study (compile_ph07_scaling.py)",
         }))
     ),
     {
-      id: "ph07-d3-007-008-n45",
-      name: "Remaining Queue: D3-007, D3-008 (Coherence Masking) & 45-Date Scaling",
+      id: "ph07-d3-008",
+      name: "Queued Final Sweep · D3-008 (pre_unwrap_coherence_min=0.45)",
       scope: "PH-07 D3 Sweep",
       cityId: "delhi_ncr",
       epochs: 61,
@@ -661,10 +686,14 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
       gateVerdict: "QUEUED",
       rmseMmYr: null,
       hotspotF1: null,
-      qualityNote: "Waiting in queue for next processing batch under the same locked quality rules.",
+      qualityNote: "Final D3 sweep paused early at 24/230 pairs; expected high component fragmentation matching D3-007.",
       citationOrRef: "configs/sweeps/delhi_ncr_d3.yaml",
     },
   ];
+}
+
+export function getDelhiB0RasterMeta(): DelhiB0RasterMeta {
+  return delhiB0RasterMetaRaw as DelhiB0RasterMeta;
 }
 
 export function getCityProfiles(): CityProfile[] {
@@ -674,11 +703,11 @@ export function getCityProfiles(): CityProfile[] {
       name: "Delhi NCR (SW Corridor)",
       role: "Primary Pilot City (Completed 61-Date Baseline)",
       aoiBounds: [77.0, 28.48, 77.13, 28.62],
-      centerLatLon: [28.55, 77.065],
-      zoom: 11.4,
+      centerLatLon: [28.54, 77.08],
+      zoom: 10.6,
       utmEpsg: 32643,
-      trackLabel: "Pass 27 (South-to-North) · Swath IW2",
-      status: "61-date baseline complete: 934,462 usable points, fastest sinking rate -87.26 mm/yr along radar beam (matches published hotspot zone).",
+      trackLabel: "Pass 27 (Ascending) · Swath IW2",
+      status: "61-date B0 baseline complete: 934,462 valid pixels, peak -87.26 mm/yr LOS (median fit uncertainty 1.625 mm/yr, stable-ground noise floor 3.824 mm/yr, Validation Grade C).",
       publishedLiterature: {
         citation: "Garg et al. (2022), Nature Scientific Reports",
         reportedRate: "Kapashera > 11–17 cm/yr along radar beam; Dwarka ground rebound (2014–2020 study)",

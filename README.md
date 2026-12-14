@@ -26,9 +26,9 @@
 
 Published satellite interferometric studies have already documented localized urban land subsidence in Indian cities (including Delhi NCR, Kolkata, and Ahmedabad), yet existing studies remain largely one-off, expert-run analyses. The practical engineering gap is a **repeatable, computationally measured, laptop-feasible workflow** that can be configured for a new Indian city without specialized GPUs or ad-hoc engineering.
 
-At the same time, transferring North American or global workflows directly to India carries specific technical constraints verified in our initial research:
+At the same time, reproducing published Indian studies on commodity laptops carries concrete technical constraints verified in our research:
 
-- Sentinel-1 coverage over India follows a single-satellite **12-day nominal cadence with unrecovered gaps**, not a 6-day dual-satellite repeat.
+- During the **2021–2022 study window** (following Sentinel-1B's end of operations), acquisitions over Delhi NCR followed a single-satellite **12-day nominal cadence**; ESA/Copernicus later restored the nominal **6-day repeat cycle** globally on **24 June 2026** via Sentinel-1C and Sentinel-1D (`VERIFIED` via Copernicus Data Space notice). Historical multi-year runs in 2021–2025 must therefore still handle 12-day intervals and acquisition gaps.
 - Continental pre-registered displacement stacks (such as NASA OPERA DISP-S1) cover North America and exclude India.
 - Validated NISAR L0–L2 products start on 21 October 2026 (~6 weeks old as of December 2026), precluding multi-year NISAR trends today while keeping NISAR useful as an optional cross-check.
 - Continental bottleneck findings (e.g., phase unwrapping runtime dominance in OPERA) remain hypotheses for laptop city-scale runs until profiled locally.

@@ -2,6 +2,7 @@ import {
   getAnchorWgs84Overlay,
   getCatalogueData,
   getCityProfiles,
+  getDelhiB0RasterMeta,
   getExperimentRuns,
   getInterferogramPreviewLayers,
   getPairNetworkSummary,
@@ -13,8 +14,8 @@ import {
 
 /**
  * Frontend data client abstraction.
- * Reads verified local static artifacts without disturbing active WSL2 PH-04 processing.
- * Designed so NEXT_PUBLIC_DHARA_API_URL can transparently switch endpoints to FastAPI later.
+ * Reads verified local static artifacts without disturbing active WSL2 processing.
+ * Designed so NEXT_PUBLIC_DHARA_API_URL can transparently switch endpoints later.
  */
 export const dharaClient = {
   apiBaseUrl: process.env.NEXT_PUBLIC_DHARA_API_URL || null,
@@ -27,11 +28,12 @@ export const dharaClient = {
     previews: getInterferogramPreviewLayers(),
     network: getPairNetworkSummary(),
     benchmarks: getUnwrapBenchmarks(),
+    residualOffsets: getResidualOffsets(),
   }),
   getDeformation: () => ({
     cities: getCityProfiles(),
-    residualOffsets: getResidualOffsets(),
     anchorOverlay: getAnchorWgs84Overlay(),
+    delhiB0Raster: getDelhiB0RasterMeta(),
     ph04: getPh04BaselineState(),
   }),
   getExperiments: () => ({
@@ -41,6 +43,7 @@ export const dharaClient = {
   }),
   getCatalogue: () => ({
     ...getCatalogueData(),
+    delhiB0Raster: getDelhiB0RasterMeta(),
     ph04: getPh04BaselineState(),
   }),
 };

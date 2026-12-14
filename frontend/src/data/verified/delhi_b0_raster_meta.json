@@ -1,0 +1,249 @@
+{
+  "run_id": "delhi_ncr_B0_stage3",
+  "city_id": "delhi_ncr",
+  "experiment_id": "B0",
+  "epoch_start": "2021-01-03",
+  "epoch_end": "2022-12-24",
+  "epoch_count": 61,
+  "geometry": "LOS (Path 27 Ascending / Track 27)",
+  "units": "mm/yr",
+  "phase_sign_convention": "positive_los_toward_satellite_negative_subsidence",
+  "source_crs_epsg": 32643,
+  "posting_m": 38.7115,
+  "source_shape": [
+    1486,
+    2586
+  ],
+  "reference_latlon": [
+    28.61864281,
+    77.03276062
+  ],
+  "validation_grade": "C",
+  "validation_disclaimer": "Grade C (Baseline + Literature Sanity Only): No independent geodetic truth available; quality metrics reflect consistency with conventional baseline B0 and published InSAR studies, not absolute accuracy.",
+  "sigma_stable_mmyr": 3.8236,
+  "hotspot_rule": {
+    "threshold_mmyr": 11.4707,
+    "threshold_basis": "3 * sigma_stable (quality_gate.yaml)",
+    "connectivity": "8-connected (3x3 pixel neighborhood on native UTM grid)",
+    "min_cluster_pixels": 25,
+    "min_cluster_area_km2": 0.0375,
+    "subsidence_cluster_count": 24,
+    "uplift_cluster_count": 25
+  },
+  "reprojection_method": {
+    "target_crs": "EPSG:4326",
+    "resampling": "nearest",
+    "quantisation_note": "7 discrete LOS velocity classes centered on the \u00b13.824 mm/yr noise floor; nearest-neighbor resampling preserves exact source bin values without interpolating NoData edges."
+  },
+  "wgs84_bounds": [
+    76.5871808812837,
+    28.264058104084977,
+    77.62006822900538,
+    28.798733717379775
+  ],
+  "wgs84_coordinates_quad": [
+    [
+      76.5871808812837,
+      28.798733717379775
+    ],
+    [
+      77.62006822900538,
+      28.798733717379775
+    ],
+    [
+      77.62006822900538,
+      28.264058104084977
+    ],
+    [
+      76.5871808812837,
+      28.264058104084977
+    ]
+  ],
+  "wgs84_shape": [
+    1393,
+    2691
+  ],
+  "summary_stats": {
+    "valid_pixel_count": 934462,
+    "total_pixel_count": 3842796,
+    "coverage_pct": 24.32,
+    "velocity_min_mmyr": -87.26,
+    "velocity_p5_mmyr": -5.5,
+    "velocity_median_mmyr": 3.81,
+    "velocity_p95_mmyr": 9.59,
+    "velocity_max_mmyr": 31.41,
+    "velocity_std_median_mmyr": 1.625,
+    "velocity_std_p95_mmyr": 2.155,
+    "temporal_coherence_median": 0.7976
+  },
+  "velocity_bins": [
+    {
+      "id": "neg_severe",
+      "label": "< -30.0 mm/yr",
+      "plainLabel": "Fast negative LOS (away >= 30 mm/yr)",
+      "min": null,
+      "max": -30.0,
+      "hex": "#b91c1c",
+      "pixelCount": 1526
+    },
+    {
+      "id": "neg_hotspot",
+      "label": "-30.0 to -11.47 mm/yr",
+      "plainLabel": "Strong negative LOS (> 3x noise floor)",
+      "min": -30.0,
+      "max": -11.4707,
+      "hex": "#e25b4b",
+      "pixelCount": 9685
+    },
+    {
+      "id": "neg_moderate",
+      "label": "-11.47 to -3.82 mm/yr",
+      "plainLabel": "Moderate negative LOS shift (1-3x noise)",
+      "min": -11.4707,
+      "max": -3.823559901393629,
+      "hex": "#f59e0b",
+      "pixelCount": 60361
+    },
+    {
+      "id": "noise_floor",
+      "label": "-3.82 to +3.82 mm/yr",
+      "plainLabel": "Within noise floor (+/-3.82 mm/yr)",
+      "min": -3.823559901393629,
+      "max": 3.823559901393629,
+      "hex": "#94a3b8",
+      "isNoiseFloor": true,
+      "pixelCount": 397059
+    },
+    {
+      "id": "pos_moderate",
+      "label": "+3.82 to +11.47 mm/yr",
+      "plainLabel": "Moderate positive LOS shift (toward satellite)",
+      "min": 3.823559901393629,
+      "max": 11.4707,
+      "hex": "#2dd4bf",
+      "pixelCount": 446277
+    },
+    {
+      "id": "pos_hotspot",
+      "label": "+11.47 to +20.0 mm/yr",
+      "plainLabel": "Strong positive LOS (> 3x noise floor)",
+      "min": 11.4707,
+      "max": 20.0,
+      "hex": "#0ea5e9",
+      "pixelCount": 18987
+    },
+    {
+      "id": "pos_high",
+      "label": "> +20.0 mm/yr",
+      "plainLabel": "Fast positive LOS (toward >= 20 mm/yr)",
+      "min": 20.0,
+      "max": null,
+      "hex": "#0369a1",
+      "pixelCount": 567
+    }
+  ],
+  "uncertainty_bins": [
+    {
+      "id": "std_low",
+      "label": "< 1.20 mm/yr",
+      "plainLabel": "Lower uncertainty (< 1.2 mm/yr)",
+      "min": 0.0,
+      "max": 1.2,
+      "hex": "#14b8a6",
+      "pixelCount": 64244
+    },
+    {
+      "id": "std_good",
+      "label": "1.20 \u2013 1.60 mm/yr",
+      "plainLabel": "Moderate-low uncertainty",
+      "min": 1.2,
+      "max": 1.6,
+      "hex": "#a3e635",
+      "pixelCount": 364422
+    },
+    {
+      "id": "std_mid",
+      "label": "1.60 \u2013 2.20 mm/yr",
+      "plainLabel": "Typical uncertainty (~median 1.63)",
+      "min": 1.6,
+      "max": 2.2,
+      "hex": "#facc15",
+      "pixelCount": 464969
+    },
+    {
+      "id": "std_elevated",
+      "label": "2.20 \u2013 3.82 mm/yr",
+      "plainLabel": "Higher uncertainty",
+      "min": 2.2,
+      "max": 3.823559901393629,
+      "hex": "#f97316",
+      "pixelCount": 40379
+    },
+    {
+      "id": "std_high",
+      "label": "\u2265 3.82 mm/yr",
+      "plainLabel": "High uncertainty (\u2265 1\u00d7 noise floor)",
+      "min": 3.823559901393629,
+      "max": null,
+      "hex": "#dc2626",
+      "pixelCount": 448
+    }
+  ],
+  "overlay_urls": {
+    "velocity": "/rasters/delhi_b0_velocity_los_wgs84.png",
+    "uncertainty": "/rasters/delhi_b0_uncertainty_wgs84.png",
+    "temporalCoherence": "/rasters/delhi_b0_temporal_coh_wgs84.png",
+    "validMask": "/rasters/delhi_b0_valid_mask_wgs84.png",
+    "hotspotsGeojson": "/data/delhi_b0_hotspots.geojson"
+  },
+  "release_assets": [
+    {
+      "id": "velocity_geotiff",
+      "filename": "velocity_los_mmyr.tif",
+      "label": "LOS Displacement Velocity (mm/yr)",
+      "crs": "EPSG:32643",
+      "nodata": "NaN",
+      "units": "mm/yr (Line-of-Sight)",
+      "size_bytes": 3896728,
+      "sha256": "22b0d3fec769e9a277b25bb4f4e03fbc0ac257c6dabd287756f7bd203bc37a97",
+      "url": "https://github.com/YashMishra9/Dhara--Drishti/releases/download/ph04-b0-delhi-v1/velocity_los_mmyr.tif",
+      "license": "Derived from ESA Copernicus Sentinel-1 (2021-2022) via ASF DAAC; open CC-BY-4.0 / MIT code"
+    },
+    {
+      "id": "uncertainty_geotiff",
+      "filename": "velocity_std_mmyr.tif",
+      "label": "LOS Velocity Standard Error (mm/yr)",
+      "crs": "EPSG:32643",
+      "nodata": "NaN",
+      "units": "mm/yr (1-sigma formal velocity uncertainty)",
+      "size_bytes": 3679054,
+      "sha256": "1ff43ca2c820a28742c36a116715e214e16faac746601f27e22bb5b8cf43c859",
+      "url": "https://github.com/YashMishra9/Dhara--Drishti/releases/download/ph04-b0-delhi-v1/velocity_std_mmyr.tif",
+      "license": "Derived from ESA Copernicus Sentinel-1 (2021-2022) via ASF DAAC; open CC-BY-4.0 / MIT code"
+    },
+    {
+      "id": "temporal_coherence_geotiff",
+      "filename": "temporal_coherence.tif",
+      "label": "Temporal Coherence [0, 1]",
+      "crs": "EPSG:32643",
+      "nodata": "NaN",
+      "units": "dimensionless [0, 1]",
+      "size_bytes": 3672756,
+      "sha256": "c76c2c3056035986b645b3db7fb967d7176f843a9d3fa22edc1d93cdda8b736a",
+      "url": "https://github.com/YashMishra9/Dhara--Drishti/releases/download/ph04-b0-delhi-v1/temporal_coherence.tif",
+      "license": "Derived from ESA Copernicus Sentinel-1 (2021-2022) via ASF DAAC; open CC-BY-4.0 / MIT code"
+    },
+    {
+      "id": "quality_mask_geotiff",
+      "filename": "quality_mask.tif",
+      "label": "Valid Pixel Quality Mask (temporal_coherence >= 0.70)",
+      "crs": "EPSG:32643",
+      "nodata": "0",
+      "units": "binary {0, 1}",
+      "size_bytes": 232326,
+      "sha256": "3fd103b0846700de66fb1d4933cacc03755855d3d65a31825c122bc66f895238",
+      "url": "https://github.com/YashMishra9/Dhara--Drishti/releases/download/ph04-b0-delhi-v1/quality_mask.tif",
+      "license": "Derived from ESA Copernicus Sentinel-1 (2021-2022) via ASF DAAC; open CC-BY-4.0 / MIT code"
+    }
+  ]
+}

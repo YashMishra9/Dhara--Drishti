@@ -3,86 +3,26 @@
 import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import {
-  AlertTriangle,
   Compass,
+  Info,
   Maximize2,
   Minimize2,
   RotateCcw,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import type { CityProfile, ResidualOffsetWindow } from "@/lib/data/types";
+import type { CityProfile, DelhiB0RasterMeta } from "@/lib/data/types";
 import { cn } from "@/lib/utils";
 
-export interface AnchorOverlayConfig {
-  pairId: string;
-  bounds: [number, number, number, number];
-  coordinatesQuad: [
-    [number, number],
-    [number, number],
-    [number, number],
-    [number, number],
-  ];
-  coherenceImageUrl: string;
-  validMaskImageUrl: string;
-  medianCoh: number;
-  validPixels: number;
-}
-
 export interface DeformationLayerState {
-  coherence: boolean;
+  uncertainty: boolean;
+  temporalCoherence: boolean;
   mask: boolean;
-  demoVelocity: boolean;
-  qcGrid: boolean;
-  anchors: boolean;
+  hotspots: boolean;
+  referencePoint: boolean;
   aoi: boolean;
+  literatureAnchors: boolean;
   opacity: number;
-}
-
-function buildDemoVelocityDataUrl(): string {
-  if (typeof document === "undefined") return "";
-  const canvas = document.createElement("canvas");
-  canvas.width = 240;
-  canvas.height = 240;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return "";
-  const img = ctx.createImageData(240, 240);
-  // Subtle illustrative Gaussian pattern anchored strictly as DEMO ONLY (never B0 truth)
-  for (let y = 0; y < 240; y++) {
-    for (let x = 0; x < 240; x++) {
-      const idx = (y * 240 + x) * 4;
-      const nx = x / 239; // lon 77.00 -> 77.13
-      const ny = 1 - y / 239; // lat 28.48 -> 28.62
-      // Southern Kapashera bowl (~77.08, 28.494) & Dwarka positive lobe (~77.05, 28.58)
-      const dx1 = (nx - 0.61) * 3.8;
-      const dy1 = (ny - 0.1) * 3.8;
-      const subs = -Math.exp(-(dx1 * dx1 + dy1 * dy1));
-      const dx2 = (nx - 0.42) * 3.2;
-      const dy2 = (ny - 0.68) * 3.2;
-      const uplift = 0.45 * Math.exp(-(dx2 * dx2 + dy2 * dy2));
-      const val = subs + uplift; // [-1, +0.45]
-
-      if (Math.abs(val) < 0.06) {
-        img.data[idx + 3] = 0;
-        continue;
-      }
-      if (val < 0) {
-        const t = Math.min(1, Math.abs(val));
-        img.data[idx] = 226;
-        img.data[idx + 1] = Math.round(125 * (1 - t) + 75 * t);
-        img.data[idx + 2] = Math.round(80 * (1 - t) + 75 * t);
-        img.data[idx + 3] = Math.round(180 * t + 35);
-      } else {
-        const t = Math.min(1, val * 1.4);
-        img.data[idx] = 181;
-        img.data[idx + 1] = 234;
-        img.data[idx + 2] = 50;
-        img.data[idx + 3] = Math.round(150 * t + 30);
-      }
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  return canvas.toDataURL("image/png");
 }
 
 function buildGraticuleGeoJson() {
@@ -116,26 +56,59 @@ function buildGraticuleGeoJson() {
   return { type: "FeatureCollection" as const, features };
 }
 
+function syncMapLayers(
+  map: maplibregl.Map,
+  layers: DeformationLayerState,
+  selectedCityId: CityProfile["cityId"]
+) {
+  const setVis = (id: string, visible: boolean) => {
+    if (map.getLayer(id)) {
+      map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+    }
+  };
+
+  const isDelhi = selectedCityId === "delhi_ncr";
+  setVis("b0-velocity-layer", isDelhi);
+  setVis("b0-uncertainty-layer", layers.uncertainty && isDelhi);
+  setVis("b0-tcoh-layer", layers.temporalCoherence && isDelhi);
+  setVis("b0-mask-layer", layers.mask && isDelhi);
+  setVis("hotspots-fill", layers.hotspots && isDelhi);
+  setVis("hotspots-outline", layers.hotspots && isDelhi);
+  setVis("reference-point-layer", layers.referencePoint && isDelhi);
+  setVis("literature-layer", layers.literatureAnchors);
+  setVis("aoi-outline", layers.aoi);
+
+  if (map.getLayer("b0-velocity-layer")) {
+    const velOpacity = layers.uncertainty ? Math.min(0.28, layers.opacity * 0.35) : layers.opacity;
+    map.setPaintProperty("b0-velocity-layer", "raster-opacity", velOpacity);
+  }
+  for (const rasterId of ["b0-uncertainty-layer", "b0-tcoh-layer", "b0-mask-layer"]) {
+    if (map.getLayer(rasterId)) {
+      map.setPaintProperty(rasterId, "raster-opacity", layers.opacity);
+    }
+  }
+}
+
 export function DeformationMap({
   cities,
   selectedCityId,
   onSelectCity,
-  residualOffsets,
-  anchorOverlay,
+  delhiB0Raster,
   layers,
   onBasemapStatusChange,
 }: {
   cities: CityProfile[];
   selectedCityId: CityProfile["cityId"];
   onSelectCity: (id: CityProfile["cityId"]) => void;
-  residualOffsets: ResidualOffsetWindow[];
-  anchorOverlay: AnchorOverlayConfig;
+  delhiB0Raster: DelhiB0RasterMeta;
   layers: DeformationLayerState;
   onBasemapStatusChange?: (fallbackActive: boolean) => void;
 }) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const latestStateRef = useRef({ layers, selectedCityId });
+  latestStateRef.current = { layers, selectedCityId };
 
   const [cursorCoords, setCursorCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -146,15 +119,6 @@ export function DeformationMap({
   useEffect(() => {
     const container = mapContainerRef.current;
     if (!container || mapRef.current) return;
-
-    const demoUrl = buildDemoVelocityDataUrl();
-    const delhiBounds = cities[0].aoiBounds;
-    const delhiQuad: [[number, number], [number, number], [number, number], [number, number]] = [
-      [delhiBounds[0], delhiBounds[3]],
-      [delhiBounds[2], delhiBounds[3]],
-      [delhiBounds[2], delhiBounds[1]],
-      [delhiBounds[0], delhiBounds[1]],
-    ];
 
     const aoiGeoJson = {
       type: "FeatureCollection" as const,
@@ -179,42 +143,43 @@ export function DeformationMap({
       }),
     };
 
-    const qcGeoJson = {
+    const refGeoJson = {
       type: "FeatureCollection" as const,
-      features: residualOffsets.map((pt) => ({
-        type: "Feature" as const,
-        properties: {
-          accepted: pt.accepted,
-          row: pt.row,
-          column: pt.column,
-          correlation: pt.correlation,
-          azimuth_px: pt.azimuth_px,
-          range_px: pt.range_px,
-        },
-        geometry: {
-          type: "Point" as const,
-          coordinates: [pt.lon, pt.lat],
-        },
-      })),
-    };
-
-    const anchorsGeoJson = {
-      type: "FeatureCollection" as const,
-      features: cities.flatMap((c) =>
-        c.publishedLiterature.zones.map((z) => ({
+      features: [
+        {
           type: "Feature" as const,
           properties: {
-            cityId: c.cityId,
-            name: z.name,
-            expectedSign: z.expectedSign,
-            note: z.note,
-            isRef: z.name.includes("Locked Reference"),
+            name: "Locked Reference Point (Stable Scatterer)",
+            vel: "-0.24 mm/yr",
+            tcoh: "0.986",
+            note: "All Delhi B0 LOS velocities are relative to this 230/230 connected urban scatterer at [28.61864°N, 77.03276°E].",
           },
           geometry: {
             type: "Point" as const,
-            coordinates: [z.lon, z.lat],
+            coordinates: [delhiB0Raster.reference_latlon[1], delhiB0Raster.reference_latlon[0]],
           },
-        }))
+        },
+      ],
+    };
+
+    const literatureGeoJson = {
+      type: "FeatureCollection" as const,
+      features: cities.flatMap((c) =>
+        c.publishedLiterature.zones
+          .filter((z) => !z.name.includes("DEC-19"))
+          .map((z) => ({
+            type: "Feature" as const,
+            properties: {
+              cityId: c.cityId,
+              name: z.name,
+              expectedSign: z.expectedSign,
+              note: z.note,
+            },
+            geometry: {
+              type: "Point" as const,
+              coordinates: [z.lon, z.lat],
+            },
+          }))
       ),
     };
 
@@ -245,32 +210,41 @@ export function DeformationMap({
             type: "geojson",
             data: buildGraticuleGeoJson(),
           },
-          "anchor-coherence": {
+          "b0-velocity": {
             type: "image",
-            url: anchorOverlay.coherenceImageUrl,
-            coordinates: anchorOverlay.coordinatesQuad,
+            url: delhiB0Raster.overlay_urls.velocity,
+            coordinates: delhiB0Raster.wgs84_coordinates_quad,
           },
-          "anchor-mask": {
+          "b0-uncertainty": {
             type: "image",
-            url: anchorOverlay.validMaskImageUrl,
-            coordinates: anchorOverlay.coordinatesQuad,
+            url: delhiB0Raster.overlay_urls.uncertainty,
+            coordinates: delhiB0Raster.wgs84_coordinates_quad,
           },
-          "demo-velocity": {
+          "b0-tcoh": {
             type: "image",
-            url: demoUrl,
-            coordinates: delhiQuad,
+            url: delhiB0Raster.overlay_urls.temporalCoherence,
+            coordinates: delhiB0Raster.wgs84_coordinates_quad,
+          },
+          "b0-mask": {
+            type: "image",
+            url: delhiB0Raster.overlay_urls.validMask,
+            coordinates: delhiB0Raster.wgs84_coordinates_quad,
+          },
+          "b0-hotspots": {
+            type: "geojson",
+            data: delhiB0Raster.overlay_urls.hotspotsGeojson,
           },
           "city-aoi": {
             type: "geojson",
             data: aoiGeoJson,
           },
-          "qc-windows": {
+          "literature-anchors": {
             type: "geojson",
-            data: qcGeoJson,
+            data: literatureGeoJson,
           },
-          "anchor-points": {
+          "reference-point": {
             type: "geojson",
-            data: anchorsGeoJson,
+            data: refGeoJson,
           },
         },
         layers: [
@@ -286,70 +260,105 @@ export function DeformationMap({
             paint: { "raster-opacity": 0.92 },
           },
           {
-            id: "dark-labels",
-            type: "raster",
-            source: "dark-labels-src",
-            paint: { "raster-opacity": 0.72 },
-          },
-          {
             id: "graticule-lines",
             type: "line",
             source: "graticule",
-            paint: { "line-color": "#2b2c25", "line-width": 0.6, "line-opacity": 0.5 },
+            paint: { "line-color": "#2b2c25", "line-width": 0.6, "line-opacity": 0.45 },
           },
           {
-            id: "coherence-layer",
+            id: "b0-velocity-layer",
             type: "raster",
-            source: "anchor-coherence",
-            paint: { "raster-opacity": 0.78 },
+            source: "b0-velocity",
+            paint: { "raster-opacity": 0.82, "raster-resampling": "nearest" },
           },
           {
-            id: "mask-layer",
+            id: "b0-uncertainty-layer",
             type: "raster",
-            source: "anchor-mask",
+            source: "b0-uncertainty",
             layout: { visibility: "none" },
-            paint: { "raster-opacity": 0.65 },
+            paint: { "raster-opacity": 0.85, "raster-resampling": "nearest" },
           },
           {
-            id: "demo-velocity-layer",
+            id: "b0-tcoh-layer",
             type: "raster",
-            source: "demo-velocity",
+            source: "b0-tcoh",
             layout: { visibility: "none" },
-            paint: { "raster-opacity": 0.78 },
+            paint: { "raster-opacity": 0.78, "raster-resampling": "nearest" },
           },
           {
-            id: "aoi-fill",
-            type: "fill",
-            source: "city-aoi",
-            paint: { "fill-color": "#f5c527", "fill-opacity": 0.04 },
+            id: "b0-mask-layer",
+            type: "raster",
+            source: "b0-mask",
+            layout: { visibility: "none" },
+            paint: { "raster-opacity": 0.65, "raster-resampling": "nearest" },
+          },
+          {
+            id: "dark-labels",
+            type: "raster",
+            source: "dark-labels-src",
+            paint: { "raster-opacity": 0.78 },
           },
           {
             id: "aoi-outline",
             type: "line",
             source: "city-aoi",
-            paint: { "line-color": "#f5c527", "line-width": 1.6 },
-          },
-          {
-            id: "qc-points-layer",
-            type: "circle",
-            source: "qc-windows",
             paint: {
-              "circle-radius": ["case", ["get", "accepted"], 4, 2],
-              "circle-color": ["case", ["get", "accepted"], "#6ed491", "#5a5c54"],
-              "circle-opacity": ["case", ["get", "accepted"], 0.88, 0.5],
-              "circle-stroke-color": "#121311",
-              "circle-stroke-width": 1,
+              "line-color": "#f5c527",
+              "line-width": 1.4,
+              "line-dasharray": [4, 3],
+              "line-opacity": 0.85,
             },
           },
           {
-            id: "anchors-layer",
-            type: "circle",
-            source: "anchor-points",
+            id: "hotspots-fill",
+            type: "fill",
+            source: "b0-hotspots",
             paint: {
-              "circle-radius": ["case", ["get", "isRef"], 7.5, 6.5],
-              "circle-color": ["case", ["get", "isRef"], "#f5c527", "#e25b4b"],
+              "fill-color": [
+                "case",
+                ["==", ["get", "class"], "subsidence_los"],
+                "#ef4444",
+                "#38bdf8",
+              ],
+              "fill-opacity": 0.04,
+            },
+          },
+          {
+            id: "hotspots-outline",
+            type: "line",
+            source: "b0-hotspots",
+            paint: {
+              "line-color": [
+                "case",
+                ["==", ["get", "class"], "subsidence_los"],
+                "#f87171",
+                "#38bdf8",
+              ],
+              "line-width": 1.8,
+              "line-opacity": 0.95,
+            },
+          },
+          {
+            id: "literature-layer",
+            type: "circle",
+            source: "literature-anchors",
+            layout: { visibility: "none" },
+            paint: {
+              "circle-radius": 6,
+              "circle-color": "rgba(18,19,17,0.7)",
+              "circle-stroke-color": "#f59e0b",
+              "circle-stroke-width": 2,
+            },
+          },
+          {
+            id: "reference-point-layer",
+            type: "circle",
+            source: "reference-point",
+            paint: {
+              "circle-radius": 7.5,
+              "circle-color": "#f5c527",
               "circle-stroke-color": "#ffffff",
-              "circle-stroke-width": 1.6,
+              "circle-stroke-width": 2,
             },
           },
         ],
@@ -360,6 +369,10 @@ export function DeformationMap({
     });
 
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: "metric" }), "bottom-left");
+
+    map.on("load", () => {
+      syncMapLayers(map, latestStateRef.current.layers, latestStateRef.current.selectedCityId);
+    });
 
     map.on("error", (e) => {
       if ((e as { sourceId?: string }).sourceId === "dark-basemap-src") {
@@ -372,53 +385,76 @@ export function DeformationMap({
       setCursorCoords({ lat: e.lngLat.lat, lon: e.lngLat.lng });
     });
 
-    map.on("click", "anchors-layer", (e) => {
+    map.on("click", "hotspots-fill", (e) => {
+      const feature = e.features?.[0];
+      if (!feature) return;
+      const p = feature.properties;
+      const isNeg = p?.class === "subsidence_los";
+      new maplibregl.Popup({ offset: 12 })
+        .setLngLat(e.lngLat)
+        .setHTML(
+          `<div style="font-size:12px;max-width:270px;">
+            <div style="font-weight:700;color:${isNeg ? "#fca5a5" : "#7dd3fc"};margin-bottom:3px;">
+              Derived LOS Hotspot ${p?.hotspot_id ?? ""}
+            </div>
+            <div style="font-family:monospace;font-size:11px;color:#f6f6f2;margin-bottom:6px;">
+              ${isNeg ? "Moving away (negative LOS)" : "Moving toward (positive LOS)"}
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-family:monospace;font-size:11px;color:#d6d8cf;">
+              <span>Peak LOS:</span><span style="text-align:right;color:#fff;">${p?.peak_vel_mmyr} mm/yr</span>
+              <span>Median / Mean:</span><span style="text-align:right;">${p?.median_vel_mmyr} / ${p?.mean_vel_mmyr}</span>
+              <span>Median Uncert:</span><span style="text-align:right;">+/-${p?.median_std_mmyr} mm/yr</span>
+              <span>Valid Pixels:</span><span style="text-align:right;">${p?.pixel_count} (${p?.area_km2} km²)</span>
+              <span>Temporal Coh:</span><span style="text-align:right;">${p?.median_tcoh}</span>
+            </div>
+            <div style="margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,0.12);color:#9a9c93;font-size:10px;line-height:1.35;">
+              8-connected cluster (|v| &gt; 11.47 mm/yr, >= 25 valid px). Single-track LOS rate is not automatically vertical subsidence.
+            </div>
+          </div>`
+        )
+        .addTo(map);
+    });
+
+    map.on("click", "reference-point-layer", (e) => {
       const feature = e.features?.[0];
       if (!feature || feature.geometry.type !== "Point") return;
       const p = feature.properties;
       new maplibregl.Popup({ offset: 12 })
         .setLngLat(feature.geometry.coordinates as [number, number])
         .setHTML(
-          `<div style="font-size:12px;max-width:250px;">
-            <div style="font-weight:600;color:#f6f6f2;margin-bottom:3px;">${p?.name ?? ""}</div>
-            <div style="font-family:monospace;font-size:11px;color:#f5c527;margin-bottom:4px;">${p?.expectedSign ?? ""}</div>
+          `<div style="font-size:12px;max-width:260px;">
+            <div style="font-weight:600;color:#f5c527;margin-bottom:3px;">${p?.name ?? ""}</div>
+            <div style="font-family:monospace;font-size:11px;color:#fff;margin-bottom:4px;">${p?.vel ?? ""} · tcoh ${p?.tcoh ?? ""}</div>
             <div style="color:#b7b9b2;font-size:11px;line-height:1.4;">${p?.note ?? ""}</div>
           </div>`
         )
         .addTo(map);
     });
 
-    map.on("click", "qc-points-layer", (e) => {
+    map.on("click", "literature-layer", (e) => {
       const feature = e.features?.[0];
       if (!feature || feature.geometry.type !== "Point") return;
       const p = feature.properties;
-      const statusTxt = p?.accepted
-        ? `Accepted match · signal score ${Number(p.correlation).toFixed(4)}<br/>shift along path: ${Number(p.azimuth_px).toFixed(4)} px · across: ${Number(p.range_px).toFixed(4)} px`
-        : "Filtered out (weak signal consistency < 0.35)";
-      new maplibregl.Popup({ offset: 10 })
+      new maplibregl.Popup({ offset: 12 })
         .setLngLat(feature.geometry.coordinates as [number, number])
         .setHTML(
-          `<div style="font-size:11px;font-family:monospace;">
-            <div style="color:#6ed491;font-weight:600;">Image Alignment Check Point</div>
-            <div style="color:#e5e6df;margin-top:2px;">grid row=${p?.row}, col=${p?.column}</div>
-            <div style="color:#9a9c93;margin-top:2px;">${statusTxt}</div>
+          `<div style="font-size:12px;max-width:260px;">
+            <div style="font-weight:600;color:#f6f6f2;margin-bottom:3px;">${p?.name ?? ""}</div>
+            <div style="font-family:monospace;font-size:11px;color:#f59e0b;margin-bottom:4px;">${p?.expectedSign ?? ""}</div>
+            <div style="color:#b7b9b2;font-size:11px;line-height:1.4;">${p?.note ?? ""}</div>
           </div>`
         )
         .addTo(map);
     });
 
-    map.on("mouseenter", "anchors-layer", () => {
-      map.getCanvas().style.cursor = "pointer";
-    });
-    map.on("mouseleave", "anchors-layer", () => {
-      map.getCanvas().style.cursor = "";
-    });
-    map.on("mouseenter", "qc-points-layer", () => {
-      map.getCanvas().style.cursor = "pointer";
-    });
-    map.on("mouseleave", "qc-points-layer", () => {
-      map.getCanvas().style.cursor = "";
-    });
+    for (const lid of ["hotspots-fill", "reference-point-layer", "literature-layer"]) {
+      map.on("mouseenter", lid, () => {
+        map.getCanvas().style.cursor = "pointer";
+      });
+      map.on("mouseleave", lid, () => {
+        map.getCanvas().style.cursor = "";
+      });
+    }
 
     const ro = new ResizeObserver(() => {
       map.resize();
@@ -447,27 +483,11 @@ export function DeformationMap({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !map.isStyleLoaded()) return;
-
-    const setVis = (id: string, visible: boolean) => {
-      if (map.getLayer(id)) {
-        map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
-      }
-    };
-
-    const isDelhi = selectedCityId === "delhi_ncr";
-    setVis("coherence-layer", layers.coherence && isDelhi);
-    setVis("mask-layer", layers.mask && isDelhi);
-    setVis("demo-velocity-layer", layers.demoVelocity && isDelhi);
-    setVis("qc-points-layer", layers.qcGrid && isDelhi);
-    setVis("anchors-layer", layers.anchors);
-    setVis("aoi-fill", layers.aoi);
-    setVis("aoi-outline", layers.aoi);
-
-    for (const rasterId of ["coherence-layer", "mask-layer", "demo-velocity-layer"]) {
-      if (map.getLayer(rasterId)) {
-        map.setPaintProperty(rasterId, "raster-opacity", layers.opacity);
-      }
+    if (!map) return;
+    try {
+      syncMapLayers(map, layers, selectedCityId);
+    } catch {
+      // Ignore pre-style readiness updates; map.on('load') applies latestStateRef.
     }
   }, [layers, selectedCityId]);
 
@@ -495,24 +515,19 @@ export function DeformationMap({
         fullscreen && "fixed inset-0 z-50"
       )}
     >
-      {/* Demo Velocity Alert Strip */}
-      {layers.demoVelocity && selectedCityId === "delhi_ncr" && (
-        <div className="flex items-center gap-2 border-b border-[#f5c527]/30 bg-[#272210] px-5 py-2 text-xs text-[#f3e4b2]">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#f5c527]" />
+      {selectedCityId !== "delhi_ncr" && (
+        <div className="flex items-center gap-2 border-b border-white/[0.08] bg-[#191a17] px-5 py-2 text-xs text-[#d6d8cf]">
+          <Info className="h-3.5 w-3.5 shrink-0 text-[#f5c527]" />
           <span>
-            <strong className="font-semibold text-white">
-              Illustrative Demo Layer Only (Not Final Measurement):
-            </strong>{" "}
-            Smooth sample overlay aligned with <span className="italic">Garg et al. (2022)</span>{" "}
-            zones. The actual 61-date baseline map (<span className="font-mono">934,462 points</span>
-            , peak rate <span className="font-mono">-87.26 mm/yr</span> along the radar beam) and
-            groundwater comparison are shown in the Overview figures.
+            <strong>{activeCity.name}:</strong> Processed velocity GeoTIFFs are not generated yet
+            (queued under <span className="font-mono">PH-08</span>). Displaying configured boundary
+            extent and prior published context only.
           </span>
         </div>
       )}
 
       {/* Full-Viewport Map Canvas */}
-      <div className="relative min-h-[500px] flex-1 w-full lg:min-h-0">
+      <div className="relative min-h-[520px] flex-1 w-full lg:min-h-0">
         <div ref={mapContainerRef} className="h-full w-full" />
 
         {/* Top-left Study Region Pill Dock */}
@@ -541,7 +556,7 @@ export function DeformationMap({
           })}
         </div>
 
-        {/* Top-right Circular Workstation Controls (Dribbble Slide 3 circular aesthetic) */}
+        {/* Top-right Circular Workstation Controls */}
         <div className="absolute right-4 top-4 z-10 flex flex-col gap-2">
           <button
             type="button"

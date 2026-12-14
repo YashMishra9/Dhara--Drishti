@@ -11,7 +11,7 @@ export const PLAIN_GLOSSARY = {
   sentinel1: {
     term: "Sentinel-1",
     summary:
-      "European Space Agency radar satellites that pass over Indian cities roughly every 12 days under consistent viewing paths.",
+      "European Space Agency radar satellites operating on fixed repeat orbits (nominal 6-day revisit restored globally by Sentinel-1C/1D on 24 June 2026; 12-day single-satellite spacing in our 2021–2022 Delhi study).",
   },
   sar: {
     term: "SAR (Synthetic Aperture Radar)",

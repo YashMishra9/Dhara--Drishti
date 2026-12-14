@@ -41,7 +41,7 @@ const MILESTONES: { id: string; name: string; status: StageStatus; note: string 
   { id: "M1–M3", name: "CPU Setup, 2-Date Test & 61-Date Download", status: "Completed", note: "Installed CPU-only pipeline and downloaded/checksum-verified all 61 Delhi Sentinel-1 dates" },
   { id: "M4", name: "Full 61-Date Delhi Baseline Run", status: "Completed", note: "Finished in 7.69 hours across 934,462 usable points; peak sinking rate -87.26 mm/yr along radar beam" },
   { id: "M5–M6", name: "Bottleneck Analysis & Quality Rules Locked", status: "Completed", note: "Hotspots matched Garg et al. (2022) (-83.92 mm/yr); SNAPHU was 47.58% of runtime; quality limits locked" },
-  { id: "M7", name: "Faster Settings & Data-Scaling Tests (Delhi NCR)", status: "Running", note: "6 of 8 speed tests evaluated (top balance: D3-004, D3-002, D3-005) + N=15/30 stack scaling checked" },
+  { id: "M7", name: "Controlled D3 Gate Sweeps & 4-Point Scaling (Delhi NCR)", status: "Running", note: "0/7 tested D3 configurations pass locked quality gate (D3-001..007 FAIL; D3-008 queued); 4-point B0 scaling compiled (T~N^0.7654)" },
   { id: "M8", name: "Cross-City Tests (Ahmedabad & Kolkata)", status: "Running", note: "Terrain models, flight paths, and groundwater data ready; Ahmedabad downloads started" },
   { id: "M9–M10", name: "Multi-City Maps, Overlays & Final Verification", status: "Running", note: "Delhi baseline map + 10-well groundwater overlay exported; multi-city bundle follows M8" },
 ];
@@ -103,7 +103,7 @@ export function ProjectInfoView() {
           <p className="text-xs leading-relaxed text-[#9a9c93]">
             <strong className="font-medium text-[#e5e6df]">{PLAIN_GLOSSARY.sar.term}</strong> from{" "}
             <strong className="font-medium text-[#e5e6df]">{PLAIN_GLOSSARY.sentinel1.term}</strong>{" "}
-            sees through clouds every ~12 days. Comparing two passes builds an{" "}
+            sees through clouds on fixed repeat orbits (12-day spacing in our 2021–2022 Delhi study; nominal 6-day repeat restored post-June 2026 via Sentinel-1C/1D). Comparing two passes builds an{" "}
             <strong className="font-medium text-[#e5e6df]">Interferogram</strong> whose{" "}
             <strong className="font-medium text-[#e5e6df]">Coherence</strong> shows where buildings
             and roads return a clean signal.
@@ -138,9 +138,10 @@ export function ProjectInfoView() {
           <SectionHeader title="5. What It Can &amp; Cannot Do Today" />
           <ul className="space-y-4 text-xs leading-relaxed text-[#b7b9b2]">
             <li className="border-l-2 border-[#f5c527] pl-4">
-              <strong className="font-semibold text-white">Not Real-Time (12-Day Satellite Pass):</strong>{" "}
-              Sentinel-1 visits Indian cities roughly every 12 days with occasional missing passes,
-              making this a historical &amp; planning tool rather than an instant warning system.
+              <strong className="font-semibold text-white">Not Real-Time (Archival 2021–2022 12-Day Stack; 6-Day Repeat Restored 2026):</strong>{" "}
+              Our Delhi NCR dataset spans 61 dates in 2021–2022 at nominal 12-day spacing, while ESA
+              restored Sentinel-1C/1D 6-day repeat globally on 24 June 2026. Multi-year InSAR is a
+              historical planning tool, not a real-time alert system.
             </li>
             <li className="border-l-2 border-[#f5c527] pl-4">
               <strong className="font-semibold text-white">Measured Along the Radar Beam (LOS):</strong>{" "}

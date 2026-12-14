@@ -38,15 +38,18 @@ export default function ExperimentsPage() {
   return (
     <div className="space-y-12">
       <section className="max-w-3xl space-y-2.5">
-        <Eyebrow>PROCESSING TIME, MEMORY USAGE &amp; OUTPUT QUALITY</Eyebrow>
+        <Eyebrow>PROCESSING TIME, MEMORY USAGE &amp; HONEST GATE VERDICTS</Eyebrow>
         <h1 className="font-display text-2xl font-extrabold uppercase tracking-tight text-white sm:text-4xl">
           EXPERIMENTS &amp; RESOURCE USAGE
         </h1>
         <p className="text-sm leading-relaxed text-[#9a9c93]">
-          Compare how long each experiment took (clock runtime), how much laptop memory (RAM) it
-          needed, and how closely faster shortcuts match the full{" "}
-          <strong className="font-medium text-white">Sentinel-1</strong> baseline across early
-          2–3 date checks and full 61-date tests.
+          Measured runtime, RAM, and accuracy against the{" "}
+          <strong className="font-medium text-white">Sentinel-1 B0 Baseline</strong>. All 7
+          evaluated <span className="font-mono text-white">D3</span> shortcuts (
+          <span className="font-mono text-white">D3-001..007</span>) currently fail the locked{" "}
+          <span className="font-mono text-white">DEC-12</span> quality gate; <span className="font-mono text-white">30.3×</span>{" "}
+          refers strictly to a single-pair benchmark, and <span className="font-mono text-white">B0-N15/N30/N45</span>{" "}
+          measure stack scaling rather than optimisation.
         </p>
       </section>
 
@@ -59,9 +62,9 @@ export default function ExperimentsPage() {
       {/* Experiment Configuration & Benchmark Table */}
       <section className="space-y-5 border-t border-white/[0.08] pt-10">
         <SectionHeader
-          eyebrow="Complete Run History"
-          title="Experiment Settings &amp; Results Table"
-          subtitle="Early software tests, full Delhi baseline measurements, and speed-optimization trials are kept clearly separated."
+          eyebrow="Complete Run History · Failures Shown Openly"
+          title="Experiment Settings &amp; Gate Verdicts"
+          subtitle="Distinguishes the B0 baseline, all 7 FAIL D3 experiments, 1-pair unwrapper benchmarks, and N=15/30/45 stack-scaling runs."
           action={
             <div className="flex flex-wrap gap-1.5 rounded-full border border-white/[0.08] bg-[#191a17] p-1">
               {SCOPE_FILTERS.map((scope) => {

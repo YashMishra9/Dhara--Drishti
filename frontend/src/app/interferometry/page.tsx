@@ -192,6 +192,61 @@ export default function InterferometryPage() {
         realPair={benchmarks.realPair}
         syntheticScaling={benchmarks.syntheticScaling}
       />
+
+      {/* Coregistration Alignment QC Chips (moved from Ground Movement map per visual hierarchy) */}
+      <AlignmentQcSection />
     </div>
+  );
+}
+
+function AlignmentQcSection() {
+  const { residualOffsets } = dharaClient.getInterferometry();
+  const accepted = residualOffsets.filter((p) => p.accepted);
+  const meanCorr =
+    accepted.reduce((acc, p) => acc + (p.correlation ?? 0), 0) / Math.max(1, accepted.length);
+
+  return (
+    <section
+      aria-label="Coregistration alignment quality check windows"
+      className="space-y-4 border-t border-white/[0.08] pt-10"
+    >
+      <div className="max-w-3xl space-y-1.5">
+        <Eyebrow>ISCE2 IMAGE ALIGNMENT QUALITY CHECK</Eyebrow>
+        <h2 className="font-display text-lg font-bold uppercase tracking-tight text-white sm:text-xl">
+          Sub-Pixel Radar Alignment Verification (236 Check Windows)
+        </h2>
+        <p className="text-xs leading-relaxed text-[#9a9c93]">
+          Internal quality control verifying that consecutive Sentinel-1 images align to sub-pixel
+          precision before interferograms are computed ({accepted.length} of{" "}
+          {residualOffsets.length} windows passed correlation ≥ 0.35, mean match{" "}
+          <span className="font-mono text-white">{meanCorr.toFixed(4)}</span>).
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 rounded-[22px] border border-white/[0.08] bg-[#191a17] p-5 text-xs sm:grid-cols-4">
+        <div>
+          <div className="text-[#8e9088]">Check Windows Sampled</div>
+          <div className="mt-1 font-mono text-lg font-semibold text-white">
+            {residualOffsets.length}
+          </div>
+        </div>
+        <div>
+          <div className="text-[#8e9088]">Passed (corr ≥ 0.35)</div>
+          <div className="mt-1 font-mono text-lg font-semibold text-[#6ed491]">
+            {accepted.length}
+          </div>
+        </div>
+        <div>
+          <div className="text-[#8e9088]">Mean Signal Correlation</div>
+          <div className="mt-1 font-mono text-lg font-semibold text-white">
+            {meanCorr.toFixed(4)}
+          </div>
+        </div>
+        <div>
+          <div className="text-[#8e9088]">Role in Pipeline</div>
+          <div className="mt-1 text-[#b7b9b2]">Internal MOD-04 QC (not ground movement)</div>
+        </div>
+      </div>
+    </section>
   );
 }

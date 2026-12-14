@@ -187,14 +187,15 @@ export default function DashboardPage() {
 
             <div className="rounded-[22px] border border-white/[0.08] bg-[#2a3138]/95 p-5">
               <div className="text-[11px] font-semibold uppercase tracking-widest text-[#b6cad9]">
-                Unwrapping Speed Check
+                1-Pair Unwrap Benchmark
               </div>
               <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-white">
-                30.3× <span className="text-xs font-normal text-[#b6cad9]">faster option</span>
+                30.3× <span className="text-xs font-normal text-[#b6cad9]">on 1 pair only</span>
               </div>
               <p className="mt-1 text-xs text-[#c2d0db]">
-                Tested SNAPHU vs tophu methods on real radar pairs ({" "}
-                <span className="font-mono">r=0.9999</span> map agreement).
+                Single-pair <span className="font-mono">tophu ICU</span> vs{" "}
+                <span className="font-mono">SNAPHU</span> (<span className="font-mono">r=0.9999</span>
+                ); full 230-pair speed not yet verified.
               </p>
             </div>
           </div>
@@ -276,36 +277,41 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 gap-8 border-t border-white/[0.08] pt-8 lg:grid-cols-2">
           <div className="space-y-3">
             <h3 className="text-base font-semibold text-white">
-              Why Track Land Subsidence in Indian Cities?
+              Reproducible City-Scale Processing &amp; Cadence Reality
             </h3>
             <p className="text-sm leading-relaxed text-[#9a9c93]">
               <strong>{PLAIN_GLOSSARY.landSubsidence.term}:</strong>{" "}
-              {PLAIN_GLOSSARY.landSubsidence.summary} Unlike Europe where{" "}
-              <strong>Sentinel-1</strong> radar passes every 6 days, Indian cities are imaged roughly
-              every <span className="font-mono text-[#e5e6df]">12 days</span> by a single satellite
-              with occasional missing passes. Dhara-Drishti times every step of our full baseline on
-              ordinary CPUs first, so faster, cheaper mapping settings can be compared honestly.
+              {PLAIN_GLOSSARY.landSubsidence.summary} While ESA&apos;s{" "}
+              <strong>Sentinel-1C/1D</strong> constellation restored the nominal{" "}
+              <span className="font-mono text-[#e5e6df]">6-day</span> global repeat on{" "}
+              <strong className="font-medium text-white">24 June 2026</strong> (updating the{" "}
+              <span className="font-mono text-[#e5e6df]">12-day</span> single-satellite regime seen in
+              our 2021–2022 archive), India still lacks open district-level CPU benchmarks that ship
+              every deformation map with its compute cost, stable noise floor, and failure record.
             </p>
           </div>
 
           <div className="space-y-3">
             <SubtleNote>
-              <strong>Current Verified Progress:</strong> The 61-date Delhi NCR baseline (
-              <span className="font-mono">B0</span>) finished in 7.69 hours of computing time (peak
-              sinking rate -87.26 mm/yr along the radar beam, quiet-zone noise{" "}
-              <span className="font-mono">3.824 mm/yr</span>, matching the published Kapashera
-              hotspot). Six faster test settings (<span className="font-mono">D3-001..006</span>; top
-              trade-offs <span className="font-mono">D3-004, D3-002, D3-005</span>) and early stack
-              size scaling (<span className="font-mono">N=15, 30</span>) are also measured.
+              <strong>Baseline Complete · No Optimisation Passes Gate Yet:</strong> The 61-date
+              Delhi NCR baseline (<span className="font-mono">B0</span>) finished in 7.69 h CPU
+              (<span className="font-mono">934,462</span> valid px, peak{" "}
+              <span className="font-mono">-87.26 mm/yr LOS</span>, noise floor{" "}
+              <span className="font-mono">3.824 mm/yr</span>). All 7 evaluated budget shortcuts (
+              <span className="font-mono">D3-001..007</span>) currently{" "}
+              <strong>FAIL</strong> the locked quality gate (best speed{" "}
+              <span className="font-mono">D3-004</span> reaches only F1=0.495 vs 0.85 required;{" "}
+              <span className="font-mono">D3-007</span> failed in MintPy); 4-point stack scaling (
+              <span className="font-mono">N=15..61</span>) measured{" "}
+              <span className="font-mono">T ~ N^0.7654</span>.
             </SubtleNote>
             <SubtleNote tone="warning">
-              <strong>How to Read These Measurements:</strong> Speeds are measured along the
-              satellite&apos;s angled radar beam (<strong>Line-of-Sight</strong>, in{" "}
-              <span className="font-mono">mm/yr</span>), where negative numbers mean ground moving
-              away (sinking). Direction agrees with <span className="font-mono">15</span> Central
-              Ground Water Board wells and <span className="font-mono">Garg et al. (2022)</span>,
-              though the local GPS station (<span className="font-mono">DELH</span>) had no
-              2021–2022 data—so results are research-grade, not real-time or GPS-calibrated alerts.
+              <strong>LOS &amp; Validation Grade C Caveat:</strong> Velocities report motion along
+              Pass 27 ascending <strong>Line-of-Sight</strong> (<span className="font-mono">mm/yr</span>
+              ), not pure vertical sinking. Direction agrees with <span className="font-mono">Garg et al. (2022)</span>{" "}
+              and weakly with <span className="font-mono">n=10</span> groundwater wells (
+              <span className="font-mono">r=0.276</span>), while UNR <span className="font-mono">DELH</span>{" "}
+              GNSS has zero 2021–2022 overlap.
             </SubtleNote>
           </div>
         </div>
@@ -329,11 +335,10 @@ export default function DashboardPage() {
           </div>
           <div className="overflow-hidden rounded-[22px] border border-white/[0.08] bg-[#191a17] p-4">
             <div className="mb-1 text-xs font-semibold text-white">
-              Processing Time vs. Accuracy Trade-Off
+              Cost vs. Quality Evaluation (All Tested D3 FAIL Gate)
             </div>
             <p className="mb-2.5 text-[11px] text-[#8e9088]">
-              Compares faster experiment settings (left = faster) against how closely they match
-              the full baseline.
+              Shows runtime vs. agreement with B0 (D3-001..006 all failed the locked F1 ≥ 0.85 gate).
             </p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

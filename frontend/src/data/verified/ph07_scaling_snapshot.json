@@ -36,6 +36,21 @@
       "run_dir": "/home/yashmish/dhara_ph07_sweeps/scaling_curve/n30/delhi_ncr/B0/ba4e3062daaa/delhi_ncr_B0_ba4e3062daaa_abad263da1d7"
     },
     {
+      "label": "B0-N45",
+      "n_epochs": 45,
+      "n_pairs": 169,
+      "run_id": "delhi_ncr_B0_b6b188e4e5b4_fa7f5128144a",
+      "config_hash": "b6b188e4e5b468c4f572cf1e51b596fddc7fc597ea569aaca5b112cde62a105a",
+      "cache_state": "warm_coreg",
+      "download_time_sec": 0.0,
+      "compute_wall_sec": 11835.956,
+      "compute_cpu_sec": 48141.66,
+      "peak_rss_gb": 5.0305,
+      "peak_scratch_gb": 7.7007,
+      "retained_output_gb": 0.0533,
+      "run_dir": "/home/yashmish/dhara_ph07_sweeps/scaling_curve/n45/delhi_ncr/B0/b6b188e4e5b4/delhi_ncr_B0_b6b188e4e5b4_fa7f5128144a"
+    },
+    {
       "label": "B0-N61-postcoreg",
       "n_epochs": 61,
       "n_pairs": 230,
@@ -67,14 +82,14 @@
     }
   ],
   "scaling_fit": {
-    "n_points": 3,
+    "n_points": 4,
     "postcoreg_power_law_vs_epochs": {
-      "exponent": 0.7639,
-      "coef_sec": 642.5447
+      "exponent": 0.7654,
+      "coef_sec": 640.015
     },
     "postcoreg_power_law_vs_pairs": {
-      "exponent": 0.6964,
-      "coef_sec": 332.3258
+      "exponent": 0.6965,
+      "coef_sec": 332.2369
     }
   },
   "figure_path": "/home/yashmish/dhara_ph07_sweeps/del05_scaling/scaling_curve.png",

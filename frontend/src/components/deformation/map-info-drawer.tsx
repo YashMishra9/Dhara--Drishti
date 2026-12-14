@@ -1,21 +1,21 @@
 "use client";
 
-import { Eye, EyeOff } from "lucide-react";
-import type { CityProfile, Ph04BaselineState } from "@/lib/data/types";
+import { Eye, EyeOff, Layers } from "lucide-react";
+import type { CityProfile, DelhiB0RasterMeta } from "@/lib/data/types";
 import type { DeformationLayerState } from "@/components/deformation/deformation-map";
 import { CopyChip } from "@/components/ui/copy-chip";
 import { Eyebrow, SubtleNote } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
 
 export function MapInfoDrawer({
   city,
-  ph04,
+  rasterMeta,
   layers,
   onChangeLayers,
   basemapFallback,
 }: {
   city: CityProfile;
-  ph04: Ph04BaselineState;
+  rasterMeta: DelhiB0RasterMeta;
   layers: DeformationLayerState;
   onChangeLayers: (updater: (prev: DeformationLayerState) => DeformationLayerState) => void;
   basemapFallback: boolean;
@@ -23,13 +23,13 @@ export function MapInfoDrawer({
   const isDelhi = city.cityId === "delhi_ncr";
 
   return (
-    <aside className="flex h-full w-full flex-col divide-y divide-white/[0.08] bg-[#191a17] text-xs lg:w-[368px] lg:overflow-y-auto">
-      {/* 1. City & Map Overview */}
-      <section className="px-6 py-6">
+    <aside className="flex h-full w-full flex-col divide-y divide-white/[0.08] bg-[#191a17] text-xs lg:w-[390px] lg:overflow-y-auto">
+      {/* 1. City & Verified Product Basis */}
+      <section className="px-6 py-5">
         <div className="flex items-center justify-between gap-2">
-          <Eyebrow>{isDelhi ? "Active Study City" : "Next Transfer City"}</Eyebrow>
+          <Eyebrow>{isDelhi ? "Active Pilot Site" : "Queued Transfer City"}</Eyebrow>
           <span className="font-mono text-[10px] text-[#8e9088]">
-            {isDelhi ? "PH-04 PILOT" : "PH-08 QUEUED"}
+            {isDelhi ? `GRADE ${rasterMeta.validation_grade}` : "PH-08 QUEUED"}
           </span>
         </div>
         <h2 className="mt-1.5 font-display text-lg font-extrabold uppercase tracking-tight text-white">
@@ -37,97 +37,219 @@ export function MapInfoDrawer({
         </h2>
         <p className="mt-1 text-xs text-[#9a9c93]">{city.role}</p>
 
-        <dl className="mt-4 divide-y divide-white/[0.06] text-xs">
-          <MetaRow label="Map Coordinate Grid (CRS)">
-            <CopyChip value={`EPSG:${city.utmEpsg}`} />
-          </MetaRow>
-          <MetaRow label="Area Covered (Lon/Lat)">
+        <dl className="mt-3 divide-y divide-white/[0.06] text-xs">
+          <MetaRow label="Measurement Period">
             <span className="font-mono text-[11px] text-[#e5e6df]">
-              [{city.aoiBounds.join(", ")}]
+              {isDelhi
+                ? `${rasterMeta.epoch_start} to ${rasterMeta.epoch_end} (${rasterMeta.epoch_count} dates)`
+                : "2021-01-01 to 2022-12-31 (Queued)"}
             </span>
+          </MetaRow>
+          <MetaRow label="Source CRS / Posting">
+            <CopyChip
+              value={`EPSG:${city.utmEpsg}`}
+              display={`EPSG:${city.utmEpsg} · ${rasterMeta.posting_m.toFixed(1)} m`}
+            />
           </MetaRow>
           <MetaRow label="Satellite Pass">
             <span className="font-mono text-[11px] text-[#e5e6df]">{city.trackLabel}</span>
           </MetaRow>
-          <MetaRow label="Measurement Units">
-            <span className="font-mono text-[11px] text-[#f5c527]">mm/yr · Radar Beam (LOS)</span>
-          </MetaRow>
           {isDelhi && (
-            <MetaRow label="Comparison Location">
-              <CopyChip value={`${ph04.referenceLatLon[0]}, ${ph04.referenceLatLon[1]}`} />
-            </MetaRow>
+            <>
+              <MetaRow label="Valid Coverage">
+                <span className="font-mono text-[11px] text-[#6ed491]">
+                  {formatNumber(rasterMeta.summary_stats.valid_pixel_count)} px (
+                  {rasterMeta.summary_stats.coverage_pct}%)
+                </span>
+              </MetaRow>
+              <MetaRow label="Reference Point">
+                <CopyChip
+                  value={`${rasterMeta.reference_latlon[0]}, ${rasterMeta.reference_latlon[1]}`}
+                />
+              </MetaRow>
+            </>
           )}
         </dl>
 
-        <p className="mt-4 border-l-2 border-[#f5c527]/50 pl-3 text-[11px] leading-relaxed text-[#b7b9b2]">
+        <p className="mt-3 border-l-2 border-[#f5c527]/50 pl-3 text-[11px] leading-relaxed text-[#b7b9b2]">
           {city.status}
         </p>
-
-        <div className="mt-3 space-y-1.5 rounded-xl border border-white/[0.07] bg-[#141512] px-3 py-2.5 text-[11px] leading-relaxed text-[#9a9c93]">
-          <p>
-            <strong className="font-medium text-white">Reading positive vs. negative values:</strong>{" "}
-            Measured along the satellite&apos;s angled beam (<strong>Line-of-Sight</strong>).{" "}
-            <span className="text-[#e25b4b]">Negative (mm/yr)</span> means ground moved away from
-            the satellite (consistent with sinking);{" "}
-            <span className="text-[#b5ea32]">positive</span> means toward it (uplift).
-          </p>
-          <p>
-            <strong className="font-medium text-white">Rate vs. Total Movement:</strong> Maps report{" "}
-            <em>yearly average speed</em> (mm/year) rather than total cumulative drop from day one.
-          </p>
-        </div>
       </section>
 
-      {/* 2. Map Layer Controls & Transparency */}
+      {/* 2. Authoritative Map Legend */}
+      {isDelhi && (
+        <section className="space-y-4 px-6 py-5">
+          <div>
+            <h3 className="text-xs font-semibold text-white">
+              Ground Movement Rate along Radar Beam (LOS, mm/yr)
+            </h3>
+            <p className="mt-1 text-[11px] leading-relaxed text-[#9a9c93]">
+              <strong className="font-medium text-white">Negative (-)</strong> means moving away
+              from the satellite (consistent with sinking);{" "}
+              <strong className="font-medium text-white">Positive (+)</strong> means moving toward
+              it. Single-track LOS velocity is not automatically equivalent to vertical ground
+              movement.
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            {rasterMeta.velocity_bins.map((b) => (
+              <div
+                key={b.id}
+                className={cn(
+                  "flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-[11px]",
+                  b.isNoiseFloor && "border border-white/[0.12] bg-[#131412]"
+                )}
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <span
+                    className="h-3 w-3 shrink-0 rounded-sm border border-white/20"
+                    style={{ backgroundColor: b.hex }}
+                  />
+                  <span className="truncate font-mono text-[#e5e6df]">{b.label}</span>
+                </div>
+                <span className="shrink-0 font-mono text-[10px] text-[#8e9088] tabular-nums">
+                  {b.isNoiseFloor ? "Noise floor" : `${formatNumber(b.pixelCount)} px`}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="rounded-xl border border-[#f5c527]/25 bg-[#242012]/70 px-3 py-2 text-[11px] leading-relaxed text-[#efe3b6]">
+            <strong className="font-semibold text-white">
+              Noise floor: ±{rasterMeta.sigma_stable_mmyr.toFixed(2)} mm/yr.
+            </strong>{" "}
+            Movement smaller than about <span className="font-mono">3.8 mm/yr</span> is within
+            this map&apos;s stable-ground noise. Median fit uncertainty is{" "}
+            <span className="font-mono">
+              ±{rasterMeta.summary_stats.velocity_std_median_mmyr} mm/yr
+            </span>
+            .
+          </div>
+
+          {layers.uncertainty && (
+            <div className="space-y-1.5 border-t border-white/[0.07] pt-3">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-semibold text-white">
+                  Uncertainty Layer Active (1σ, mm/yr)
+                </span>
+                <span className="text-[10px] text-[#f5c527]">Velocity dimmed</span>
+              </div>
+              {rasterMeta.uncertainty_bins.map((u) => (
+                <div key={u.id} className="flex items-center justify-between gap-2 text-[11px]">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-sm"
+                      style={{ backgroundColor: u.hex }}
+                    />
+                    <span className="font-mono text-[#d6d8cf]">{u.label}</span>
+                  </div>
+                  <span className="font-mono text-[10px] text-[#8e9088]">{u.plainLabel}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="space-y-1.5 border-t border-white/[0.07] pt-3 text-[11px]">
+            <div className="font-medium text-white">Derived LOS Hotspot Outlines (Click on map)</div>
+            <div className="flex items-center justify-between text-[#b7b9b2]">
+              <span className="flex items-center gap-2">
+                <span className="h-2.5 w-4 rounded-sm border-2 border-[#f87171]" />
+                Negative LOS (&lt; -11.47 mm/yr)
+              </span>
+              <span className="font-mono text-[#f87171]">
+                {rasterMeta.hotspot_rule.subsidence_cluster_count} polygons
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-[#b7b9b2]">
+              <span className="flex items-center gap-2">
+                <span className="h-2.5 w-4 rounded-sm border-2 border-[#38bdf8]" />
+                Positive LOS (&gt; +11.47 mm/yr)
+              </span>
+              <span className="font-mono text-[#38bdf8]">
+                {rasterMeta.hotspot_rule.uplift_cluster_count} polygons
+              </span>
+            </div>
+            <p className="text-[10px] leading-relaxed text-[#8e9088]">
+              Rule: |v| &gt; {rasterMeta.hotspot_rule.threshold_mmyr} mm/yr (3× noise floor),
+              quality mask applied, 8-connected clusters ≥{" "}
+              {rasterMeta.hotspot_rule.min_cluster_pixels} valid pixels (
+              {rasterMeta.hotspot_rule.min_cluster_area_km2} km²).
+            </p>
+          </div>
+        </section>
+      )}
+
+      {/* 3. Visual Hierarchy Layer Toggles */}
       <section className="px-6 py-5">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-white">Map Layers</h3>
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold text-white">
+            <Layers className="h-3.5 w-3.5 text-[#f5c527]" />
+            Map Layers
+          </h3>
           <span className="font-mono text-[10px] text-[#7e8078]">
-            {basemapFallback ? "Grid fallback" : "Street & Terrain Base"}
+            {basemapFallback ? "Grid fallback" : "Street & Terrain"}
           </span>
         </div>
 
         <div className="mt-3 space-y-1.5">
+          <div className="flex items-center justify-between rounded-full bg-white/[0.07] px-3 py-1.5 text-xs text-white">
+            <span className="flex items-center gap-2">
+              <Eye className="h-3.5 w-3.5 text-[#f5c527]" />
+              <span>B0 LOS Velocity (Base Layer)</span>
+            </span>
+            <span className="font-mono text-[10px] text-[#6ed491]">Primary</span>
+          </div>
           <LayerRow
-            label="Coherence (Signal Consistency)"
-            checked={layers.coherence}
+            label="Velocity Uncertainty (1σ mm/yr)"
+            checked={layers.uncertainty}
             disabled={!isDelhi}
-            onToggle={() => onChangeLayers((p) => ({ ...p, coherence: !p.coherence }))}
+            onToggle={() => onChangeLayers((p) => ({ ...p, uncertainty: !p.uncertainty }))}
           />
           <LayerRow
-            label="Usable Pixel Area Mask"
+            label="Temporal Coherence (≥ 0.70)"
+            checked={layers.temporalCoherence}
+            disabled={!isDelhi}
+            onToggle={() =>
+              onChangeLayers((p) => ({ ...p, temporalCoherence: !p.temporalCoherence }))
+            }
+          />
+          <LayerRow
+            label="Valid Pixel Quality Mask"
             checked={layers.mask}
             disabled={!isDelhi}
             onToggle={() => onChangeLayers((p) => ({ ...p, mask: !p.mask }))}
           />
           <LayerRow
-            label="Alignment Check Points (236)"
-            checked={layers.qcGrid}
+            label="Derived LOS Hotspot Outlines"
+            checked={layers.hotspots}
             disabled={!isDelhi}
-            onToggle={() => onChangeLayers((p) => ({ ...p, qcGrid: !p.qcGrid }))}
+            onToggle={() => onChangeLayers((p) => ({ ...p, hotspots: !p.hotspots }))}
           />
           <LayerRow
-            label="Monitored City Boundary"
+            label="Locked Reference Point"
+            checked={layers.referencePoint}
+            disabled={!isDelhi}
+            onToggle={() => onChangeLayers((p) => ({ ...p, referencePoint: !p.referencePoint }))}
+          />
+          <LayerRow
+            label="Study Evaluation Box (AOI)"
             checked={layers.aoi}
             onToggle={() => onChangeLayers((p) => ({ ...p, aoi: !p.aoi }))}
           />
           <LayerRow
-            label="Comparison Point & Study Zones"
-            checked={layers.anchors}
-            onToggle={() => onChangeLayers((p) => ({ ...p, anchors: !p.anchors }))}
-          />
-          <LayerRow
-            label="Sample Movement Overlay"
-            note="Demo"
-            checked={layers.demoVelocity}
-            disabled={!isDelhi}
-            onToggle={() => onChangeLayers((p) => ({ ...p, demoVelocity: !p.demoVelocity }))}
+            label="Published Studies / DELH GNSS"
+            note="Off default"
+            checked={layers.literatureAnchors}
+            onToggle={() =>
+              onChangeLayers((p) => ({ ...p, literatureAnchors: !p.literatureAnchors }))
+            }
           />
         </div>
 
         <div className="mt-4">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="text-[#9a9c93]">Layer Transparency (Opacity)</span>
+            <span className="text-[#9a9c93]">Raster Layer Opacity</span>
             <span className="font-mono text-white tabular-nums">
               {Math.round(layers.opacity * 100)}%
             </span>
@@ -135,7 +257,7 @@ export function MapInfoDrawer({
           <input
             aria-label="Raster layer opacity"
             type="range"
-            min={15}
+            min={20}
             max={100}
             value={Math.round(layers.opacity * 100)}
             onChange={(e) => {
@@ -147,61 +269,13 @@ export function MapInfoDrawer({
         </div>
       </section>
 
-      {/* 3. Map Legend */}
-      <section className="px-6 py-4">
-        <h3 className="text-xs font-semibold text-white">Map Key / Legend</h3>
-        <div className="mt-2.5 space-y-2 text-[11px] text-[#b7b9b2]">
-          <div className="flex items-center justify-between gap-2">
-            <span>Coherence [0 – 0.85]</span>
-            <span
-              className="h-2.5 w-24 rounded-full border border-white/[0.12]"
-              style={{ background: "linear-gradient(90deg, #440154, #21918c, #fde725)" }}
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full border border-white bg-[#f5c527]" />
-            <span>Stable Comparison Location</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full border border-white bg-[#e25b4b]" />
-            <span>Published Study / GPS Station</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#6ed491]" />
-            <span>High-Confidence Alignment Point (≥ 0.35)</span>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Literature Benchmarks & Disclosure */}
-      <section className="px-6 py-5">
-        <h3 className="text-xs font-semibold text-white">Reference Locations From Prior Studies</h3>
-        <p className="mt-1 text-[11px] text-[#9a9c93]">
-          {city.publishedLiterature.citation} — {city.publishedLiterature.reportedRate}
-        </p>
-
-        <div className="mt-3 divide-y divide-white/[0.06] border-t border-white/[0.06]">
-          {city.publishedLiterature.zones.map((z) => (
-            <div key={z.name} className="py-2.5">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="font-medium text-white">{z.name}</span>
-                <span className="font-mono text-[10px] text-[#8e9088] tabular-nums">
-                  {z.lat.toFixed(4)}°N, {z.lon.toFixed(4)}°E
-                </span>
-              </div>
-              <div className="mt-0.5 font-mono text-[10px] text-[#f5c527]">
-                {z.expectedSign}
-              </div>
-              <p className="mt-1 text-[11px] leading-relaxed text-[#9a9c93]">{z.note}</p>
-            </div>
-          ))}
-        </div>
-
-        <SubtleNote tone="warning" className="mt-4">
-          <strong>Important Caveat:</strong> The interactive map background shows a 12-day radar
-          coherence preview to demonstrate spatial clarity—it is <strong>not</strong> a multi-year
-          subsidence trend by itself. All long-term rates represent single-track motion along the
-          radar beam (<span className="font-mono">mm/yr</span>), not independent GPS validation.
+      {/* 4. Scientific Reprojection & Caveats */}
+      <section className="space-y-3 px-6 py-5">
+        <SubtleNote tone="warning">
+          <strong>Validation Grade {rasterMeta.validation_grade}:</strong> No GNSS vertical truth
+          station overlaps 2021–2022 (`DELH` began late 2023). Visual overlay uses{" "}
+          <span className="font-mono">EPSG:4326</span> nearest-neighbor resampling directly from{" "}
+          <span className="font-mono">velocity_los_mmyr.tif</span> without interpolation.
         </SubtleNote>
       </section>
     </aside>
@@ -252,7 +326,7 @@ function LayerRow({
         )}
         <span className="truncate text-xs">{label}</span>
       </span>
-      {note && <span className="shrink-0 font-mono text-[10px] text-[#f5c527]">{note}</span>}
+      {note && <span className="shrink-0 font-mono text-[10px] text-[#8e9088]">{note}</span>}
     </button>
   );
 }

@@ -13,24 +13,25 @@ const DeformationMap = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex h-full min-h-[500px] items-center justify-center bg-[#121311] font-mono text-xs text-[#8e9088]">
-        Loading interactive ground movement map...
+        Loading verified B0 LOS deformation velocity map...
       </div>
     ),
   }
 );
 
 export default function DeformationPage() {
-  const { cities, residualOffsets, anchorOverlay, ph04 } = dharaClient.getDeformation();
+  const { cities, delhiB0Raster } = dharaClient.getDeformation();
   const [selectedCityId, setSelectedCityId] = useState<CityProfile["cityId"]>("delhi_ncr");
   const [basemapFallback, setBasemapFallback] = useState(false);
   const [layers, setLayers] = useState<DeformationLayerState>({
-    coherence: true,
+    uncertainty: false,
+    temporalCoherence: false,
     mask: false,
-    demoVelocity: false,
-    qcGrid: true,
-    anchors: true,
+    hotspots: true,
+    referencePoint: true,
     aoi: true,
-    opacity: 0.78,
+    literatureAnchors: false,
+    opacity: 0.82,
   });
 
   const activeCity = cities.find((c) => c.cityId === selectedCityId) ?? cities[0];
@@ -42,15 +43,14 @@ export default function DeformationPage() {
           cities={cities}
           selectedCityId={selectedCityId}
           onSelectCity={setSelectedCityId}
-          residualOffsets={residualOffsets}
-          anchorOverlay={anchorOverlay}
+          delhiB0Raster={delhiB0Raster}
           layers={layers}
           onBasemapStatusChange={setBasemapFallback}
         />
       </div>
       <MapInfoDrawer
         city={activeCity}
-        ph04={ph04}
+        rasterMeta={delhiB0Raster}
         layers={layers}
         onChangeLayers={setLayers}
         basemapFallback={basemapFallback}

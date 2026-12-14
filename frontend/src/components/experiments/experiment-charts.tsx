@@ -193,9 +193,9 @@ export function ExperimentCharts({
 
       <section className="rounded-[26px] border border-white/[0.08] bg-[#191a17] bg-olive-glow p-6">
         <SectionHeader
-          eyebrow="Fast Shortcuts vs. Output Quality"
-          title="Speed vs. Accuracy Trade-Off"
-          subtitle="Left: 2-date unwrapping speed vs. match score (top-left = fastest & closest). Right: 61-date experiment speed vs. baseline error (best balance: D3-004, D3-002, D3-005)."
+          eyebrow="1-Pair Unwrapper Benchmark vs. Full-Stack Gate Failures"
+          title="Cost vs. Quality Trade-Off (0/7 D3 Pass Gate Yet)"
+          subtitle="Left: 1-pair (2021-01-03 vs 2021-01-15) unwrapper speed vs match (230-pair speedup unverified). Right: D3-001..006 vs B0 — all failed the locked F1 >= 0.85 quality gate (fastest D3-004 got F1 = 0.495)."
         />
         <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="h-64 w-full lg:col-span-6">
@@ -247,9 +247,9 @@ export function ExperimentCharts({
 
       <section className="rounded-[26px] border border-white/[0.08] bg-[#191a17] p-6">
         <SectionHeader
-          eyebrow="Stack Size Scaling"
-          title="How Processing Time &amp; Memory Grow With More Dates (15, 30, 61)"
-          subtitle="After image alignment, processing time grows slower than linearly (T ~ N^0.7639 across 50, 110, 230 image pairs), while peak RAM remains near ~5 GB."
+          eyebrow="4-Point Baseline Scaling Evidence (Not Optimisation)"
+          title="How Processing Time &amp; Memory Grow With More Dates (N = 15, 30, 45, 61)"
+          subtitle="Measured post-coregistration scaling across B0 subsets: T ~ N^0.7654 and T ~ E^0.6965 (50, 110, 169, 230 pairs), while peak RAM holds near 4.6–5.4 GB."
         />
         <div className="mt-5 overflow-hidden rounded-2xl border border-white/[0.08] bg-white p-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}

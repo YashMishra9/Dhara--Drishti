@@ -36,10 +36,10 @@ export function TopNav({
           <Link
             href="/dashboard"
             onClick={onCloseMobile}
-            className="flex items-center gap-3 focus:outline-none"
+            className="flex shrink-0 items-center gap-3 focus:outline-none"
           >
             <LogoMark className="h-8 w-8 shrink-0" />
-            <div className="leading-none">
+            <div className="leading-none whitespace-nowrap">
               <div className="font-display text-xs font-extrabold uppercase tracking-[0.12em] text-[#f6f6f2]">
                 Dhara-Drishti
               </div>
@@ -52,7 +52,7 @@ export function TopNav({
           {/* Center Navigation Links (Single-row desktop bar) */}
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-1 lg:flex"
+            className="hidden items-center gap-0.5 whitespace-nowrap lg:flex"
           >
             {NAV_ITEMS.map((item) => {
               const active = normalized === item.href;
@@ -61,7 +61,7 @@ export function TopNav({
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] transition-colors",
+                    "relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-[13px] transition-colors",
                     active
                       ? "font-medium text-white"
                       : "text-[#9a9c93] hover:text-white"
@@ -77,20 +77,20 @@ export function TopNav({
           </nav>
 
           {/* Right Actions + Primary Contrast Pill CTA */}
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3 whitespace-nowrap">
             <span
-              title="Saved snapshot (2026-12-13 01:15 IST): 61-date Delhi baseline completed in 7.69 hours; 6 of 8 speed-vs-quality tests and initial scaling runs finished."
-              className="hidden items-center gap-2 font-mono text-[11px] text-[#b7b9b2] md:inline-flex"
+              title="Saved snapshot (2026-12-14 00:24 IST): 61-date Delhi baseline completed in 7.69h; 7 of 8 D3 gate runs failed (D3-008 queued); 4-point B0 scaling compiled."
+              className="hidden items-center gap-2 whitespace-nowrap font-mono text-[11px] text-[#b7b9b2] xl:inline-flex"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[#6ed491]" />
-              BASELINE DONE · 6/8 TESTS CHECKED
+              B0 DONE · 0/7 D3 PASS · 4-PT SCALING
             </span>
 
             <Link
               href={onMap ? "/experiments" : "/deformation"}
-              className="hidden items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#121311] transition-colors hover:bg-[#f5c527] sm:inline-flex"
+              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#121311] transition-colors hover:bg-[#f5c527] sm:inline-flex"
             >
-              <span>{onMap ? "View Benchmarks" : "Movement Map"}</span>
+              <span>{onMap ? "Benchmarks" : "Movement Map"}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
 

@@ -1,0 +1,23 @@
+{
+  "experiment_id": "D3-007",
+  "run_id": "delhi_ncr_D3-007_6c0d970f6f4c_2e475edba05b",
+  "city_id": "delhi_ncr",
+  "config_hash": "6c0d970f6f4c2d08507ceabf88c53d087be99816a7885466b0c3282590c591ad",
+  "status": "FAILED",
+  "failed_stage": "estimate_deformation",
+  "gate_verdict": "FAIL",
+  "failed_rules": [
+    "run_completed"
+  ],
+  "varied_parameters": {
+    "pre_unwrap_coherence_min": 0.25
+  },
+  "compute_wall_sec": 27859.58491930601,
+  "filtering_unwrapping_wall_sec": 27276.689960167998,
+  "interferogram_coherence_wall_sec": 417.19907721100026,
+  "estimate_deformation_wall_sec": 124.2711737780046,
+  "peak_rss_gb": 4.919615488,
+  "peak_scratch_gb": 10.477373296,
+  "compute_cpu_hours": 35.7376777777778,
+  "error_summary": "MintPy reference_point failed: input reference point [28.61864, 77.03276] excluded by maskConnComp.h5 after pre-unwrap coherence masking (< 0.25) fragmented SNAPHU into 3,546-7,671 islands."
+}

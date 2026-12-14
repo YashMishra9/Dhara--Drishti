@@ -139,6 +139,94 @@ export interface ResidualOffsetWindow {
   accepted: boolean;
 }
 
+export interface VelocityBinDef {
+  id: string;
+  label: string;
+  plainLabel: string;
+  min: number | null;
+  max: number | null;
+  hex: string;
+  isNoiseFloor?: boolean;
+  pixelCount: number;
+}
+
+export interface ReleaseAssetDef {
+  id: string;
+  filename: string;
+  label: string;
+  crs: string;
+  nodata: string;
+  units: string;
+  size_bytes: number;
+  sha256: string;
+  url: string;
+  license: string;
+}
+
+export interface DelhiB0RasterMeta {
+  run_id: string;
+  city_id: string;
+  experiment_id: string;
+  epoch_start: string;
+  epoch_end: string;
+  epoch_count: number;
+  geometry: string;
+  units: string;
+  phase_sign_convention: string;
+  source_crs_epsg: number;
+  posting_m: number;
+  source_shape: number[];
+  reference_latlon: [number, number];
+  validation_grade: string;
+  validation_disclaimer: string;
+  sigma_stable_mmyr: number;
+  hotspot_rule: {
+    threshold_mmyr: number;
+    threshold_basis: string;
+    connectivity: string;
+    min_cluster_pixels: number;
+    min_cluster_area_km2: number;
+    subsidence_cluster_count: number;
+    uplift_cluster_count: number;
+  };
+  reprojection_method: {
+    target_crs: string;
+    resampling: string;
+    quantisation_note: string;
+  };
+  wgs84_bounds: [number, number, number, number];
+  wgs84_coordinates_quad: [
+    [number, number],
+    [number, number],
+    [number, number],
+    [number, number],
+  ];
+  wgs84_shape: number[];
+  summary_stats: {
+    valid_pixel_count: number;
+    total_pixel_count: number;
+    coverage_pct: number;
+    velocity_min_mmyr: number;
+    velocity_p5_mmyr: number;
+    velocity_median_mmyr: number;
+    velocity_p95_mmyr: number;
+    velocity_max_mmyr: number;
+    velocity_std_median_mmyr: number;
+    velocity_std_p95_mmyr: number;
+    temporal_coherence_median: number;
+  };
+  velocity_bins: VelocityBinDef[];
+  uncertainty_bins: VelocityBinDef[];
+  overlay_urls: {
+    velocity: string;
+    uncertainty: string;
+    temporalCoherence: string;
+    validMask: string;
+    hotspotsGeojson: string;
+  };
+  release_assets: ReleaseAssetDef[];
+}
+
 export interface CityProfile {
   cityId: "delhi_ncr" | "kolkata" | "ahmedabad";
   name: string;
