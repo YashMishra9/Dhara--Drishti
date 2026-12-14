@@ -4,6 +4,7 @@ export interface ChatCitation {
   id: string;
   title: string;
   source: string;
+  href?: string;
 }
 
 export interface ChatMessage {

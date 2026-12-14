@@ -170,9 +170,20 @@ export function buildGroundedReply(
     );
   }
 
+  // Dedicated Dwarka POS-01 & Kapashera zone answers when specific corridor names are queried directly
+  if (matchesAny(q, ["dwarka"]) && !pageContext?.selectedArea?.name.toLowerCase().includes("dwarka")) {
+    sections.push(
+      [
+        `**Dwarka Observations (\`POS-01\` & Zero-Motion Anchor):**`,
+        `- **Dwarka Sector 9–12 (\`POS-01\`):** Shows \`+14.32 mm/yr\` median **positive** LOS rate (\`+21.8 mm\` cumulative across 2021–2022), moving *toward* the Pass 27 Ascending beam (matching the rebound pattern noted in *Garg et al. 2022*).`,
+        `- **Reference Anchor:** Near Dwarka Sector 14 / Uttam Nagar at \`[28.6186°N, 77.0328°E]\` (\`0.986\` tcoh), chosen as our stable zero-motion baseline. Single-track LOS toward-beam motion does not isolate pure vertical uplift from horizontal motion.`,
+      ].join("\n")
+    );
+  }
+
   // 3. What is Dhara-Drishti / Project identity
   if (
-    matchesAny(q, ["what is dhara", "dhara-drishti", "about", "purpose", "built", "eyicps", "team", "workstream", "cpu", "laptop"])
+    matchesAny(q, ["what is dhara", "dhara-drishti", "about dhara", "about this project", "purpose", "why was it built", "eyicps", "team", "workstream", "cpu", "laptop"])
   ) {
     sections.push(
       [
@@ -227,6 +238,9 @@ export function buildGroundedReply(
       "d3",
       "sweep",
       "speedup",
+      "fastest",
+      "any pass",
+      "did any",
       "30.3",
       "tophu",
       "n45",
@@ -289,16 +303,16 @@ export function buildGroundedReply(
     );
   }
 
-  // 8. Downloads & Delhi NCR Report
-  if (matchesAny(q, ["download", "report", "pdf", "brief", "csv", "geotiff", "tif", "yaml", "config", "api", "json", "export", "where can i get"])) {
+  // 8. Downloads, Data Provenance & Delhi NCR Report
+  if (matchesAny(q, ["download", "report", "pdf", "brief", "csv", "geotiff", "tif", "yaml", "config", "api", "json", "export", "where can i get", "provenance", "come from", "where is the data", "catalogue", "catalog"])) {
     sections.push(
       [
-        `**Where to Download the Delhi NCR Report & Data:**`,
-        `Open the **Data Catalogue (\`/data\` → Deliverables & Reports tab)** — or use **Downloads** in the \`/deformation\` right drawer (Advanced mode):`,
-        `- **Delhi NCR Regional Brief (PDF):** \`dhara_drishti_delhi_ncr_brief.pdf\` — 2-page A4 report summarizing the B0 velocity map, \`NEG-01\`/\`POS-01\` hotspots, \`±3.824 mm/yr\` noise floor, methodology, and fixed caveats (\`/downloads/dhara_drishti_delhi_ncr_brief.pdf\`).`,
-        `- **CSV Datasets:** \`delhi_b0_hotspot_clusters.csv\` (49 clusters), \`delhi_b0_grid_700m.csv\` (4,749 summary blocks), \`delhi_b0_timeseries_summary.csv\` (61-date trajectories), plus live per-area 61-date CSV export directly inside the \`/deformation\` inspector.`,
-        `- **Original GeoTIFFs (\`EPSG:32643\`, GitHub Release \`ph04-b0-delhi-v1\`):** \`velocity_los_mmyr.tif\`, \`velocity_std_mmyr.tif\`, \`temporal_coherence.tif\`, and \`quality_mask.tif\` with SHA-256 checksums and ESA Copernicus CC-BY-4.0 / MIT licensing.`,
-        `- **Reproducible Configs & Static API:** YAML files in \`/downloads/configs/\` and read-only STAC/JSON endpoints \`/api/v1/catalog.json\`, \`/api/v1/collections/delhi-ncr-b0.json\`, and \`/api/v1/experiments.json\`.`,
+        `**Where to Download the Delhi NCR Report & Data (\`/data\`):**`,
+        `Open the **Data Catalogue (\`/data\` → Deliverables & Reports tab)** — or **Downloads** inside \`/deformation\` (Advanced mode):`,
+        `- **Delhi NCR Regional Brief (PDF):** \`dhara_drishti_delhi_ncr_brief.pdf\` — 2-page A4 briefing synthesized directly from verified B0 GeoTIFFs, hotspots, 61-epoch H5 trajectories, and fixed caveats (\`/downloads/dhara_drishti_delhi_ncr_brief.pdf\`).`,
+        `- **CSV Datasets:** \`delhi_b0_hotspot_clusters.csv\` (49 clusters), \`delhi_b0_grid_700m.csv\` (4,749 summary blocks), \`delhi_b0_timeseries_summary.csv\` (61-date trajectories), plus dynamic per-area 61-date CSV export directly in \`/deformation\`.`,
+        `- **Original GeoTIFFs (\`EPSG:32643\`, GitHub Release \`ph04-b0-delhi-v1\`):** \`velocity_los_mmyr.tif\`, \`velocity_std_mmyr.tif\`, \`temporal_coherence.tif\`, and \`quality_mask.tif\` with SHA-256 checksums.`,
+        `- **Provenance & Static API:** Derived from ESA Copernicus Sentinel-1 Path 27 Ascending IW2 bursts via ASF DAAC, processed in ISCE2 + MintPy (\`+ GeoBoundaries ODbL-1.0 / DataMeet CC-BY-SA-2.5-IN\` boundaries); static endpoints live at \`/api/v1/catalog.json\`, \`/api/v1/collections/delhi-ncr-b0.json\`, and \`/api/v1/experiments.json\`.`,
       ].join("\n")
     );
   }

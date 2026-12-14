@@ -465,5 +465,6 @@ export function chunksToCitations(chunks: readonly KnowledgeChunk[]): ChatCitati
     id: c.id,
     title: c.title,
     source: c.source,
+    href: c.routes[0],
   }));
 }
