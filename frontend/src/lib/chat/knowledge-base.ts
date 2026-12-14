@@ -406,18 +406,19 @@ export function retrieveRelevantChunks(
     }
 
     for (const kw of chunk.keywords) {
-      if (normalizedQuery.includes(kw)) {
+      const kwPattern = new RegExp(`(^|[^a-z0-9])${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`, "i");
+      if (kwPattern.test(normalizedQuery)) {
         score += kw.includes(" ") ? 5 : 3.5;
       }
       for (const token of queryTokens) {
         if (kw === token) {
           score += 3;
-        } else if (kw.includes(token) && token.length >= 3) {
+        } else if (kw.length >= 4 && kw.includes(token) && token.length >= 4) {
           score += 1.5;
         }
       }
       for (const ctxTok of extraTokens) {
-        if (kw === ctxTok || (ctxTok.length >= 4 && kw.includes(ctxTok))) {
+        if (kw === ctxTok || (ctxTok.length >= 5 && kw.includes(ctxTok))) {
           score += 0.8;
         }
       }
