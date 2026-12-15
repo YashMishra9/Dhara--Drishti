@@ -95,17 +95,17 @@ export function getPh04BaselineState(): Ph04BaselineState {
     multilookLooks: [9, 3],
     unwrapper: "snaphu",
     referenceLatLon: [28.61864281, 77.03276062],
-    validationGrade: "Grade C",
-    currentStage: "Baseline B0 Complete · 0/7 D3 Shortcuts Pass Gate · 4-Pt Scaling Complete",
+    validationGrade: "Grade B",
+    currentStage: "Baseline B0 Complete (Grade B B2+CGWB) · 0/9 D3 Gate · B2 r=0.975",
     snapshotProgress: {
       completedPairs: 230,
       totalPairs: 230,
       percent: 100.0,
-      snapshotTimestampIst: "2026-12-14 00:24 IST",
+      snapshotTimestampIst: "2026-12-15 21:05 IST",
       measuredRateSecPerPair: 57.3,
       estimatedRemainingHours: 0.0,
       sourceNote:
-        "Delhi 61-date baseline (B0) finished in 7.69 hours (27,697.4 s) across 934,462 valid points (-87.26 mm/yr peak LOS, 3.824 mm/yr quiet-area noise floor, B1 literature PASS, Validation Grade C — zero overlapping GNSS). Across 7 evaluated D3 optimisation sweeps (D3-001..007), ALL 7 FAILED the locked DEC-12 gate. 4-point stack scaling (N=15, 30, 45, 61) measured T ~ N^0.7654.",
+        "Delhi 61-date baseline (B0) finished in 7.69 hours (27,697.4 s) across 934,462 valid points (-87.26 mm/yr peak LOS, 3.824 mm/yr quiet-area noise floor, B1 literature PASS, Grade B via B2 COMET-LiCSAR r=0.9748 & CGWB — zero overlapping GNSS). Across ALL 9 tested D3 shortcuts (D3-001..007 + D3-009 FAIL locked gate; D3-008 collapsed at 0.0% mask overlap), ZERO pass. 4-point scaling (N=15..61) measured T ~ N^0.7654.",
     },
     stageMetrics: [...s1a, ...s1bc, ...s2a, ...consolidatedStages],
   };
@@ -251,12 +251,12 @@ export function getPipelineStages(): PipelineStageRecord[] {
       owner: "Saksham (WS-C) / Yash (WS-B)",
       status: "Completed",
       provenance: "VERIFIED",
-      summary: "Checked baseline noise over stable zones (3.824 mm/yr), verified hotspot comparison, and evaluated 7/8 D3 sweeps.",
+      summary: "Checked baseline noise over stable zones (3.824 mm/yr), verified hotspot comparison, evaluated ALL 9 D3 sweeps, and completed B2 COMET-LiCSAR cross-check (r=0.9748).",
       ph02Status: "Unit tests complete; checked GPS station availability and Central Ground Water Board well logs for 2021–2022.",
-      ph04Status: "Kapashera zone matches Garg et al. (2022) sign/magnitude (-83.92 mm/yr PASS); however, all 7 evaluated D3 sweeps (D3-001..007) FAILED the locked quality gate.",
+      ph04Status: "Kapashera matches Garg et al. (2022) (-83.92 mm/yr PASS) and B2 COMET-LiCSAR (r=0.9748 across 526 blocks); ALL 9 D3 shortcuts (D3-001..009) FAILED the locked quality gate.",
       details: [
         "Locked quality rules require >= 85% coverage, <= 6.69 mm/yr RMSE vs B0, >= 0.90 spatial r, and >= 0.85 hotspot F1.",
-        "Honest gate result: 0/7 D3 configurations pass yet (fastest D3-004 gets F1 = 0.495 vs 0.85 required; D3-007 failed MOD-06 maskConnComp at +71.3% slower runtime).",
+        "Complete PH-07 gate verdict: 0/8 full sweeps (D3-001..007, D3-009) + 0/1 mask-collapse early stop (D3-008) pass locked quality_gate.yaml (D3-004 F1=0.495 vs 0.85; D3-009 tophu_icu -66.9% compute but 34.0% coverage & F1=0.151).",
       ],
     },
     {
@@ -574,8 +574,8 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
       rmseMmYr: 0.0,
       hotspotF1: 1.0,
       qualityNote:
-        "Reference baseline complete (7.69 h cold / 4.52 h post-coreg, 86.88 GB peak scratch, peak -87.26 mm/yr LOS, 3.824 mm/yr noise floor, B1 literature PASS, Grade C).",
-      citationOrRef: "PH-04–PH-06 Baseline Summary",
+        "Reference baseline complete (7.69 h cold / 4.52 h post-coreg, 86.88 GB peak scratch, peak -87.26 mm/yr LOS, 3.824 mm/yr noise floor, B1 literature PASS, B2 COMET-LiCSAR r=0.9748, Grade B multi-proxy).",
+      citationOrRef: "PH-04–PH-08 Baseline & B2 Summary",
     },
     ...(
       ph07GateVerdictRaw.runs.filter((r) => r.experiment_id !== "B0").map((r) => ({
@@ -596,7 +596,10 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
                 : r.experiment_id === "D3-006"
                   ? 0
                   : 230,
-        unwrapper: "snaphu",
+        unwrapper:
+          r.experiment_id === "D3-009"
+            ? "tophu (icu) + goldstein 0.5"
+            : String((r.varied_parameters as Record<string, unknown>).unwrapper ?? "snaphu"),
         multilookLooks: Array.isArray(r.varied_parameters.multilook_looks)
           ? r.varied_parameters.multilook_looks.join(" x ")
           : "9 x 3",
@@ -613,34 +616,14 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
         rmseMmYr: r.output_quality_vs_b0.rmse_mmyr,
         hotspotF1: r.output_quality_vs_b0.hotspot_f1,
         qualityNote:
-          r.status === "FAILED"
-            ? `GATE FAIL: Topology check failed before processing (${r.failed_rules.join(", ")}).`
-            : `GATE FAIL (${r.failed_rules.join(", ")}): RMSE=${r.output_quality_vs_b0.rmse_mmyr?.toFixed(2) ?? "N/A"} mm/yr, r=${r.output_quality_vs_b0.spatial_corr_block_pearson?.toFixed(3) ?? "N/A"}, hotspot F1=${r.output_quality_vs_b0.hotspot_f1?.toFixed(3) ?? "N/A"} (requires >=0.85).`,
-        citationOrRef: "PH-07 Gate Evaluation (eval_postcoreg)",
+          r.experiment_id === "D3-007"
+            ? `GATE FAIL (run_completed, +71.3% SLOWER than B0): ${ph07D3007Raw.error_summary}`
+            : r.status === "FAILED"
+              ? `GATE FAIL: Topology/mask check failed (${r.failed_rules.join(", ") || "maskConnComp"}).`
+              : `GATE FAIL (${r.failed_rules.join(", ")}): Coverage=${r.output_quality_vs_b0.valid_pixel_retention_pct?.toFixed(1) ?? "N/A"}%, RMSE=${r.output_quality_vs_b0.rmse_mmyr?.toFixed(2) ?? "N/A"} mm/yr, r=${r.output_quality_vs_b0.spatial_corr_block_pearson?.toFixed(3) ?? "N/A"}, hotspot F1=${r.output_quality_vs_b0.hotspot_f1?.toFixed(3) ?? "N/A"} (requires >=0.85).`,
+        citationOrRef: "PH-07 Locked Gate Evaluation (docs/evidence/ph07)",
       }))
     ),
-    {
-      id: "ph07-d3-007",
-      name: `Gate FAIL · ${ph07D3007Raw.experiment_id} (pre_unwrap_coherence_min=0.25)`,
-      scope: "PH-07 D3 Sweep",
-      cityId: "delhi_ncr",
-      epochs: 61,
-      pairs: 230,
-      unwrapper: "snaphu",
-      multilookLooks: "9 x 3",
-      cacheState: "warm",
-      status: "Failed",
-      provenance: "VERIFIED",
-      totalComputeWallSec: ph07D3007Raw.compute_wall_sec,
-      unwrapWallSec: ph07D3007Raw.filtering_unwrapping_wall_sec,
-      peakRssGb: ph07D3007Raw.peak_rss_gb,
-      validUtmPixels: null,
-      gateVerdict: "FAIL",
-      rmseMmYr: null,
-      hotspotF1: null,
-      qualityNote: `GATE FAIL (run_completed, +71.3% SLOWER than B0): ${ph07D3007Raw.error_summary}`,
-      citationOrRef: "PH-07 Local Run (D3-007 run_summary.json)",
-    },
     ...(
       ph07ScalingRaw.points
         .filter((p) => p.label === "B0-N15" || p.label === "B0-N30" || p.label === "B0-N45")
@@ -669,7 +652,7 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
     ),
     {
       id: "ph07-d3-008",
-      name: "Queued Final Sweep · D3-008 (pre_unwrap_coherence_min=0.45)",
+      name: "Early Collapse FAIL · D3-008 (pre_unwrap_coherence_min=0.45)",
       scope: "PH-07 D3 Sweep",
       cityId: "delhi_ncr",
       epochs: 61,
@@ -677,17 +660,18 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
       unwrapper: "snaphu",
       multilookLooks: "9 x 3",
       cacheState: "warm",
-      status: "Pending",
-      provenance: "PENDING",
+      status: "Failed",
+      provenance: "VERIFIED",
       totalComputeWallSec: null,
       unwrapWallSec: null,
       peakRssGb: null,
-      validUtmPixels: null,
-      gateVerdict: "QUEUED",
+      validUtmPixels: 0,
+      gateVerdict: "FAIL",
       rmseMmYr: null,
       hotspotF1: null,
-      qualityNote: "Final D3 sweep paused early at 24/230 pairs; expected high component fragmentation matching D3-007.",
-      citationOrRef: "configs/sweeps/delhi_ncr_d3.yaml",
+      qualityNote:
+        "MASK COLLAPSE FAIL: 24/230 .conncomp rasters inspected; connected-component intersection hit 0.0% (0 px) across just the first 10 pairs, proving deterministic MintPy reference_point failure before wasting compute.",
+      citationOrRef: "docs/evidence/ph07/d3_008_collapse_evidence.json",
     },
   ];
 }
@@ -707,7 +691,7 @@ export function getCityProfiles(): CityProfile[] {
       zoom: 10.6,
       utmEpsg: 32643,
       trackLabel: "Pass 27 (Ascending) · Swath IW2",
-      status: "61-date B0 baseline complete: 934,462 valid pixels, peak -87.26 mm/yr LOS (median fit uncertainty 1.625 mm/yr, stable-ground noise floor 3.824 mm/yr, Validation Grade C).",
+      status: "61-date B0 baseline complete: 934,462 valid pixels, peak -87.26 mm/yr LOS (median fit uncertainty 1.625 mm/yr, stable noise floor 3.824 mm/yr, COMET-LiCSAR B2 r=0.9748 across 526 blocks, Validation Grade B multi-proxy — zero overlapping GNSS).",
       publishedLiterature: {
         citation: "Garg et al. (2022), Nature Scientific Reports",
         reportedRate: "Kapashera > 11–17 cm/yr along radar beam; Dwarka ground rebound (2014–2020 study)",
@@ -737,7 +721,7 @@ export function getCityProfiles(): CityProfile[] {
             name: "DELH GPS Survey Station (No 2021–2022 Overlap)",
             lat: 28.5806,
             lon: 77.0905,
-            expectedSign: "No overlap in 2021–2022 (Validation Grade C)",
+            expectedSign: "No overlap in 2021–2022 (Grade B via B2 LiCSAR + CGWB only; zero 2021–2022 GNSS)",
             note: "Public GPS station data only covers Sept 2023–Sept 2025, so it cannot directly verify 2021–2022 satellite numbers.",
           },
         ],
@@ -752,7 +736,7 @@ export function getCityProfiles(): CityProfile[] {
       zoom: 11.4,
       utmEpsg: 32645,
       trackLabel: "Pass 12 (South-to-North) · Swath IW2",
-      status: "Input preparation verified: terrain elevation grid (3672×2160), 61 satellite orbit files, and groundwater well logs ready; radar imagery queued.",
+      status: "Input prep verified (DEM, 61 orbits, CGWB); external COMET-LiCSAR 012A B2 check finished (94 pairs, 20,039 px, tcoh 0.999); full 61-epoch ASF B0 deferred by Earthdata bandwidth (~5-20 KB/s).",
       publishedLiterature: {
         citation: "Thakur et al. (2026), ISPRS Annals XI-3-2026",
         reportedRate: "Average -2.8 to -5.5 mm/yr along radar beam across ~196 sq km (2017–2023)",
@@ -776,7 +760,7 @@ export function getCityProfiles(): CityProfile[] {
       zoom: 11.4,
       utmEpsg: 32643,
       trackLabel: "Pass 34 (North-to-South) · Swath IW3",
-      status: "Input download started: terrain elevation grid (3348×2160), 58 orbit files, and 3/58 radar scenes downloaded and checked.",
+      status: "Config-only 3-epoch Track 34 IW3 screening PASS (2,001,228 valid px, median coh 0.9383, AMD-REF-01 tcoh 0.9941 locked in configs/cities/ahmedabad.yaml); full 58-epoch ASF B0 deferred by Earthdata bandwidth.",
       publishedLiterature: {
         citation: "Pandit et al. (2025), ISPRS Annals X-G-2025",
         reportedRate: "-15 to -35 mm/yr along radar beam in SW/SE areas (Apr 2020–Dec 2023)",

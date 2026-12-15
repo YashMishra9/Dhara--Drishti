@@ -302,7 +302,7 @@ export function DataCatalogueView({
                   Ready-to-Use CSV Tables &amp; Vector Polygons
                 </h3>
                 <span className="text-[11px] text-[#8e9088]">
-                  Includes CRS, units, noise floor &amp; Validation Grade C headers
+                  Includes CRS, units, noise floor &amp; Validation Grade B headers
                 </span>
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

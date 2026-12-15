@@ -60,7 +60,7 @@ def write_csv_exports(meta: dict, hotspots_gj: dict, ts_data: dict, grid_data: d
         f"# Source CRS: EPSG:{meta['source_crs_epsg']} (Grid posting {meta['posting_m']:.2f} m) | Export Coordinates: WGS84 (EPSG:4326)",
         f"# Reference Point (Zero-Motion Control): lat={meta['reference_latlon'][0]}, lon={meta['reference_latlon'][1]}",
         f"# Noise Floor (sigma_stable): +/-{meta['sigma_stable_mmyr']} mm/yr | Median 1-sigma Uncertainty: +/-{meta['summary_stats']['velocity_std_median_mmyr']} mm/yr",
-        f"# Validation Grade: {meta['validation_grade']} (Baseline + Garg et al. 2022 B1 PASS; zero overlapping 2021-2022 GNSS)",
+        f"# Validation Grade: {meta['validation_grade']} (Baseline + Garg et al. B1 + COMET-LiCSAR B2 r=0.9748 + CGWB; zero overlapping 2021-2022 GNSS)",
         "# License & Attribution: Copernicus Sentinel-1 Data (ESA/ASF) | Processing Code & Exports: MIT License",
     ]
 
@@ -604,7 +604,7 @@ def generate_pdf_brief(
             "• Pipeline Stack: ASF burst staging -> ISCE2 topsStack 2.6.3 (61 dates, 122 bursts, 9x3 looks) -> SNAPHU 2.0.7\n"
             "  unwrapping (230 dense SBAS pairs) -> MintPy 1.6.4 inversion on CPU.\n"
             "• Measured B0 Resources: 7.69 h cold clock time (4.52 h post-coreg; SNAPHU was 47.58%), 4.64 GB peak RAM, 86.88 GB scratch.\n"
-            "• Gate Transparency: 0 of 7 tested shortcuts (D3-001..007) pass locked DEC-12 quality gate (D3-004 F1=0.495 vs 0.85).",
+            "• Gate Transparency: 0 of 9 tested shortcuts (D3-001..009, incl. tophu_icu & D3-008 mask collapse) pass DEC-12 gate.",
             fontsize=6.8,
             color="#2c2e28",
             va="top",
@@ -628,7 +628,7 @@ def generate_pdf_brief(
             0.198,
             "1. Line-of-Sight Geometry: Track 27 Asc (~39° incidence) measures shifts along the radar beam, NOT pure vertical sinking.\n"
             "2. Quiet-Area Noise Floor (+/-3.824 mm/yr): 42.5% of valid urban points sit inside +/-3.82 mm/yr noise scatter.\n"
-            "3. Validation Grade C: Literature check passes (Garg et al. 2022); DELH GNSS starts late 2023; CGWB well r = 0.276 (n=10).\n"
+            f"3. Validation Grade {meta['validation_grade']}: Literature PASS (Garg et al. 2022) & COMET-LiCSAR B2 r=0.9748 (526 blocks); zero 2021–2022 GNSS (DELH starts late 2023); CGWB r=-0.150 (n=15).\n"
             "4. Archival Window vs 2026: Stack covers 2021–2022 at 12-day spacing (6-day global S1C/1D restored 24 June 2026).\n"
             "5. Licences & GeoTIFFs: Sentinel-1 (Copernicus ESA/ASF), Districts (geoBoundaries ODbL-1.0), Wards (DataMeet CC-BY-SA-2.5),\n"
             "   and GeoTIFFs hosted via GitHub Release ph04-b0-delhi-v1.",
@@ -683,7 +683,7 @@ def build_static_api(
         "links": [
             {"rel": "self", "href": "/api/v1/catalog.json", "type": "application/json"},
             {"rel": "child", "href": "/api/v1/collections/delhi-ncr-b0.json", "type": "application/json", "title": "Delhi NCR 61-Epoch B0 Reference Collection"},
-            {"rel": "experiments", "href": "/api/v1/experiments.json", "type": "application/json", "title": "B0 Baseline & D3-001..007 Gate Records"},
+            {"rel": "experiments", "href": "/api/v1/experiments.json", "type": "application/json", "title": "B0 Baseline & D3-001..009 Gate Records"},
             {"rel": "licenses", "href": "/data/attribution_licenses.json", "type": "application/json", "title": "Data Sources & License Attribution"},
         ],
     }
@@ -726,8 +726,8 @@ def build_static_api(
     experiments_api = {
         "updated_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "quality_gate_pass_count": 0,
-        "evaluated_d3_runs": 7,
-        "note": "0 of 7 tested D3 optimisation runs pass locked DEC-12 quality_gate.yaml. B0-N15/N30/N45 measure scaling only.",
+        "evaluated_d3_runs": 9,
+        "note": "0 of 9 tested D3 optimisation runs pass locked DEC-12 quality_gate.yaml (D3-001..007 & D3-009 FAIL full evaluation; D3-008 collapsed at 0.0% mask intersection across first 10 pairs). B0-N15/N30/N45 measure scaling only.",
         "gate_thresholds": gate_snap.get("thresholds", {}),
         "runs": gate_snap.get("runs", []),
         "d3_007": d3_007,

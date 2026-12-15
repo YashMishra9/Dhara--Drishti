@@ -43,9 +43,9 @@ const MILESTONES: { id: string; name: string; status: StageStatus; note: string 
   { id: "M1–M3", name: "CPU Setup, 2-Date Test & 61-Date Download", status: "Completed", note: "Installed CPU-only pipeline and downloaded/checksum-verified all 61 Delhi Sentinel-1 dates" },
   { id: "M4", name: "Full 61-Date Delhi Baseline Run", status: "Completed", note: "Finished in 7.69 hours across 934,462 usable points; peak sinking rate -87.26 mm/yr along radar beam" },
   { id: "M5–M6", name: "Bottleneck Analysis & Quality Rules Locked", status: "Completed", note: "Hotspots matched Garg et al. (2022) (-83.92 mm/yr); SNAPHU was 47.58% of runtime; quality limits locked" },
-  { id: "M7", name: "Controlled D3 Gate Sweeps & 4-Point Scaling (Delhi NCR)", status: "Running", note: "0/7 tested D3 configurations pass locked quality gate (D3-001..007 FAIL; D3-008 queued); 4-point B0 scaling compiled (T~N^0.7654)" },
-  { id: "M8", name: "Cross-City Tests (Ahmedabad & Kolkata)", status: "Running", note: "Terrain models, flight paths, and groundwater data ready; Ahmedabad downloads started" },
-  { id: "M9–M10", name: "Multi-City Maps, Overlays & Final Verification", status: "Running", note: "Delhi baseline map + 10-well groundwater overlay exported; multi-city bundle follows M8" },
+  { id: "M7", name: "Controlled D3 Gate Sweeps & 4-Point Scaling (Delhi NCR)", status: "Completed", note: "0/9 tested D3 shortcuts pass locked DEC-12 gate (D3-001..007 & D3-009 tophu_icu FAIL; D3-008 collapsed to 0.0% conncomp intersection across first 10 pairs); 4-pt B0 scaling compiled (T~N^0.7654)" },
+  { id: "M8", name: "Cross-City Portability & Multi-Proxy B2 Checks (Delhi, Ahmedabad, Kolkata)", status: "Completed", note: "Delhi B2 COMET-LiCSAR r=0.9748 (526 blocks) + CGWB audit (Grade B); Ahmedabad 3-epoch Track 34 config-only screening PASS (2.00M px, tcoh 0.938); Kolkata 012A B2 LiCSAR checked (94 pairs); full 58/61-ep ASF stacks deferred by external bandwidth" },
+  { id: "M9–M10", name: "Public Deliverables, GeoTIFFs, Verification & Closure", status: "Completed", note: "Delhi baseline GeoTIFFs (ph04-b0-delhi-v1), PDF brief, CSV/STAC exports, INT-4 hygiene gate, and PH-07/PH-08 evidence suites verified and archived" },
 ];
 
 const DECISIONS = [

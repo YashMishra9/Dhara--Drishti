@@ -117,11 +117,11 @@ export function TopNav({
             </div>
 
             <span
-              title="Saved snapshot (2026-12-14 00:24 IST): 61-date Delhi baseline completed in 7.69h; 7 of 8 D3 gate runs failed (D3-008 queued); 4-point B0 scaling compiled."
+              title="61-date Delhi baseline complete (7.69h, B2 COMET-LiCSAR r=0.9748, Grade B multi-proxy); all 9 D3 shortcuts failed quality gate (0/9 pass); 4-point B0 scaling compiled."
               className="hidden items-center gap-1.5 whitespace-nowrap font-mono text-[11px] text-[#b7b9b2] 2xl:inline-flex"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[#6ed491]" />
-              B0 DONE · 0/7 GATE
+              B0 GRADE B · 0/9 GATE
             </span>
 
             <Link

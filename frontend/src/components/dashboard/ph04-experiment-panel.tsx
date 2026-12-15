@@ -288,7 +288,7 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
                   61-Date Delhi Baseline Complete · 230/230 Pairs (7.69h)
                 </span>
                 <span className="text-xs text-[#9a9c93]">
-                  Gate verdict: 0/7 D3 runs pass (D3-008 queued) · 4-pt scaling compiled
+                  PH-07 complete: 0/9 D3 shortcuts pass · B2 LiCSAR r=0.975 · 4-pt scaling done
                 </span>
               </div>
             </div>

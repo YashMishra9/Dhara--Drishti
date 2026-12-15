@@ -55,9 +55,11 @@ export default function ExperimentsPage() {
           </h1>
           <p className="text-sm leading-relaxed text-[#9a9c93]">
             Measured runtime, RAM, and accuracy against the{" "}
-            <strong className="font-medium text-white">Sentinel-1 B0 Baseline</strong>. All 7
+            <strong className="font-medium text-white">Sentinel-1 B0 Baseline</strong>. All 9
             evaluated <span className="font-mono text-white">D3</span> shortcuts (
-            <span className="font-mono text-white">D3-001..007</span>) currently fail the locked{" "}
+            <span className="font-mono text-white">D3-001..009</span>, incl.{" "}
+            <span className="font-mono text-white">tophu ICU + Goldstein</span> &amp;{" "}
+            <span className="font-mono text-white">D3-008</span> mask collapse) fail the locked{" "}
             <span className="font-mono text-white">DEC-12</span> quality gate;{" "}
             <span className="font-mono text-white">30.3×</span> refers strictly to a single-pair
             benchmark, and <span className="font-mono text-white">B0-N15/N30/N45</span> measure stack
@@ -72,10 +74,10 @@ export default function ExperimentsPage() {
               Reference Baseline (B0)
             </div>
             <div className="mt-1 font-mono text-xl font-bold text-[#6ed491]">
-              7h 41.6m · B1 PASS
+              7h 41.6m · Grade B
             </div>
             <div className="mt-0.5 text-xs text-[#9a9c93]">
-              934,462 valid pixels · 4.64 GB peak RAM
+              934,462 valid px · B1 PASS · B2 LiCSAR r=0.975
             </div>
           </div>
           <div className="sm:px-5">
@@ -83,10 +85,10 @@ export default function ExperimentsPage() {
               D3 Budget Shortcuts (DEC-12 Gate)
             </div>
             <div className="mt-1 font-mono text-xl font-bold text-[#f87171]">
-              0 / 7 Passed Gate
+              0 / 9 Passed Gate
             </div>
             <div className="mt-0.5 text-xs text-[#9a9c93]">
-              D3-001..007 all FAIL (best F1 0.495 vs 0.85)
+              D3-001..009 all FAIL (D3-004 F1=0.495; D3-009 cov=34%)
             </div>
           </div>
           <div className="sm:pl-5">
@@ -107,9 +109,10 @@ export default function ExperimentsPage() {
         <section className="rounded-2xl border border-white/[0.08] bg-[#181916] px-5 py-4 text-xs leading-relaxed text-[#d6d8cf]">
           <strong className="text-white">Plain Summary of Speed Tests:</strong> Our slow full-detail
           baseline (<span className="font-mono text-[#6ed491]">B0 · 7h 41.6m</span>) is the only
-          setting that passes all accuracy rules. We tested 7 faster or filtered shortcuts ({" "}
-          <span className="font-mono text-[#f87171]">D3-001 to D3-007</span>): every one either
-          dropped too many reliable city points, distorted sinking hotspot boundaries, or failed
+          setting that passes all accuracy rules. We tested 9 faster or filtered shortcuts ({" "}
+          <span className="font-mono text-[#f87171]">D3-001 to D3-009</span>, incl.{" "}
+          <span className="font-mono text-[#f87171]">tophu ICU</span> &amp; coherence masking): every one either
+          dropped too many reliable city points, smeared hotspots, or collapsed
           during final map stitching. Switch to <strong className="text-white">Advanced</strong>{" "}
           above to inspect exact mathematical pass/fail limits.
         </section>
@@ -126,7 +129,7 @@ export default function ExperimentsPage() {
         <SectionHeader
           eyebrow="Complete Run History · Failures Shown Openly"
           title="Experiment Settings &amp; Gate Verdicts"
-          subtitle="Distinguishes the B0 baseline, all 7 FAIL D3 experiments, 1-pair unwrapper benchmarks, and N=15/30/45 stack-scaling runs."
+          subtitle="Distinguishes the B0 baseline, all 9 FAIL D3 experiments (D3-001..009), 1-pair unwrapper benchmarks, and N=15/30/45 scaling runs."
           action={
             <div className="flex flex-wrap gap-1.5 rounded-full border border-white/[0.08] bg-[#191a17] p-1">
               {SCOPE_FILTERS.map((scope) => {

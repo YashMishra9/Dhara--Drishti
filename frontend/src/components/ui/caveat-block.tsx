@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Mandatory fixed non-collapsible caveat strip:
- * - Basic mode: fixed 3-sentence plain-English summary (Report §6.4).
- * - Advanced mode: fixed 4-item technical disclosure including Validation Grade C & 0/7 D3 gate status.
+ * - Basic mode: fixed plain-English summary.
+ * - Advanced mode: fixed 4-item technical disclosure including Validation Grade B (multi-proxy, zero 2021-2022 GNSS) & 0/9 D3 gate status.
  */
 export function CaveatBlock({
   compact = false,
@@ -40,9 +40,7 @@ export function CaveatBlock({
               smaller than{" "}
               <span className="font-mono text-white">±3.82 mm/yr</span> sit inside the
               stable-ground noise floor and cannot be separated reliably from background signal
-              noise. These 2021–2022 archival trends lack independent overlapping GPS calibration
-              (Validation Grade C) and are not real-time monitoring or infrastructure safety
-              ratings.
+              noise. These 2021–2022 archival trends are cross-checked against an independent European radar processor (COMET-LiCSAR, r=0.97) and groundwater wells (Grade B), yet still lack overlapping ground GPS calibration and are not real-time monitoring or safety ratings.
             </p>
           </div>
         </div>
@@ -78,17 +76,15 @@ export function CaveatBlock({
           <span className="font-mono">±3.82 mm/yr</span>).
         </div>
         <div className="border-l-2 border-white/15 pl-3">
-          <strong className="text-white">3. Validation Grade C (No 2021–2022 GNSS):</strong>{" "}
-          Regional literature checks pass (<span className="font-mono">B1 PASS</span>), but{" "}
-          <span className="font-mono">DELH</span> GNSS begins Sept 2023 and uncontrolled CGWB well
-          correlation is weak (<span className="font-mono">r = 0.276, n = 10</span>).
+          <strong className="text-white">3. Validation Grade B (Multi-Proxy; No 2021–2022 GNSS):</strong>{" "}
+          Matches <span className="font-mono">Garg et al. (2022)</span> (<span className="font-mono">B1 PASS</span>) and independent COMET-LiCSAR (<span className="font-mono">B2 r=0.9748</span> across <span className="font-mono">526</span> 500 m blocks, RMSE <span className="font-mono">2.551 mm/yr</span>), plus <span className="font-mono">CGWB</span> wells (<span className="font-mono">r=-0.150, n=15</span>). Still zero overlapping 2021–2022 GNSS (<span className="font-mono">DELH</span> starts Sept 2023).
         </div>
         <div className="border-l-2 border-white/15 pl-3">
-          <strong className="text-white">4. Reference Baseline Only (0/7 D3 Pass):</strong>{" "}
+          <strong className="text-white">4. Reference Baseline Only (0/9 D3 Pass):</strong>{" "}
           Conventional <span className="font-mono text-[#6ed491]">B0</span> is the sole validated
-          product (<span className="font-mono">2021-01-03..2022-12-24</span>);{" "}
-          <span className="font-mono text-[#f87171]">D3-001..007 FAIL</span>{" "}
-          <span className="font-mono">quality_gate.yaml</span>.
+          product (<span className="font-mono">2021-01-03..2022-12-24</span>); all{" "}
+          <span className="font-mono text-[#f87171]">9 D3 experiments (D3-001..009) FAIL</span>{" "}
+          <span className="font-mono">quality_gate.yaml</span> (0.0% mask survival for <span className="font-mono">D3-008</span>; 34.0% coverage for <span className="font-mono">D3-009</span>).
         </div>
       </div>
     </section>

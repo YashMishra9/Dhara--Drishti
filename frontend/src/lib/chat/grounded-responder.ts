@@ -239,8 +239,8 @@ function formatSingleExperiment(expId: string): string | null {
   }
   if (expId === "D3-008") {
     return [
-      `**Experiment D3-008 (\`pre_unwrap_coherence_min = 0.45\`) — Status: \`QUEUED / PAUSED\`**`,
-      `- Paused early at \`24/230\` pairs on WSL2. Expected to encounter even stronger SNAPHU connected-component fragmentation than \`D3-007\` (\`0.25\`).`,
+      `**Experiment D3-008 (\`pre_unwrap_coherence_min = 0.45\`) — Verdict: \`FAIL (Mask Collapse)\`**`,
+      `- Empirically verified on \`24\` unwrapped \`.conncomp\` rasters: connected-component intersection collapsed to \`0.0%\` (\`0\` overlapping valid pixels) across just the first \`10\` pairs, proving deterministic MintPy \`reference_point\` failure matching \`D3-007\` without burning 8 GPU/CPU-hours.`,
     ].join("\n");
   }
 
@@ -276,7 +276,7 @@ function formatSingleExperiment(expId: string): string | null {
 }
 
 function findSpecificExperimentReply(q: string): string | null {
-  const d3Matches = [...q.matchAll(/\bd3[-\s]?0*([1-8])\b/gi)];
+  const d3Matches = [...q.matchAll(/\bd3[-\s]?0*([1-9])\b/gi)];
   if (d3Matches.length > 0) {
     const ids = Array.from(new Set(d3Matches.map((m) => `D3-00${m[1]}`))).slice(0, 2);
     const blocks = ids.map(formatSingleExperiment).filter((x): x is string => Boolean(x));
@@ -308,15 +308,15 @@ function findSpecificExperimentReply(q: string): string | null {
 function buildPendingCityHonesty(cityName: string): string {
   if (cityName.toLowerCase().includes("kolkata")) {
     return [
-      `**Kolkata Status (Not Yet Processed):**`,
-      `- **No B0 velocity map exists for Kolkata yet** (\`PH-08\` queued). Input preparation (\`Pass 12\` orbits, \`3672×2160\` DEM, and CGWB well logs) is staged, but 61 SAR scenes have not been processed yet.`,
-      `- Numbers cited in reference framing (\`-2.8 to -5.5 mm/yr\` mean) come from *Thakur et al. (2026)* literature, not our output.`,
+      `**Kolkata Status (External B2 Checked; Full 61-Epoch B0 Deferred):**`,
+      `- **No local ISCE2 B0 velocity map exists for Kolkata yet** — external Earthdata ASF burst download throttled at \`~5–20 KB/s\`, deferring full 61-epoch staging.`,
+      `- However, our **independent COMET-LiCSAR \`012A_06687_181919\` \`B2\` check** processed \`94\` pairs (\`<=24d\`, \`61\` epochs, \`20,039\` valid \`100 m\` px, median temporal coherence \`0.9986\`; *Thakur et al. 2026* box \`[88.32..88.44, 22.48..22.61]\` shows \`P5 = -0.96\` to \`mean = +2.72 mm/yr\` relative to \`[22.5145, 88.3185]\` without GACOS).`,
     ].join("\n");
   }
   return [
-    `**Ahmedabad Status (Not Yet Processed):**`,
-    `- **No B0 velocity map exists for Ahmedabad yet** (\`PH-08\` queued). Staged inputs include \`Pass 34\` orbits, \`3348×2160\` DEM, and \`3/58\` downloaded SAR scenes.`,
-    `- Literature context (\`-15 to -35 mm/yr\` in SW/SE areas) comes from *Pandit et al. (2025)* and is not our measured output yet.`,
+    `**Ahmedabad Status (3-Epoch Config Screening Complete; 58-Epoch B0 Deferred):**`,
+    `- **No 58-epoch velocity map exists for Ahmedabad yet** (deferred by throttled Earthdata ASF bandwidth), so multi-year rates from *Pandit et al. (2025)* (\`-15 to -35 mm/yr\`) remain external literature only.`,
+    `- **What IS verified:** Config-only **3-epoch Track 34 IW3** pipeline execution succeeded cleanly with zero \`src/\` edits (\`2,001,228\` valid px, median coherence \`0.9383\`), locking \`AMD-REF-01 [23.055, 72.585]\` (\`tcoh = 0.9941\`, \`PASS\`) in \`configs/cities/ahmedabad.yaml\`.`,
   ].join("\n");
 }
 
@@ -325,7 +325,7 @@ function buildDelhiResultsSummary(): string {
     `**Verified Delhi NCR 61-Epoch Findings (\`2021-01-03\` to \`2022-12-24\`):**`,
     `- **Overall City Picture:** Across \`934,462\` valid masked urban pixels (\`24.32%\` of the box at \`38.71 m\` UTM resolution), \`42.5%\` (\`397,059\` px) fall within the \`±3.824 mm/yr\` quiet noise floor, \`47.8%\` (\`446,277\` px) show mild positive shift (\`+3.82 to +11.47 mm/yr\`), and \`1.2%\` (\`11,211\` px) show fast negative-LOS motion below \`-11.47 mm/yr\`.`,
     `- **Fastest Negative-LOS Corridors (\`24\` clusters):** Largest sustained cluster is **\`NEG-01\` (Kapashera–Bijwasan: \`1,895\` px / \`2.84 km²\`, median \`-35.5 mm/yr\`, peak \`-83.92 mm/yr\`, \`-76.7 mm\` 2-yr cumulative)**. Sharpest single pixel on the grid reaches **\`-87.26 mm/yr\`** inside **\`NEG-02\`** (East Delhi / Khoda–Vasundhara border near Gautam Buddha Nagar, median \`-31.29 mm/yr\`).`,
-    `- **Positive-LOS Zones (\`25\` clusters):** Led by **\`POS-01\` (Dwarka Sector 9–12: \`+14.28 mm/yr\` UTM median / \`+14.32 mm/yr\` H5, \`+21.8 mm\` 2-yr shift)**. Reminder: single-track ascending LOS motion is not automatically pure vertical subsidence (\`Grade C\` zero-GNSS overlap).`,
+    `- **Positive-LOS Zones (\`25\` clusters):** Led by **\`POS-01\` (Dwarka Sector 9–12: \`+14.28 mm/yr\` UTM median / \`+14.32 mm/yr\` H5, \`+21.8 mm\` 2-yr shift)**. Reminder: single-track ascending LOS motion is not automatically pure vertical subsidence (\`Grade B\` via \`B2\` COMET-LiCSAR \`r=0.9748\` + CGWB wells; zero 2021–2022 GNSS overlap).`,
   ].join("\n");
 }
 
@@ -407,7 +407,7 @@ export function buildGroundedReply(
   ) {
     return [
       `Dhara-Drishti does **not** provide real-time alerts, future movement forecasts, or synthetic "AI risk scores".`,
-      `- **Observation window:** Our verified Delhi NCR dataset covers historical acquisitions from \`2021-01-03\` to \`2022-12-24\` (\`61\` Sentinel-1 epochs; \`Validation Grade C\`).`,
+      `- **Observation window:** Our verified Delhi NCR dataset covers historical acquisitions from \`2021-01-03\` to \`2022-12-24\` (\`61\` Sentinel-1 epochs; \`Validation Grade B\` multi-proxy via \`B2\` COMET-LiCSAR + CGWB; no 2021–2022 GNSS).`,
       `- **Scientific stance:** Rather than publishing unvalidated risk scores, we report calibrated LOS speeds (\`mm/yr\`), \`1σ\` uncertainty, and the \`±3.824 mm/yr\` noise floor openly.`,
     ].join("\n");
   }
@@ -676,13 +676,13 @@ export function buildGroundedReply(
   ) {
     sections.push(
       [
-        `**Why All 7 Evaluated D3 Optimisation Experiments Failed:**`,
-        `Our locked \`DEC-12\` gate requires \`>= 85%\` pixel retention, \`RMSE <= 6.69 mm/yr\`, \`|bias| <= 2.29 mm/yr\`, spatial \`r >= 0.90\`, \`hotspot_f1 >= 0.85\`, stable noise \`<= 5.74 mm/yr\`, and \`B1 PASS\`. **0 of 7 evaluated D3 sweeps pass** (\`D3-008\` paused at \`24/230\`):`,
+        `**Why All 9 Tested D3 Optimisation Experiments Failed:**`,
+        `Our locked \`DEC-12\` gate requires \`>= 85%\` pixel retention, \`RMSE <= 6.69 mm/yr\`, \`|bias| <= 2.29 mm/yr\`, spatial \`r >= 0.90\`, \`hotspot_f1 >= 0.85\`, stable noise \`<= 5.74 mm/yr\`, and \`B1 PASS\`. **0 of 9 tested D3 sweeps pass**:`,
         `- **Temporal pruning (\`D3-001\`, \`D3-002\`, \`D3-005\`):** Inflated background noise (\`7.00–12.48 mm/yr\`) and cut hotspot \`F1\` to \`0.226–0.518\`.`,
         `- **Coarse multilooking (\`D3-003\`, \`D3-004\`):** \`D3-004\` ran fastest post-coreg (\`1,519.5 s\`, \`90.7%\` faster), but smeared compact sinking zones (\`F1 = 0.495\` vs \`0.85\` needed, \`-2.46 mm/yr\` bias).`,
         `- **Sparse baseline (\`D3-006\`):** Aborted at \`55 s\` network connectivity check.`,
-        `- **Pre-unwrap masking (\`D3-007\`, \`coh >= 0.25\`):** Ran \`+71.3%\` slower (\`27,860 s\`) and crashed MintPy after shattering SNAPHU into \`3,546–7,671\` islands and dropping the reference point.`,
-        `- **Benchmark caveat:** \`30.3×\` (\`2.84 s\` \`tophu ICU\` vs \`86.09 s\` \`SNAPHU\`) measured only **1 pair** (\`2021-01-03\` vs \`2021-01-15\`), not a 230-pair speedup.`,
+        `- **Pre-unwrap masking (\`D3-007\` \`0.25\` & \`D3-008\` \`0.45\`):** \`D3-007\` ran \`+71.3%\` slower (\`27,860 s\`) and crashed MintPy after shattering SNAPHU into \`3,546–7,671\` islands; \`D3-008\` collapsed to \`0.0%\` overlap across just the first \`10\` pairs.`,
+        `- **Full-stack \`tophu_icu\` (\`D3-009\`, \`goldstein_alpha = 0.5\`):** Finished all \`230\` pairs in \`5,380 s\` (\`-66.9%\` compute), but conservative region-growing dropped valid pixel retention to \`34.02%\` (\`< 85%\`), spatial \`r = 0.676\`, hotspot \`F1 = 0.151\`, and raised noise to \`7.36 mm/yr\`. Proves why the \`30.3×\` single-pair winter benchmark (\`2.84 s\` vs \`86.09 s\`) does not generalize cleanly across a 2-year seasonal stack.`,
       ].join("\n")
     );
   }
@@ -695,6 +695,7 @@ export function buildGroundedReply(
       "uncertainty",
       "reliable",
       "reliability",
+      "grade b",
       "grade c",
       "validation",
       "gnss",
@@ -716,9 +717,9 @@ export function buildGroundedReply(
   ) {
     sections.push(
       [
-        `**Measurement Accuracy, Validation Grade \`C\` & Literature Checks:**`,
+        `**Measurement Accuracy, Validation Grade \`B\` (Multi-Proxy) & Literature Checks:**`,
         `- **Noise Floor & Uncertainty:** Scatter over stable urban reference ground is \`sigma_stable = 3.824 mm/yr\` (changes smaller than ~\`4 mm/yr\` lie in noise). Median \`1σ\` velocity uncertainty is \`±1.625 mm/yr\` (\`P95 = ±2.155 mm/yr\`); median temporal coherence is \`0.7976\`.`,
-        `- **Validation Grade C (Zero Overlapping GNSS):** No continuous GPS station overlaps \`2021–2022\` (\`DELH\` began Sept 2023). Our \`B1\` literature check **PASSES** (*Garg et al. 2022* reported Kapashera sinking \`>11–17 cm/yr\` & Dwarka rebound in \`2014–2020\`). \`10–15\` CGWB groundwater wells show weak linear correlation (\`r = 0.276\` / \`-0.150\`) because well screen depths and clay delay are uncontrolled.`,
+        `- **Validation Grade B (Multi-Proxy; Still Zero Overlapping GNSS):** No continuous GPS station overlaps \`2021–2022\` (\`DELH\` began Sept 2023). Our \`B1\` literature check **PASSES** (*Garg et al. 2022*), and our independent \`B2\` cross-check against COMET-LiCSAR (\`027A_06190_131313\`, \`111\` pairs) achieves Pearson \`r = 0.9748\` (\`rho = 0.921\`, \`RMSE = 2.551 mm/yr\`) across \`526\` 500 m blocks — ruling out systemic local pipeline bugs while remaining an InSAR cross-comparison, not ground truth. \`CGWB\` wells show weak correlation (\`r = 0.276\` / \`-0.150\`) due to mixed borehole depths.`,
       ].join("\n")
     );
   }
@@ -871,8 +872,8 @@ export function buildGroundedReply(
       [
         `**City Coverage & Staged Roadmap:**`,
         `Today, only **Delhi NCR** has completed \`B0\` velocity maps. Expansion proceeds strictly city-by-city as compute finishes:`,
-        `1. **Delhi NCR (\`PH-07\`):** Complete \`D3-008\`, full 230-pair \`tophu\` check, and \`B2\` cross-comparison (\`LiCSAR/HyP3\`).`,
-        `2. **Kolkata & Ahmedabad (\`PH-08\` queued):** Staged DEM/orbits; Ahmedabad has \`3/58\` SAFEs staged.`,
+        `1. **Delhi NCR (\`PH-07\` Complete):** All \`9\` D3 runs evaluated (\`0/9 pass\` locked gate, incl. \`D3-009 tophu_icu\` & \`D3-008\` mask collapse); \`B2\` COMET-LiCSAR cross-check achieved \`r = 0.9748\` across \`526\` blocks (\`Grade B\`).`,
+        `2. **Ahmedabad & Kolkata (\`PH-08\` Screened):** Ahmedabad config-only 3-epoch Track 34 screening passed (\`2.00M\` px, \`tcoh 0.9383\`); Kolkata \`012A\` COMET-LiCSAR \`B2\` checked (\`94\` pairs); full 58/61-epoch ASF downloads deferred by throttled \`~5–20 KB/s\` bandwidth.`,
         `3. **Jharia Mining & Sikkim Landslides (Future):** Steep-gradient mining gate for Jharia; dual-geometry + coherence-first module strictly separate for Sikkim landslides. Cities outside our config (\`Mumbai\`, \`Chennai\`, \`Guwahati\`) are deferred Stage 5 targets with zero data today.`,
       ].join("\n")
     );

@@ -6,7 +6,7 @@
 # Source CRS: EPSG:32643 (Grid posting 38.71 m) | Export Coordinates: WGS84 (EPSG:4326)
 # Reference Point (Zero-Motion Control): lat=28.61864281, lon=77.03276062
 # Noise Floor (sigma_stable): +/-3.8236 mm/yr | Median 1-sigma Uncertainty: +/-1.625 mm/yr
-# Validation Grade: C (Baseline + Garg et al. 2022 B1 PASS; zero overlapping 2021-2022 GNSS)
+# Validation Grade: B (Baseline + Garg et al. B1 + COMET-LiCSAR B2 r=0.9748 + CGWB; zero overlapping 2021-2022 GNSS)
 # License & Attribution: Copernicus Sentinel-1 Data (ESA/ASF) | Processing Code & Exports: MIT License
 epoch_index,date_utc,bperp_m,neg01_kapashera_mean_mm,neg02_cluster_mean_mm,pos01_dwarka_mean_mm,dist_south_west_mean_mm,ref_point_window_mean_mm
 1,2021-01-03,0.0,7.5,3.1,2.7,-3.2,-0.9

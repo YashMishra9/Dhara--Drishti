@@ -299,31 +299,32 @@ export default function DashboardPage() {
                 <strong>What Works Today:</strong> Our full 61-date Southwest Delhi reference map
                 finished cleanly on laptop hardware, spotting concentrated sinking near the
                 Kapashera–Bijwasan corridor and steady uplift around Dwarka above the{" "}
-                <span className="font-mono">±3.82 mm/yr</span> noise limit. All 7 faster processing
-                shortcuts tested so far failed our accuracy check, so only full-detail reference
-                outputs are shown.
+                <span className="font-mono">±3.82 mm/yr</span> noise limit. All 9 faster or
+                filtered shortcuts tested so far (<span className="font-mono">D3-001..009</span>)
+                failed our strict accuracy check, so only full-detail reference outputs are shown.
               </SubtleNote>
             </ModeOnly>
             <ModeOnly mode="advanced">
               <SubtleNote>
-                <strong>Baseline Complete · 0/7 D3 Shortcuts Pass Gate:</strong> The 61-date Delhi NCR
-                baseline (<span className="font-mono">B0</span>) finished in 7.69 h CPU (
-                <span className="font-mono">934,462</span> valid px, peak{" "}
+                <strong>Baseline Complete · Grade B Multi-Proxy · 0/9 D3 Pass Gate:</strong> The
+                61-date Delhi NCR baseline (<span className="font-mono">B0</span>) finished in
+                7.69 h CPU (<span className="font-mono">934,462</span> valid px, peak{" "}
                 <span className="font-mono">-87.26 mm/yr LOS</span>, noise floor{" "}
-                <span className="font-mono">3.824 mm/yr</span>). All 7 evaluated shortcuts (
-                <span className="font-mono">D3-001..007</span>) currently <strong>FAIL</strong>{" "}
-                the locked quality gate (fastest candidate{" "}
-                <span className="font-mono">D3-004</span> reaches only F1=0.495 vs 0.85 required;{" "}
-                <span className="font-mono">D3-007</span> failed in MintPy); 4-point stack scaling
-                (<span className="font-mono">N=15..61</span>) measured{" "}
+                <span className="font-mono">3.824 mm/yr</span>). All 9 tested shortcuts (
+                <span className="font-mono">D3-001..009</span>) <strong>FAIL</strong> the locked
+                gate (including <span className="font-mono">D3-009</span>{" "}
+                <span className="font-mono">tophu ICU</span>: -66.9% compute but 34.0% coverage &amp;
+                F1=0.151; <span className="font-mono">D3-008</span> 0.0% mask survival); 4-point
+                scaling (<span className="font-mono">N=15..61</span>) measured{" "}
                 <span className="font-mono">T ~ N^0.7654</span>.
               </SubtleNote>
               <SubtleNote tone="warning">
                 <strong>LOS &amp; External Checks:</strong> Motion reflects Pass 27 ascending{" "}
                 <strong>Line-of-Sight</strong> (<span className="font-mono">mm/yr</span>), matching{" "}
-                <span className="font-mono">Garg et al. (2022)</span> and weakly tracking{" "}
-                <span className="font-mono">n=10</span> CGWB wells (
-                <span className="font-mono">r=0.276</span>), with zero 2021–2022{" "}
+                <span className="font-mono">Garg et al. (2022)</span> (<span className="font-mono">B1 PASS</span>),
+                COMET-LiCSAR (<span className="font-mono">B2 r=0.9748</span> across 526 blocks, RMSE{" "}
+                <span className="font-mono">2.551 mm/yr</span>), and <span className="font-mono">n=15</span>{" "}
+                CGWB wells (<span className="font-mono">r=-0.150</span>), with zero 2021–2022{" "}
                 <span className="font-mono">DELH</span> GNSS overlap.
               </SubtleNote>
             </ModeOnly>
@@ -352,7 +353,8 @@ export default function DashboardPage() {
               Cost vs. Quality Evaluation (All Tested D3 FAIL Gate)
             </div>
             <p className="mb-2.5 text-[11px] text-[#8e9088]">
-              Shows runtime vs. agreement with B0 (D3-001..006 all failed the locked F1 ≥ 0.85 gate).
+              Shows runtime vs. agreement with B0 (D3-001..009 all failed locked F1 &ge; 0.85 or
+              85% coverage rules).
             </p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

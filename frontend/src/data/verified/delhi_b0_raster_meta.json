@@ -18,8 +18,8 @@
     28.61864281,
     77.03276062
   ],
-  "validation_grade": "C",
-  "validation_disclaimer": "Grade C (Baseline + Literature Sanity Only): No independent geodetic truth available; quality metrics reflect consistency with conventional baseline B0 and published InSAR studies, not absolute accuracy.",
+  "validation_grade": "B",
+  "validation_disclaimer": "Grade B (Multi-Proxy Cross-Check; zero overlapping 2021-2022 GNSS): B1 literature PASS (Garg et al. 2022), B2 independent COMET-LiCSAR 027A cross-check r=0.9748 across 526 500m blocks (RMSE 2.551 mm/yr), and n=15 CGWB wells (r=-0.150). Initial ph04-b0-delhi-v1 GeoTIFF release manifest retains Grade C pre-B2 metadata.",
   "sigma_stable_mmyr": 3.8236,
   "hotspot_rule": {
     "threshold_mmyr": 11.4707,

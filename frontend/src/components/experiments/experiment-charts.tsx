@@ -204,8 +204,8 @@ export function ExperimentCharts({
       <section className="rounded-2xl border border-white/[0.08] bg-[#181916] p-6">
         <SectionHeader
           eyebrow="1-Pair Unwrapper Benchmark vs. Full-Stack Gate Failures"
-          title="Cost vs. Quality Trade-Off (0/7 D3 Pass Gate Yet)"
-          subtitle="Left: 1-pair (2021-01-03 vs 2021-01-15) unwrapper speed vs match (230-pair speedup unverified). Right: D3-001..006 vs B0 — all failed the locked F1 >= 0.85 quality gate (fastest D3-004 got F1 = 0.495)."
+          title="Cost vs. Quality Trade-Off (0 / 9 D3 Pass Gate)"
+          subtitle="Left: 1-pair speed vs match. Right: All 8 full-stack gate sweeps (D3-001..007 & D3-009 tophu_icu) failed the DEC-12 F1 >= 0.85 or 85% coverage rule; D3-008 hit 0% mask overlap."
         />
         <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="h-64 w-full lg:col-span-6">

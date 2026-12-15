@@ -1,12 +1,12 @@
 {
-  "generated_utc": "2026-12-14T16:54:19Z",
+  "generated_utc": "2026-12-15T15:47:26Z",
   "pdf_brief": {
     "id": "pdf_regional_brief",
     "title": "Delhi NCR Regional Land Deformation Brief (PDF)",
     "filename": "dhara_drishti_delhi_ncr_brief.pdf",
     "path": "/downloads/dhara_drishti_delhi_ncr_brief.pdf",
-    "bytes": 562361,
-    "sha256": "019f3d31c925a42f9bb5bc34beb82625c3adc75dec660ec5e0b1eb6a018901f1",
+    "bytes": 562253,
+    "sha256": "dd593199471a695c5fde2d27daeb5f602386a60f73fe29a4b58a57d28e40cfb4",
     "pages": 2,
     "description": "2-page A4 briefing synthesized directly from verified B0 GeoTIFFs, derived hotspots, 61-epoch H5 curves, compute ledger, and mandatory caveats."
   },
@@ -16,8 +16,8 @@
       "title": "Derived LOS Hotspot Clusters (CSV)",
       "filename": "delhi_b0_hotspot_clusters.csv",
       "path": "/downloads/delhi_b0_hotspot_clusters.csv",
-      "bytes": 7965,
-      "sha256": "78b033b6f91bd4ce9a014b02dbaaf641cd95bdd192e0be8f9fe9476ab7220bb7",
+      "bytes": 7989,
+      "sha256": "9134f1567274a95b5389a011e707831af7a4b898db75e06d0685308cf37f9ce4",
       "rows": 49,
       "description": "All 49 connected negative-LOS (24) & positive-LOS (25) hotspot summaries with uncertainty & 2021-2022 trend metrics."
     },
@@ -26,8 +26,8 @@
       "title": "Delhi NCR ~700 m Valid Cell Summary Grid (CSV)",
       "filename": "delhi_b0_grid_700m.csv",
       "path": "/downloads/delhi_b0_grid_700m.csv",
-      "bytes": 412668,
-      "sha256": "b848b16abb43a914ca06c86b771cbb098cad67650e2c309d30d27ad1756c285b",
+      "bytes": 412692,
+      "sha256": "fa830a2e8fa981b4950499148c3a85d23e33a40817622766b5b7c4a9e2b8357a",
       "rows": 4749,
       "description": "4,749 spatially aggregated grid blocks covering all masked Sentinel-1 urban ground points across Delhi NCR."
     },
@@ -36,8 +36,8 @@
       "title": "61-Epoch Key Corridors Displacement Series (CSV)",
       "filename": "delhi_b0_timeseries_summary.csv",
       "path": "/downloads/delhi_b0_timeseries_summary.csv",
-      "bytes": 3691,
-      "sha256": "d6d02586e1daf0063181143aed5f2766362755f95eb38e41bf76897612e05bad",
+      "bytes": 3715,
+      "sha256": "d87a2e592273ebc890ddcaf7a3670e918c190296b8589e17fb4ae2f1c8b5eff8",
       "rows": 61,
       "description": "Exact 61-date (2021-01-03..2022-12-24) cumulative LOS shift trajectories for Kapashera NEG-01, NEG-02, Dwarka POS-01, South West District, and Reference Control."
     }
