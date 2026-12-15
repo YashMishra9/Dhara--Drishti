@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.0",
+  "city_id": "ahmedabad",
+  "classification": "PH-08 3-Epoch Config-Only Pipeline & SAR Reference Screening (NOT 58-epoch velocity product)",
+  "run_id": "ahmedabad_B0_55591125e77e_c75d196c5eb5",
+  "config_hash": "55591125e77e3027a354436632e5f4aedd43fa4a62bbf36cf8189d345fabc248",
+  "epochs": 3,
+  "epoch_dates": [
+    "2021-01-04",
+    "2021-01-16",
+    "2021-01-28"
+  ],
+  "crs_epsg": 32643,
+  "shape": [
+    1486,
+    2374
+  ],
+  "valid_pixel_count": 2001228,
+  "coverage_pct": 56.73,
+  "median_temporal_coherence": 0.9383,
+  "stage_wall_sec": {
+    "pilot_preflight": 0.009,
+    "asf_catalog": 3.01,
+    "verify_staged_epoch": 0.31,
+    "write_acquisition_manifest": 0.003,
+    "prepare_and_coregister": 585.845,
+    "build_pair_network": 0.133,
+    "interferometry_and_unwrap": 315.28,
+    "estimate_deformation": 270.792
+  },
+  "reference_candidates_screened": [
+    {
+      "candidate_id": "AMD-REF-01",
+      "ref_latlon": [
+        23.055,
+        72.585
+      ],
+      "ref_utm_xy": [
+        252556.35,
+        2551651.3
+      ],
+      "ref_row_col": [
+        655,
+        1491
+      ],
+      "in_bounds": true,
+      "is_interior": true,
+      "is_valid_finite": true,
+      "velocity_mmyr": -1.4225,
+      "temporal_coherence": 0.9941,
+      "backup_diff_mmyr": 143.685,
+      "sigma_stable_mmyr": null,
+      "status": "PASS",
+      "notes": [
+        "Reference pixel passes interior, validity, coherence, and stability screening."
+      ]
+    },
+    {
+      "candidate_id": "AMD-REF-02",
+      "ref_latlon": [
+        23.035,
+        72.525
+      ],
+      "ref_utm_xy": [
+        246368.56,
+        2549538.69
+      ],
+      "ref_row_col": [
+        712,
+        1324
+      ],
+      "in_bounds": true,
+      "is_interior": true,
+      "is_valid_finite": true,
+      "velocity_mmyr": 142.2624,
+      "temporal_coherence": 0.9996,
+      "backup_diff_mmyr": 143.685,
+      "sigma_stable_mmyr": null,
+      "status": "PASS",
+      "notes": [
+        "Reference pixel passes interior, validity, coherence, and stability screening."
+      ]
+    }
+  ],
+  "locked_reference_latlon": [
+    23.055,
+    72.585
+  ],
+  "full_58epoch_status": "DEFERRED_ASF_THROTTLED (Earthdata CDN ~5-20 KB/s prevented staging full 58-epoch stack; zero code changes required under src/dhara_drishti)"
+}

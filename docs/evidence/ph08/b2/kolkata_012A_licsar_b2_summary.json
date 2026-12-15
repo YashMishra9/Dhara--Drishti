@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "check_id": "B2_COMET_LICSAR_KOLKATA_012A",
+  "classification": "B2 Independent External Product Pre-Check (COMET-LiCSAR, NOT local B0 ISCE2 & NOT GNSS truth)",
+  "licsar_frame": "012A_06687_181919",
+  "licsar_source": "https://dap.ceda.ac.uk/neodc/comet/data/licsar_products/12/012A_06687_181919/",
+  "aoi_bounds": [
+    88.3,
+    22.47,
+    88.45,
+    22.63
+  ],
+  "n_epochs_inverted": 61,
+  "date_span": [
+    "2021-01-02",
+    "2022-12-23"
+  ],
+  "n_pairs_used": 94,
+  "n_pairs_failed": 0,
+  "reference_point_screened": {
+    "row_col_aoi": [
+      115,
+      18
+    ],
+    "latlon": [
+      22.5145,
+      88.3185
+    ],
+    "median_pair_coherence": 0.9922
+  },
+  "b2_valid_pixels_aoi_100m": 20039,
+  "b2_coverage_pct_aoi_100m": 83.5,
+  "b2_vel_min_mmyr": -15.202,
+  "b2_vel_p5_mmyr": -0.901,
+  "b2_vel_median_mmyr": 1.838,
+  "b2_vel_mean_mmyr": 2.659,
+  "b2_vel_max_mmyr": 78.042,
+  "b2_median_std_mmyr": 2.288,
+  "b2_median_temp_coh": 0.9986,
+  "thakur_2026_box_comparison": {
+    "bbox_wgs84": [
+      88.32,
+      22.48,
+      88.44,
+      22.61
+    ],
+    "n_valid_pixels_100m": 13099,
+    "b2_box_mean_vel_mmyr": 2.716,
+    "b2_box_median_vel_mmyr": 1.742,
+    "b2_box_p5_vel_mmyr": -0.963,
+    "published_thakur_2026_mean_range_mmyr": [
+      -5.5,
+      -2.8
+    ],
+    "literature_sign_note": "Negative LOS inside delta urban box is consistent in direction; absolute value depends on chosen stable reference pixel and GACOS atmospheric residuals (no GACOS applied here)."
+  },
+  "caveat": "Generated strictly from COMET-LiCSAR ~100m cropped interferograms because Earthdata ASF throttled Kolkata 61-epoch SLC burst downloads (~5-20 KB/s). Serves as external B2 spatial reference only, not local B0 ISCE2 completion."
+}

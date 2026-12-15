@@ -1,0 +1,10 @@
+city_id,experiment_id,baseline_ref_id,varied_parameters,cache_state,compute_wall_sec,compute_time_delta_pct,peak_rss_gb,valid_pixel_retention_pct,rmse_mmyr,bias_mmyr,spatial_corr_block_pearson,hotspot_f1,delta_peak_hotspot_mmyr,stable_area_std_mmyr,b1_hotspot_overlap_status,validation_grade,gate_verdict,failed_rules
+delhi_ncr,B0,B0,None (Baseline),warm_coreg,16262.23,0.00,4.641,100.00,0.000,0.000,1.0000,1.0000,0.000,5.239,PASS,B,BASELINE,
+delhi_ncr,D3-001,B0,max_temporal_days=24,warm_coreg,8042.27,-50.55,6.169,99.99,6.064,1.236,0.8517,0.2260,8.078,12.476,PASS,B,FAIL,spatial_and_hotspot;independent_sanity
+delhi_ncr,D3-002,B0,max_temporal_days=36,warm_coreg,14218.30,-12.57,4.263,99.91,2.949,0.064,0.9673,0.5093,0.630,7.010,PASS,B,FAIL,spatial_and_hotspot;independent_sanity
+delhi_ncr,D3-003,B0,"multilook_looks=[18, 6]",warm_coreg,3492.10,-78.53,3.418,98.07,4.385,-3.102,0.9164,0.4373,-0.173,5.442,PASS,B,FAIL,bias;spatial_and_hotspot
+delhi_ncr,D3-004,B0,"multilook_looks=[27, 9]",warm_coreg,1519.54,-90.66,2.672,99.36,3.757,-2.461,0.9247,0.4948,-7.148,5.464,PASS,B,FAIL,bias;spatial_and_hotspot
+delhi_ncr,D3-005,B0,network_strategy=redundant_k,warm_coreg,14385.04,-11.54,4.089,99.89,2.918,0.085,0.9667,0.5176,0.367,7.001,PASS,B,FAIL,spatial_and_hotspot;independent_sanity
+delhi_ncr,D3-006,B0,network_strategy=sparse_long_baseline,warm_coreg,55.19,N/A,0.206,N/A,N/A,N/A,N/A,N/A,N/A,N/A,FAIL,C,FAIL,run_completed
+delhi_ncr,D3-007,B0,pre_unwrap_coherence_min=0.25,warm_coreg,27859.58,N/A,4.920,N/A,N/A,N/A,N/A,N/A,N/A,N/A,FAIL,C,FAIL,run_completed
+delhi_ncr,D3-009,B0,goldstein_alpha=0.5; tophu_callback=icu; unwrapper=tophu,warm_coreg,5379.73,-66.92,4.256,34.02,5.981,0.920,0.6759,0.1512,-13.569,7.364,PASS,B,FAIL,coverage;spatial_and_hotspot;independent_sanity

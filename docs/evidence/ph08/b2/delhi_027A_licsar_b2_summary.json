@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "check_id": "B2_COMET_LICSAR_DELHI_027A",
+  "classification": "B2 Independent External Processor Cross-Comparison (NOT geodetic ground truth)",
+  "licsar_frame": "027A_06190_131313",
+  "licsar_source": "https://dap.ceda.ac.uk/neodc/comet/data/licsar_products/27/027A_06190_131313/",
+  "n_epochs_inverted": 61,
+  "date_span": [
+    "2021-01-03",
+    "2022-12-24"
+  ],
+  "n_pairs_used": 111,
+  "n_pairs_failed": 0,
+  "reference_latlon_requested": [
+    28.61864281,
+    77.03276062
+  ],
+  "b2_valid_pixels_aoi_100m": 14866,
+  "b2_coverage_pct_aoi_100m": 81.68,
+  "b2_vel_min_mmyr": -62.439,
+  "b2_vel_median_mmyr": 2.446,
+  "b2_vel_max_mmyr": 31.17,
+  "b2_median_temp_coh": 0.9994,
+  "comparison_vs_b0_500m_blocks": {
+    "n_common_blocks": 526,
+    "common_utm_pixels": 82104,
+    "bias_b2_minus_b0_mmyr": -1.814,
+    "rmse_mmyr": 2.551,
+    "mae_mmyr": 2.121,
+    "pearson_r": 0.9748,
+    "spearman_rho": 0.921,
+    "kapashera_b0_p5_mmyr": -49.561,
+    "kapashera_b0_min_mmyr": -83.922,
+    "kapashera_b2_p5_mmyr": -44.041,
+    "kapashera_b2_min_mmyr": -62.22
+  },
+  "caveat": "COMET-LiCSAR is an independent Sentinel-1 InSAR processor (~100m posting, GAMMA+COMET unwrapping); spatial agreement rules out systemic local ISCE2/SNAPHU pipeline bugs (Grade B multi-proxy check) but does NOT substitute for GNSS ground truth."
+}

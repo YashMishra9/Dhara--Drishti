@@ -44,3 +44,19 @@ This document preserves all confirmed architectural, scientific, and governance 
 4. **Record Actual Confirmation Date:** Set the `Date` column to `YYYY-MM-DD` when the decision is confirmed in a peer-reviewed PR (keep `Not recorded` for inherited or unconfirmed items).
 5. **Superseding Existing Decisions:** If profiling evidence requires changing a prior decision (for example, pivoting from `D3` to `D2` or pivoting pilot city to Ahmedabad), do **not** delete the old row—mark its status `SUPERSEDED by DEC-XX` and add the new decision row explaining the empirical evidence triggering the change.
 6. **Sync Linked Documentation:** Update [PROJECT_STATUS.md](PROJECT_STATUS.md) and any impacted architecture/module/protocol files in the same PR.
+
+---
+
+### `DEC-21` — Optional `tophu_callback` & `goldstein_alpha` Schema Support & `D3-009` Evaluation (`CONFIRMED` · `2026-12-15`)
+
+- **Context (`REC-3.2`):** Full 230-pair testing of the permissive `tophu 0.2.1` unwrapper (`ICU` callback) revealed single-pair coherence sensitivity across summer monsoon pairs (`0` valid connected pixels at reference unless filtered).
+- **Decision:** Add optional backward-compatible fields `tophu_callback` (`"snaphu" | "icu"`, only when `unwrapper="tophu"`) and `goldstein_alpha` (`[0.0, 1.0]`, default `0.0`) to `PipelineConfig` while popping default values inside `config_payload()` so locked `B0` (`snaphu`, `0.0`) hash `22c362e2e9ebe4c21862fbe077f001bb31e54eb736a0402052645ba3f001c0ef` on WSL2 remains invariant (`tests/test_config.py`). Execute `D3-009` (`configs/experiments/d3_009_tophu_icu.yaml`, `tophu_callback=icu`, `goldstein_alpha=0.5`) across all 230 pairs and evaluate under locked `quality_gate.yaml`.
+- **Outcome (`PH-07`):** `D3-009` reduced post-coregistration compute by `66.92%` (`5,379.73 s`), passed `RMSE` (`5.981 mm/yr`), `bias` (`+0.920 mm/yr`), and `B1` (`PASS`), but `FAILED` `coverage` (`34.02% < 85%`), `spatial_and_hotspot` (`r=0.6759`, `F1=0.1512`), and `independent_sanity` (`sigma_stable=7.364 mm/yr`).
+
+---
+
+### `DEC-22` — `PH-07` Closure, `B2` COMET-LiCSAR Cross-Checks, and `PH-08` Bounded Multi-City Scope (`CONFIRMED` · `2026-12-15`)
+
+- **PH-07 Closure (`0 / 9` Pass):** Combined with `D3-001`–`D3-007` (`FAIL` under `quality_gate.yaml`), `D3-008` (`pre_unwrap_coherence_min=0.45`, verified `0.0%` `.conncomp` overlap in first 10 pairs -> deterministic MintPy collapse), and `D3-009`, zero tested `D3` shortcuts satisfy the locked baseline-preservation gate. Conventional `B0` (`9x3`, `48d`, `snaphu`) remains the sole passing configuration.
+- **Validation Grade Upgrade (`B` Multi-Proxy):** Independent `B2` COMET-LiCSAR (`027A_06190_131313`, `111` `<=24d` pairs) achieves Pearson `r=0.9748` (`RMSE=2.551 mm/yr`, `526` `500 m` blocks) against Delhi `B0`; alongside `n=15` CGWB wells (with well-depth audit archived in `docs/evidence/ph08/cgwb/cgwb_well_depth_audit.json`), Delhi `B0` meets `MOD-08` Grade `B` (Multi-Proxy Cross-Check), while remaining strictly below Grade `A` due to zero overlapping 2021–2022 GNSS (`DELH` begins Sept 2023).
+- **PH-08 Config-Only Verification & Network Scope:** Ahmedabad (`Descending Track 34`, IW3) executed config-only 3-epoch `ISCE2+SNAPHU+MintPy` screening (`2,001,228` valid px, median coherence `0.9383`, locking `AMD-REF-01 [23.055, 72.585]` at `tcoh=0.9941` in `configs/cities/ahmedabad.yaml`), and Kolkata received an independent `94`-pair COMET-LiCSAR `012A` `B2` check (`docs/evidence/ph08/b2/kolkata_012A_licsar_b2_summary.json`). Full 58/61-epoch ASF burst downloads remain explicitly deferred due to measured upstream Earthdata CDN throttling (`~5–20 KB/s`).

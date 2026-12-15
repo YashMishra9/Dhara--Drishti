@@ -54,7 +54,15 @@ def _encode(value):
 
 
 def config_payload(config: RunConfig) -> dict:
-    return json.loads(json.dumps(config, default=_encode, allow_nan=False))
+    payload = json.loads(json.dumps(config, default=_encode, allow_nan=False))
+    pipe = payload.get("pipeline")
+    if isinstance(pipe, dict):
+        # Omit unset optional fields at default values so legacy B0/D3 config hashes remain invariant.
+        if pipe.get("tophu_callback") is None:
+            pipe.pop("tophu_callback", None)
+        if pipe.get("goldstein_alpha") == 0.0:
+            pipe.pop("goldstein_alpha", None)
+    return payload
 
 
 def compute_config_hash(config: RunConfig) -> str:

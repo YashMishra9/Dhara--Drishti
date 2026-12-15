@@ -1,6 +1,6 @@
 # Dhara-Drishti
 
-> **Project Phase:** `PH-01`–`PH-06` Complete (`M1`–`M6`) · `PH-07` Sweeps & `PH-08` Staging Active | **Implementation:** `MOD-01`–`MOD-09`, `INT-1`–`INT-4` & `frontend/` Implemented
+> **Project Phase:** `PH-01`–`PH-07`, `PH-09`–`PH-10` Complete · `PH-08` Bounded Cross-City Screening & `B2` Complete (`58/61`-Epoch ASF Deferred on Bandwidth) | **Implementation:** `MOD-01`–`MOD-09`, `INT-1`–`INT-4` & `frontend/` Verified
 
 **Dhara-Drishti** is an open, documentation-first engineering and research project for the **e-Yantra Innovation Challenge (`EYICPS#50`)**. Its goal is an India-specific study of computational cost, deformation-map quality, and cross-city transferability for a **budgeted land subsidence mapping pipeline** targeting Indian cities on standard laptop-class CPU hardware.
 
@@ -291,9 +291,8 @@ Primary workstream and module allocations are confirmed (`DEC-17`), with tempora
 
 ## 12. Current Project Status
 
-- **Completed (`PH-01`–`PH-06`):** CPU environment (`M1`), live catalog/smoke/CGWB/GNSS audits (`M2`), 61-epoch Delhi NCR pilot staging (`M3`), reproducible 230-pair conventional `B0` baseline (`M4`, `934,462` valid pixels, `-87.26 mm/yr` peak `LOS`), `PH-05` `B1` sanity check (`PASS`, `sigma_stable = 3.824 mm/yr`), and `PH-06` `SNAPHU` bottleneck diagnosis + locked `DEC-12` quality gate (`M6`).
-- **In Progress (`PH-07`–`PH-08`):** Delhi NCR `D3` parameter sweeps (`configs/sweeps/delhi_ncr_d3.yaml`), `B0` stack-length scaling curve (`N=15/30/45/61`), and `PH-08` multi-city execution for Ahmedabad and Kolkata (`DEC-20`).
-- **Queued (`PH-09`–`PH-10`):** Multi-city `MOD-09` map bundles + optional `X2` CGWB overlays (`DEL-06`/`DEL-07`) and final `PH-10` test/documentation release audit (`DEL-08`).
+- **Completed (`PH-01`–`PH-07`, `PH-09`–`PH-10`):** CPU environment (`M1`), catalog/CGWB/GNSS audits (`M2`), 61-epoch Delhi NCR pilot staging (`M3`), 230-pair `B0` baseline (`M4`, `934,462` valid pixels, `-87.26 mm/yr` peak `LOS`), `PH-05` `B1` check (`PASS`, `sigma_stable = 3.824 mm/yr`), `PH-06` `SNAPHU` bottleneck diagnosis & locked `DEC-12` gate (`M6`), **`PH-07` full sweep evaluation (`M7`: `0/9` `D3-001`–`D3-009` pass locked gate; `B0` scaling `T ~ N^0.7654`)**, and `MOD-09` GeoTIFFs (`ph04-b0-delhi-v1`), PDF/CSV/STAC deliverables + `INT-4` hygiene checks (`M9`–`M10`).
+- **Bounded `PH-08` Cross-City & Multi-Proxy Results:** Independent `B2` COMET-LiCSAR checks completed for Delhi `027A` (`r=0.9748` across `526` `500 m` blocks -> **Validation Grade B multi-proxy**, still zero 2021–2022 GNSS) and Kolkata `012A` (`94` pairs, `20,039` px), CGWB well-depth audit documented ([`cgwb_well_depth_audit.json`](docs/evidence/ph08/cgwb/cgwb_well_depth_audit.json)), and Ahmedabad (`Descending Track 34`) passed zero-code-change 3-epoch `ISCE2+SNAPHU+MintPy` screening (`AMD-REF-01` `tcoh=0.9941` locked in [`configs/cities/ahmedabad.yaml`](configs/cities/ahmedabad.yaml)). Full 58/61-epoch Ahmedabad/Kolkata ASF SLC downloads remain explicitly deferred due to external Earthdata CDN throttling (`~5–20 KB/s`).
 
 See [Project Status](docs/PROJECT_STATUS.md) for the complete status summary and unresolved-items register.
 
@@ -301,4 +300,4 @@ See [Project Status](docs/PROJECT_STATUS.md) for the complete status summary and
 
 ## 13. Future Development Direction
 
-With `PH-01`–`PH-06` complete (verified 61-epoch Delhi NCR `B0` baseline and locked `DEC-12` quality gate), remaining execution completes `PH-07` Delhi NCR sweeps (`D3-001`–`D3-08`) and scaling (`N=15/30/45/61`), executes `PH-08` cross-city transfer on Ahmedabad and Kolkata (`DEC-20`), exports final multi-city `MOD-09` bundles plus `X2` CGWB groundwater overlays (and optional `X1` NISAR check strictly post-core), and closes `PH-10` testing and release verification.
+With `PH-01`–`PH-07`, `PH-09`–`PH-10`, Delhi/Kolkata `B2` COMET-LiCSAR checks, CGWB depth audit, and Ahmedabad 3-epoch Track 34 screening verified and archived, future work centers on provisioning higher-bandwidth ASF/CDSE burst access to run full 58/61-epoch `B0` stacks for Ahmedabad and Kolkata, evaluating optional `X1` NISAR `GUNW` overlays, and executing dedicated steep-gradient/landslide protocols for Jharia and Sikkim.

@@ -1,0 +1,6 @@
+label,n_epochs,n_pairs,cache_state,download_time_sec,compute_wall_sec,compute_cpu_sec,peak_rss_gb,peak_scratch_gb,retained_output_gb,run_id,config_hash
+B0-N15,15,50,warm_coreg,0.0,5581.288,20778.71,4.8644,2.284,0.0549,delhi_ncr_B0_857538ae4cd3_cc33389b0363,857538ae4cd30aad9a52ed1ecb301a6e15c68aa55de070e67c0ba3860a2d522a
+B0-N30,30,110,warm_coreg,0.0,7183.338,28114.31,5.3527,5.0101,0.0532,delhi_ncr_B0_ba4e3062daaa_abad263da1d7,ba4e3062daaaee9b43ba441189e0daeebf42551ab1ab54cd462407ace3e40ac1
+B0-N45,45,169,warm_coreg,0.0,11835.956,48141.66,5.0305,7.7007,0.0533,delhi_ncr_B0_b6b188e4e5b4_fa7f5128144a,b6b188e4e5b468c4f572cf1e51b596fddc7fc597ea569aaca5b112cde62a105a
+B0-N61-postcoreg,61,230,warm_coreg,0.0,16262.233,53074.26,4.6406,52.2486,10.0855,delhi_ncr_B0_postcoreg,22c362e2e9ebe4c21862fbe077f001bb31e54eb736a0402052645ba3f001c0ef
+B0-N61-cold,61,230,cold,0.0,27697.361,78001.35,4.6426,86.877,10.0632,delhi_ncr_B0_full,22c362e2e9ebe4c21862fbe077f001bb31e54eb736a0402052645ba3f001c0ef

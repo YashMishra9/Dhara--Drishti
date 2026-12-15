@@ -1,7 +1,7 @@
 # Project Status
 
 **Project:** Dhara-Drishti (`EYICPS#50` — Land Subsidence Mapping)  
-**Document Version:** 0.5 | **Current Phase:** `PH-01`–`PH-06` Complete -> Active in `PH-07` (Delhi NCR `D3` Sweeps & Scaling) & `PH-08` (Multi-City Staging/Prep) | **Last Updated:** 2026-12-12
+**Document Version:** 0.6 | **Current Phase:** `PH-07` Complete (`0/9` Pass) · `PH-08` Bounded Cross-City Screening & `B2` Complete (Full 58/61-Ep ASF Deferred on Upstream Bandwidth) · `PH-09`–`PH-10` Verified | **Last Updated:** 2026-12-15
 
 ---
 
@@ -15,7 +15,7 @@
 | **Provisional Stack** | `asf_search` + `burst2safe` -> `ISCE2 topsStack` + `SNAPHU` (`tophu` verified fallback) -> `MintPy` (`CONFIRMED` `DEC-09`; `GMTSAR` / `HyP3` / `LiCSAR` fallbacks) |
 | **Team Members** | Yash Mishra (`WS-B`), Sohan (`WS-A`), Saksham (`WS-C`), Shivani (`WS-D`); primary PR pairings + `DEC-18` temporary `WS-C` backup reviewers recorded |
 | **Repo & Env Setup (`PH-01`)** | **Complete** (closed `2026-12-10` under `M1` / `DEC-18`; Windows, WSL2, and Ubuntu CI verified) |
-| **Experimental Results** | **`PH-04`–`PH-06` Complete:** Delhi NCR `B0` (`934,462` valid px, `-87.26 mm/yr` peak, `27,697.4 s` compute), `B1` (`PASS`), `sigma_stable = 3.824 mm/yr`, bottleneck `filtering_unwrapping` (`47.58%`) -> locked `DEC-12` gate for `PH-07` `D3` sweeps |
+| **Experimental Results** | **`PH-07` Closed (`0/9` D3 Pass) & `B2` Grade `B`:** Delhi `B0` (`934,462` px, `-87.26 mm/yr`, `27,697.4 s`), `B1` (`PASS`), `B2` COMET-LiCSAR (`r=0.9748`, `RMSE=2.551 mm/yr`, `526` blocks -> **Grade B multi-proxy**, still zero 2021–2022 GNSS); `D3-001`–`007` + `D3-009` (`tophu_icu`) `FAIL` locked gate, `D3-008` `0.0%` mask collapse; `B0` scaling $T \propto N^{0.7654}$ |
 
 ---
 
@@ -24,7 +24,8 @@
 - **Phase Convention (`DOC04` aligned):**
   - **Documentation Foundation (`Complete`):** Core architecture, module contracts, evaluation protocol, research comparison, and unresolved-items audit completed.
   - **`PH-01`–`PH-06` (`Complete`, `M1`–`M6`):** CPU environment (`M1`), stack smoke/CGWB/GNSS audits (`M2`), 61-epoch Delhi staging (`M3`), 230-pair `B0` execution (`M4`), `B1`/`sigma_stable` evaluation (`M5`), and `SNAPHU` bottleneck diagnosis + `DEC-12` gate lock (`M6`) completed.
-  - **`PH-07`–`PH-08` (`In Progress`):** Delhi NCR controlled `D3` parameter sweeps (`configs/sweeps/delhi_ncr_d3.yaml`), scaling curve planner, and Ahmedabad/Kolkata DEM/CGWB preflight active on `main`.
+  - **`PH-07` (`Complete`, [Acceptance](PH07_ACCEPTANCE.md)):** All 9 Delhi NCR `D3` experiments evaluated (`D3-001`–`D3-007` + `D3-009` `tophu_icu` `FAIL` locked gate; `D3-008` verified `0.0%` `.conncomp` overlap in first 10 pairs -> `FAIL`), 4-point `B0` scaling curve compiled (`T ~ N^0.7654`), and evidence archived in [`docs/evidence/ph07/`](evidence/ph07/).
+- **`PH-08`–`PH-10` (`Bounded Completion / Release Verified`):** Delhi & Kolkata `B2` COMET-LiCSAR checks, CGWB well-depth audit (`UNR-10`/`REC-3.5`), Ahmedabad 3-epoch Track 34 IW3 config-only screening (`configs/cities/ahmedabad.yaml`), updated `frontend/` deliverables, `INT-4` verification, and cross-platform `pytest` complete. Full 58/61-epoch Ahmedabad/Kolkata ASF SLC downloads remain explicitly deferred due to external Earthdata CDN throttling (`~5–20 KB/s`).
 
 ---
 
@@ -67,16 +68,16 @@ Locked in [DECISION_LOG.md](DECISION_LOG.md):
 | **`PH-04` (`M4`)** | Completed 61-epoch, 230-pair conventional dense SBAS `B0` run on Delhi NCR (`ISCE2 topsStack` + `SNAPHU` + `MintPy`, PR #33 sign fix verified): `934,462` valid pixels (`24.32%`), `-87.26 mm/yr` peak LOS subsidence, `INT-2 = PASSED` ([PH-04 evidence](evidence/ph04/stage3_summary.json)) | `COMPLETE` |
 | `PH-05` (`M5`) | Consolidated 5-stage `B0` telemetry (`27,697.4 s` / `7.69 h` measured compute excl. download, `4.643 GB` peak RSS, `86.88 GB` peak scratch), measured $\sigma_{\text{stable}} = 3.824\text{ mm/yr}$ (`606,050` px), and verified `B1` (`Garg et al., 2022` Kapashera peak `-83.92 mm/yr`, `PASS`) ([PH-05 report](evidence/ph05/ph05_baseline_eval.json)) | `COMPLETE` |
 | `PH-06` (`M6`) | Confirmed **`filtering_unwrapping` (`SNAPHU`, `47.58%` of measured compute even with 3 workers on 197 resumed pairs)** as dominant bottleneck -> routed to **`Path A (D3)`**, confirmed `DEC-19` ref point, and locked **`DEC-12`** gate ([quality_gate.yaml](../configs/gates/quality_gate.yaml)) ([PH-06 report](evidence/ph06/ph06_bottleneck_report.json)) | `COMPLETE` |
-| `PH-07`–`PH-08` | Execute controlled pilot sweeps (`MOD-07`), scaling curve (`N=15/30/45/61`), and leave-one-city-out transfer across Delhi NCR, Ahmedabad, and Kolkata | `IN PROGRESS` |
+| `PH-07`–`PH-08` | Execute controlled pilot sweeps (`MOD-07`), scaling curve (`N=15/30/45/61`), `B2` cross-checks, CGWB depth audit & Ahmedabad/Kolkata portability screening | `COMPLETE (Bounded PH-08: 3-ep Ahmedabad + B2 Kolkata; full 58/61-ep ASF deferred)` |
 | PH-08 execution handover | [DEC-20 acceptance](PH08_HANDOVER.md) transfers remaining WS-A acquisition/staging and fresh ASF telemetry capture to WS-B (`2026-12-11`); WS-C retains scientific evaluation. | `CONFIRMED` |
-| `PH-09`–`PH-10` | Export masked `mm/yr` maps (`MOD-09`), optional `X1`/`X2` overlays, full CPU `pytest` pass, doc audit & demonstration artifacts | `PROPOSED` |
+| `PH-09`–`PH-10` | Export masked `mm/yr` maps (`MOD-09`), optional `X2` CGWB overlay, `frontend/` deliverables, full CPU `pytest` pass, `INT-4` check & doc audit | `COMPLETE` |
 
 ---
 
 ## 7. Next Immediate Actions
 
-1. **Execute `PH-07` sweeps & gate evaluation (`WS-B` / `WS-C`):** Run `delhi_ncr_d3.yaml` and scaling curve variants against the locked `DEC-12` gate ([quality_gate.yaml](../configs/gates/quality_gate.yaml)).
-2. **Prepare `PH-08` city configurations (`WS-A` / `WS-C`):** Complete multi-epoch SAR coherence screening on candidate `reference_latlon` coordinates for Ahmedabad and Kolkata before SLC burst staging.
+1. **Completed Closure Milestones (`2026-12-15`):** Archived `PH-07` (`0/9` D3 gate verdicts + `D3-008` collapse + 4-pt scaling) to [`docs/evidence/ph07/`](evidence/ph07/), `B2` COMET-LiCSAR (`Delhi 027A` `r=0.9748`, `Kolkata 012A`) to [`docs/evidence/ph08/b2/`](evidence/ph08/b2/), CGWB depth audit to [`cgwb_well_depth_audit.json`](evidence/ph08/cgwb/cgwb_well_depth_audit.json), and Ahmedabad 3-epoch Track 34 screening (`AMD-REF-01 [23.055, 72.585]`) to [`docs/evidence/ph08/ahmedabad/`](evidence/ph08/ahmedabad/).
+2. **Deferred Future Extension:** Re-run full 58-epoch Ahmedabad (`configs/cities/ahmedabad.yaml`) and 61-epoch Kolkata `B0` stacks if higher-bandwidth ASF/CDSE access is provisioned later.
 
 ---
 
@@ -107,7 +108,7 @@ Every remaining open item across all 12 repository documents is consolidated bel
 | `UNR-14` | Measured `B0` runtime, peak RSS, storage (`raw/scratch/retained`), & laptop feasibility | Experimental (`Cat. D`) | Complete 5-stage `B0` profile captured (`27,697.4 s` / `7.69 h`, `4.643 GB` peak RSS, `86.88 GB` peak scratch) | [Consolidated B0 telemetry](evidence/ph04/telemetry_consolidated_summary.json) | Experiment (`PH-04`–`PH-05`) | `PH-06` | `Resolved` (`COMPLETE`) | `PH-04`–`PH-05` |
 | `UNR-15` | Empirical bottleneck diagnosis (`ARCH-Q3`: does unwrapping dominate city laptop runs?) | Experimental (`Cat. D`) | Confirmed `filtering_unwrapping` (`SNAPHU`, `47.58%` at 3 workers) dominates `B0` -> routed to `Path A (D3)` | [PH-06 bottleneck report](evidence/ph06/ph06_bottleneck_report.json) | Experiment (`PH-05` analysis) | `PH-07` (`D3` sweeps) | `Resolved` (`Path A: D3`) | `PH-06` |
 | `UNR-16` | Pre-registered numerical quality-gate thresholds (`DEC-12`: `configs/gates/quality_gate.yaml`) | Experimental (`Cat. D`) | Calibrated from `B0` $\sigma_{\text{stable}} = 3.824\text{ mm/yr}$ and locked via `DEC-12` | [Locked quality_gate.yaml](../configs/gates/quality_gate.yaml) | Experiment + Lock (`DEC-12`) | `PH-07` | `Resolved` (`LOCKED`) | `PH-06` |
-| `UNR-17` | Optimal `D3` lever configs, measured cost savings + quality deltas, & multi-city transfer (`PH-07`–`PH-08`) | Experimental (`Cat. D`) | Depends on running controlled sweeps on pilot city and leave-one-city-out transfer on Kolkata (C-band deltaic test) & Ahmedabad | Paired `comparison_table.csv` + `transfer_matrix.csv` across all evaluated cities | Experiment (`PH-07`–`PH-08`) | `PH-09`–`PH-10` | `Open` (`TBD`) | `PH-07`–`PH-08` |
+| `UNR-17` | Optimal `D3` lever configs, measured cost savings + quality deltas, & multi-city transfer (`PH-07`–`PH-08`) | Experimental (`Cat. D`) | `PH-07` closed (`0/9` D3 shortcuts pass `quality_gate.yaml`; `B0` remains sole passing baseline; `T ~ N^0.7654`); `Delhi/Kolkata B2` + Ahmedabad 3-epoch Track 34 screening verified (`B2` Delhi `r=0.9748`); full 58/61-ep ASF burst downloads deferred by throttled `~5–20 KB/s` link | [PH-07 acceptance](PH07_ACCEPTANCE.md) & [`evidence/ph08/`](evidence/ph08/) | Experiment (`PH-07`–`PH-08`) | `PH-09`–`PH-10` | `Resolved (PH-07 Closed; Bounded PH-08)` | `PH-07`–`PH-08` |
 
 ---
 

@@ -18,6 +18,7 @@ def validate_id(value: str, name: str) -> None:
 
 
 NETWORK_STRATEGIES = ("dense_sbas", "redundant_k", "sparse_long_baseline")
+TOPHU_CALLBACKS = ("snaphu", "icu")
 
 
 def _sequence(value, length: int, name: str) -> tuple:
@@ -64,6 +65,19 @@ def _strategy(value):
     return value
 
 
+def _tophu_callback(value):
+    if value not in TOPHU_CALLBACKS:
+        raise ConfigValidationError("Unsupported tophu_callback; expected 'snaphu' or 'icu'")
+    return value
+
+
+def _goldstein_alpha(value):
+    value = _number(value, "goldstein_alpha")
+    if not 0 <= value <= 1:
+        raise ConfigValidationError("goldstein_alpha must lie in [0, 1]")
+    return float(value)
+
+
 SWEEP_LEVERS = {
     "network_strategy": _strategy,
     "max_perp_baseline_m": _max_perp,
@@ -71,6 +85,8 @@ SWEEP_LEVERS = {
     "redundant_k": lambda value: _positive_int(value, "redundant_k"),
     "multilook_looks": lambda value: _looks(value, "multilook_looks"),
     "pre_unwrap_coherence_min": lambda value: _coherence(value, sweep=True),
+    "tophu_callback": _tophu_callback,
+    "goldstein_alpha": _goldstein_alpha,
 }
 
 
@@ -146,12 +162,19 @@ class PipelineConfig:
     pre_unwrap_coherence_min: float = 0.0
     coherence_window: tuple[int, int] = (5, 5)
     vertical: bool = False
+    tophu_callback: str | None = None
+    goldstein_alpha: float = 0.0
 
     def __post_init__(self) -> None:
         if self.vertical is not False:
             raise ConfigValidationError("Single-track runs support LOS only")
         if self.unwrapper not in ("snaphu", "tophu", "poisson_dct_synthetic"):
             raise ConfigValidationError("Unsupported unwrapper")
+        if self.tophu_callback is not None:
+            _tophu_callback(self.tophu_callback)
+            if self.unwrapper != "tophu":
+                raise ConfigValidationError("tophu_callback requires unwrapper='tophu'")
+        object.__setattr__(self, "goldstein_alpha", _goldstein_alpha(self.goldstein_alpha))
         _strategy(self.network_strategy)
         _coherence(self.pre_unwrap_coherence_min)
         _max_perp(self.max_perp_baseline_m)

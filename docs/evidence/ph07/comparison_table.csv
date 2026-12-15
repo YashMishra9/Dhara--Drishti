@@ -1,0 +1,10 @@
+Run ID,City,Varied Lever(s),Cache State,Download Time (s),Compute Time (s),Compute Delta vs B0 (%),Peak RSS (GB),RSS Delta vs B0 (%),Peak Disk (GB),Coverage Retention (%),RMSE_B0 (mm/yr),Bias_B0 (mm/yr),Spatial r (Block),Hotspot F1,Delta_Hotspot Peak (mm/yr),Stable Noise (mm/yr),Val. Grade,Gate Verdict
+B0,delhi_ncr,None (Baseline),warm_coreg,0.00,16262.23,0.00,4.641,0.00,52.249,100.00,0.000,0.000,1.0000,1.0000,0.000,5.239,B,BASELINE
+D3-001,delhi_ncr,max_temporal_days=24,warm_coreg,0.00,8042.27,-50.55,6.169,32.93,5.334,99.99,6.064,1.236,0.8517,0.2260,8.078,12.476,B,FAIL
+D3-002,delhi_ncr,max_temporal_days=36,warm_coreg,0.00,14218.30,-12.57,4.263,-8.15,7.928,99.91,2.949,0.064,0.9673,0.5093,0.630,7.010,B,FAIL
+D3-003,delhi_ncr,"multilook_looks=[18, 6]",warm_coreg,0.00,3492.10,-78.53,3.418,-26.34,2.615,98.07,4.385,-3.102,0.9164,0.4373,-0.173,5.442,B,FAIL
+D3-004,delhi_ncr,"multilook_looks=[27, 9]",warm_coreg,0.00,1519.54,-90.66,2.672,-42.41,1.163,99.36,3.757,-2.461,0.9247,0.4948,-7.148,5.464,B,FAIL
+D3-005,delhi_ncr,network_strategy=redundant_k,warm_coreg,0.00,14385.04,-11.54,4.089,-11.89,8.019,99.89,2.918,0.085,0.9667,0.5176,0.367,7.001,B,FAIL
+D3-006,delhi_ncr,network_strategy=sparse_long_baseline,warm_coreg,0.00,55.19,N/A,0.206,N/A,0.000,N/A,N/A,N/A,N/A,N/A,N/A,N/A,C,FAIL
+D3-007,delhi_ncr,pre_unwrap_coherence_min=0.25,warm_coreg,0.00,27859.58,N/A,4.920,N/A,10.477,N/A,N/A,N/A,N/A,N/A,N/A,N/A,C,FAIL
+D3-009,delhi_ncr,goldstein_alpha=0.5; tophu_callback=icu; unwrapper=tophu,warm_coreg,0.00,5379.73,-66.92,4.256,-8.30,10.485,34.02,5.981,0.920,0.6759,0.1512,-13.569,7.364,B,FAIL

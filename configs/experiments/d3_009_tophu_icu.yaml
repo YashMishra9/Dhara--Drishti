@@ -1,0 +1,16 @@
+# D3-009: Full 61-epoch, 230-pair tophu ICU + Goldstein adaptive filtering test (REC-3.2).
+# Holds track, orbit, dates, AOI, [9, 3] multilooking, and dense_sbas network fixed to B0.
+experiment_id: D3-009
+input_manifest: ../../tests/fixtures/synthetic_inputs.json
+output_dir: ../../outputs
+pipeline:
+  unwrapper: tophu
+  tophu_callback: icu
+  network_strategy: dense_sbas
+  max_temporal_days: 48
+  max_perp_baseline_m: 200.0
+  multilook_looks: [9, 3]
+  pre_unwrap_coherence_min: 0.0
+  goldstein_alpha: 0.5
+  coherence_window: [5, 5]
+  vertical: false

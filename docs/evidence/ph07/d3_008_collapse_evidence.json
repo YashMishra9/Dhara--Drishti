@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "D3-008",
+  "city_id": "delhi_ncr",
+  "config_hash": "b3d64aeb4f4d39b7a7089e58ad1984e190f0d708926b33d088ea1b72dbd880a7",
+  "varied_parameters": {
+    "pre_unwrap_coherence_min": 0.45
+  },
+  "status": "PAUSED_EARLY_COLLAPSE_VERIFIED",
+  "gate_verdict": "FAIL (Empirical Mask Collapse before MintPy)",
+  "pairs_generated_ifg": 230,
+  "pairs_unwrapped_conncomp": 24,
+  "total_network_pairs": 230,
+  "shape": [
+    949,
+    2821
+  ],
+  "reference_radar_rc": [
+    728,
+    1220
+  ],
+  "pairs_with_nonzero_conncomp_at_ref": 8,
+  "intersection_first_10_pairs_pixels": 0,
+  "intersection_first_10_pairs_pct": 0.0,
+  "intersection_all_24_pairs_pixels": 0,
+  "intersection_all_24_pairs_pct": 0.0,
+  "first_5_pairs_sample": [
+    {
+      "pair_id": "20210103_20210115",
+      "nonzero_conncomp_pct": 4.1105,
+      "ref_rc_nonzero": true
+    },
+    {
+      "pair_id": "20210103_20210127",
+      "nonzero_conncomp_pct": 0.0,
+      "ref_rc_nonzero": false
+    },
+    {
+      "pair_id": "20210103_20210208",
+      "nonzero_conncomp_pct": 0.0,
+      "ref_rc_nonzero": false
+    },
+    {
+      "pair_id": "20210103_20210220",
+      "nonzero_conncomp_pct": 0.0,
+      "ref_rc_nonzero": false
+    },
+    {
+      "pair_id": "20210115_20210127",
+      "nonzero_conncomp_pct": 14.4723,
+      "ref_rc_nonzero": true
+    }
+  ],
+  "scientific_conclusion": "Setting pre_unwrap_coherence_min=0.45 leaves 0 overlapping pixels across just the first 10/230 pairs in .conncomp connected-component intersection, making MintPy maskConnComp.h5 and reference_point fail deterministically (same failure mode already proved across full 230 pairs in D3-007 at pre_unwrap_coherence_min=0.25)."
+}

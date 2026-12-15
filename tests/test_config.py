@@ -212,3 +212,38 @@ def test_approved_delhi_city_and_baseline_b0_configs_load_cleanly():
     assert config.pipeline.network_strategy == "dense_sbas"
     assert config.pipeline.unwrapper == "snaphu"
     assert config.input_manifest.is_file()
+    if repo.as_posix() == "/mnt/d/Dhara--Drishti":
+        assert (
+            config.config_hash
+            == "22c362e2e9ebe4c21862fbe077f001bb31e54eb736a0402052645ba3f001c0ef"
+        )
+    explicit_default = load_run_config(
+        repo / "configs" / "cities" / "delhi_ncr.yaml",
+        repo / "configs" / "experiments" / "baseline_b0.yaml",
+        overrides={"goldstein_alpha": 0.0},
+    )
+    assert explicit_default.config_hash == config.config_hash
+
+
+def test_tophu_callback_and_goldstein_alpha_config_validation():
+    repo = Path(__file__).resolve().parents[1]
+    d3_009 = load_run_config(
+        repo / "configs" / "cities" / "delhi_ncr.yaml",
+        repo / "configs" / "experiments" / "d3_009_tophu_icu.yaml",
+    )
+    assert d3_009.experiment_id == "D3-009"
+    assert d3_009.pipeline.unwrapper == "tophu"
+    assert d3_009.pipeline.tophu_callback == "icu"
+    assert d3_009.pipeline.goldstein_alpha == 0.5
+    with pytest.raises(ConfigValidationError, match="tophu_callback requires"):
+        load_run_config(
+            repo / "configs" / "cities" / "delhi_ncr.yaml",
+            repo / "configs" / "experiments" / "baseline_b0.yaml",
+            overrides={"tophu_callback": "icu"},
+        )
+    with pytest.raises(ConfigValidationError, match="goldstein_alpha"):
+        load_run_config(
+            repo / "configs" / "cities" / "delhi_ncr.yaml",
+            repo / "configs" / "experiments" / "d3_009_tophu_icu.yaml",
+            overrides={"goldstein_alpha": 1.2},
+        )
