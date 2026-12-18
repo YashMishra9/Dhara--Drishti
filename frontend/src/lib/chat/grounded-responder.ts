@@ -5,6 +5,13 @@ import gateSnapshotRaw from "@/data/verified/ph07_gate_verdict_snapshot.json";
 import scalingRaw from "@/data/verified/ph07_scaling_snapshot.json";
 import type { KnowledgeChunk } from "./knowledge-base";
 import type { ChatHistoryTurn, ChatPageContext } from "./types";
+import {
+  appendNumericalCitation,
+  buildComparisonSummary,
+  buildHindiReply,
+  buildReadOnlyWorkflowHelp,
+  detectHindiQuery,
+} from "./bilingual-citations";
 
 interface LocalityEntry {
   id: string;
@@ -333,7 +340,30 @@ export function buildGroundedReply(
   rawQuery: string,
   history: ChatHistoryTurn[],
   pageContext: ChatPageContext | undefined,
-  chunks: readonly KnowledgeChunk[]
+  chunks: readonly KnowledgeChunk[],
+): string {
+  const isHindi = detectHindiQuery(rawQuery, pageContext);
+  if (isHindi) {
+    const qLower = rawQuery.trim().toLowerCase();
+    const matched = findMatchingLocalities(qLower);
+    const exp = findSpecificExperimentReply(qLower);
+    const actionHelp =
+      matched.length === 0 && !exp
+        ? buildReadOnlyWorkflowHelp(rawQuery, true)
+        : null;
+    const rawReply =
+      actionHelp ?? buildHindiReply(rawQuery, pageContext, matched, exp);
+    return appendNumericalCitation(rawReply, pageContext, chunks, true);
+  }
+  const reply = _buildEnglishGroundedReply(rawQuery, history, pageContext, chunks);
+  return appendNumericalCitation(reply, pageContext, chunks, false);
+}
+
+function _buildEnglishGroundedReply(
+  rawQuery: string,
+  history: ChatHistoryTurn[],
+  pageContext: ChatPageContext | undefined,
+  chunks: readonly KnowledgeChunk[],
 ): string {
   const q = rawQuery.trim().toLowerCase();
   const isAdvanced = pageContext?.mode === "advanced";
@@ -439,6 +469,13 @@ export function buildGroundedReply(
   // 4. Direct lookup of named Delhi NCR locality / ward / district / hotspot
   const matchedLocalities = findMatchingLocalities(q);
   if (matchedLocalities.length > 0) {
+    if (
+      matchedLocalities.length >= 2 &&
+      /\b(compare|vs|versus|difference)\b/i.test(q)
+    ) {
+      const cmp = buildComparisonSummary(matchedLocalities, false);
+      if (cmp) return cmp;
+    }
     return matchedLocalities.map(formatLocalityReply).join("\n\n");
   }
 
@@ -892,6 +929,11 @@ export function buildGroundedReply(
 
   if (sections.length > 0) {
     return sections.slice(0, 2).join("\n\n");
+  }
+
+  const workflowGuide = buildReadOnlyWorkflowHelp(rawQuery, false);
+  if (workflowGuide) {
+    return workflowGuide;
   }
 
   // 8. Honest fallback when no specific verified topic/entity matches cleanly

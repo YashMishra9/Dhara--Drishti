@@ -7,6 +7,7 @@ for (const route of [
   "deformation",
   "interferometry",
   "experiments",
+  "processing",
   "about",
   "data",
 ]) {

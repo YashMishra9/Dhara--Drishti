@@ -176,4 +176,45 @@ test("Ask Dhara and confirmation", async ({ page: p }) => {
   await expect(p.getByRole("log")).not.toContainText(
     "How many dates are in the Delhi baseline?",
   );
+
+  // Switch assistant language to Hindi and verify grounded citation output
+  await p.getByLabel("Switch assistant language to Hindi").click();
+  await question.fill("दिल्ली में क्या मिला?");
+  const hiRes = p.waitForResponse(
+    (r) => r.url().endsWith("/api/chat") && r.request().method() === "POST",
+  );
+  await question.press("Enter");
+  expect((await hiRes).ok()).toBe(true);
+  await expect(p.getByRole("log")).toContainText(/स्रोत|2021-01-03/);
+});
+
+test("processing centre CLI planner and selection brief HTML export", async ({
+  page: p,
+}) => {
+  await p.goto("/processing");
+  await expect(
+    p.getByRole("heading", { name: "CPU Processing Centre" }),
+  ).toBeVisible();
+  await p
+    .getByLabel("Experiment configuration")
+    .selectOption("d3_009_tophu_icu");
+  await expect(p.locator("pre")).toContainText("d3_009_tophu_icu.yaml");
+  await expect(p.getByText(/Remote execution is disabled/)).toBeVisible();
+
+  await p.goto("/deformation");
+  await expect(p.locator(".lab-tools")).toBeVisible({ timeout: 25000 });
+  await p
+    .locator(".lab-tools")
+    .getByRole("button", { name: "Measure", exact: true })
+    .click();
+  const field = p.getByLabel("Latitude, longitude", { exact: true });
+  await field.fill("28.52309929,77.07316832");
+  await btn(p, "Locate").click();
+  await expect(p.locator(".lab-panel")).toContainText("-83.92");
+  const briefDl = p.waitForEvent("download");
+  await btn(p, "Brief").click();
+  const briefHtml = await readFile(await (await briefDl).path(), "utf8");
+  expect(briefHtml).toContain("Dhara-Drishti Selection Brief");
+  expect(briefHtml).toContain("-83.92");
+  expect(briefHtml).toContain("3.8236");
 });

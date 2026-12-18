@@ -7,7 +7,7 @@
 
 ## 1. Project Overview
 
-**Frontend · PROD-03** — [PR #53](https://github.com/YashMishra9/Dhara--Drishti/pull/53) adds [native Delhi B0 analysis](PROD03_MAPPING.md), dated block comparisons, overlay inspection and shareable map views. Verified 934,462 valid pixels and reproduced the published 24 negative and 25 positive clusters. The change uses existing releases without new scientific runs. Ahmedabad and Kolkata remain context-only. No milestone or gate changes.
+**Frontend · PROD-03 & API / Processing Integration** — [PR #53](https://github.com/YashMishra9/Dhara--Drishti/pull/53) adds [native Delhi B0 analysis](PROD03_MAPPING.md), dated block comparisons, overlay inspection and shareable map views. Subsequent release work added cross-platform LF deliverables parity ([`tests/test_deliverables_integrity.py`](../tests/test_deliverables_integrity.py)), full frontend CI, the optional FastAPI data & token-gated `MOD-07` processing API ([`src/dhara_drishti/api/`](../src/dhara_drishti/api/)), the [`/processing`](../frontend/src/app/processing/page.tsx) workspace, bilingual English/Hindi cited Ask Dhara replies, selection HTML briefs, and [DEPLOYMENT_AND_API.md](DEPLOYMENT_AND_API.md). Verified 934,462 valid pixels and reproduced the published 24 negative and 25 positive clusters without altering locked gates or scientific results. Ahmedabad and Kolkata remain context-only (`full B0` deferred).
 
 | Field | Current State |
 |---|---|

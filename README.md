@@ -282,6 +282,17 @@ The built-in **Ask Dhara** research assistant (`/api/chat`) works out of the box
 # OPENAI_API_KEY=your_openai_api_key_here
 ```
 
+### Optional Live Data & Guarded CPU Runner API (`src/dhara_drishti/api/`)
+
+While the frontend runs standalone on static verified artifacts, you can optionally run the FastAPI service for live spatial queries, bilingual selection briefs, and Bearer-token-guarded `/processing` CPU execution (`MOD-07`):
+
+```sh
+python -m pip install --no-deps -e ".[api]"
+DHARA_RUNNER_TOKEN=replace_with_random_secret python scripts/run_api_server.py --host 127.0.0.1 --port 8000
+```
+
+See [API, Security & Deployment Runbook](docs/DEPLOYMENT_AND_API.md) and [`Dockerfile.api`](Dockerfile.api) for endpoints, RBAC permissions, recovery drills, and third-party licence notices.
+
 ## 11. Team Members
 
 - **Yash Mishra** (`WS-B`) — Interferometry, deformation estimation, optimisation experiments (`MOD-05`, `MOD-06`, `MOD-07` sweeps)

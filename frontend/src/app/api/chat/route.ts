@@ -120,6 +120,7 @@ function sanitizePageContext(raw: unknown): ChatPageContext | undefined {
     pathname,
     pageTitle,
     mode,
+    language: obj.language === "hi" ? "hi" : "en",
     summary,
   };
 
@@ -176,10 +177,15 @@ function buildSystemPrompt(
   chunks: ReturnType<typeof retrieveRelevantChunks>,
   pageContext?: ChatPageContext
 ): string {
+  const langInstruction =
+    pageContext?.language === "hi"
+      ? "Respond in clear, natural Hindi (Devanagari script) while retaining scientific identifiers (LOS, mm/yr, InSAR, SBAS, B0, D3, sigma_stable, Grade B) in Latin/parens."
+      : "Respond in concise, plain English tailored to the user's mode.";
+
   const modeInstruction =
     pageContext?.mode === "advanced"
-      ? "The user is viewing Advanced Mode: include concise technical identifiers, CRS, uncertainty/noise-floor thresholds, and gate metrics where helpful, while staying clear and structured."
-      : "The user is viewing Basic Mode: prioritize plain, accessible English that avoids unexplained jargon while preserving every scientific caveat and accurate number.";
+      ? `The user is viewing Advanced Mode: include concise technical identifiers, CRS, uncertainty/noise-floor thresholds, and gate metrics where helpful, while staying clear and structured. ${langInstruction}`
+      : `The user is viewing Basic Mode: prioritize accessible language while preserving every scientific caveat and accurate number. ${langInstruction}`;
 
   const contextBlock = pageContext
     ? `\nCURRENT PAGE CONTEXT (verified client state — never invent unselected locations or measurements):\n${JSON.stringify(
@@ -201,7 +207,7 @@ STRICT SCIENTIFIC & OPERATIONAL RULES:
 3. Uncertainty & noise floor: Cite formal 1-sigma velocity uncertainty (median ±1.625 mm/yr), the measured stable-ground noise floor sigma_stable = 3.824 mm/yr (movements smaller than ~4 mm/yr lie within background noise), temporal coherence (median 0.7976; quality mask >= 0.70), and Validation Grade B (multi-proxy cross-check via B1 Garg et al. 2022, B2 COMET-LiCSAR 027A r=0.9748 across 526 500m blocks / RMSE 2.551 mm/yr, and CGWB wells r=-0.150 / 0.276; still zero overlapping 2021-2022 GNSS truth because DELH starts Sept 2023).
 4. Experiment honesty: ALL NINE tested D3 optimisation runs (D3-001 through D3-009) FAILED the locked DEC-12 quality gate (D3-001..007 & D3-009 tophu_icu failed full gate evaluation; D3-008 collapsed at 0.0% connected-component intersection across the first 10 pairs). ZERO D3 shortcuts pass (0/9). NEVER claim proven optimisation or passing full-stack speedups.
 5. Benchmark scope honesty: The 30.3x tophu ICU vs SNAPHU speedup (2.84 s vs 86.09 s) applied strictly to ONE winter interferogram pair (2021-01-03 vs 2021-01-15); when tested across the full 230-pair stack with Goldstein alpha=0.5 in D3-009, compute dropped 66.9% (5,379.73 s) yet coverage collapsed to 34.02% and F1 to 0.151 -> FAIL. B0-N45 (11,835.96 s) is stack-length scaling evidence only (T ~ N^0.7654), not an optimisation.
-6. Grounding & humility: Answer ONLY from the verified knowledge chunks and current page context below. Distinguish measured values, literature comparisons (e.g., Garg et al. 2022), external COMET-LiCSAR B2 checks (Delhi 027A r=0.9748; Kolkata 012A 94 pairs), 3-epoch coherence screening (Ahmedabad Track 34), and unimplemented velocity maps (only Delhi NCR has a full B0 displacement map; full 58/61-ep Ahmedabad/Kolkata ASF stacks are deferred by bandwidth, and Jharia/Sikkim have zero data). If information is unavailable, state clearly that it is not available in the verified project dataset.
+6. Grounding & humility: Answer ONLY from the verified knowledge chunks and current page context below. For EVERY numerical value, cite the dataset name, observation dates (2021-01-03..2022-12-24), and spatial aggregation level (single 38.71m native pixel, ~700m block, connected cluster, ward/district median, or city-wide valid pixels). Distinguish measured values, literature comparisons (e.g., Garg et al. 2022), external COMET-LiCSAR B2 checks (Delhi 027A r=0.9748; Kolkata 012A 94 pairs), 3-epoch coherence screening (Ahmedabad Track 34), and unimplemented velocity maps. If information is unavailable, state clearly that it is unavailable.
 7. Tone & style: Concise (aim for 2-5 short paragraphs or clean bullet points), helpful, direct, no hype or invented metrics. ${modeInstruction}
 ${contextBlock}
 RETRIEVED VERIFIED KNOWLEDGE BASE:
@@ -377,7 +383,22 @@ export async function POST(req: NextRequest) {
   }
 
   const history = sanitizeHistory(body.history);
-  const pageContext = sanitizePageContext(body.pageContext);
+  const rawPageContext = sanitizePageContext(body.pageContext);
+  const detectedHindi =
+    body.language === "hi" ||
+    rawPageContext?.language === "hi" ||
+    /[\u0900-\u097F]/.test(cleanMessage);
+  const pageContext: ChatPageContext | undefined = rawPageContext
+    ? { ...rawPageContext, language: detectedHindi ? "hi" : "en" }
+    : detectedHindi
+      ? {
+          pathname: "/",
+          pageTitle: "Dhara-Drishti",
+          mode: "basic",
+          language: "hi",
+          summary: "",
+        }
+      : undefined;
   const chunks = retrieveRelevantChunks(cleanMessage, pageContext, 5);
   const resolved = resolveProviderConfig();
 

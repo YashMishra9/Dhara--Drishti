@@ -15,6 +15,7 @@ import { useReadingMode } from "@/lib/mode-context";
 import type {
   ChatApiResponse,
   ChatHistoryTurn,
+  ChatLanguage,
   ChatMessage,
   ChatPageContext,
   ChatStatusResponse,
@@ -41,6 +42,11 @@ const ROUTE_TITLES: Record<string, { title: string; summary: string }> = {
     summary:
       "Baseline B0, all 7 failed D3 quality-gate optimisation sweeps, and 4-point stack scaling analysis.",
   },
+  "/processing": {
+    title: "Processing Centre",
+    summary:
+      "CPU-first MOD-07 run preflight validator, reproducible CLI provenance, and token-guarded job console.",
+  },
   "/data": {
     title: "Data Catalogue",
     summary:
@@ -66,6 +72,8 @@ interface ChatContextValue {
   isLoading: boolean;
   status: ChatStatusResponse | null;
   lastError: string | null;
+  language: ChatLanguage;
+  setLanguage: (lang: ChatLanguage) => void;
   pageContext: ChatPageContext;
   setOpen: (open: boolean) => void;
   toggleOpen: () => void;
@@ -101,6 +109,7 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState<ChatStatusResponse | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
+  const [language, setLanguage] = useState<ChatLanguage>("en");
   const [override, setOverride] = useState<PageOverride | null>(null);
 
   const sendingRef = useRef(false);
@@ -183,6 +192,7 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
       pathname: normalizedPath,
       pageTitle: activeOverride?.pageTitle ?? defaults.title,
       mode,
+      language,
       summary: activeOverride?.summary ?? defaults.summary,
       activeCityId: activeOverride?.activeCityId,
       activeCityName: activeOverride?.activeCityName,
@@ -193,7 +203,7 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
       catalogueTab: activeOverride?.catalogueTab,
       catalogueSearch: activeOverride?.catalogueSearch,
     };
-  }, [normalizedPath, mode, override]);
+  }, [normalizedPath, mode, language, override]);
 
   const sendMessage = useCallback(
     async (rawText: string) => {
@@ -225,6 +235,7 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message: trimmed,
+            language,
             history: historySnapshot,
             pageContext,
           }),
@@ -285,7 +296,7 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
         setIsLoading(false);
       }
     },
-    [messages, pageContext, status],
+    [messages, pageContext, status, language],
   );
 
   const clearMessages = useCallback(() => {
@@ -305,6 +316,8 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
       isLoading,
       status,
       lastError,
+      language,
+      setLanguage,
       pageContext,
       setOpen: setIsOpen,
       toggleOpen,
@@ -318,6 +331,7 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
       isLoading,
       status,
       lastError,
+      language,
       pageContext,
       toggleOpen,
       sendMessage,

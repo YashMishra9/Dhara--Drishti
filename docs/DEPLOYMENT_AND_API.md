@@ -1,0 +1,83 @@
+# Dhara-Drishti API, Security, Deployment & Licence Runbook
+
+**Status:** `IMPLEMENTED` · **Scope:** Optional Python FastAPI Service (`src/dhara_drishti/api/`), Guarded `MOD-07` Processing Centre (`/processing`), Static Frontend, and Release Operations
+
+---
+
+## 1. Deployment Topologies (Static-First vs Live API + CPU Runner)
+
+1. **Public Static + Serverless UI (Vercel / standalone Next.js):**
+   - Requires **zero external database** and **zero Python API server**.
+   - Reads strictly versioned verified artifacts (`frontend/src/data/verified/`, `frontend/public/data/`, `frontend/public/api/v1/`, `frontend/public/downloads/`), plus SHA-256 verified sparse `EPSG:32643` tiles prepared from GitHub Release `ph04-b0-delhi-v1` via `frontend/scripts/prepare-native.mjs`.
+   - Ask Dhara works out-of-the-box with zero LLM keys via `verified-kb`, or upgrades cleanly using server-side `GEMINI_API_KEY` / `OPENAI_API_KEY`.
+   - `/processing` remains strictly read-only (`NEXT_PUBLIC_DHARA_API_URL` unset).
+
+2. **Optional Full Data & Guarded CPU Runner Stack (Workstation / VM / Docker):**
+   - Runs `scripts/run_api_server.py` (FastAPI + Uvicorn) over HTTP behind a TLS reverse proxy (Nginx/Caddy/Cloudflare) using `--proxy-headers`.
+   - Install locally:
+     ```sh
+     pip install --no-deps -e ".[api]"
+     DHARA_RUNNER_TOKEN="$(openssl rand -hex 32)" python scripts/run_api_server.py --host 127.0.0.1 --port 8000
+     ```
+   - Or run via container (`Dockerfile.api`, non-root UID `10001`):
+     ```sh
+     docker build -f Dockerfile.api -t dhara-drishti-api:latest .
+     docker run -d --name dhara-api -p 127.0.0.1:8000:8000 -e DHARA_RUNNER_TOKEN="<token>" dhara-drishti-api:latest
+     ```
+
+---
+
+## 2. Permission Boundaries & Security Controls
+
+| Role | Access | Enforcement |
+|---|---|---|
+| **Public Viewer** | Read-only UI routes, static `/api/v1/*.json`, `GET /api/v1/{health,cities,deformation,hotspots,timeseries,experiments}`, `POST /api/v1/{area-analysis,reports}`, `/api/chat` | No write access; unauthenticated `POST /api/v1/jobs*` and `GET /api/v1/jobs*` **fail closed** (`403 Forbidden`). |
+| **Authorised Researcher / Admin** | Same as viewer + `POST /api/v1/jobs/preflight`, `POST /api/v1/jobs`, `GET /api/v1/jobs*`, `POST /api/v1/jobs/{id}/cancel`, `POST /api/v1/jobs/{id}/resume` | Constant-time `hmac.compare_digest` check against server env `DHARA_RUNNER_TOKEN`. Never store tokens in git or browser `localStorage`. |
+
+- **Rate limiting:** `/api/chat` limits `20 req/min` per IP (`429 Too Many Requests` + `Retry-After`); FastAPI middleware enforces `120 req/min` per client IP (`429`), strict `CORS` allowlist (`DHARA_CORS_ORIGINS`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and path-traversal confinement inside `configs/` and workspace boundaries.
+- **No synthetic fallback / no zero-fill:** Deferred cities (`ahmedabad`, `kolkata`) return `422 VALIDATION_ERROR` on full velocity/area-analysis queries rather than returning zeros. Invalid/self-intersecting/non-WGS84 GeoJSON returns `422`.
+
+---
+
+## 3. HTTP API Reference (`/api/v1`)
+
+| Method & Route | Purpose & Contract | Error Codes |
+|---|---|---|
+| `GET /api/v1/health` | Service status, dataset & tile readiness; leaks zero credentials/paths | `200`, `429` |
+| `GET /api/v1/cities` | Monitored city catalog (`delhi_ncr`, `kolkata`, `ahmedabad`) & evidence tiers | `200` |
+| `GET /api/v1/cities/{city_id}/summary` | Coverage, observation window, validation grade, availability | `200`, `404` |
+| `GET /api/v1/deformation?city_id=delhi_ncr` | Release asset hashes, `EPSG:32643` specs, noise floor `±3.824 mm/yr`, LOS caveats | `200`, `404`, `422` |
+| `GET /api/v1/hotspots?city_id=delhi_ncr&sign=` | Derived 8-connected clusters (`\|v\| > 11.4707 mm/yr`, `>= 25 px`, 24 neg + 25 pos) | `200`, `422` |
+| `GET /api/v1/timeseries?city_id=delhi_ncr&area_id=` | Measured 61-epoch cumulative LOS curves (`mm`) + `bperp_m` + trend class | `200`, `404`, `422` |
+| `POST /api/v1/area-analysis` | Pixel-is-area UTM 43N Point/Polygon sampling (or explicit ~700 m fallback disclosure) | `200`, `422` |
+| `POST /api/v1/reports` | Area brief from `geometry` or `area_id` in `json`, `markdown`, `html`, or `csv` (`en`/`hi`) | `200`, `404`, `422` |
+| `GET /api/v1/experiments?scope=&verdict=` | Baseline `B0`, `B0-N15/30/45`, and `D3-001..009` (`0/9 pass`) cost + quality table | `200` |
+| `POST /api/v1/jobs/preflight` | Bearer-gated `MOD-01` config validation, `config_hash`, RAM/disk check (read-only) | `200`, `403`, `422` |
+| `POST /api/v1/jobs` | Bearer-gated `MOD-07` CPU job launch with `idempotency_key` & active hash lock | `201`, `403`, `409`, `422` |
+| `GET /api/v1/jobs/{job_id}` | Poll live `stage_events.jsonl` progress, elapsed wall/CPU, peak RSS/disk | `200`, `403`, `404` |
+| `POST /api/v1/jobs/{job_id}/cancel` | Terminate subprocess safely while preserving telemetry & failure context | `200`, `403`, `404` |
+| `POST /api/v1/jobs/{job_id}/resume` | Resume `FAILED`/`CANCELLED` run **only** after verifying unchanged `config_hash` | `201`, `403`, `409` |
+
+---
+
+## 4. Recovery, Rollback, Cache Invalidation & Backup Restore Drill
+
+1. **Native Tile Cache Invalidation:** Run `node frontend/scripts/prepare-native.mjs` inside `frontend/`. The script deletes stale `public/native-b0/index.json` first and re-verifies all four GeoTIFFs from GitHub Release `ph04-b0-delhi-v1` against `src/data/verified/delhi_b0_raster_meta.json` SHA-256 checksums before emitting content-addressed `.bin` tiles.
+2. **Deliverables Parity Check:** Run `sha256sum -c frontend/public/downloads/SHA256SUMS_deliverables.txt` (or `pytest tests/test_deliverables_integrity.py`) after any release edit; reject mismatches immediately.
+3. **Deployment Rollback:** Redeploy the previous tagged Git revision (`git checkout <tag>`) on Vercel or re-tag the immutable Docker digest (`docker run ... dhara-drishti-api:<prev_sha>`). Static frontend artifacts and JSON API payloads carry explicit `run_id` and SHA-256 digests so client caches self-separate across builds.
+4. **Processing Job Recovery / Restore:** Jobs isolate telemetry under `<jobs_root>/<job_id>/` (`run_config.json`, `input_manifest.json`, `stage_events.jsonl`, `hardware_env.json`, `run_summary.json`). Preserve `<jobs_root>` on periodic snapshots; `POST /api/v1/jobs/{id}/resume` checks `config_hash` parity before relaunch.
+
+---
+
+## 5. Third-Party Licence & Redistribution Audit
+
+| Asset / Tool | Licence / Terms | Distribution Constraint |
+|---|---|---|
+| **Dhara-Drishti Code & Derived Exports** | MIT License | Freely redistributable with notice. |
+| **Copernicus Sentinel-1 IW SLC & DEM** | Copernicus Sentinel Data Terms (Open & Free, attribution required) | Attribution mandatory; never bundle raw `.SAFE` archives in web/Git repos. |
+| **Stanford `SNAPHU` C Unwrapper** | Non-commercial research terms (`DATA_AND_RESEARCH.md`) | **Must NOT** be bundled inside commercial distributions without obtaining a commercial licence; evaluate Apache-2.0 `tophu` (`D3-009` documented current quality trade-offs). |
+| **ISCE2 / ASF burst2safe / tophu** | Apache-2.0 / BSD-2-Clause / BSD-3-Clause | Permissive; keep attribution notices intact. |
+| **MintPy** | GPL-3.0-or-later | Copyleft if modified & redistributed; kept decoupled in CPU processing layer. |
+| **geoBoundaries IND ADM2 (2021)** | ODbL-1.0 | Share-alike & attribution preserved in UI, `/data`, and exports. |
+| **DataMeet Delhi Municipal Wards** | CC BY-SA 2.5 IN | Share-alike & attribution preserved across maps & reports. |
+| **Basemaps (OpenFreeMap / EOX / AWS Terrain)** | ODbL (OSM) / CC BY 4.0 (EOX) / Joerd Attribution | Remote context tiles only; attribute properly; disable third-party tiles cleanly during static PNG grid export if offline. |

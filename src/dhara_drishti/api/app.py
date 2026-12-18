@@ -1,0 +1,280 @@
+"""Optional FastAPI HTTP transport exposing verified EO data and guarded MOD-07 jobs."""
+
+import os
+import time
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+from dhara_drishti.config import ConfigValidationError
+
+from .geometry import GeoJsonValidationError
+from .jobs import JobConflictError, JobNotFoundError, JobUnauthorizedError, ProcessingJobManager
+from .service import ApiDataError, ApiNotFoundError, DharaDataService
+
+
+class _IpRateLimiter:
+    """Lightweight sliding-window limiter suitable for single-node CPU deployments."""
+
+    def __init__(self, max_requests: int = 120, window_sec: float = 60.0) -> None:
+        self.max_requests = max_requests
+        self.window_sec = window_sec
+        self._hits: dict[str, list[float]] = defaultdict(list)
+
+    def check(self, key: str) -> tuple[bool, int]:
+        now = time.monotonic()
+        cutoff = now - self.window_sec
+        recent = [ts for ts in self._hits[key] if ts > cutoff]
+        if len(recent) >= self.max_requests:
+            self._hits[key] = recent
+            retry = max(1, int(self.window_sec - (now - recent[0])) + 1)
+            return False, retry
+        recent.append(now)
+        self._hits[key] = recent
+        return True, 0
+
+
+def create_app(
+    repo_root: Path | None = None,
+    *,
+    data_service: DharaDataService | None = None,
+    job_manager: ProcessingJobManager | None = None,
+    runner_token: str | None = None,
+    rate_limit_per_min: int = 120,
+) -> Any:
+    """Build a configured FastAPI app without making FastAPI a hard package import requirement."""
+    try:
+        from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
+        from fastapi.middleware.cors import CORSMiddleware
+        from fastapi.responses import JSONResponse
+        from pydantic import BaseModel, Field
+    except ImportError as exc:  # pragma: no cover - guarded optional extra [api]
+        raise RuntimeError(
+            "FastAPI server dependencies missing. Install optional extra `pip install -e .[api]`."
+        ) from exc
+
+    service = data_service or DharaDataService(repo_root=repo_root)
+    jobs = job_manager or ProcessingJobManager(
+        repo_root=service.repo_root, runner_token=runner_token
+    )
+    limiter = _IpRateLimiter(max_requests=rate_limit_per_min, window_sec=60.0)
+
+    class AreaAnalysisRequest(BaseModel):
+        city_id: str = Field(default="delhi_ncr", min_length=1, max_length=64)
+        geometry: dict[str, Any]
+
+    class ReportRequest(BaseModel):
+        city_id: str = Field(default="delhi_ncr", min_length=1, max_length=64)
+        geometry: dict[str, Any] | None = None
+        area_id: str | None = Field(default=None, max_length=128)
+        title: str | None = Field(default=None, max_length=160)
+        language: str = Field(default="en", pattern="^(en|hi)$")
+        format: str = Field(default="json", pattern="^(json|markdown|html|csv)$")
+
+    class JobPreflightRequest(BaseModel):
+        city_id: str = Field(default="delhi_ncr", min_length=1, max_length=64)
+        experiment_id: str = Field(default="baseline_b0", min_length=1, max_length=64)
+        overrides: dict[str, Any] | None = None
+        input_manifest: str | None = Field(default=None, max_length=256)
+
+    class JobSubmitRequest(JobPreflightRequest):
+        idempotency_key: str | None = Field(default=None, max_length=128)
+        force_cold_cache: bool = False
+        dry_run: bool = False
+
+    app = FastAPI(
+        title="Dhara-Drishti EO & Processing API",
+        version="1.0.0",
+        description=(
+            "Read-only verified satellite subsidence API backed by archived Delhi NCR B0 "
+            "outputs, plus token-guarded MOD-07 CPU processing control."
+        ),
+        docs_url="/api/v1/docs",
+        openapi_url="/api/v1/openapi.json",
+    )
+
+    cors_raw = os.getenv(
+        "DHARA_CORS_ORIGINS",
+        "http://localhost:3000,http://127.0.0.1:3000,https://dhara-drishti-taupe.vercel.app",
+    )
+    cors_origins = [o.strip() for o in cors_raw.split(",") if o.strip()]
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+    @app.middleware("http")
+    async def security_and_rate_limit(request: Request, call_next):
+        client_host = request.client.host if request.client else "local"
+        allowed, retry = limiter.check(client_host)
+        if not allowed:
+            return JSONResponse(
+                status_code=429,
+                content={"code": "RATE_LIMITED", "error": f"Retry in {retry}s."},
+                headers={"Retry-After": str(retry)},
+            )
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return response
+
+    def _raise_http(exc: Exception) -> None:
+        if isinstance(exc, JobUnauthorizedError):
+            raise HTTPException(status_code=403, detail={"code": "FORBIDDEN", "error": str(exc)})
+        if isinstance(exc, (ApiNotFoundError, JobNotFoundError)):
+            raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "error": str(exc)})
+        if isinstance(exc, (GeoJsonValidationError, ConfigValidationError, ApiDataError)):
+            raise HTTPException(
+                status_code=422, detail={"code": "VALIDATION_ERROR", "error": str(exc)}
+            )
+        if isinstance(exc, JobConflictError):
+            raise HTTPException(status_code=409, detail={"code": "CONFLICT", "error": str(exc)})
+        raise HTTPException(
+            status_code=500, detail={"code": "INTERNAL_ERROR", "error": "Unexpected service error."}
+        )
+
+    @app.get("/api/v1/health")
+    def health() -> dict[str, Any]:
+        return service.get_health()
+
+    @app.get("/api/v1/cities")
+    def cities() -> dict[str, Any]:
+        return service.list_cities()
+
+    @app.get("/api/v1/cities/{city_id}/summary")
+    def city_summary(city_id: str) -> dict[str, Any]:
+        try:
+            return service.get_city_summary(city_id)
+        except Exception as exc:
+            _raise_http(exc)
+
+    @app.get("/api/v1/deformation")
+    def deformation(city_id: str = Query(default="delhi_ncr")) -> dict[str, Any]:
+        try:
+            return service.get_deformation(city_id)
+        except Exception as exc:
+            _raise_http(exc)
+
+    @app.get("/api/v1/hotspots")
+    def hotspots(
+        city_id: str = Query(default="delhi_ncr"),
+        sign: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        try:
+            return service.get_hotspots(city_id, sign=sign)
+        except Exception as exc:
+            _raise_http(exc)
+
+    @app.get("/api/v1/timeseries")
+    def timeseries(
+        city_id: str = Query(default="delhi_ncr"),
+        area_id: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        try:
+            return service.get_timeseries(city_id, area_id=area_id)
+        except Exception as exc:
+            _raise_http(exc)
+
+    @app.get("/api/v1/experiments")
+    def experiments(
+        scope: str | None = Query(default=None),
+        verdict: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        return service.get_experiments(scope=scope, gate_verdict=verdict)
+
+    @app.post("/api/v1/area-analysis")
+    def area_analysis(req: AreaAnalysisRequest) -> dict[str, Any]:
+        try:
+            return service.analyze_area(req.geometry, city_id=req.city_id)
+        except Exception as exc:
+            _raise_http(exc)
+
+    @app.post("/api/v1/reports")
+    def reports(req: ReportRequest) -> Any:
+        try:
+            media_type, payload = service.build_area_report(
+                city_id=req.city_id,
+                geometry_payload=req.geometry,
+                area_id=req.area_id,
+                title=req.title,
+                language=req.language,
+                report_format=req.format,
+            )
+            if req.format == "json":
+                return payload
+            return Response(content=str(payload), media_type=media_type)
+        except Exception as exc:
+            _raise_http(exc)
+
+    @app.post("/api/v1/jobs/preflight")
+    def jobs_preflight(
+        req: JobPreflightRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        try:
+            jobs.authorize(authorization)
+            return jobs.preflight_job(
+                city_id=req.city_id,
+                experiment_id=req.experiment_id,
+                overrides=req.overrides,
+                input_manifest=req.input_manifest,
+            )
+        except Exception as exc:
+            _raise_http(exc)
+
+    @app.get("/api/v1/jobs")
+    def list_jobs(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        try:
+            jobs.authorize(authorization)
+            items = jobs.list_jobs()
+            return {"count": len(items), "jobs": items}
+        except Exception as exc:
+            _raise_http(exc)
+
+    @app.post("/api/v1/jobs", status_code=201)
+    def submit_job(
+        req: JobSubmitRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        try:
+            jobs.authorize(authorization)
+            return jobs.submit_job(
+                city_id=req.city_id,
+                experiment_id=req.experiment_id,
+                overrides=req.overrides,
+                input_manifest=req.input_manifest,
+                idempotency_key=req.idempotency_key,
+                force_cold_cache=req.force_cold_cache,
+                dry_run=req.dry_run,
+            )
+        except Exception as exc:
+            _raise_http(exc)
+
+    @app.get("/api/v1/jobs/{job_id}")
+    def get_job(job_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        try:
+            jobs.authorize(authorization)
+            return jobs.get_job(job_id)
+        except Exception as exc:
+            _raise_http(exc)
+
+    @app.post("/api/v1/jobs/{job_id}/cancel")
+    def cancel_job(job_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        try:
+            jobs.authorize(authorization)
+            return jobs.cancel_job(job_id)
+        except Exception as exc:
+            _raise_http(exc)
+
+    @app.post("/api/v1/jobs/{job_id}/resume", status_code=201)
+    def resume_job(job_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        try:
+            jobs.authorize(authorization)
+            return jobs.resume_job(job_id)
+        except Exception as exc:
+            _raise_http(exc)
+
+    return app

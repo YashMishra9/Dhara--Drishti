@@ -1,0 +1,32 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HOME=/home/dhara
+
+WORKDIR /app
+
+RUN useradd --create-home --uid 10001 dhara
+
+COPY pyproject.toml requirements-cpu.lock ./
+COPY src ./src
+COPY scripts/run_api_server.py ./scripts/run_api_server.py
+COPY scripts/run_pipeline.py ./scripts/run_pipeline.py
+COPY configs ./configs
+COPY docs/evidence ./docs/evidence
+COPY frontend/src/data/verified ./frontend/src/data/verified
+COPY frontend/public/data ./frontend/public/data
+COPY frontend/public/api ./frontend/public/api
+COPY frontend/public/downloads ./frontend/public/downloads
+
+RUN pip install --no-cache-dir -r requirements-cpu.lock \
+    && pip install --no-cache-dir --no-deps -e ".[api]" \
+    && chown -R dhara:dhara /app
+
+USER dhara
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)" || exit 1
+
+CMD ["python", "scripts/run_api_server.py", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]

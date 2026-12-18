@@ -26,7 +26,11 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useChatContext } from "@/lib/chat/chat-context";
-import { STARTER_QUESTIONS, type ChatMessage } from "@/lib/chat/types";
+import {
+  STARTER_QUESTIONS,
+  STARTER_QUESTIONS_HI,
+  type ChatMessage,
+} from "@/lib/chat/types";
 
 function renderFormattedText(text: string) {
   const lines = text.split("\n");
@@ -219,6 +223,8 @@ export function AskDharaWidget() {
     isOpen,
     isLoading,
     status,
+    language,
+    setLanguage,
     pageContext,
     setOpen,
     sendMessage,
@@ -233,6 +239,7 @@ export function AskDharaWidget() {
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const maxChars = status?.maxMessageChars ?? 600;
+  const starters = language === "hi" ? STARTER_QUESTIONS_HI : STARTER_QUESTIONS;
   const statusBadge =
     status?.mode === "llm"
       ? status.provider === "openai"
@@ -361,6 +368,25 @@ export function AskDharaWidget() {
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setLanguage(language === "hi" ? "en" : "hi")}
+                aria-label={
+                  language === "hi"
+                    ? "Switch assistant language to English"
+                    : "Switch assistant language to Hindi"
+                }
+                aria-pressed={language === "hi"}
+                title={language === "hi" ? "Switch to English" : "हिंदी में पढ़ें"}
+                className={cn(
+                  "rounded-lg border px-1.5 py-0.5 font-mono text-[10px] font-semibold transition-colors",
+                  language === "hi"
+                    ? "border-accent/50 bg-accent/15 text-accent"
+                    : "border-ink/[0.12] bg-panel text-muted hover:text-ink",
+                )}
+              >
+                {language === "hi" ? "हिं" : "EN"}
+              </button>
               {messages.length > 0 && (
                 <>
                   <button
@@ -423,13 +449,14 @@ export function AskDharaWidget() {
               <>
                 <div className="rounded-xl border border-ink/[0.08] bg-panel px-3 py-2.5 text-[11.5px] leading-relaxed text-soft">
                   <p className="font-medium text-ink">
-                    Ask me about Dhara-Drishti maps, measurements, experiments,
-                    or downloads.
+                    {language === "hi"
+                      ? "धरा-दृष्टि के नक्शे, माप, प्रयोग या डाउनलोड के बारे में पूछें।"
+                      : "Ask me about Dhara-Drishti maps, measurements, experiments, or downloads."}
                   </p>
                   <p className="mt-1 text-[11px] text-muted">
-                    Answers come directly from verified project data and clearly
-                    distinguish Line-of-Sight radar motion from vertical
-                    subsidence.
+                    {language === "hi"
+                      ? "उत्तर केवल सत्यापित प्रोजेक्ट डेटा पर आधारित हैं और LOS गति तथा वास्तविक ऊर्ध्वाधर धंसाव में स्पष्ट अंतर बताते हैं।"
+                      : "Answers come directly from verified project data and clearly distinguish Line-of-Sight radar motion from vertical subsidence."}
                   </p>
                 </div>
 
@@ -454,10 +481,10 @@ export function AskDharaWidget() {
 
                 <div className="space-y-1.5 pt-0.5">
                   <div className="px-0.5 text-[11px] font-medium uppercase tracking-wider text-muted">
-                    Suggested questions
+                    {language === "hi" ? "सुझाए गए प्रश्न" : "Suggested questions"}
                   </div>
                   <div className="grid grid-cols-1 gap-1.5">
-                    {STARTER_QUESTIONS.map((q) => (
+                    {starters.map((q) => (
                       <button
                         key={q}
                         type="button"
@@ -503,7 +530,7 @@ export function AskDharaWidget() {
                   Suggested topics
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {STARTER_QUESTIONS.map((q) => (
+                  {starters.map((q) => (
                     <button
                       key={q}
                       type="button"

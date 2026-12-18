@@ -72,6 +72,7 @@ Dhara-Drishti/
 │       ├── orchestrator/            # MOD-07
 │       ├── evaluation/              # MOD-08
 │       ├── mapping/                 # MOD-09
+│       ├── api/                     # Optional HTTP/service & guarded MOD-07 jobs ([api] extra)
 │       └── integration/             # INT-1..INT-4 checkpoints
 ├── scripts/                         # IMPLEMENTED pipeline, sweep, scaling, eval, map & release CLIs
 └── tests/                           # IMPLEMENTED deterministic unit + integration test suite

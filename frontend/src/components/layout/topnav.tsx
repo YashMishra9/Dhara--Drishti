@@ -16,6 +16,7 @@ import {
   MessagesSquare,
   ChevronRight,
   ArrowUpRight,
+  Cpu,
 } from "lucide-react";
 import { LogoMark } from "@/components/ui/logo-mark";
 import { Button, Segments, Dialog } from "@/components/ui/controls";
@@ -29,6 +30,7 @@ const items = [
   { href: "/deformation", name: "Movement map", icon: MapPinned },
   { href: "/interferometry", name: "Interferometry", icon: ScanLine },
   { href: "/experiments", name: "Experiments", icon: ChartNoAxesCombined },
+  { href: "/processing", name: "Processing", icon: Cpu },
   { href: "/data", name: "Data catalogue", icon: Database },
   { href: "/about", name: "Methodology", icon: BookOpen },
 ];
@@ -75,7 +77,7 @@ export function TopNav({
     <nav aria-label="Workspace">
       {items.map(({ href, name, icon: Icon }, i) => (
         <div key={href}>
-          {(i === 0 || i === 2 || i === 4) && (
+          {(i === 0 || i === 2 || i === 5) && (
             <div className="navgroup">
               {i === 0 ? "Explore" : i === 2 ? "Analysis" : "Resources"}
             </div>

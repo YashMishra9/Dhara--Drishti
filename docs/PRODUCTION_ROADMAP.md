@@ -48,20 +48,18 @@ The estimates below are rough planning ranges in working days for parallel team 
 
 ### 3. Connect the existing application to verified data
 
-Extend the [Next.js data client](../frontend/src/lib/data/client.ts) behind its existing interface. Keep the [static catalogue](../frontend/public/api/v1/catalog.json) usable without a server-side database. Generate summaries from versioned evidence so map, dashboard, chat and downloads cannot silently diverge.
+Implemented the Python backend service (`src/dhara_drishti/api/`: [`service.py`](../src/dhara_drishti/api/service.py), [`geometry.py`](../src/dhara_drishti/api/geometry.py), [`reports.py`](../src/dhara_drishti/api/reports.py), [`app.py`](../src/dhara_drishti/api/app.py), [`scripts/run_api_server.py`](../scripts/run_api_server.py)) behind the extended [Next.js data client](../frontend/src/lib/data/client.ts) (`NEXT_PUBLIC_DHARA_API_URL`), while keeping the [static catalogue](../frontend/public/api/v1/catalog.json) fully usable standalone on Vercel without a database. Optional PostgreSQL/PostGIS & Redis remain future multi-user scaling candidates.
 
-Candidate components are FastAPI for Python services, PostgreSQL with PostGIS for persistent spatial queries, Rasterio/GDAL and tiled Cloud Optimized GeoTIFFs for raster reads, and CPU workers for long jobs. Evaluate Redis for shared caching or job coordination and Docker for repeatable deployment. Record adopted architecture changes through the [decision process](DECISION_LOG.md). Keep core processing runnable locally without cloud services or a GPU.
-
-| Proposed routes under `/api/v1` | Behaviour to verify |
+| Implemented routes under `/api/v1` | Verified behaviour |
 | --- | --- |
-| `GET /cities`, `GET /cities/{city}/summary` | Return actual coverage, observation window, product type, validation grade and availability. |
-| `GET /deformation`, `GET /timeseries`, `GET /hotspots` | Return only supported measurements with units, geometry, resolution, reference and source run. |
-| `POST /area-analysis`, `POST /reports` | Validate geometry and coordinate system. Report valid coverage and preserve the selection and source versions in exports. |
-| `GET /experiments` | Return measured cost, quality metrics, scope and gate outcome together. |
-| `POST /jobs`, `GET /jobs/{id}` | Restrict execution and job details to authorised users. Prevent duplicate submissions and expose stage progress. |
-| `GET /health` | Report service availability without credentials or private machine details. |
+| `GET /cities`, `GET /cities/{city}/summary` | Return actual coverage, observation window, product type, validation grade and availability (`404` on unknown city). |
+| `GET /deformation`, `GET /timeseries`, `GET /hotspots` | Return only supported measurements with units, geometry, resolution, reference and source run (`422` on deferred cities). |
+| `POST /area-analysis`, `POST /reports` | Validate WGS84 geometry and topology (`422` on invalid/crs rings), compute pixel-is-area UTM 43N / ~700 m fallback stats without zero-filling missing data, and generate matching `json`/`markdown`/`html`/`csv` reports. |
+| `GET /experiments` | Return measured cost, quality metrics, scope and gate outcome together (`0/9` D3 pass). |
+| `POST /jobs`, `GET /jobs/{id}` | Bearer-gated `MOD-07` preflight/execution/cancel/resume (`403` when unauthenticated/unconfigured), duplicate-submission locks (`409`) and `stage_events.jsonl` telemetry. |
+| `GET /health` | Report service availability, tile index readiness and indexed cities without credentials or private host paths. |
 
-Document the request schema, response examples, versioning and errors. Distinguish invalid input, outside coverage, masked observations and service failure. Never substitute zero for a missing measurement.
+See [API, Security & Deployment Runbook](DEPLOYMENT_AND_API.md) for schemas, examples, error codes and operations.
 
 ### 4. Extend spatial analysis and city coverage
 
@@ -75,25 +73,27 @@ Document the request schema, response examples, versioning and errors. Distingui
 
 ### 5. Give researchers a processing centre
 
-1. Select a city, study area, dates and approved configuration. Check coverage, input manifests, tools, physical disk, scratch space, CPU and memory before starting.
-2. Submit through the shared MOD-07 runner. Keep baseline and sweep paths consistent with the [module contracts](DOC03_MODULE_BREAKDOWN.md). Separate the public viewer from authorised processing.
-3. Display stage progress, logs, elapsed time, CPU time, peak RSS and disk usage. Separate transfer, SAFE assembly and local compute. Record warm or cold cache state.
-4. Support cancellation and safe checkpoint reuse where available. Validate inputs and configuration hashes before resuming. Retain failures and explain recovery steps.
-5. Publish validated results with run ID, configuration hash, software versions, hardware, input checksums, applicable seeds and output manifest. Keep credentials and raw satellite files out of Git.
+Implemented [`/processing`](../frontend/src/app/processing/page.tsx) and token-guarded [`ProcessingJobManager`](../src/dhara_drishti/api/jobs.py) delegating exclusively through the shared `MOD-01`/`MOD-07` [`run_pipeline.py`](../scripts/run_pipeline.py) contract:
+
+1. Pre-flight validates city, experiment, overrides, `config_hash`, input manifest, CPU/RAM and disk floor without mutating disk (`POST /api/v1/jobs/preflight`).
+2. Authorised Bearer callers can run dry-runs or background CPU jobs with `idempotency_key` and active-hash conflict checks (`409`); public viewers stay strictly read-only (`403`).
+3. Polls `stage_events.jsonl` and `run_summary.json` for completed stages, elapsed wall time, CPU seconds, peak RSS/disk, cache state (`cold` vs `warm_coreg`) and `transfer_repackaging_separated`.
+4. Supports safe subprocess cancellation (`POST /api/v1/jobs/{id}/cancel`) and hash-verified resumption (`POST /api/v1/jobs/{id}/resume`), retaining failures cleanly while keeping credentials and raw satellite files out of Git.
 
 ### 6. Connect Ask Dhara and reports to the selected area
 
-Keep the existing key-free responder available. Let visitors ask about a selected area, compare supported locations, plot an available time series, open a layer or request a report. Offer English and Hindi explanations. Keep the assistant read-only with respect to processing jobs. Cite the dataset, dates and aggregation level for every numerical answer.
+Implemented across [`grounded-responder.ts`](../frontend/src/lib/chat/grounded-responder.ts), [`bilingual-citations.ts`](../frontend/src/lib/chat/bilingual-citations.ts), [`ask-dhara-widget.tsx`](../frontend/src/components/chat/ask-dhara-widget.tsx), and [`analysis-report.tsx`](../frontend/src/components/deformation/analysis-report.tsx):
 
-Extend the existing PDF, CSV and GeoTIFF offerings with selection-specific briefs. Include the map, time series where available, coverage, uncertainty, limitations, licences and reproducibility links. Test that a selected-area report agrees with the map and that an unsupported area yields no invented measurements. Saved locations may show newly published datasets without issuing hazard alerts.
+- Added an interactive **EN | हिं** language toggle and key-free Hindi responder (`verified-kb` + optional Gemini/OpenAI prompts), multi-area side-by-side comparison summaries, read-only workflow navigation help, and automatic **Dataset · Dates · Aggregation** citations on numerical answers.
+- Extended `/deformation` exports with a self-contained **Selection Brief (`dhara-selection-brief.html`)** matching exact Point/Polygon measurements alongside `/api/v1/reports` (`json`/`markdown`/`html`/`csv`, `en`/`hi`). Saved-location push alerts remain omitted by design (`AVOID-3`).
 
 ### 7. Prepare a public release
 
-- [ ] Define public viewer, researcher and administrator permissions. Test unauthorised requests, input limits, HTTPS, server-side secrets, trusted proxies and rate limiting across deployed instances.
-- [ ] Add unit, API contract, component and Playwright tests. Cover search → inspect → share → export, provider failure, missing data and interrupted jobs. Keep heavy scientific runs separate from routine CI.
-- [ ] Measure page loading and map interaction on mobile and laptop hardware. Use lazy loading, compressed responses, raster tiles and version-aware caches where measurements justify them.
-- [ ] Monitor service errors, processing failures and resource usage. Practise restoring versioned data, rolling back a deployment and invalidating stale caches.
-- [ ] Publish setup, API, deployment and recovery instructions. Review data attribution, redistribution rights and the [tool licence audit](DATA_AND_RESEARCH.md), especially SNAPHU, before bundling dependencies or offering commercial processing.
+- [x] Defined public viewer vs authorised researcher/admin permissions (`DHARA_RUNNER_TOKEN`, fails closed `403`, memory-only UI token), input/GeoJSON limits, security headers, CORS allowlist, trusted `--proxy-headers`, and IP rate limiting (`20/min` chat, `120/min` API) in [DEPLOYMENT_AND_API.md](DEPLOYMENT_AND_API.md).
+- [x] Added unit, FastAPI HTTP contract, deliverables integrity and Playwright tests covering search, inspect, share, brief export, `/processing`, Hindi Ask Dhara + citations, provider failure recovery, masked data and job cancel/resume ([test_api_service.py](../tests/test_api_service.py), [test_deliverables_integrity.py](../tests/test_deliverables_integrity.py), `frontend/tests/`).
+- [ ] Measure page loading and map interaction on physical mobile and laptop hardware (automated 7-width Chrome/SwiftShader checks pass; physical-device lab trace open).
+- [x] Documented service/resource monitoring, container deployment ([Dockerfile.api](../Dockerfile.api)), backup/restore, rollback and native/deliverable cache invalidation procedures in [DEPLOYMENT_AND_API.md](DEPLOYMENT_AND_API.md); staged live team recovery drill when VM/Postgres is deployed.
+- [x] Published setup, API reference, deployment and recovery instructions alongside the third-party attribution & licence audit (including Stanford `SNAPHU` non-commercial restriction) in [DEPLOYMENT_AND_API.md](DEPLOYMENT_AND_API.md).
 
 ## Suggested coordination
 

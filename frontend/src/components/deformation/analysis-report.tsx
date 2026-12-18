@@ -37,6 +37,46 @@ export function save(name: string, data: unknown) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
+export function buildSelectionBriefHtml(rows: Measurement[], pageUrl?: string) {
+  const esc = (s: unknown) =>
+    String(s ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+  const cur = rows[rows.length - 1];
+  const pin = rows.length === 2 ? rows[0] : null;
+  const v = cur.velocity;
+  const geomDesc =
+    cur.geometry.type === "Point"
+      ? `${fmt(cur.geometry.coordinates[1], 6)} N, ${fmt(cur.geometry.coordinates[0], 6)} E`
+      : `${fmt(cur.areaM2 / 1e6, 4)} km² polygon (${fmt(cur.perimeterKm)} km ring)`;
+  const pinBlock = pin
+    ? `<tr><th>Pinned comparison</th><td>${esc(pin.status)} · ${fmt(pin.velocity?.mean)} mm/yr · Δ (current − pinned) = ${v && pin.velocity ? fmt(v.mean - pin.velocity.mean) + " mm/yr" : "—"}</td></tr>`
+    : "";
+  const linkRow = pageUrl
+    ? `<tr><th>Reproducibility link</th><td><a href="${esc(pageUrl)}">${esc(pageUrl)}</a></td></tr>`
+    : "";
+  return (
+    "<!doctype html><html lang='en'><head><meta charset='utf-8'/><title>Dhara-Drishti Selection Brief</title>" +
+    "<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:28px auto;padding:0 16px;color:#111;line-height:1.5}table{width:100%;border-collapse:collapse;margin:14px 0}th,td{border:1px solid #d4d4d8;padding:8px 10px;text-align:left;font-size:14px}th{background:#f4f4f5;width:34%}.warn{background:#fffbeb;border:1px solid #d97706;padding:12px 14px;border-radius:6px;margin-top:16px;font-size:13px}</style>" +
+    "</head><body>" +
+    `<h1>Dhara-Drishti Selection Brief (${esc(cur.geometry.type)})</h1>` +
+    `<p><strong>Source:</strong> ${esc(provenance.source)} &middot; <strong>Run:</strong> <code>${esc(provenance.run)}</code> &middot; <strong>Period:</strong> ${esc(provenance.period[0])} – ${esc(provenance.period[1])}</p>` +
+    "<table>" +
+    `<tr><th>Selection</th><td>${esc(geomDesc)}</td></tr>` +
+    `<tr><th>Status &amp; coverage</th><td>${esc(cur.status)} &middot; ${cur.valid.toLocaleString()} / ${cur.total?.toLocaleString() ?? "—"} centres (${fmt(cur.coverage, 1)}% valid)</td></tr>` +
+    `<tr><th>Mean / Median LOS velocity</th><td>${v ? `${fmt(v.mean)} / ${fmt(v.median)} mm/yr` : "Unavailable (masked or outside coverage)"}</td></tr>` +
+    `<tr><th>Range &amp; spread</th><td>${v ? `${fmt(v.min)} .. ${fmt(v.max)} mm/yr (SD ${fmt(v.sd)}, P05 ${fmt(v.p05)}, P95 ${fmt(v.p95)})` : "Unavailable"}</td></tr>` +
+    `<tr><th>1σ uncertainty &amp; coherence</th><td>${fmt(cur.uncertainty)} mm/yr &middot; temporal coherence ${fmt(cur.coherence, 3)}</td></tr>` +
+    pinBlock +
+    linkRow +
+    "</table>" +
+    `<div class='warn'><strong>Sampling &amp; limitations:</strong> ${esc(provenance.sampling)} ${esc(provenance.limits)} Stable-area noise floor: &plusmn;${meta.sigma_stable_mmyr} mm/yr. Validation: ${esc(meta.validation_grade)}. Temporal coherence measures phase consistency, not accuracy.</div>` +
+    "<p style='font-size:12px;color:#52525b;margin-top:14px'>Attribution: Copernicus Sentinel-1 (ESA/ASF) &middot; geoBoundaries IND ADM2 2021 (ODbL-1.0) &middot; DataMeet Delhi wards (CC BY-SA 2.5 IN) &middot; CGWB / NWIC NWDP.</p>" +
+    "</body></html>"
+  );
+}
 export function fmt(x?: number | null, n = 2) {
   return x == null ? "—" : x.toFixed(n);
 }
@@ -211,6 +251,26 @@ export function Report({
           }
         >
           CSV
+        </button>
+        <button
+          onClick={() =>
+            save(
+              "selection-brief.html",
+              new Blob(
+                [
+                  buildSelectionBriefHtml(
+                    rows,
+                    typeof window !== "undefined"
+                      ? window.location.href
+                      : undefined,
+                  ),
+                ],
+                { type: "text/html;charset=utf-8" },
+              ),
+            )
+          }
+        >
+          Brief
         </button>
       </div>
       <details>
