@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Area,
   CartesianGrid,
@@ -118,6 +118,47 @@ function shortMonthYear(iso: string) {
   return `${months[Math.max(0, Number(m) - 1)]} ${y.slice(2)}`;
 }
 
+interface HydrometSummary {
+  start_date: string;
+  end_date: string;
+  total_precip_mm: number;
+  seasonal: Array<{
+    year: number;
+    season: string;
+    total_precip_mm: number;
+    rainy_days_ge_1mm: number;
+  }>;
+  reference_well_summary?: {
+    well_count: number;
+    rising_water_table_wells: number;
+    deepening_water_table_wells: number;
+    median_depth_mbgl: number | null;
+  } | null;
+  caveat: string;
+}
+
+interface InfraSummary {
+  summary_counts_by_threshold_m?: Record<
+    string,
+    { total_hotspots: number; subsidence_los: number; uplift_los: number }
+  >;
+  features: Array<{
+    properties: {
+      corridor_id: string;
+      name: string;
+      corridor_type: string;
+      network: string;
+      length_km: number;
+      min_hotspot_distance_m: number | null;
+      nearest_hotspot_id: string | null;
+      subsidence_within_250m: number;
+      subsidence_within_500m: number;
+      subsidence_within_1000m: number;
+    };
+  }>;
+  caveat: string;
+}
+
 export function AreaInspectorPanel({
   area,
   onSelectQuickId,
@@ -129,6 +170,27 @@ export function AreaInspectorPanel({
 }) {
   const { isAdvanced } = useReadingMode();
   const [savedNotice, setSavedNotice] = useState(false);
+  const [hydromet, setHydromet] = useState<HydrometSummary | null>(null);
+  const [infra, setInfra] = useState<InfraSummary | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/data/delhi_monsoon_hydromet.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: HydrometSummary | null) => {
+        if (active && data) setHydromet(data);
+      })
+      .catch(() => {});
+    fetch("/data/delhi_infra_proximity.geojson")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: InfraSummary | null) => {
+        if (active && data) setInfra(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const chartRows = useMemo(() => {
     if (!area?.dates?.length || !area?.seriesMeanMm?.length) return [];
@@ -588,6 +650,114 @@ export function AreaInspectorPanel({
               )}
             </div>
           </div>
+        )}
+
+        {/* Collapsible X2 Hydromet & Infrastructure Screening Context (REC-6.2) */}
+        {(hydromet || infra) && (
+          <details className="rounded-xl border border-ink/[0.08] bg-panel px-4 py-3 text-xs text-soft">
+            <summary className="cursor-pointer font-medium text-ink">
+              2021–2022 Rainfall, CGWB &amp; Transit Screening Context (X2)
+            </summary>
+            <div className="mt-3 grid grid-cols-1 gap-4 border-t border-ink/[0.07] pt-3 md:grid-cols-2">
+              {hydromet && (
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    Monsoon &amp; Groundwater Screening
+                  </div>
+                  <p className="text-[11px] leading-relaxed">
+                    2021–2022 Open-Meteo / ERA5 rainfall total:{" "}
+                    <strong className="font-mono text-ink">
+                      {hydromet.total_precip_mm.toFixed(1)} mm
+                    </strong>{" "}
+                    (2021 JJAS:{" "}
+                    <span className="font-mono">
+                      {hydromet.seasonal
+                        .find(
+                          (s) => s.year === 2021 && s.season === "monsoon_jjas",
+                        )
+                        ?.total_precip_mm.toFixed(1) ?? "—"}{" "}
+                      mm
+                    </span>
+                    ; 2022 JJAS:{" "}
+                    <span className="font-mono">
+                      {hydromet.seasonal
+                        .find(
+                          (s) => s.year === 2022 && s.season === "monsoon_jjas",
+                        )
+                        ?.total_precip_mm.toFixed(1) ?? "—"}{" "}
+                      mm
+                    </span>
+                    ).
+                  </p>
+                  {hydromet.reference_well_summary && (
+                    <p className="text-[11px] text-muted">
+                      CGWB monitoring wells (
+                      {hydromet.reference_well_summary.well_count} records):{" "}
+                      {hydromet.reference_well_summary.rising_water_table_wells}{" "}
+                      shallower/recovering,{" "}
+                      {
+                        hydromet.reference_well_summary
+                          .deepening_water_table_wells
+                      }{" "}
+                      deepening (median depth{" "}
+                      {hydromet.reference_well_summary.median_depth_mbgl ?? "—"}{" "}
+                      m bgl).
+                    </p>
+                  )}
+                </div>
+              )}
+              {infra && (
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    OSM Rail &amp; Metro Proximity Screening
+                  </div>
+                  <p className="text-[11px] leading-relaxed">
+                    Across {infra.features.length} clipped OpenStreetMap rail
+                    &amp; metro corridors:{" "}
+                    <strong className="font-mono text-ink">
+                      {infra.summary_counts_by_threshold_m?.["250"]
+                        ?.total_hotspots ?? 0}
+                    </strong>{" "}
+                    hotspots within 250 m,{" "}
+                    <strong className="font-mono text-ink">
+                      {infra.summary_counts_by_threshold_m?.["500"]
+                        ?.total_hotspots ?? 0}
+                    </strong>{" "}
+                    within 500 m,{" "}
+                    <strong className="font-mono text-ink">
+                      {infra.summary_counts_by_threshold_m?.["1000"]
+                        ?.total_hotspots ?? 0}
+                    </strong>{" "}
+                    within 1 km.
+                  </p>
+                  {area.kind === "hotspot" && (
+                    <div className="text-[11px] text-muted">
+                      {infra.features
+                        .filter(
+                          (f) => f.properties.nearest_hotspot_id === area.id,
+                        )
+                        .slice(0, 2)
+                        .map((f) => (
+                          <div
+                            key={f.properties.corridor_id}
+                            className="font-mono"
+                          >
+                            • Nearest for {f.properties.name}:{" "}
+                            {f.properties.min_hotspot_distance_m ?? "—"} m
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            <p className="mt-2.5 text-[11px] text-muted">
+              Geographic &amp; seasonal context only (OpenStreetMap ODbL-1.0 ·
+              Open-Meteo ERA5 CC-BY-4.0 · CGWB/NWIC): proximity or seasonal
+              alignment never establishes building safety, rail stability, or
+              proof of causation.
+            </p>
+          </details>
         )}
 
         {/* Always-visible Non-Collapsible Caveat Block (Report §6.4) */}

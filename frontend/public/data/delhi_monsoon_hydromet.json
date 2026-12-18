@@ -1,0 +1,720 @@
+{
+  "overlay_type": "X2_HYDROMET_CONTEXT",
+  "start_date": "2021-01-01",
+  "end_date": "2022-12-31",
+  "day_count": 730,
+  "total_precip_mm": 1543.5,
+  "epoch_count": 61,
+  "monthly": [
+    {
+      "month": "2021-01",
+      "total_precip_mm": 30.6,
+      "rainy_days_ge_1mm": 6,
+      "max_daily_mm": 8.1
+    },
+    {
+      "month": "2021-02",
+      "total_precip_mm": 5.0,
+      "rainy_days_ge_1mm": 1,
+      "max_daily_mm": 4.6
+    },
+    {
+      "month": "2021-03",
+      "total_precip_mm": 2.0,
+      "rainy_days_ge_1mm": 0,
+      "max_daily_mm": 0.7
+    },
+    {
+      "month": "2021-04",
+      "total_precip_mm": 2.7,
+      "rainy_days_ge_1mm": 1,
+      "max_daily_mm": 2.7
+    },
+    {
+      "month": "2021-05",
+      "total_precip_mm": 136.0,
+      "rainy_days_ge_1mm": 4,
+      "max_daily_mm": 124.8
+    },
+    {
+      "month": "2021-06",
+      "total_precip_mm": 21.6,
+      "rainy_days_ge_1mm": 4,
+      "max_daily_mm": 7.7
+    },
+    {
+      "month": "2021-07",
+      "total_precip_mm": 299.5,
+      "rainy_days_ge_1mm": 21,
+      "max_daily_mm": 113.6
+    },
+    {
+      "month": "2021-08",
+      "total_precip_mm": 132.4,
+      "rainy_days_ge_1mm": 16,
+      "max_daily_mm": 36.7
+    },
+    {
+      "month": "2021-09",
+      "total_precip_mm": 137.1,
+      "rainy_days_ge_1mm": 22,
+      "max_daily_mm": 17.7
+    },
+    {
+      "month": "2021-10",
+      "total_precip_mm": 33.8,
+      "rainy_days_ge_1mm": 4,
+      "max_daily_mm": 22.7
+    },
+    {
+      "month": "2021-11",
+      "total_precip_mm": 0.0,
+      "rainy_days_ge_1mm": 0,
+      "max_daily_mm": 0.0
+    },
+    {
+      "month": "2021-12",
+      "total_precip_mm": 13.9,
+      "rainy_days_ge_1mm": 3,
+      "max_daily_mm": 6.2
+    },
+    {
+      "month": "2022-01",
+      "total_precip_mm": 73.0,
+      "rainy_days_ge_1mm": 6,
+      "max_daily_mm": 33.9
+    },
+    {
+      "month": "2022-02",
+      "total_precip_mm": 21.1,
+      "rainy_days_ge_1mm": 4,
+      "max_daily_mm": 8.6
+    },
+    {
+      "month": "2022-03",
+      "total_precip_mm": 1.9,
+      "rainy_days_ge_1mm": 1,
+      "max_daily_mm": 1.9
+    },
+    {
+      "month": "2022-04",
+      "total_precip_mm": 0.0,
+      "rainy_days_ge_1mm": 0,
+      "max_daily_mm": 0.0
+    },
+    {
+      "month": "2022-05",
+      "total_precip_mm": 21.9,
+      "rainy_days_ge_1mm": 1,
+      "max_daily_mm": 21.1
+    },
+    {
+      "month": "2022-06",
+      "total_precip_mm": 49.3,
+      "rainy_days_ge_1mm": 7,
+      "max_daily_mm": 11.1
+    },
+    {
+      "month": "2022-07",
+      "total_precip_mm": 223.5,
+      "rainy_days_ge_1mm": 25,
+      "max_daily_mm": 29.5
+    },
+    {
+      "month": "2022-08",
+      "total_precip_mm": 66.3,
+      "rainy_days_ge_1mm": 13,
+      "max_daily_mm": 14.9
+    },
+    {
+      "month": "2022-09",
+      "total_precip_mm": 183.8,
+      "rainy_days_ge_1mm": 11,
+      "max_daily_mm": 59.5
+    },
+    {
+      "month": "2022-10",
+      "total_precip_mm": 79.9,
+      "rainy_days_ge_1mm": 5,
+      "max_daily_mm": 39.0
+    },
+    {
+      "month": "2022-11",
+      "total_precip_mm": 8.2,
+      "rainy_days_ge_1mm": 1,
+      "max_daily_mm": 8.2
+    },
+    {
+      "month": "2022-12",
+      "total_precip_mm": 0.0,
+      "rainy_days_ge_1mm": 0,
+      "max_daily_mm": 0.0
+    }
+  ],
+  "seasonal": [
+    {
+      "year": 2021,
+      "season": "monsoon_jjas",
+      "total_precip_mm": 590.6,
+      "days": 122,
+      "rainy_days_ge_1mm": 63
+    },
+    {
+      "year": 2021,
+      "season": "post_monsoon_on",
+      "total_precip_mm": 33.8,
+      "days": 61,
+      "rainy_days_ge_1mm": 4
+    },
+    {
+      "year": 2021,
+      "season": "pre_monsoon_mam",
+      "total_precip_mm": 140.7,
+      "days": 92,
+      "rainy_days_ge_1mm": 5
+    },
+    {
+      "year": 2021,
+      "season": "winter_djf",
+      "total_precip_mm": 49.5,
+      "days": 90,
+      "rainy_days_ge_1mm": 10
+    },
+    {
+      "year": 2022,
+      "season": "monsoon_jjas",
+      "total_precip_mm": 522.9,
+      "days": 122,
+      "rainy_days_ge_1mm": 56
+    },
+    {
+      "year": 2022,
+      "season": "post_monsoon_on",
+      "total_precip_mm": 88.1,
+      "days": 61,
+      "rainy_days_ge_1mm": 6
+    },
+    {
+      "year": 2022,
+      "season": "pre_monsoon_mam",
+      "total_precip_mm": 23.8,
+      "days": 92,
+      "rainy_days_ge_1mm": 2
+    },
+    {
+      "year": 2022,
+      "season": "winter_djf",
+      "total_precip_mm": 94.1,
+      "days": 90,
+      "rainy_days_ge_1mm": 10
+    }
+  ],
+  "epoch_aligned": [
+    {
+      "epoch_index": 0,
+      "date": "2021-01-03",
+      "interval_precip_mm": 8.1,
+      "cumulative_precip_since_first_epoch_mm": 8.1,
+      "neg01_bijwasan_los_mm": 7.5,
+      "pos01_dwarka_los_mm": 2.7
+    },
+    {
+      "epoch_index": 1,
+      "date": "2021-01-15",
+      "interval_precip_mm": 13.5,
+      "cumulative_precip_since_first_epoch_mm": 21.6,
+      "neg01_bijwasan_los_mm": -1.3,
+      "pos01_dwarka_los_mm": -2.6
+    },
+    {
+      "epoch_index": 2,
+      "date": "2021-01-27",
+      "interval_precip_mm": 2.1,
+      "cumulative_precip_since_first_epoch_mm": 23.7,
+      "neg01_bijwasan_los_mm": -0.7,
+      "pos01_dwarka_los_mm": 0.5
+    },
+    {
+      "epoch_index": 3,
+      "date": "2021-02-08",
+      "interval_precip_mm": 5.0,
+      "cumulative_precip_since_first_epoch_mm": 28.7,
+      "neg01_bijwasan_los_mm": 0.0,
+      "pos01_dwarka_los_mm": 0.0
+    },
+    {
+      "epoch_index": 4,
+      "date": "2021-02-20",
+      "interval_precip_mm": 0.0,
+      "cumulative_precip_since_first_epoch_mm": 28.7,
+      "neg01_bijwasan_los_mm": 0.4,
+      "pos01_dwarka_los_mm": 4.4
+    },
+    {
+      "epoch_index": 5,
+      "date": "2021-03-04",
+      "interval_precip_mm": 0.0,
+      "cumulative_precip_since_first_epoch_mm": 28.7,
+      "neg01_bijwasan_los_mm": 3.4,
+      "pos01_dwarka_los_mm": 10.0
+    },
+    {
+      "epoch_index": 6,
+      "date": "2021-03-16",
+      "interval_precip_mm": 1.1,
+      "cumulative_precip_since_first_epoch_mm": 29.8,
+      "neg01_bijwasan_los_mm": -4.6,
+      "pos01_dwarka_los_mm": -1.3
+    },
+    {
+      "epoch_index": 7,
+      "date": "2021-03-28",
+      "interval_precip_mm": 0.9,
+      "cumulative_precip_since_first_epoch_mm": 30.7,
+      "neg01_bijwasan_los_mm": -5.2,
+      "pos01_dwarka_los_mm": 2.8
+    },
+    {
+      "epoch_index": 8,
+      "date": "2021-04-09",
+      "interval_precip_mm": 0.0,
+      "cumulative_precip_since_first_epoch_mm": 30.7,
+      "neg01_bijwasan_los_mm": -4.2,
+      "pos01_dwarka_los_mm": 7.7
+    },
+    {
+      "epoch_index": 9,
+      "date": "2021-04-21",
+      "interval_precip_mm": 2.7,
+      "cumulative_precip_since_first_epoch_mm": 33.4,
+      "neg01_bijwasan_los_mm": -8.8,
+      "pos01_dwarka_los_mm": 6.3
+    },
+    {
+      "epoch_index": 10,
+      "date": "2021-05-03",
+      "interval_precip_mm": 0.0,
+      "cumulative_precip_since_first_epoch_mm": 33.4,
+      "neg01_bijwasan_los_mm": -7.3,
+      "pos01_dwarka_los_mm": 5.0
+    },
+    {
+      "epoch_index": 11,
+      "date": "2021-05-15",
+      "interval_precip_mm": 5.0,
+      "cumulative_precip_since_first_epoch_mm": 38.4,
+      "neg01_bijwasan_los_mm": -8.7,
+      "pos01_dwarka_los_mm": 1.8
+    },
+    {
+      "epoch_index": 12,
+      "date": "2021-05-27",
+      "interval_precip_mm": 130.1,
+      "cumulative_precip_since_first_epoch_mm": 168.5,
+      "neg01_bijwasan_los_mm": -0.9,
+      "pos01_dwarka_los_mm": 6.6
+    },
+    {
+      "epoch_index": 13,
+      "date": "2021-06-08",
+      "interval_precip_mm": 6.7,
+      "cumulative_precip_since_first_epoch_mm": 175.2,
+      "neg01_bijwasan_los_mm": -6.0,
+      "pos01_dwarka_los_mm": 9.6
+    },
+    {
+      "epoch_index": 14,
+      "date": "2021-06-20",
+      "interval_precip_mm": 14.8,
+      "cumulative_precip_since_first_epoch_mm": 190.0,
+      "neg01_bijwasan_los_mm": -10.9,
+      "pos01_dwarka_los_mm": 5.1
+    },
+    {
+      "epoch_index": 15,
+      "date": "2021-07-02",
+      "interval_precip_mm": 1.1,
+      "cumulative_precip_since_first_epoch_mm": 191.1,
+      "neg01_bijwasan_los_mm": -25.6,
+      "pos01_dwarka_los_mm": 3.2
+    },
+    {
+      "epoch_index": 16,
+      "date": "2021-07-14",
+      "interval_precip_mm": 27.1,
+      "cumulative_precip_since_first_epoch_mm": 218.2,
+      "neg01_bijwasan_los_mm": -22.1,
+      "pos01_dwarka_los_mm": -0.2
+    },
+    {
+      "epoch_index": 17,
+      "date": "2021-07-26",
+      "interval_precip_mm": 208.2,
+      "cumulative_precip_since_first_epoch_mm": 426.4,
+      "neg01_bijwasan_los_mm": -16.8,
+      "pos01_dwarka_los_mm": -0.9
+    },
+    {
+      "epoch_index": 18,
+      "date": "2021-08-07",
+      "interval_precip_mm": 101.5,
+      "cumulative_precip_since_first_epoch_mm": 527.9,
+      "neg01_bijwasan_los_mm": -20.7,
+      "pos01_dwarka_los_mm": -2.9
+    },
+    {
+      "epoch_index": 19,
+      "date": "2021-08-19",
+      "interval_precip_mm": 39.8,
+      "cumulative_precip_since_first_epoch_mm": 567.7,
+      "neg01_bijwasan_los_mm": -19.5,
+      "pos01_dwarka_los_mm": 2.8
+    },
+    {
+      "epoch_index": 20,
+      "date": "2021-08-31",
+      "interval_precip_mm": 55.2,
+      "cumulative_precip_since_first_epoch_mm": 622.9,
+      "neg01_bijwasan_los_mm": -27.5,
+      "pos01_dwarka_los_mm": -0.7
+    },
+    {
+      "epoch_index": 21,
+      "date": "2021-09-12",
+      "interval_precip_mm": 92.8,
+      "cumulative_precip_since_first_epoch_mm": 715.7,
+      "neg01_bijwasan_los_mm": -23.7,
+      "pos01_dwarka_los_mm": 7.5
+    },
+    {
+      "epoch_index": 22,
+      "date": "2021-09-24",
+      "interval_precip_mm": 35.0,
+      "cumulative_precip_since_first_epoch_mm": 750.7,
+      "neg01_bijwasan_los_mm": -20.3,
+      "pos01_dwarka_los_mm": 7.0
+    },
+    {
+      "epoch_index": 23,
+      "date": "2021-10-06",
+      "interval_precip_mm": 11.1,
+      "cumulative_precip_since_first_epoch_mm": 761.8,
+      "neg01_bijwasan_los_mm": -30.9,
+      "pos01_dwarka_los_mm": 7.7
+    },
+    {
+      "epoch_index": 24,
+      "date": "2021-10-18",
+      "interval_precip_mm": 30.6,
+      "cumulative_precip_since_first_epoch_mm": 792.4,
+      "neg01_bijwasan_los_mm": -21.4,
+      "pos01_dwarka_los_mm": 10.7
+    },
+    {
+      "epoch_index": 25,
+      "date": "2021-10-30",
+      "interval_precip_mm": 1.4,
+      "cumulative_precip_since_first_epoch_mm": 793.8,
+      "neg01_bijwasan_los_mm": -29.1,
+      "pos01_dwarka_los_mm": 11.1
+    },
+    {
+      "epoch_index": 26,
+      "date": "2021-11-11",
+      "interval_precip_mm": 0.0,
+      "cumulative_precip_since_first_epoch_mm": 793.8,
+      "neg01_bijwasan_los_mm": -23.4,
+      "pos01_dwarka_los_mm": 9.7
+    },
+    {
+      "epoch_index": 27,
+      "date": "2021-11-23",
+      "interval_precip_mm": 0.0,
+      "cumulative_precip_since_first_epoch_mm": 793.8,
+      "neg01_bijwasan_los_mm": -28.0,
+      "pos01_dwarka_los_mm": 13.3
+    },
+    {
+      "epoch_index": 28,
+      "date": "2021-12-05",
+      "interval_precip_mm": 7.6,
+      "cumulative_precip_since_first_epoch_mm": 801.4,
+      "neg01_bijwasan_los_mm": -33.4,
+      "pos01_dwarka_los_mm": 10.4
+    },
+    {
+      "epoch_index": 29,
+      "date": "2021-12-17",
+      "interval_precip_mm": 0.1,
+      "cumulative_precip_since_first_epoch_mm": 801.5,
+      "neg01_bijwasan_los_mm": -32.2,
+      "pos01_dwarka_los_mm": 12.5
+    },
+    {
+      "epoch_index": 30,
+      "date": "2021-12-29",
+      "interval_precip_mm": 6.2,
+      "cumulative_precip_since_first_epoch_mm": 807.7,
+      "neg01_bijwasan_los_mm": -25.9,
+      "pos01_dwarka_los_mm": 19.2
+    },
+    {
+      "epoch_index": 31,
+      "date": "2022-01-10",
+      "interval_precip_mm": 51.6,
+      "cumulative_precip_since_first_epoch_mm": 859.3,
+      "neg01_bijwasan_los_mm": -31.5,
+      "pos01_dwarka_los_mm": 19.4
+    },
+    {
+      "epoch_index": 32,
+      "date": "2022-01-22",
+      "interval_precip_mm": 19.8,
+      "cumulative_precip_since_first_epoch_mm": 879.1,
+      "neg01_bijwasan_los_mm": -35.7,
+      "pos01_dwarka_los_mm": 11.2
+    },
+    {
+      "epoch_index": 33,
+      "date": "2022-02-03",
+      "interval_precip_mm": 16.3,
+      "cumulative_precip_since_first_epoch_mm": 895.4,
+      "neg01_bijwasan_los_mm": -34.3,
+      "pos01_dwarka_los_mm": 17.2
+    },
+    {
+      "epoch_index": 34,
+      "date": "2022-02-15",
+      "interval_precip_mm": 4.1,
+      "cumulative_precip_since_first_epoch_mm": 899.5,
+      "neg01_bijwasan_los_mm": -36.5,
+      "pos01_dwarka_los_mm": 18.0
+    },
+    {
+      "epoch_index": 35,
+      "date": "2022-02-27",
+      "interval_precip_mm": 2.3,
+      "cumulative_precip_since_first_epoch_mm": 901.8,
+      "neg01_bijwasan_los_mm": -40.0,
+      "pos01_dwarka_los_mm": 15.1
+    },
+    {
+      "epoch_index": 36,
+      "date": "2022-03-11",
+      "interval_precip_mm": 1.9,
+      "cumulative_precip_since_first_epoch_mm": 903.7,
+      "neg01_bijwasan_los_mm": -34.3,
+      "pos01_dwarka_los_mm": 16.8
+    },
+    {
+      "epoch_index": 37,
+      "date": "2022-03-23",
+      "interval_precip_mm": 0.0,
+      "cumulative_precip_since_first_epoch_mm": 903.7,
+      "neg01_bijwasan_los_mm": -35.0,
+      "pos01_dwarka_los_mm": 23.1
+    },
+    {
+      "epoch_index": 38,
+      "date": "2022-04-04",
+      "interval_precip_mm": 0.0,
+      "cumulative_precip_since_first_epoch_mm": 903.7,
+      "neg01_bijwasan_los_mm": -45.7,
+      "pos01_dwarka_los_mm": 17.0
+    },
+    {
+      "epoch_index": 39,
+      "date": "2022-04-16",
+      "interval_precip_mm": 0.0,
+      "cumulative_precip_since_first_epoch_mm": 903.7,
+      "neg01_bijwasan_los_mm": -46.7,
+      "pos01_dwarka_los_mm": 16.8
+    },
+    {
+      "epoch_index": 40,
+      "date": "2022-04-28",
+      "interval_precip_mm": 0.0,
+      "cumulative_precip_since_first_epoch_mm": 903.7,
+      "neg01_bijwasan_los_mm": -48.3,
+      "pos01_dwarka_los_mm": 19.5
+    },
+    {
+      "epoch_index": 41,
+      "date": "2022-05-10",
+      "interval_precip_mm": 0.4,
+      "cumulative_precip_since_first_epoch_mm": 904.1,
+      "neg01_bijwasan_los_mm": -41.2,
+      "pos01_dwarka_los_mm": 21.8
+    },
+    {
+      "epoch_index": 42,
+      "date": "2022-05-22",
+      "interval_precip_mm": 0.4,
+      "cumulative_precip_since_first_epoch_mm": 904.5,
+      "neg01_bijwasan_los_mm": -47.8,
+      "pos01_dwarka_los_mm": 21.4
+    },
+    {
+      "epoch_index": 43,
+      "date": "2022-06-03",
+      "interval_precip_mm": 21.1,
+      "cumulative_precip_since_first_epoch_mm": 925.6,
+      "neg01_bijwasan_los_mm": -50.4,
+      "pos01_dwarka_los_mm": 19.7
+    },
+    {
+      "epoch_index": 44,
+      "date": "2022-06-15",
+      "interval_precip_mm": 0.0,
+      "cumulative_precip_since_first_epoch_mm": 925.6,
+      "neg01_bijwasan_los_mm": -59.4,
+      "pos01_dwarka_los_mm": 37.0
+    },
+    {
+      "epoch_index": 45,
+      "date": "2022-06-27",
+      "interval_precip_mm": 42.9,
+      "cumulative_precip_since_first_epoch_mm": 968.5,
+      "neg01_bijwasan_los_mm": -43.1,
+      "pos01_dwarka_los_mm": 25.4
+    },
+    {
+      "epoch_index": 46,
+      "date": "2022-07-09",
+      "interval_precip_mm": 43.9,
+      "cumulative_precip_since_first_epoch_mm": 1012.4,
+      "neg01_bijwasan_los_mm": -55.8,
+      "pos01_dwarka_los_mm": 17.6
+    },
+    {
+      "epoch_index": 47,
+      "date": "2022-07-21",
+      "interval_precip_mm": 105.3,
+      "cumulative_precip_since_first_epoch_mm": 1117.7,
+      "neg01_bijwasan_los_mm": -47.3,
+      "pos01_dwarka_los_mm": 31.7
+    },
+    {
+      "epoch_index": 48,
+      "date": "2022-08-02",
+      "interval_precip_mm": 85.9,
+      "cumulative_precip_since_first_epoch_mm": 1203.6,
+      "neg01_bijwasan_los_mm": -58.2,
+      "pos01_dwarka_los_mm": 24.7
+    },
+    {
+      "epoch_index": 49,
+      "date": "2022-08-14",
+      "interval_precip_mm": 42.4,
+      "cumulative_precip_since_first_epoch_mm": 1246.0,
+      "neg01_bijwasan_los_mm": -54.0,
+      "pos01_dwarka_los_mm": 21.9
+    },
+    {
+      "epoch_index": 50,
+      "date": "2022-08-26",
+      "interval_precip_mm": 16.9,
+      "cumulative_precip_since_first_epoch_mm": 1262.9,
+      "neg01_bijwasan_los_mm": -56.7,
+      "pos01_dwarka_los_mm": 21.4
+    },
+    {
+      "epoch_index": 51,
+      "date": "2022-09-07",
+      "interval_precip_mm": 2.2,
+      "cumulative_precip_since_first_epoch_mm": 1265.1,
+      "neg01_bijwasan_los_mm": -62.7,
+      "pos01_dwarka_los_mm": 25.3
+    },
+    {
+      "epoch_index": 52,
+      "date": "2022-09-19",
+      "interval_precip_mm": 27.6,
+      "cumulative_precip_since_first_epoch_mm": 1292.7,
+      "neg01_bijwasan_los_mm": -56.9,
+      "pos01_dwarka_los_mm": 32.5
+    },
+    {
+      "epoch_index": 53,
+      "date": "2022-10-01",
+      "interval_precip_mm": 155.8,
+      "cumulative_precip_since_first_epoch_mm": 1448.5,
+      "neg01_bijwasan_los_mm": -64.0,
+      "pos01_dwarka_los_mm": 19.4
+    },
+    {
+      "epoch_index": 54,
+      "date": "2022-10-13",
+      "interval_precip_mm": 79.9,
+      "cumulative_precip_since_first_epoch_mm": 1528.4,
+      "neg01_bijwasan_los_mm": -70.4,
+      "pos01_dwarka_los_mm": 21.1
+    },
+    {
+      "epoch_index": 55,
+      "date": "2022-10-25",
+      "interval_precip_mm": 0.0,
+      "cumulative_precip_since_first_epoch_mm": 1528.4,
+      "neg01_bijwasan_los_mm": -62.4,
+      "pos01_dwarka_los_mm": 23.4
+    },
+    {
+      "epoch_index": 56,
+      "date": "2022-11-06",
+      "interval_precip_mm": 0.0,
+      "cumulative_precip_since_first_epoch_mm": 1528.4,
+      "neg01_bijwasan_los_mm": -66.7,
+      "pos01_dwarka_los_mm": 20.9
+    },
+    {
+      "epoch_index": 57,
+      "date": "2022-11-18",
+      "interval_precip_mm": 8.2,
+      "cumulative_precip_since_first_epoch_mm": 1536.6,
+      "neg01_bijwasan_los_mm": -68.7,
+      "pos01_dwarka_los_mm": 22.6
+    },
+    {
+      "epoch_index": 58,
+      "date": "2022-11-30",
+      "interval_precip_mm": 0.0,
+      "cumulative_precip_since_first_epoch_mm": 1536.6,
+      "neg01_bijwasan_los_mm": -62.9,
+      "pos01_dwarka_los_mm": 30.6
+    },
+    {
+      "epoch_index": 59,
+      "date": "2022-12-12",
+      "interval_precip_mm": 0.0,
+      "cumulative_precip_since_first_epoch_mm": 1536.6,
+      "neg01_bijwasan_los_mm": -72.6,
+      "pos01_dwarka_los_mm": 23.5
+    },
+    {
+      "epoch_index": 60,
+      "date": "2022-12-24",
+      "interval_precip_mm": 0.0,
+      "cumulative_precip_since_first_epoch_mm": 1536.6,
+      "neg01_bijwasan_los_mm": -76.7,
+      "pos01_dwarka_los_mm": 21.8
+    }
+  ],
+  "reference_well_summary": {
+    "well_count": 16,
+    "source": "CGWB via India NWIC NWDP",
+    "rising_water_table_wells": 12,
+    "deepening_water_table_wells": 4,
+    "median_depth_mbgl": 17.17,
+    "min_trend_mbgl_per_yr": -4.397,
+    "max_trend_mbgl_per_yr": 1.476,
+    "note": "Negative CGWB trend (m/yr) means shallower water table (water level rising); positive trend means deeper water table (depletion)."
+  },
+  "caveat": "Regional ERA5/Open-Meteo precipitation and CGWB groundwater depth summaries provide hydrological screening context only. Coincidence between monsoon rainfall and LOS time-series trajectories does not isolate aquifer compaction from building load or unmodeled tropospheric delay in single-track Sentinel-1 InSAR.",
+  "location": {
+    "name": "Delhi NCR B0 Study Center",
+    "latitude": 28.576448,
+    "longitude": 77.08428,
+    "source": "Open-Meteo Historical Weather API (Copernicus ERA5)",
+    "license": "CC-BY-4.0"
+  }
+}

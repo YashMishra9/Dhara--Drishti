@@ -14,14 +14,21 @@ from dhara_drishti.mapping import (
     HAS_MATPLOTLIB,
     HAS_PYPROJ,
     HAS_RASTERIO,
+    HYDROMET_CONTEXT_CAVEAT,
+    INFRA_PROXIMITY_CAVEAT,
     CGWBWellObservation,
+    CorridorPolyline,
+    HotspotFeatureSummary,
     MappingError,
+    aggregate_hydromet_context,
+    compute_infrastructure_proximity_screening,
     compute_pareto_frontier_ids,
     export_deformation_geotiffs,
     get_validation_disclaimer,
     normalize_eval_record,
     overlay_cgwb_groundwater,
     overlay_nisar_spatial_check,
+    point_to_segment_distance_m,
     read_geotiff_with_tags,
     render_city_deformation_figure,
     render_cost_quality_figure,
@@ -484,3 +491,83 @@ def test_select_nisar_subdataset_prefers_freq_a_unwrapped_and_rejects_unknown() 
 
     with pytest.raises(MappingError, match="Could not identify a NISAR unwrapped phase"):
         _select_nisar_subdataset(['HDF5:"sample.h5"://metadata/orbit'])
+
+
+def test_point_to_segment_distance_m_and_proximity_screening() -> None:
+    # Vertical north-south segment along 77.1000°E from 28.5000°N to 28.5200°N (~2.22 km)
+    on_line_m = point_to_segment_distance_m(77.1000, 28.5100, 77.1000, 28.5000, 77.1000, 28.5200)
+    assert on_line_m == pytest.approx(0.0, abs=1e-6)
+
+    # ~0.002° east of segment at 28.51°N is ~195 m (< 250 m buffer)
+    near_m = point_to_segment_distance_m(77.1020, 28.5100, 77.1000, 28.5000, 77.1000, 28.5200)
+    assert 180.0 < near_m < 215.0
+
+    corridors = [
+        CorridorPolyline(
+            corridor_id="metro-test",
+            name="Test Metro Corridor",
+            corridor_type="metro",
+            network="Delhi Metro",
+            segments_lonlat=(((77.1000, 28.5000), (77.1000, 28.5200)),),
+        ),
+        CorridorPolyline(
+            corridor_id="rail-far",
+            name="Far Trunk Rail",
+            corridor_type="rail",
+            network="IN-rails",
+            segments_lonlat=(((77.2500, 28.5000), (77.2500, 28.5200)),),
+        ),
+    ]
+    hotspots = [
+        HotspotFeatureSummary(
+            hotspot_id="NEG-01",
+            class_name="subsidence_los",
+            centroid_lonlat=(77.1020, 28.5100),
+            median_vel_mmyr=-35.5,
+            peak_vel_mmyr=-83.9,
+            area_km2=1.2,
+            boundary_lonlat=((77.1010, 28.5095), (77.1030, 28.5105)),
+        ),
+        HotspotFeatureSummary(
+            hotspot_id="POS-01",
+            class_name="uplift_los",
+            centroid_lonlat=(77.1800, 28.5100),
+            median_vel_mmyr=14.2,
+            peak_vel_mmyr=20.4,
+            area_km2=0.5,
+        ),
+    ]
+    res = compute_infrastructure_proximity_screening(
+        corridors, hotspots, buffer_thresholds_m=(250.0, 1000.0)
+    )
+    assert res["overlay_type"] == "X2_INFRA_PROXIMITY"
+    assert res["caveat"] == INFRA_PROXIMITY_CAVEAT
+    assert res["summary_counts_by_threshold_m"]["250"]["subsidence_los"] == 1
+    assert res["summary_counts_by_threshold_m"]["250"]["uplift_los"] == 0
+    neg_rec = next(h for h in res["hotspots"] if h["hotspot_id"] == "NEG-01")
+    assert neg_rec["nearest_corridor_id"] == "metro-test"
+    assert neg_rec["within_thresholds_m"]["250"] is True
+
+    with pytest.raises(MappingError, match="CorridorPolyline"):
+        compute_infrastructure_proximity_screening([], hotspots)
+    with pytest.raises(MappingError, match="positive distances"):
+        compute_infrastructure_proximity_screening(corridors, hotspots, buffer_thresholds_m=(0.0,))
+
+
+def test_aggregate_hydromet_context_and_validation() -> None:
+    dates = ["2021-01-03", "2021-01-15", "2021-07-10", "2021-07-11", "2021-10-20"]
+    precip = [0.0, 2.5, 42.0, 15.0, 1.0]
+    epochs = ["2021-01-03", "2021-07-20", "2021-11-01"]
+    cum_los = [0.0, -5.2, -7.8]
+
+    out = aggregate_hydromet_context(dates, precip, epochs, cum_los)
+    assert out["overlay_type"] == "X2_HYDROMET_CONTEXT"
+    assert out["total_precip_mm"] == pytest.approx(60.5, abs=1e-6)
+    assert out["epoch_aligned"][1]["interval_precip_mm"] == pytest.approx(59.5, abs=1e-6)
+    assert out["epoch_aligned"][2]["cumulative_precip_since_first_epoch_mm"] == pytest.approx(
+        60.5, abs=1e-6
+    )
+    assert out["caveat"] == HYDROMET_CONTEXT_CAVEAT
+
+    with pytest.raises(MappingError, match="Invalid precipitation"):
+        aggregate_hydromet_context(["2021-01-03"], [-1.0], ["2021-01-03"])

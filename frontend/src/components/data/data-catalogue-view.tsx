@@ -227,7 +227,15 @@ export function DataCatalogueView({
           <strong className="font-medium text-ink">
             DataMeet (CC-BY-SA-2.5-IN)
           </strong>
-          .
+          . Screening overlays cite{" "}
+          <strong className="font-medium text-ink">
+            OpenStreetMap (ODbL-1.0)
+          </strong>
+          ,{" "}
+          <strong className="font-medium text-ink">
+            Open-Meteo / ERA5 (CC-BY-4.0)
+          </strong>
+          , and <strong className="font-medium text-ink">CGWB / NWIC</strong>.
         </p>
       </section>
 

@@ -150,6 +150,18 @@
     {
       "title": "Experiments & Gate Verdicts JSON",
       "path": "/api/v1/experiments.json"
+    },
+    {
+      "title": "Delhi NCR Rail & Metro Proximity Screening (OSM ODbL-1.0 GeoJSON)",
+      "path": "/data/delhi_infra_proximity.geojson"
+    },
+    {
+      "title": "Delhi NCR 2021-2022 Rainfall & CGWB Context (Open-Meteo ERA5 CC-BY-4.0 JSON)",
+      "path": "/data/delhi_monsoon_hydromet.json"
+    },
+    {
+      "title": "Open Data Attribution & Licenses Manifest",
+      "path": "/data/attribution_licenses.json"
     }
   ]
 }

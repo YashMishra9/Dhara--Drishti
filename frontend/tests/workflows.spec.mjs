@@ -252,3 +252,32 @@ test("processing centre CLI planner and selection brief HTML export", async ({
     p.getByText("View chart data table (text alternative)").first(),
   ).toBeVisible();
 });
+
+test("X2 transit proximity toggle, hydromet screening context, and data attributions", async ({
+  page: p,
+}) => {
+  await p.goto("/dashboard");
+  const transitToggle = p.getByRole("button", {
+    name: /Metro & Rail Lines|Transit & Rail Proximity/,
+  });
+  await transitToggle.click();
+  await expect(transitToggle).toHaveAttribute("aria-pressed", "true");
+
+  const x2Summary = p.locator("details summary", {
+    hasText: /Rainfall, CGWB & Transit Screening Context/,
+  });
+  await expect(x2Summary).toBeVisible();
+  await x2Summary.click();
+  await expect(p.getByText(/1543\.5 mm/)).toBeVisible();
+  await expect(
+    p.getByText(/clipped OpenStreetMap rail & metro corridors/),
+  ).toBeVisible();
+
+  await p.goto("/data?mode=advanced");
+  await expect(
+    p.getByText(/Delhi NCR Rail & Metro Proximity Screening/),
+  ).toBeVisible();
+  await expect(
+    p.getByText(/Delhi NCR 2021-2022 Rainfall & CGWB Context/),
+  ).toBeVisible();
+});

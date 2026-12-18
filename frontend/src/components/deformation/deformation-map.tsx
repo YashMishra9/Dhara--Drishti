@@ -25,6 +25,7 @@ export interface DeformationLayerState {
   mask: boolean;
   districts: boolean;
   wards: boolean;
+  transitCorridors: boolean;
   hotspots: boolean;
   referencePoint: boolean;
   aoi: boolean;
@@ -149,6 +150,7 @@ function syncMapLayers(
   setVis("b0-mask-layer", layers.mask && isDelhi);
   setVis("districts-outline", layers.districts && isDelhi);
   setVis("wards-outline", layers.wards && isDelhi);
+  setVis("infra-corridors-layer", layers.transitCorridors && isDelhi);
   setVis("hotspots-fill", layers.hotspots && isDelhi);
   setVis("hotspots-outline", layers.hotspots && isDelhi);
   setVis("reference-point-layer", layers.referencePoint && isDelhi);
@@ -538,6 +540,10 @@ export function DeformationMap({
               type: "geojson",
               data: "/data/delhi_ncr_wards.geojson",
             },
+            "infra-corridors-src": {
+              type: "geojson",
+              data: "/data/delhi_infra_proximity.geojson",
+            },
             "selection-pin": {
               type: "geojson",
               data: { type: "FeatureCollection", features: [] },
@@ -641,6 +647,21 @@ export function DeformationMap({
                 "line-color": "#94a3b8",
                 "line-width": 0.75,
                 "line-opacity": 0.35,
+              },
+            },
+            {
+              id: "infra-corridors-layer",
+              type: "line",
+              source: "infra-corridors-src",
+              layout: {
+                visibility: "none",
+                "line-cap": "round",
+                "line-join": "round",
+              },
+              paint: {
+                "line-color": ["coalesce", ["get", "colour"], "#38bdf8"],
+                "line-width": 2.4,
+                "line-opacity": 0.9,
               },
             },
             {
@@ -816,6 +837,7 @@ export function DeformationMap({
           "hotspots-fill",
           "reference-point-layer",
           "literature-layer",
+          "infra-corridors-layer",
         ].filter((lid) => Boolean(map.getLayer(lid))),
       });
       if (hits.length > 0) return;
@@ -857,10 +879,36 @@ export function DeformationMap({
         .addTo(map);
     });
 
+    map.on("click", "infra-corridors-layer", (e) => {
+      if (map.getCanvas().dataset.tool) return;
+      const feature = e.features?.[0];
+      if (!feature) return;
+      const p = feature.properties;
+      new maplibregl.Popup({ offset: 12 })
+        .setLngLat(e.lngLat)
+        .setHTML(
+          `<div style="font-size:12px;max-width:280px;">
+            <div style="font-weight:700;color:var(--ink);margin-bottom:2px;">${p?.name ?? "Transit Corridor"}</div>
+            <div style="font-family:monospace;font-size:11px;color:var(--accent);margin-bottom:6px;">
+              ${p?.network ?? ""} · ${p?.corridor_type ?? "rail"} (${p?.length_km ?? "—"} km clipped)
+            </div>
+            <div style="display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-family:monospace;font-size:11px;color:var(--soft);">
+              <span>Nearest B0 hotspot:</span><span style="color:var(--ink);">${p?.nearest_hotspot_id ?? "None ≤1 km"} (${p?.min_hotspot_distance_m ?? "—"} m)</span>
+              <span>Neg-LOS ≤250 / 500 / 1000 m:</span><span style="color:var(--ink);">${p?.subsidence_within_250m ?? 0} / ${p?.subsidence_within_500m ?? 0} / ${p?.subsidence_within_1000m ?? 0}</span>
+            </div>
+            <div style="margin-top:6px;padding-top:5px;border-top:1px solid var(--edge);color:var(--muted);font-size:10px;line-height:1.35;">
+              Geographic proximity screening only (OpenStreetMap ODbL-1.0). Not a building or rail safety evaluation.
+            </div>
+          </div>`,
+        )
+        .addTo(map);
+    });
+
     for (const lid of [
       "hotspots-fill",
       "reference-point-layer",
       "literature-layer",
+      "infra-corridors-layer",
     ]) {
       map.on("mouseenter", lid, () => {
         map.getCanvas().style.cursor = "pointer";

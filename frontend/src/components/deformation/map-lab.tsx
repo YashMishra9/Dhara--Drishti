@@ -471,6 +471,8 @@ export function MapLab({
       ) as (keyof DeformationLayerState)[]) {
         if (k === "opacity") settings.opacity = v.layers.opacity;
         else if (typeof v.layers[k] === "boolean") settings[k] = v.layers[k];
+        else if (k === "transitCorridors" && v.layers[k] === undefined)
+          settings[k] = false;
         else throw Error();
       }
       if (

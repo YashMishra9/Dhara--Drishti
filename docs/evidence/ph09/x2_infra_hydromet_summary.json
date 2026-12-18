@@ -1,0 +1,1631 @@
+{
+  "generated_by": "scripts/build_x2_context.py",
+  "sources": {
+    "osm_planet_sparql": "https://qlever.dev/api/osm-planet",
+    "open_meteo_archive": "https://archive-api.open-meteo.com/v1/archive?latitude=28.55&longitude=77.06&start_date=2021-01-01&end_date=2022-12-31&daily=precipitation_sum&timezone=UTC",
+    "verified_hotspots": "frontend/public/data/delhi_b0_hotspots.geojson",
+    "verified_timeseries": "frontend/public/data/delhi_b0_timeseries.json",
+    "verified_cgwb": "frontend/public/data/cgwb.geojson"
+  },
+  "artifacts": {
+    "delhi_infra_proximity_geojson": {
+      "path": "frontend/public/data/delhi_infra_proximity.geojson",
+      "bytes": 163663,
+      "sha256": "113a92dac04f5e78cf86965d32f6f165c412ddf4513437ac56c4c38b3ff5c605"
+    },
+    "delhi_monsoon_hydromet_json": {
+      "path": "frontend/public/data/delhi_monsoon_hydromet.json",
+      "bytes": 19890,
+      "sha256": "67eb5646b5d62245df9bedf6d58405fc0dbc495a4ad13f1f956c16fb5e911b6f"
+    }
+  },
+  "proximity_screening": {
+    "overlay_type": "X2_INFRA_PROXIMITY",
+    "thresholds_m": [
+      250.0,
+      500.0,
+      1000.0
+    ],
+    "corridor_count": 27,
+    "hotspot_count": 49,
+    "summary_counts_by_threshold_m": {
+      "250": {
+        "total_hotspots": 7,
+        "subsidence_los": 4,
+        "uplift_los": 3
+      },
+      "500": {
+        "total_hotspots": 9,
+        "subsidence_los": 6,
+        "uplift_los": 3
+      },
+      "1000": {
+        "total_hotspots": 17,
+        "subsidence_los": 11,
+        "uplift_los": 6
+      }
+    },
+    "corridors": [
+      {
+        "corridor_id": "osm_rel_9202498",
+        "name": "Sarai Rohilla - Rewari railway",
+        "corridor_type": "rail",
+        "network": "Indian Railways",
+        "length_km": 154.4,
+        "min_hotspot_distance_m": 1.2,
+        "subsidence_hotspots_within_m": {
+          "250": 3,
+          "500": 4,
+          "1000": 4
+        },
+        "uplift_hotspots_within_m": {
+          "250": 1,
+          "500": 1,
+          "1000": 2
+        },
+        "nearby_hotspots": [
+          {
+            "hotspot_id": "NEG-18",
+            "class": "subsidence_los",
+            "distance_m": 1.2,
+            "median_vel_mmyr": -13.47,
+            "peak_vel_mmyr": -18.1
+          },
+          {
+            "hotspot_id": "NEG-11",
+            "class": "subsidence_los",
+            "distance_m": 4.5,
+            "median_vel_mmyr": -14.81,
+            "peak_vel_mmyr": -22.09
+          },
+          {
+            "hotspot_id": "POS-01",
+            "class": "uplift_los",
+            "distance_m": 133.6,
+            "median_vel_mmyr": 14.28,
+            "peak_vel_mmyr": 27.83
+          },
+          {
+            "hotspot_id": "NEG-04",
+            "class": "subsidence_los",
+            "distance_m": 186.9,
+            "median_vel_mmyr": -15.79,
+            "peak_vel_mmyr": -24.51
+          },
+          {
+            "hotspot_id": "NEG-16",
+            "class": "subsidence_los",
+            "distance_m": 282.4,
+            "median_vel_mmyr": -13.93,
+            "peak_vel_mmyr": -19.15
+          },
+          {
+            "hotspot_id": "POS-25",
+            "class": "uplift_los",
+            "distance_m": 736.5,
+            "median_vel_mmyr": 12.28,
+            "peak_vel_mmyr": 13.46
+          }
+        ]
+      },
+      {
+        "corridor_id": "osm_rel_8385429",
+        "name": "Magenta Line (Botanical Garden <-> Krishna Park Extension)",
+        "corridor_type": "metro",
+        "network": "Delhi Metro",
+        "length_km": 38.18,
+        "min_hotspot_distance_m": 2.4,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 1,
+          "1000": 1
+        },
+        "uplift_hotspots_within_m": {
+          "250": 3,
+          "500": 3,
+          "1000": 4
+        },
+        "nearby_hotspots": [
+          {
+            "hotspot_id": "POS-06",
+            "class": "uplift_los",
+            "distance_m": 2.4,
+            "median_vel_mmyr": 13.14,
+            "peak_vel_mmyr": 16.51
+          },
+          {
+            "hotspot_id": "POS-01",
+            "class": "uplift_los",
+            "distance_m": 10.6,
+            "median_vel_mmyr": 14.28,
+            "peak_vel_mmyr": 27.83
+          },
+          {
+            "hotspot_id": "POS-05",
+            "class": "uplift_los",
+            "distance_m": 148.1,
+            "median_vel_mmyr": 12.25,
+            "peak_vel_mmyr": 17.12
+          },
+          {
+            "hotspot_id": "NEG-14",
+            "class": "subsidence_los",
+            "distance_m": 281.5,
+            "median_vel_mmyr": -17.95,
+            "peak_vel_mmyr": -24.98
+          },
+          {
+            "hotspot_id": "POS-17",
+            "class": "uplift_los",
+            "distance_m": 855.7,
+            "median_vel_mmyr": 13.72,
+            "peak_vel_mmyr": 22.19
+          }
+        ]
+      },
+      {
+        "corridor_id": "osm_rel_2535798",
+        "name": "Airport Express Line (Dwarka Sector 25 <-> New Delhi Airport Express Terminal)",
+        "corridor_type": "metro",
+        "network": "Delhi Metro",
+        "length_km": 23.72,
+        "min_hotspot_distance_m": 48.3,
+        "subsidence_hotspots_within_m": {
+          "250": 1,
+          "500": 1,
+          "1000": 2
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": [
+          {
+            "hotspot_id": "NEG-24",
+            "class": "subsidence_los",
+            "distance_m": 48.3,
+            "median_vel_mmyr": -14.06,
+            "peak_vel_mmyr": -21.08
+          },
+          {
+            "hotspot_id": "NEG-10",
+            "class": "subsidence_los",
+            "distance_m": 764.0,
+            "median_vel_mmyr": -18.14,
+            "peak_vel_mmyr": -30.78
+          }
+        ]
+      },
+      {
+        "corridor_id": "osm_rel_8037669",
+        "name": "Blue Line (Dwarka Sector 21 <-> Noida Electronic City)",
+        "corridor_type": "metro",
+        "network": "Delhi Metro",
+        "length_km": 55.65,
+        "min_hotspot_distance_m": 330.7,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 1,
+          "1000": 2
+        },
+        "nearby_hotspots": [
+          {
+            "hotspot_id": "POS-01",
+            "class": "uplift_los",
+            "distance_m": 330.7,
+            "median_vel_mmyr": 14.28,
+            "peak_vel_mmyr": 27.83
+          },
+          {
+            "hotspot_id": "POS-15",
+            "class": "uplift_los",
+            "distance_m": 758.1,
+            "median_vel_mmyr": 12.35,
+            "peak_vel_mmyr": 17.53
+          }
+        ]
+      },
+      {
+        "corridor_id": "osm_rel_4481323",
+        "name": "Rapid MetroRail Gurgaon: S55 <-> Sikandarpur",
+        "corridor_type": "metro",
+        "network": "Rapid Metro Gurgaon",
+        "length_km": 19.51,
+        "min_hotspot_distance_m": 556.9,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 2
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": [
+          {
+            "hotspot_id": "NEG-07",
+            "class": "subsidence_los",
+            "distance_m": 556.9,
+            "median_vel_mmyr": -20.93,
+            "peak_vel_mmyr": -37.36
+          },
+          {
+            "hotspot_id": "NEG-01",
+            "class": "subsidence_los",
+            "distance_m": 700.7,
+            "median_vel_mmyr": -35.5,
+            "peak_vel_mmyr": -83.92
+          }
+        ]
+      },
+      {
+        "corridor_id": "osm_rel_8037712",
+        "name": "Yellow Line (Millennium City Centre <-> Samaypur Badli)",
+        "corridor_type": "metro",
+        "network": "Delhi Metro",
+        "length_km": 47.69,
+        "min_hotspot_distance_m": 602.6,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 1
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": [
+          {
+            "hotspot_id": "NEG-07",
+            "class": "subsidence_los",
+            "distance_m": 602.6,
+            "median_vel_mmyr": -20.93,
+            "peak_vel_mmyr": -37.36
+          }
+        ]
+      },
+      {
+        "corridor_id": "osm_rel_8242437",
+        "name": "Pink Line (Maujpur - Babarpur <-> Shiv Vihar)",
+        "corridor_type": "metro",
+        "network": "Delhi Metro",
+        "length_km": 71.35,
+        "min_hotspot_distance_m": 838.6,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 1
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": [
+          {
+            "hotspot_id": "NEG-05",
+            "class": "subsidence_los",
+            "distance_m": 838.6,
+            "median_vel_mmyr": -33.85,
+            "peak_vel_mmyr": -60.29
+          }
+        ]
+      },
+      {
+        "corridor_id": "osm_rel_11044790",
+        "name": "Agra-Delhi Chord",
+        "corridor_type": "rail",
+        "network": "Indian Railways",
+        "length_km": 137.51,
+        "min_hotspot_distance_m": 842.6,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 1
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": [
+          {
+            "hotspot_id": "NEG-23",
+            "class": "subsidence_los",
+            "distance_m": 842.6,
+            "median_vel_mmyr": -13.88,
+            "peak_vel_mmyr": -19.78
+          }
+        ]
+      },
+      {
+        "corridor_id": "osm_rel_5423932",
+        "name": "\"Golden Quadrilateral\" Mumbai-Delhi railway",
+        "corridor_type": "rail",
+        "network": "Indian Railways",
+        "length_km": 96.07,
+        "min_hotspot_distance_m": 852.0,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 1
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": [
+          {
+            "hotspot_id": "NEG-23",
+            "class": "subsidence_los",
+            "distance_m": 852.0,
+            "median_vel_mmyr": -13.88,
+            "peak_vel_mmyr": -19.78
+          }
+        ]
+      },
+      {
+        "corridor_id": "osm_rel_8037705",
+        "name": "Violet Line (Raja Nahar Singh <-> Kashmere Gate)",
+        "corridor_type": "metro",
+        "network": "Delhi Metro",
+        "length_km": 44.82,
+        "min_hotspot_distance_m": 1130.6,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_5628833",
+        "name": "Bathinda - Delhi railway",
+        "corridor_type": "rail",
+        "network": "Indian Railways",
+        "length_km": 114.36,
+        "min_hotspot_distance_m": 1130.7,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_7480554",
+        "name": "Delhi - Rohtak - Jhind railway",
+        "corridor_type": "rail",
+        "network": "Indian Railways",
+        "length_km": 86.93,
+        "min_hotspot_distance_m": 1130.7,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_14266336",
+        "name": "Anand Vihar - Tughlakabad railway",
+        "corridor_type": "rail",
+        "network": "Indian Railways",
+        "length_km": 28.74,
+        "min_hotspot_distance_m": 1265.4,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_9268569",
+        "name": "Aqua Line: Noida Sector 51 <-> Depot",
+        "corridor_type": "metro",
+        "network": "Noida Metro",
+        "length_km": 28.03,
+        "min_hotspot_distance_m": 1492.3,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_8037666",
+        "name": "Green Line (Inderlok <-> Brigadier Hoshiyar Singh)",
+        "corridor_type": "metro",
+        "network": "Delhi Metro",
+        "length_km": 24.83,
+        "min_hotspot_distance_m": 1512.3,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_2535795",
+        "name": "Blue Line (Yamuna Bank <-> Vaishali)",
+        "corridor_type": "metro",
+        "network": "Delhi Metro",
+        "length_km": 8.2,
+        "min_hotspot_distance_m": 1909.6,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_3437696",
+        "name": "Howrah\u2013Delhi Main Line",
+        "corridor_type": "rail",
+        "network": "Indian Railways",
+        "length_km": 116.42,
+        "min_hotspot_distance_m": 2342.1,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_5374787",
+        "name": "Delhi - Moradabad Line",
+        "corridor_type": "rail",
+        "network": "Indian Railways",
+        "length_km": 44.7,
+        "min_hotspot_distance_m": 3145.2,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_8051592",
+        "name": "Grey Line (Dhansa Bus Stand <-> Dwarka)",
+        "corridor_type": "metro",
+        "network": "Delhi Metro",
+        "length_km": 4.87,
+        "min_hotspot_distance_m": 3471.0,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_447214",
+        "name": "Red Line (Rithala <-> Shaheed Sthal)",
+        "corridor_type": "metro",
+        "network": "Delhi Metro",
+        "length_km": 33.37,
+        "min_hotspot_distance_m": 4360.6,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_9202621",
+        "name": "Delhi\u2013Shamli\u2013Saharanpur line",
+        "corridor_type": "rail",
+        "network": "Indian Railways",
+        "length_km": 17.02,
+        "min_hotspot_distance_m": 4504.3,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_20300114",
+        "name": "Magenta Line (Majlis Park <-> Deepali Chowk)",
+        "corridor_type": "metro",
+        "network": "Delhi Metro",
+        "length_km": 9.26,
+        "min_hotspot_distance_m": 4701.4,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_11064820",
+        "name": "Delhi - Ghaziabad Line",
+        "corridor_type": "rail",
+        "network": "Indian Railways",
+        "length_km": 42.45,
+        "min_hotspot_distance_m": 5028.0,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_8037675",
+        "name": "Green Line (Ashok Park Main <-> Kirti Nagar)",
+        "corridor_type": "metro",
+        "network": "Delhi Metro",
+        "length_km": 3.03,
+        "min_hotspot_distance_m": 8168.0,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_3434647",
+        "name": "Delhi - Kalka Line",
+        "corridor_type": "rail",
+        "network": "IN-rails",
+        "length_km": 36.67,
+        "min_hotspot_distance_m": 8407.4,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_9202497",
+        "name": "Rohtak - Rewari railway",
+        "corridor_type": "rail",
+        "network": "Indian Railways",
+        "length_km": 67.38,
+        "min_hotspot_distance_m": 11621.8,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      },
+      {
+        "corridor_id": "osm_rel_7464522",
+        "name": "Rewari - Hisar railway",
+        "corridor_type": "rail",
+        "network": "Indian Railways",
+        "length_km": 13.84,
+        "min_hotspot_distance_m": 19814.1,
+        "subsidence_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "uplift_hotspots_within_m": {
+          "250": 0,
+          "500": 0,
+          "1000": 0
+        },
+        "nearby_hotspots": []
+      }
+    ],
+    "hotspots": [
+      {
+        "hotspot_id": "NEG-18",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -13.47,
+        "peak_vel_mmyr": -18.1,
+        "area_km2": 0.0465,
+        "nearest_corridor_id": "osm_rel_9202498",
+        "nearest_corridor_name": "Sarai Rohilla - Rewari railway",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 1.2,
+        "centroid_distance_m": 218.6,
+        "within_thresholds_m": {
+          "250": true,
+          "500": true,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "POS-06",
+        "class": "uplift_los",
+        "median_vel_mmyr": 13.14,
+        "peak_vel_mmyr": 16.51,
+        "area_km2": 0.1738,
+        "nearest_corridor_id": "osm_rel_8385429",
+        "nearest_corridor_name": "Magenta Line (Botanical Garden <-> Krishna Park Extension)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 2.4,
+        "centroid_distance_m": 391.3,
+        "within_thresholds_m": {
+          "250": true,
+          "500": true,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "NEG-11",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -14.81,
+        "peak_vel_mmyr": -22.09,
+        "area_km2": 0.1079,
+        "nearest_corridor_id": "osm_rel_9202498",
+        "nearest_corridor_name": "Sarai Rohilla - Rewari railway",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 4.5,
+        "centroid_distance_m": 232.4,
+        "within_thresholds_m": {
+          "250": true,
+          "500": true,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "POS-01",
+        "class": "uplift_los",
+        "median_vel_mmyr": 14.28,
+        "peak_vel_mmyr": 27.83,
+        "area_km2": 3.7479,
+        "nearest_corridor_id": "osm_rel_8385429",
+        "nearest_corridor_name": "Magenta Line (Botanical Garden <-> Krishna Park Extension)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 10.6,
+        "centroid_distance_m": 509.0,
+        "within_thresholds_m": {
+          "250": true,
+          "500": true,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "NEG-24",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -14.06,
+        "peak_vel_mmyr": -21.08,
+        "area_km2": 0.0375,
+        "nearest_corridor_id": "osm_rel_2535798",
+        "nearest_corridor_name": "Airport Express Line (Dwarka Sector 25 <-> New Delhi Airport Express Terminal)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 48.3,
+        "centroid_distance_m": 183.6,
+        "within_thresholds_m": {
+          "250": true,
+          "500": true,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "POS-05",
+        "class": "uplift_los",
+        "median_vel_mmyr": 12.25,
+        "peak_vel_mmyr": 17.12,
+        "area_km2": 0.1798,
+        "nearest_corridor_id": "osm_rel_8385429",
+        "nearest_corridor_name": "Magenta Line (Botanical Garden <-> Krishna Park Extension)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 148.1,
+        "centroid_distance_m": 471.9,
+        "within_thresholds_m": {
+          "250": true,
+          "500": true,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "NEG-04",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -15.79,
+        "peak_vel_mmyr": -24.51,
+        "area_km2": 0.2667,
+        "nearest_corridor_id": "osm_rel_9202498",
+        "nearest_corridor_name": "Sarai Rohilla - Rewari railway",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 186.9,
+        "centroid_distance_m": 539.7,
+        "within_thresholds_m": {
+          "250": true,
+          "500": true,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "NEG-14",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -17.95,
+        "peak_vel_mmyr": -24.98,
+        "area_km2": 0.0525,
+        "nearest_corridor_id": "osm_rel_8385429",
+        "nearest_corridor_name": "Magenta Line (Botanical Garden <-> Krishna Park Extension)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 281.5,
+        "centroid_distance_m": 418.1,
+        "within_thresholds_m": {
+          "250": false,
+          "500": true,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "NEG-16",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -13.93,
+        "peak_vel_mmyr": -19.15,
+        "area_km2": 0.048,
+        "nearest_corridor_id": "osm_rel_9202498",
+        "nearest_corridor_name": "Sarai Rohilla - Rewari railway",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 282.4,
+        "centroid_distance_m": 402.6,
+        "within_thresholds_m": {
+          "250": false,
+          "500": true,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "NEG-07",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -20.93,
+        "peak_vel_mmyr": -37.36,
+        "area_km2": 0.1738,
+        "nearest_corridor_id": "osm_rel_4481323",
+        "nearest_corridor_name": "Rapid MetroRail Gurgaon: S55 <-> Sikandarpur",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 556.9,
+        "centroid_distance_m": 850.3,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "NEG-01",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -35.5,
+        "peak_vel_mmyr": -83.92,
+        "area_km2": 2.8398,
+        "nearest_corridor_id": "osm_rel_4481323",
+        "nearest_corridor_name": "Rapid MetroRail Gurgaon: S55 <-> Sikandarpur",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 700.7,
+        "centroid_distance_m": 2460.7,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "POS-25",
+        "class": "uplift_los",
+        "median_vel_mmyr": 12.28,
+        "peak_vel_mmyr": 13.46,
+        "area_km2": 0.0375,
+        "nearest_corridor_id": "osm_rel_9202498",
+        "nearest_corridor_name": "Sarai Rohilla - Rewari railway",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 736.5,
+        "centroid_distance_m": 855.8,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "POS-15",
+        "class": "uplift_los",
+        "median_vel_mmyr": 12.35,
+        "peak_vel_mmyr": 17.53,
+        "area_km2": 0.0629,
+        "nearest_corridor_id": "osm_rel_8037669",
+        "nearest_corridor_name": "Blue Line (Dwarka Sector 21 <-> Noida Electronic City)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 758.1,
+        "centroid_distance_m": 1068.4,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "NEG-10",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -18.14,
+        "peak_vel_mmyr": -30.78,
+        "area_km2": 0.1169,
+        "nearest_corridor_id": "osm_rel_2535798",
+        "nearest_corridor_name": "Airport Express Line (Dwarka Sector 25 <-> New Delhi Airport Express Terminal)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 764.0,
+        "centroid_distance_m": 989.7,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "NEG-05",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -33.85,
+        "peak_vel_mmyr": -60.29,
+        "area_km2": 0.2038,
+        "nearest_corridor_id": "osm_rel_8242437",
+        "nearest_corridor_name": "Pink Line (Maujpur - Babarpur <-> Shiv Vihar)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 838.6,
+        "centroid_distance_m": 1184.5,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "NEG-23",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -13.88,
+        "peak_vel_mmyr": -19.78,
+        "area_km2": 0.039,
+        "nearest_corridor_id": "osm_rel_11044790",
+        "nearest_corridor_name": "Agra-Delhi Chord",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 842.6,
+        "centroid_distance_m": 1009.3,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "POS-17",
+        "class": "uplift_los",
+        "median_vel_mmyr": 13.72,
+        "peak_vel_mmyr": 22.19,
+        "area_km2": 0.0599,
+        "nearest_corridor_id": "osm_rel_8385429",
+        "nearest_corridor_name": "Magenta Line (Botanical Garden <-> Krishna Park Extension)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 855.7,
+        "centroid_distance_m": 1080.4,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": true
+        }
+      },
+      {
+        "hotspot_id": "NEG-15",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -13.56,
+        "peak_vel_mmyr": -23.7,
+        "area_km2": 0.048,
+        "nearest_corridor_id": "osm_rel_5628833",
+        "nearest_corridor_name": "Bathinda - Delhi railway",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 1130.7,
+        "centroid_distance_m": 1337.3,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "NEG-03",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -18.01,
+        "peak_vel_mmyr": -26.75,
+        "area_km2": 0.3012,
+        "nearest_corridor_id": "osm_rel_11044790",
+        "nearest_corridor_name": "Agra-Delhi Chord",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 1192.3,
+        "centroid_distance_m": 1586.2,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "NEG-09",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -14.69,
+        "peak_vel_mmyr": -23.96,
+        "area_km2": 0.1544,
+        "nearest_corridor_id": "osm_rel_11044790",
+        "nearest_corridor_name": "Agra-Delhi Chord",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 1409.7,
+        "centroid_distance_m": 1697.0,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "NEG-21",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -20.64,
+        "peak_vel_mmyr": -28.42,
+        "area_km2": 0.0405,
+        "nearest_corridor_id": "osm_rel_9268569",
+        "nearest_corridor_name": "Aqua Line: Noida Sector 51 <-> Depot",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 1492.3,
+        "centroid_distance_m": 1650.8,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "NEG-02",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -31.29,
+        "peak_vel_mmyr": -87.26,
+        "area_km2": 0.7418,
+        "nearest_corridor_id": "osm_rel_8037669",
+        "nearest_corridor_name": "Blue Line (Dwarka Sector 21 <-> Noida Electronic City)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 1990.7,
+        "centroid_distance_m": 2623.1,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "NEG-12",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -15.7,
+        "peak_vel_mmyr": -19.95,
+        "area_km2": 0.0689,
+        "nearest_corridor_id": "osm_rel_9202498",
+        "nearest_corridor_name": "Sarai Rohilla - Rewari railway",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 2242.8,
+        "centroid_distance_m": 2381.2,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "NEG-08",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -23.05,
+        "peak_vel_mmyr": -36.04,
+        "area_km2": 0.1633,
+        "nearest_corridor_id": "osm_rel_9202498",
+        "nearest_corridor_name": "Sarai Rohilla - Rewari railway",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 2413.1,
+        "centroid_distance_m": 2737.7,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "NEG-22",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -13.12,
+        "peak_vel_mmyr": -18.28,
+        "area_km2": 0.039,
+        "nearest_corridor_id": "osm_rel_5374787",
+        "nearest_corridor_name": "Delhi - Moradabad Line",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 3145.2,
+        "centroid_distance_m": 3315.4,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "NEG-19",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -15.52,
+        "peak_vel_mmyr": -24.37,
+        "area_km2": 0.045,
+        "nearest_corridor_id": "osm_rel_8037666",
+        "nearest_corridor_name": "Green Line (Inderlok <-> Brigadier Hoshiyar Singh)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 3199.8,
+        "centroid_distance_m": 3400.8,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "NEG-13",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -17.83,
+        "peak_vel_mmyr": -31.74,
+        "area_km2": 0.0599,
+        "nearest_corridor_id": "osm_rel_9202498",
+        "nearest_corridor_name": "Sarai Rohilla - Rewari railway",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 3273.0,
+        "centroid_distance_m": 3507.7,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-10",
+        "class": "uplift_los",
+        "median_vel_mmyr": 13.93,
+        "peak_vel_mmyr": 23.5,
+        "area_km2": 0.1064,
+        "nearest_corridor_id": "osm_rel_9268569",
+        "nearest_corridor_name": "Aqua Line: Noida Sector 51 <-> Depot",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 3273.7,
+        "centroid_distance_m": 3426.7,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-13",
+        "class": "uplift_los",
+        "median_vel_mmyr": 14.76,
+        "peak_vel_mmyr": 18.63,
+        "area_km2": 0.0689,
+        "nearest_corridor_id": "osm_rel_8037712",
+        "nearest_corridor_name": "Yellow Line (Millennium City Centre <-> Samaypur Badli)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 3977.1,
+        "centroid_distance_m": 4267.2,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-21",
+        "class": "uplift_los",
+        "median_vel_mmyr": 13.25,
+        "peak_vel_mmyr": 16.86,
+        "area_km2": 0.045,
+        "nearest_corridor_id": "osm_rel_9202621",
+        "nearest_corridor_name": "Delhi\u2013Shamli\u2013Saharanpur line",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 4504.3,
+        "centroid_distance_m": 4657.7,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-09",
+        "class": "uplift_los",
+        "median_vel_mmyr": 15.47,
+        "peak_vel_mmyr": 22.04,
+        "area_km2": 0.1184,
+        "nearest_corridor_id": "osm_rel_8051592",
+        "nearest_corridor_name": "Grey Line (Dhansa Bus Stand <-> Dwarka)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 5833.5,
+        "centroid_distance_m": 6056.9,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "NEG-06",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -20.18,
+        "peak_vel_mmyr": -35.64,
+        "area_km2": 0.1783,
+        "nearest_corridor_id": "osm_rel_9202498",
+        "nearest_corridor_name": "Sarai Rohilla - Rewari railway",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 5937.1,
+        "centroid_distance_m": 6409.7,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-12",
+        "class": "uplift_los",
+        "median_vel_mmyr": 13.71,
+        "peak_vel_mmyr": 22.85,
+        "area_km2": 0.0899,
+        "nearest_corridor_id": "osm_rel_9268569",
+        "nearest_corridor_name": "Aqua Line: Noida Sector 51 <-> Depot",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 6696.1,
+        "centroid_distance_m": 6963.1,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-23",
+        "class": "uplift_los",
+        "median_vel_mmyr": 15.61,
+        "peak_vel_mmyr": 21.14,
+        "area_km2": 0.042,
+        "nearest_corridor_id": "osm_rel_8037705",
+        "nearest_corridor_name": "Violet Line (Raja Nahar Singh <-> Kashmere Gate)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 6828.9,
+        "centroid_distance_m": 6992.4,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-16",
+        "class": "uplift_los",
+        "median_vel_mmyr": 13.37,
+        "peak_vel_mmyr": 19.62,
+        "area_km2": 0.0614,
+        "nearest_corridor_id": "osm_rel_8051592",
+        "nearest_corridor_name": "Grey Line (Dhansa Bus Stand <-> Dwarka)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 7227.5,
+        "centroid_distance_m": 7384.1,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-07",
+        "class": "uplift_los",
+        "median_vel_mmyr": 15.73,
+        "peak_vel_mmyr": 22.0,
+        "area_km2": 0.1708,
+        "nearest_corridor_id": "osm_rel_447214",
+        "nearest_corridor_name": "Red Line (Rithala <-> Shaheed Sthal)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 7844.8,
+        "centroid_distance_m": 8120.3,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-03",
+        "class": "uplift_los",
+        "median_vel_mmyr": 18.8,
+        "peak_vel_mmyr": 22.7,
+        "area_km2": 0.3492,
+        "nearest_corridor_id": "osm_rel_9202498",
+        "nearest_corridor_name": "Sarai Rohilla - Rewari railway",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 8193.4,
+        "centroid_distance_m": 8765.9,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "NEG-20",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -13.65,
+        "peak_vel_mmyr": -21.19,
+        "area_km2": 0.0435,
+        "nearest_corridor_id": "osm_rel_4481323",
+        "nearest_corridor_name": "Rapid MetroRail Gurgaon: S55 <-> Sikandarpur",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 8247.8,
+        "centroid_distance_m": 8469.6,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-20",
+        "class": "uplift_los",
+        "median_vel_mmyr": 13.49,
+        "peak_vel_mmyr": 17.77,
+        "area_km2": 0.0554,
+        "nearest_corridor_id": "osm_rel_4481323",
+        "nearest_corridor_name": "Rapid MetroRail Gurgaon: S55 <-> Sikandarpur",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 8987.7,
+        "centroid_distance_m": 9186.4,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-02",
+        "class": "uplift_los",
+        "median_vel_mmyr": 16.71,
+        "peak_vel_mmyr": 22.68,
+        "area_km2": 0.4091,
+        "nearest_corridor_id": "osm_rel_9202498",
+        "nearest_corridor_name": "Sarai Rohilla - Rewari railway",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 9019.1,
+        "centroid_distance_m": 9391.1,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "NEG-17",
+        "class": "subsidence_los",
+        "median_vel_mmyr": -16.66,
+        "peak_vel_mmyr": -33.01,
+        "area_km2": 0.048,
+        "nearest_corridor_id": "osm_rel_9202498",
+        "nearest_corridor_name": "Sarai Rohilla - Rewari railway",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 9420.7,
+        "centroid_distance_m": 9538.2,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-19",
+        "class": "uplift_los",
+        "median_vel_mmyr": 12.85,
+        "peak_vel_mmyr": 20.23,
+        "area_km2": 0.0554,
+        "nearest_corridor_id": "osm_rel_8051592",
+        "nearest_corridor_name": "Grey Line (Dhansa Bus Stand <-> Dwarka)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 9859.6,
+        "centroid_distance_m": 10079.7,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-11",
+        "class": "uplift_los",
+        "median_vel_mmyr": 16.07,
+        "peak_vel_mmyr": 22.19,
+        "area_km2": 0.0914,
+        "nearest_corridor_id": "osm_rel_8051592",
+        "nearest_corridor_name": "Grey Line (Dhansa Bus Stand <-> Dwarka)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 9980.2,
+        "centroid_distance_m": 10219.1,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-14",
+        "class": "uplift_los",
+        "median_vel_mmyr": 14.58,
+        "peak_vel_mmyr": 21.7,
+        "area_km2": 0.0644,
+        "nearest_corridor_id": "osm_rel_9202498",
+        "nearest_corridor_name": "Sarai Rohilla - Rewari railway",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 10107.9,
+        "centroid_distance_m": 10419.5,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-08",
+        "class": "uplift_los",
+        "median_vel_mmyr": 14.82,
+        "peak_vel_mmyr": 20.55,
+        "area_km2": 0.1469,
+        "nearest_corridor_id": "osm_rel_8051592",
+        "nearest_corridor_name": "Grey Line (Dhansa Bus Stand <-> Dwarka)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 11315.5,
+        "centroid_distance_m": 11695.3,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-22",
+        "class": "uplift_los",
+        "median_vel_mmyr": 14.17,
+        "peak_vel_mmyr": 22.9,
+        "area_km2": 0.045,
+        "nearest_corridor_id": "osm_rel_9202497",
+        "nearest_corridor_name": "Rohtak - Rewari railway",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 11648.4,
+        "centroid_distance_m": 11739.7,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-18",
+        "class": "uplift_los",
+        "median_vel_mmyr": 13.67,
+        "peak_vel_mmyr": 19.18,
+        "area_km2": 0.0569,
+        "nearest_corridor_id": "osm_rel_8051592",
+        "nearest_corridor_name": "Grey Line (Dhansa Bus Stand <-> Dwarka)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 11739.5,
+        "centroid_distance_m": 11912.3,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-04",
+        "class": "uplift_los",
+        "median_vel_mmyr": 17.18,
+        "peak_vel_mmyr": 24.15,
+        "area_km2": 0.2473,
+        "nearest_corridor_id": "osm_rel_8051592",
+        "nearest_corridor_name": "Grey Line (Dhansa Bus Stand <-> Dwarka)",
+        "nearest_corridor_type": "metro",
+        "nearest_edge_distance_m": 12205.4,
+        "centroid_distance_m": 12637.2,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      },
+      {
+        "hotspot_id": "POS-24",
+        "class": "uplift_los",
+        "median_vel_mmyr": 19.84,
+        "peak_vel_mmyr": 26.72,
+        "area_km2": 0.0375,
+        "nearest_corridor_id": "osm_rel_9202497",
+        "nearest_corridor_name": "Rohtak - Rewari railway",
+        "nearest_corridor_type": "rail",
+        "nearest_edge_distance_m": 12425.0,
+        "centroid_distance_m": 12570.5,
+        "within_thresholds_m": {
+          "250": false,
+          "500": false,
+          "1000": false
+        }
+      }
+    ],
+    "caveat": "Geographic proximity screening only (WGS84 local tangent-plane distance between OpenStreetMap rail/metro corridors and derived B0 LOS hotspot outlines/centroids). Proximity does NOT establish structural distress, tunnel-induced settlement, or track/building safety."
+  },
+  "hydromet_summary": {
+    "start_date": "2021-01-01",
+    "end_date": "2022-12-31",
+    "day_count": 730,
+    "total_precip_mm": 1543.5,
+    "seasonal": [
+      {
+        "year": 2021,
+        "season": "monsoon_jjas",
+        "total_precip_mm": 590.6,
+        "days": 122,
+        "rainy_days_ge_1mm": 63
+      },
+      {
+        "year": 2021,
+        "season": "post_monsoon_on",
+        "total_precip_mm": 33.8,
+        "days": 61,
+        "rainy_days_ge_1mm": 4
+      },
+      {
+        "year": 2021,
+        "season": "pre_monsoon_mam",
+        "total_precip_mm": 140.7,
+        "days": 92,
+        "rainy_days_ge_1mm": 5
+      },
+      {
+        "year": 2021,
+        "season": "winter_djf",
+        "total_precip_mm": 49.5,
+        "days": 90,
+        "rainy_days_ge_1mm": 10
+      },
+      {
+        "year": 2022,
+        "season": "monsoon_jjas",
+        "total_precip_mm": 522.9,
+        "days": 122,
+        "rainy_days_ge_1mm": 56
+      },
+      {
+        "year": 2022,
+        "season": "post_monsoon_on",
+        "total_precip_mm": 88.1,
+        "days": 61,
+        "rainy_days_ge_1mm": 6
+      },
+      {
+        "year": 2022,
+        "season": "pre_monsoon_mam",
+        "total_precip_mm": 23.8,
+        "days": 92,
+        "rainy_days_ge_1mm": 2
+      },
+      {
+        "year": 2022,
+        "season": "winter_djf",
+        "total_precip_mm": 94.1,
+        "days": 90,
+        "rainy_days_ge_1mm": 10
+      }
+    ],
+    "reference_well_summary": {
+      "well_count": 16,
+      "source": "CGWB via India NWIC NWDP",
+      "rising_water_table_wells": 12,
+      "deepening_water_table_wells": 4,
+      "median_depth_mbgl": 17.17,
+      "min_trend_mbgl_per_yr": -4.397,
+      "max_trend_mbgl_per_yr": 1.476,
+      "note": "Negative CGWB trend (m/yr) means shallower water table (water level rising); positive trend means deeper water table (depletion)."
+    },
+    "caveat": "Regional ERA5/Open-Meteo precipitation and CGWB groundwater depth summaries provide hydrological screening context only. Coincidence between monsoon rainfall and LOS time-series trajectories does not isolate aquifer compaction from building load or unmodeled tropospheric delay in single-track Sentinel-1 InSAR."
+  }
+}

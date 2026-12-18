@@ -364,6 +364,22 @@ export function MapInfoDrawer({
               <LayerRow
                 label={
                   isAdvanced
+                    ? "Metro & Rail Corridors (OSM Screening)"
+                    : "Metro & Rail Lines (Context)"
+                }
+                note="Off default"
+                checked={layers.transitCorridors}
+                disabled={!isDelhi}
+                onToggle={() =>
+                  onChangeLayers((p) => ({
+                    ...p,
+                    transitCorridors: !p.transitCorridors,
+                  }))
+                }
+              />
+              <LayerRow
+                label={
+                  isAdvanced
                     ? "Derived LOS Hotspot Outlines"
                     : "Observed Hotspot Zones"
                 }
@@ -521,9 +537,12 @@ export function MapInfoDrawer({
             <CaveatBlock compact />
             <p className="text-[11px] leading-relaxed text-muted">
               Boundaries: geoBoundaries IND ADM2 (ODbL-1.0) &amp; DataMeet Delhi
-              Wards (CC-BY-SA-2.5-IN). Imagery: Copernicus Sentinel-1 (ESA).
-              Overlay uses <span className="font-mono">EPSG:4326</span>{" "}
-              nearest-neighbor resampling directly from{" "}
+              Wards (CC-BY-SA-2.5-IN). Transit &amp; rail corridors:
+              OpenStreetMap contributors via QLever (ODbL-1.0). Rainfall:
+              Open-Meteo / Copernicus ERA5 (CC-BY-4.0). Imagery: Copernicus
+              Sentinel-1 (ESA). Overlay uses{" "}
+              <span className="font-mono">EPSG:4326</span> nearest-neighbor
+              resampling directly from{" "}
               <span className="font-mono">velocity_los_mmyr.tif</span>.
             </p>
           </section>

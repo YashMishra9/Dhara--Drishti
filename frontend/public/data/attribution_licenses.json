@@ -32,6 +32,30 @@
       "license": "Copernicus DEM Licence (Free and Open Access)",
       "url": "https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model",
       "used_in": "ISCE2 topsStack topographic coregistration & MintPy DEM error modeling"
+    },
+    {
+      "id": "cgwb_nwic_nwdp",
+      "title": "Central Ground Water Board (CGWB) Monitoring Wells",
+      "provider": "Central Ground Water Board via India NWIC NWDP",
+      "license": "India National Water Informatics Centre Open Data Terms",
+      "url": "https://nwic.gov.in/",
+      "used_in": "cgwb.geojson (15 Delhi NCR manual-quarterly wells for X2 groundwater screening)"
+    },
+    {
+      "id": "openstreetmap_transit",
+      "title": "Delhi NCR Rail & Metro Corridors (OpenStreetMap)",
+      "provider": "OpenStreetMap Contributors via QLever OSM Planet",
+      "license": "Open Data Commons Open Database License 1.0 (ODbL-1.0)",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used_in": "delhi_infra_proximity.geojson (metro & trunk rail corridor proximity screening)"
+    },
+    {
+      "id": "open_meteo_era5",
+      "title": "Historical Daily Precipitation (2021-2022)",
+      "provider": "Open-Meteo Historical Weather API / Copernicus ERA5 Reanalysis",
+      "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "url": "https://open-meteo.com/en/docs/historical-weather-api",
+      "used_in": "delhi_monsoon_hydromet.json (monsoon JJAS vs dry-season context aligned to 61 SAR epochs)"
     }
   ]
 }

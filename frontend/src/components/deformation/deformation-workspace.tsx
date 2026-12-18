@@ -51,6 +51,7 @@ export function DeformationWorkspace({
     mask: false,
     districts: true,
     wards: false,
+    transitCorridors: false,
     hotspots: true,
     referencePoint: true,
     aoi: true,
@@ -84,6 +85,7 @@ export function DeformationWorkspace({
     if (layers.mask) enabled.push("Valid Quality Mask");
     if (layers.districts) enabled.push("NCR Districts");
     if (layers.wards) enabled.push("Delhi Wards");
+    if (layers.transitCorridors) enabled.push("Transit Corridors (Screening)");
     if (layers.hotspots) enabled.push("Hotspot Outlines");
     if (layers.literatureAnchors) enabled.push("Published Literature Pins");
     return enabled;
