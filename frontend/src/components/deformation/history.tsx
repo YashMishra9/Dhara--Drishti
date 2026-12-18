@@ -129,7 +129,7 @@ export function History({
       <div className="flex justify-between">
         <span>≤ −50 away</span>
         <span>0</span>
-        <span>+50 toward ≥</span>
+        <span>≥ +50 toward</span>
       </div>
       <div className="tool-row">
         <button

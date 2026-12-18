@@ -84,6 +84,8 @@ test("native measurements, mask bounds, compare, edit, draw, import, download, U
 test("history playback, swipe, reference series and clusters", async ({
   page: p,
 }) => {
+  await button(p, "Temporal Coherence (≤0.70–1)").click();
+  await expect(p.locator(".map-key")).toContainText("≤ 0.70 to 1.00");
   await open(p, "History");
   await expect(p.locator(".historical-grid")).toBeAttached();
   await p.getByLabel("Left date").selectOption("0");
@@ -98,6 +100,7 @@ test("history playback, swipe, reference series and clusters", async ({
   await shot(p, "history");
   await button(p, "Show annual layers").click();
   await expect(p.locator(".historical-grid")).toHaveCount(0);
+  await button(p, "B0 LOS Velocity").click();
   await open(p, "Clusters");
   await button(p, "Find clusters").click();
   await expect(p.getByLabel("Inspect cluster").locator("option")).toHaveCount(
@@ -120,6 +123,9 @@ test("map controls, context, seven widths, themes and missing tiles", async ({
     await base.selectOption(name);
     await p.waitForTimeout(process.env.PROD03_CAPTURE ? 2100 : 250);
     await expect(base).toHaveValue(name);
+    await expect(p.locator(".map-field")).not.toContainText("Dark Basemap");
+    await expect(p.locator(".map-field")).toContainText("WGS84");
+
     if (name === "Satellite") await shot(p, "satellite");
   }
   await button(p, "Rotate east").click();
@@ -144,6 +150,9 @@ test("map controls, context, seven widths, themes and missing tiles", async ({
           .locator(".lab-content")
           .evaluate((e) => e.scrollWidth - e.clientWidth),
       ).toBeLessThan(2);
+      const credit = await p.locator(".source-credit").boundingBox();
+      const xy = await p.getByLabel("Map coordinates").boundingBox();
+      expect(credit!.y).toBeGreaterThan(xy!.y + xy!.height);
       if (width === 390 && light) await shot(p, "mobile");
     }
   }
@@ -161,4 +170,40 @@ test("map controls, context, seven widths, themes and missing tiles", async ({
       .locator(".maplibregl-canvas")
       .click({ position: { x, y: x - 500 } });
   await expect(p.locator(".bins")).toBeVisible();
+});
+
+test.describe("touch mapping", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test("touch selection, masked data, comparison camera and guarded links", async ({
+    page: p,
+  }) => {
+    await p.locator(".lab-tools").getByText("Measure").tap();
+    await button(p, "Point").tap();
+    await p.locator(".maplibregl-canvas").tap({ position: { x: 147, y: 414 } });
+    await expect(p.locator(".report-title")).toBeVisible();
+    await field(p).fill("28.27,76.59");
+    await field(p).press("Enter");
+    await expect(p.locator(".report-title")).toContainText("Outside raster");
+    // Source mask at native row 50, column 50 is zero.
+    await field(p).fill("28.78085697,76.61473405");
+    await field(p).press("Enter");
+    await expect(p.locator(".report-title")).toContainText("NoData");
+    await button(p, "Clear").tap();
+    await open(p, "History");
+    await p.getByLabel("Left date").selectOption("3");
+    await p.getByLabel("Swipe boundary").fill("30");
+    await open(p, "Share");
+    await button(p, "Copy map link").tap();
+    const link = await p.getByLabel("Map link", { exact: true }).inputValue();
+    await p.goto(link);
+    await expect(p.getByLabel("Swipe boundary")).toHaveValue("30", {
+      timeout: 20000,
+    });
+    await expect(p.getByLabel("Left date")).toHaveValue("3");
+    await p.goto("/deformation?view=%7B%7D");
+    await expect(p.locator(".map-warning")).toContainText(
+      "Invalid shared view",
+      { timeout: 20000 },
+    );
+  });
 });

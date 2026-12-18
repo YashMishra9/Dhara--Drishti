@@ -54,7 +54,8 @@ test("native sample records match four source bands and published hotspot rule",
   expect(neg.mean).toBeCloseTo(-38.47, 2);
   const peak = await analyze(g, point(neg.center), tile);
   expect(peak.velocity?.mean).toBe(neg.peak);
-  console.log("Peak location", neg.center);
+  expect(neg.center[0]).toBeCloseTo(77.073168318, 6);
+  expect(neg.center[1]).toBeCloseTo(28.523099295, 6);
 });
 test("synthetic equal weighting, masking, holes, zero, outside and distribution", async () => {
   const local = {

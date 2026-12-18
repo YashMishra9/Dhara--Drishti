@@ -309,7 +309,7 @@ export function MapInfoDrawer({
               {isAdvanced && (
                 <>
                   <LayerRow
-                    label="Temporal Coherence (0–1)"
+                    label="Temporal Coherence (≤0.70–1)"
                     checked={layers.temporalCoherence}
                     disabled={!isDelhi}
                     onToggle={() =>
@@ -437,7 +437,7 @@ export function MapInfoDrawer({
 
           {isDelhi && (
             <section className="border-t border-ink/10 p-4">
-              <p className="kicker mb-2">Selected area</p>
+              <p className="kicker mb-2">Archived area</p>
               {area ? (
                 <>
                   <p className="font-medium text-sm mb-2">{area.title}</p>

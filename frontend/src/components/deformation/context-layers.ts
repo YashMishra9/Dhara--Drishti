@@ -225,7 +225,7 @@ export function initDrawing(map: MapView) {
     type: "line",
     source: "clusters",
     paint: {
-      "line-width": 3,
+      "line-width": ["case", ["==", ["get", "selected"], true], 5, 2],
       "line-color": ["case", ["<", ["get", "sign"], 0], "#ff9864", "#4bd5ff"],
     },
   });
@@ -258,6 +258,12 @@ export function initDrawing(map: MapView) {
     },
   });
 }
+export function mapPadding(map: MapView) {
+  const { clientWidth: w, clientHeight: h } = map.getCanvas();
+  return w > 690
+    ? { left: 360, right: 72, top: 32, bottom: 42 }
+    : { left: 24, right: 32, top: Math.floor(h * 0.57), bottom: 42 };
+}
 export function fit(map: MapView, coords: XY[]) {
   const x = coords.map((c) => c[0]),
     y = coords.map((c) => c[1]);
@@ -266,6 +272,6 @@ export function fit(map: MapView, coords: XY[]) {
       [Math.min(...x), Math.min(...y)],
       [Math.max(...x), Math.max(...y)],
     ],
-    { maxZoom: 14, padding: 32, duration: 0 },
+    { maxZoom: 14, padding: mapPadding(map), duration: 0 },
   );
 }

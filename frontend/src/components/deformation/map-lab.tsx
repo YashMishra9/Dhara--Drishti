@@ -33,6 +33,7 @@ import {
   geo,
   initDrawing,
   fit,
+  mapPadding,
   type Base,
   type Overlay,
 } from "./context-layers";
@@ -80,6 +81,8 @@ type Props = {
   layers: DeformationLayerState;
   setLayers: Dispatch<SetStateAction<DeformationLayerState>>;
   historyOn: boolean;
+  restoreArea: (id: string) => void;
+  setGraphite: (on: boolean) => void;
   setHistory: (on: boolean) => void;
 };
 export function MapLab({
@@ -90,6 +93,8 @@ export function MapLab({
   layers,
   setLayers,
   historyOn,
+  restoreArea,
+  setGraphite,
   setHistory,
 }: Props) {
   const { city, setCity } = useWorkspace(),
@@ -178,7 +183,7 @@ export function MapLab({
   function chooseGroup(c: Cluster, zoom = true) {
     focus(c);
     open("Clusters");
-    if (zoom) map.easeTo({ center: c.center, zoom: 14 });
+    if (zoom) fit(map, [c.center]);
   }
   function tab(next: Panel | null) {
     say("");
@@ -188,7 +193,8 @@ export function MapLab({
       edit([]);
       setVertex(null);
     }
-    if (next === "History" && grid) setHistory(true);
+    if (next === "History") setHistory(true);
+    if (next === "Measure" || next === "Clusters") setHistory(false);
   }
   function begin(t: Tool) {
     clear();
@@ -227,7 +233,8 @@ export function MapLab({
   }, [map]);
   useEffect(() => {
     context(map, base, flags, delhi);
-  }, [map, base, flags, delhi, layers.wards, layers.districts]);
+    setGraphite(base === "Graphite");
+  }, [map, base, flags, delhi, layers.wards, layers.districts, setGraphite]);
   useEffect(() => {
     const shapes: Feature[] = [];
     if (delhi) {
@@ -254,15 +261,19 @@ export function MapLab({
     geo(
       map,
       "clusters",
-      delhi
+      delhi && !frameOn
         ? groups.map((c) => ({
             type: "Feature",
             geometry: c.geometry,
-            properties: { id: c.id, sign: c.sign },
+            properties: {
+              id: c.id,
+              sign: c.sign,
+              selected: group?.id === c.id,
+            },
           }))
         : [],
     );
-  }, [map, delhi, groups]);
+  }, [map, delhi, groups, group, frameOn]);
   useEffect(() => {
     if (!delhi) {
       clear();
@@ -301,11 +312,11 @@ export function MapLab({
     });
     const hot = hits.find((f) => f.layer.id === "cluster-lines");
     const candidate = groups.find((c) => c.id === hot?.properties.id);
-    if (candidate) {
+    if (candidate && panel !== "Measure" && !frameOn) {
       chooseGroup(candidate, false);
       return;
     }
-    if (panel === "History") return;
+    if (frameOn) return;
     const hit = hits[0];
     if (
       delhi &&
@@ -325,11 +336,15 @@ export function MapLab({
       const source = hit.layer.id;
       inspect({
         type: "Feature",
-        geometry: hit.geometry,
+        geometry:
+          source === "wells"
+            ? point([hit.properties.longitude, hit.properties.latitude])
+            : hit.geometry,
         properties: {
           ...hit.properties,
           layer: source,
-          scope: "Rendered tile fragment",
+          scope:
+            source === "wells" ? "Archived well" : "Rendered tile fragment",
           attribution:
             source === "wells"
               ? "CGWB / NWIC NWDP"
@@ -370,6 +385,7 @@ export function MapLab({
         flags,
         layers,
         shape,
+        areaId: delhi ? area?.id : undefined,
         frame: frameOn ? frame : null,
       }),
     );
@@ -441,6 +457,7 @@ export function MapLab({
       change(v.base);
       toggle(v.flags);
       if (valid.cityId === "delhi_ncr") {
+        if (typeof v.areaId === "string") restoreArea(v.areaId);
         if (geometry) {
           measure(geometry);
           open("Measure");
@@ -452,6 +469,7 @@ export function MapLab({
         }
       }
       const id = requestAnimationFrame(() => {
+        if (f && valid.cityId === "delhi_ncr") setHistory(true);
         map.stop();
         map.jumpTo({
           center: v.center,
@@ -608,7 +626,10 @@ export function MapLab({
                   <button
                     disabled={!delhi}
                     onClick={() =>
-                      map.fitBounds(study, { padding: 30, duration: 0 })
+                      map.fitBounds(study, {
+                        padding: mapPadding(map),
+                        duration: 0,
+                      })
                     }
                   >
                     Fit dataset

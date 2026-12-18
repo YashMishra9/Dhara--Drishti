@@ -258,9 +258,9 @@ export function exportMap(
           dates[frame.index] +
           " · orange ≤ −50 / white 0 / blue ≥ +50"
         : layers.mask
-          ? "Quality mask · valid pixels"
+          ? "Quality mask · green = valid pixels"
           : layers.temporalCoherence
-            ? "Temporal coherence · 0 to 1"
+            ? "Temporal coherence · purple ≤ 0.70 to yellow 1.00"
             : layers.uncertainty
               ? "1σ uncertainty · mm/yr"
               : layers.velocity

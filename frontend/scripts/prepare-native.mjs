@@ -71,7 +71,11 @@ for (let top = 0; top < g.height; top += edge)
     for (let y = top; y < Math.min(top + edge, g.height); y++)
       for (let x = left; x < Math.min(left + edge, g.width); x++) {
         const idx = y * g.width + x;
-        if (m.values[idx] !== 1 || !Number.isFinite(v.values[idx])) continue;
+        // In this release every masked-out pixel is NoData. Reject a different validity contract.
+        if (m.values[idx] === 0 && !Number.isFinite(v.values[idx])) continue;
+        if (m.values[idx] !== 1 || !Number.isFinite(v.values[idx]))
+          throw Error("Inconsistent mask and velocity at index " + idx);
+
         data.writeUInt32LE((y - top) * edge + x - left, n);
         for (const [i, a] of [v, s, c].entries())
           data.writeFloatLE(a.values[idx], n + 4 + 4 * i);

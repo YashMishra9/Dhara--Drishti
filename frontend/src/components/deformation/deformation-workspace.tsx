@@ -125,6 +125,12 @@ export function DeformationWorkspace({
 
   return (
     <div className="flex flex-col">
+      <link
+        rel="preload"
+        as="fetch"
+        href="/data/delhi_b0_timeseries.json"
+        crossOrigin="anonymous"
+      />
       <div className="map-stage">
         <div className="min-w-0 map-host">
           <DeformationMap

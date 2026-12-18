@@ -1146,3 +1146,27 @@ body:has(.map-expanded) {
     height: clamp(560px, 76dvh, 740px);
   }
 }
+
+.source-credit {
+  position: static;
+  order: 2;
+  background: var(--panel);
+  padding: 3px 7px;
+}
+.city-note {
+  order: 3;
+}
+.map-key .tc-key {
+  height: 10px;
+  background: linear-gradient(90deg, #440154, #31688e, #35b779, #fde725);
+}
+.map-key .mask-key {
+  height: 10px;
+  background: #6ed491;
+}
+.map-warning {
+  z-index: 35;
+}
+.map-key button:focus-visible {
+  outline-offset: -3px;
+}

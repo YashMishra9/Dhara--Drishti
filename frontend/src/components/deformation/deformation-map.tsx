@@ -198,6 +198,20 @@ export function DeformationMap({
 }) {
   const [ready, loaded] = useState<maplibregl.Map | null>(null);
   const [historyOn, setHistory] = useState(false);
+  const [graphite, setGraphite] = useState(true);
+  useEffect(() => {
+    setHistory(false);
+  }, [
+    layers.mask,
+    layers.velocity,
+    layers.uncertainty,
+    layers.temporalCoherence,
+  ]);
+
+  const selectedAreaRef = useRef(selectedArea);
+  selectedAreaRef.current = selectedArea;
+  const [archiveReady, setArchiveReady] = useState(false);
+  const [restoreArea, setRestoreArea] = useState<string | null>(null);
   const [timeline, setTimeline] = useState<GridStatsDataset | null>(null);
   const [legend, setLegend] = useState("");
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -237,74 +251,159 @@ export function DeformationMap({
   const onSelectAreaRef = useRef(onSelectArea);
   onSelectAreaRef.current = onSelectArea;
 
+  function selectBlock(clickLon: number, clickLat: number) {
+    const grid = gridRef.current;
+    const ts = tsRef.current;
+    if (!grid || !onSelectAreaRef.current) return;
+
+    let bestCell: GridCellTuple | null = null;
+    // Limit point lookup to the published grid search radius, in metres.
+    let bestDistSq = grid.radius_hint_m ** 2;
+    for (const cell of grid.cells) {
+      const dLon =
+        (cell[0] - clickLon) * 111320 * Math.cos((clickLat * Math.PI) / 180);
+      const dLat = (cell[1] - clickLat) * 111320;
+      const d2 = dLon * dLon + dLat * dLat;
+      if (d2 < bestDistSq) {
+        bestDistSq = d2;
+        bestCell = cell;
+      }
+    }
+
+    if (!bestCell) {
+      onSelectAreaRef.current({
+        id: `EMPTY_${clickLat.toFixed(3)}_${clickLon.toFixed(3)}`,
+        title: `No measurement available (${clickLat.toFixed(4)}°N, ${clickLon.toFixed(4)}°E)`,
+        subtitle: "Outside the available grid or in a masked area.",
+        coverageNote: `No valid grid centre within ${grid.radius_hint_m} m of the selected location.`,
+        kind: "empty_nodata",
+        lon: clickLon,
+        lat: clickLat,
+        validPx: 0,
+        medianVelMmyr: null,
+        meanVelMmyr: null,
+        medianStdMmyr: null,
+      });
+      return;
+    }
+
+    const [
+      lon,
+      lat,
+      valid_px,
+      medVel,
+      meanVel,
+      p10,
+      p90,
+      peakNeg,
+      peakPos,
+      medStd,
+      medTcoh,
+      tclass,
+      seriesTenths,
+    ] = bestCell;
+    onSelectAreaRef.current({
+      id: `CELL_${lat.toFixed(4)}_${lon.toFixed(4)}`,
+      title: `Nearest grid summary (~700 m block · ${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E)`,
+      subtitle: `Spatial average over ${valid_px} valid B0 pixels (~700 m × 700 m window) — avoids single-pixel radar noise.`,
+      kind: "grid_cell",
+      lon,
+      lat,
+      validPx: valid_px,
+      medianVelMmyr: medVel,
+      meanVelMmyr: meanVel,
+      p10VelMmyr: p10,
+      p90VelMmyr: p90,
+      peakNegMmyr: peakNeg,
+      peakPosMmyr: peakPos,
+      medianStdMmyr: medStd,
+      medianTcoh: medTcoh,
+      trendClass: tclass,
+      dates: grid.dates,
+      bperp: ts?.bperp_m,
+      seriesMeanMm: seriesTenths.map((x) =>
+        Number((x * grid.series_scale).toFixed(1)),
+      ),
+    });
+  }
   const activeCity =
     cities.find((c) => c.cityId === selectedCityId) ?? cities[0];
 
   useEffect(() => {
-    let cancelled = false;
-    async function loadPhase2SpatialData() {
+    const controller = new AbortController();
+    setLookupFailed(false);
+    // Independent reads keep area inspection usable if a different archive stalls.
+    async function load<T>(path: string, apply: (value: T) => void) {
       try {
-        const [locRes, tsRes, gridRes] = await Promise.all([
-          fetch("/data/delhi_ncr_localities.json"),
-          fetch("/data/delhi_b0_timeseries.json"),
-          fetch("/data/delhi_b0_grid_stats.json"),
-        ]);
-        if (cancelled) return;
-        const [locJson, tsJson, gridJson] = await Promise.all([
-          locRes.ok
-            ? (locRes.json() as Promise<LocalityEntry[]>)
-            : Promise.resolve([]),
-          tsRes.ok
-            ? (tsRes.json() as Promise<TimeseriesDataset>)
-            : Promise.resolve(null),
-          gridRes.ok
-            ? (gridRes.json() as Promise<GridStatsDataset>)
-            : Promise.resolve(null),
-        ]);
-        if (cancelled) return;
-        setLookupFailed(!locRes.ok || !tsJson || !gridJson);
-        setLocalities(locJson);
-        tsRef.current = tsJson;
-        gridRef.current = gridJson;
-        setTimeline(gridJson);
-
-        if (tsJson?.hotspots?.["NEG-01"] && onSelectAreaRef.current) {
-          const hs = tsJson.hotspots["NEG-01"];
-          onSelectAreaRef.current({
-            id: "NEG-01",
-            title: "Kapashera–Bijwasan Corridor (Hotspot NEG-01)",
-            subtitle: `Derived 8-connected negative-LOS cluster · ${hs.valid_px.toLocaleString("en-US")} masked pixels`,
-            kind: "hotspot",
-            lon: hs.centroid?.[0] ?? 77.068,
-            lat: hs.centroid?.[1] ?? 28.526,
-            validPx: hs.valid_px,
-            medianVelMmyr: hs.median_vel_mmyr,
-            meanVelMmyr: hs.mean_vel_mmyr,
-            p10VelMmyr: hs.p10_vel_mmyr,
-            p90VelMmyr: hs.p90_vel_mmyr,
-            peakNegMmyr: hs.peak_neg_mmyr,
-            peakPosMmyr: hs.peak_pos_mmyr,
-            medianStdMmyr: hs.median_std_mmyr,
-            medianTcoh: hs.median_tcoh,
-            trendClass: hs.trend_class,
-            slope2021: hs.slope_2021_mmyr,
-            slope2022: hs.slope_2022_mmyr,
-            r2Linear: hs.r2_linear,
-            dates: tsJson.dates,
-            bperp: tsJson.bperp_m,
-            seriesMeanMm: hs.series_mean_mm,
-            seriesP25Mm: hs.series_p25_mm,
-            seriesP75Mm: hs.series_p75_mm,
-          });
-        }
+        const res = await fetch("/data/" + path + ".json", {
+          signal: controller.signal,
+        });
+        if (!res.ok) throw Error(path);
+        const value: T = await res.json();
+        if (!controller.signal.aborted) apply(value);
       } catch {
-        if (!cancelled) setLookupFailed(true);
+        if (!controller.signal.aborted) setLookupFailed(true);
       }
     }
-    loadPhase2SpatialData();
-    return () => {
-      cancelled = true;
-    };
+    void load<TimeseriesDataset>("delhi_b0_timeseries", (tsJson) => {
+      if (!tsJson?.hotspots?.["NEG-01"]) throw Error("Incomplete time series");
+      tsRef.current = tsJson;
+      setArchiveReady(true);
+      if (retry && selectedAreaRef.current) return;
+      if (tsJson?.hotspots?.["NEG-01"] && onSelectAreaRef.current) {
+        const hs = tsJson.hotspots["NEG-01"];
+        onSelectAreaRef.current({
+          id: "NEG-01",
+          title: "Kapashera–Bijwasan Corridor (Hotspot NEG-01)",
+          subtitle: `Derived 8-connected negative-LOS cluster · ${hs.valid_px.toLocaleString("en-US")} masked pixels`,
+          kind: "hotspot",
+          lon: hs.centroid?.[0] ?? 77.068,
+          lat: hs.centroid?.[1] ?? 28.526,
+          validPx: hs.valid_px,
+          medianVelMmyr: hs.median_vel_mmyr,
+          meanVelMmyr: hs.mean_vel_mmyr,
+          p10VelMmyr: hs.p10_vel_mmyr,
+          p90VelMmyr: hs.p90_vel_mmyr,
+          peakNegMmyr: hs.peak_neg_mmyr,
+          peakPosMmyr: hs.peak_pos_mmyr,
+          medianStdMmyr: hs.median_std_mmyr,
+          medianTcoh: hs.median_tcoh,
+          trendClass: hs.trend_class,
+          slope2021: hs.slope_2021_mmyr,
+          slope2022: hs.slope_2022_mmyr,
+          r2Linear: hs.r2_linear,
+          dates: tsJson.dates,
+          bperp: tsJson.bperp_m,
+          seriesMeanMm: hs.series_mean_mm,
+          seriesP25Mm: hs.series_p25_mm,
+          seriesP75Mm: hs.series_p75_mm,
+        });
+      }
+    });
+    void load<LocalityEntry[]>("delhi_ncr_localities", setLocalities);
+    void load<GridStatsDataset>("delhi_b0_grid_stats", (rawGrid) => {
+      const gridJson =
+        rawGrid?.dates?.length === 61 &&
+        rawGrid.series_scale === 0.1 &&
+        rawGrid.dates.every(
+          (v, i) => Date.parse(v) === Date.UTC(2021, 0, 3) + i * 12 * 86400000,
+        ) &&
+        rawGrid.cells?.length &&
+        rawGrid.cells.every(
+          (c) =>
+            Number.isFinite(c[0]) &&
+            Number.isFinite(c[1]) &&
+            c[12]?.length === 61 &&
+            c[12].every(Number.isFinite),
+        )
+          ? rawGrid
+          : null;
+
+      if (!gridJson) throw Error("Incomplete history");
+      gridRef.current = gridJson;
+      setTimeline(gridJson);
+    });
+    return () => controller.abort();
   }, [retry]);
 
   useEffect(() => {
@@ -623,7 +722,7 @@ export function DeformationMap({
       "bottom-left",
     );
 
-    map.on("load", () => {
+    map.once("style.load", () => {
       loaded(map);
       syncMapLayers(
         map,
@@ -721,81 +820,7 @@ export function DeformationMap({
       });
       if (hits.length > 0) return;
 
-      const grid = gridRef.current;
-      const ts = tsRef.current;
-      if (!grid || !onSelectAreaRef.current) return;
-
-      const clickLon = e.lngLat.lng;
-      const clickLat = e.lngLat.lat;
-      let bestCell: GridCellTuple | null = null;
-      // Limit point lookup to the published grid search radius, in metres.
-      let bestDistSq = grid.radius_hint_m ** 2;
-      for (const cell of grid.cells) {
-        const dLon =
-          (cell[0] - clickLon) * 111320 * Math.cos((clickLat * Math.PI) / 180);
-        const dLat = (cell[1] - clickLat) * 111320;
-        const d2 = dLon * dLon + dLat * dLat;
-        if (d2 < bestDistSq) {
-          bestDistSq = d2;
-          bestCell = cell;
-        }
-      }
-
-      if (!bestCell) {
-        onSelectAreaRef.current({
-          id: `EMPTY_${clickLat.toFixed(3)}_${clickLon.toFixed(3)}`,
-          title: `No measurement available (${clickLat.toFixed(4)}°N, ${clickLon.toFixed(4)}°E)`,
-          subtitle: "Outside the available grid or in a masked area.",
-          coverageNote: `No valid grid centre within ${grid.radius_hint_m} m of the selected location.`,
-          kind: "empty_nodata",
-          lon: clickLon,
-          lat: clickLat,
-          validPx: 0,
-          medianVelMmyr: null,
-          meanVelMmyr: null,
-          medianStdMmyr: null,
-        });
-        return;
-      }
-
-      const [
-        lon,
-        lat,
-        valid_px,
-        medVel,
-        meanVel,
-        p10,
-        p90,
-        peakNeg,
-        peakPos,
-        medStd,
-        medTcoh,
-        tclass,
-        seriesTenths,
-      ] = bestCell;
-      onSelectAreaRef.current({
-        id: `CELL_${lat.toFixed(4)}_${lon.toFixed(4)}`,
-        title: `Nearest grid summary (~700 m block · ${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E)`,
-        subtitle: `Spatial average over ${valid_px} valid B0 pixels (~700 m × 700 m window) — avoids single-pixel radar noise.`,
-        kind: "grid_cell",
-        lon,
-        lat,
-        validPx: valid_px,
-        medianVelMmyr: medVel,
-        meanVelMmyr: meanVel,
-        p10VelMmyr: p10,
-        p90VelMmyr: p90,
-        peakNegMmyr: peakNeg,
-        peakPosMmyr: peakPos,
-        medianStdMmyr: medStd,
-        medianTcoh: medTcoh,
-        trendClass: tclass,
-        dates: grid.dates,
-        bperp: ts?.bperp_m,
-        seriesMeanMm: seriesTenths.map((x) =>
-          Number((x * grid.series_scale).toFixed(1)),
-        ),
-      });
+      selectBlock(e.lngLat.wrap().lng, e.lngLat.lat);
     });
 
     map.on("click", "reference-point-layer", (e) => {
@@ -879,6 +904,7 @@ export function DeformationMap({
         historyOn && timeline
           ? {
               ...layers,
+              hotspots: false,
               velocity: false,
               uncertainty: false,
               mask: false,
@@ -915,7 +941,7 @@ export function DeformationMap({
         },
       ],
     });
-  }, [selectedArea, selectedCityId]);
+  }, [selectedArea, selectedCityId, ready]);
 
   const selectTimeseriesKey = (
     tsKey: string,
@@ -1026,6 +1052,33 @@ export function DeformationMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quickJumpRequest]);
 
+  useEffect(() => {
+    if (
+      !archiveReady ||
+      !timeline ||
+      !restoreArea ||
+      selectedCityId !== "delhi_ncr"
+    )
+      return;
+    const cell = timeline.cells.find(
+      ([lon, lat]) =>
+        restoreArea === "CELL_" + lat.toFixed(4) + "_" + lon.toFixed(4),
+    );
+    const ts = tsRef.current;
+    if (cell) selectBlock(cell[0], cell[1]);
+    else if (
+      ts &&
+      (restoreArea === "REF_POINT" ||
+        [ts.hotspots, ts.wards, ts.districts].some((group) =>
+          Object.prototype.hasOwnProperty.call(group, restoreArea),
+        ))
+    )
+      selectTimeseriesKey(restoreArea);
+    setRestoreArea(null);
+    // Only resolve known IDs against the local archive, never user-supplied values.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeline, restoreArea, selectedCityId, archiveReady]);
+
   const filteredLocalities = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return localities.slice(0, 8);
@@ -1068,7 +1121,7 @@ export function DeformationMap({
       )}
     >
       {selectedCityId !== "delhi_ncr" && (
-        <div className="flex items-center gap-2 border-b border-ink/[0.08] bg-panel px-5 py-2 text-xs text-soft">
+        <div className="city-note flex items-center gap-2 border-b border-ink/[0.08] bg-panel px-5 py-2 text-xs text-soft">
           <Info className="h-3.5 w-3.5 shrink-0 text-accent" />
           <span>
             <strong>{activeCity.name}:</strong> Processed velocity GeoTIFFs are
@@ -1080,7 +1133,9 @@ export function DeformationMap({
 
       {ready && (
         <MapLab
+          restoreArea={setRestoreArea}
           map={ready}
+          setGraphite={setGraphite}
           cities={cities}
           layers={layers}
           setLayers={setLayers}
@@ -1136,7 +1191,7 @@ export function DeformationMap({
             </button>
           </div>
         )}
-        {basemapFallback && (
+        {basemapFallback && graphite && (
           <p className="absolute bottom-36 left-3 bg-panel px-2 rounded text-xs">
             Basemap unavailable · Coordinate grid
           </p>
@@ -1321,7 +1376,12 @@ export function DeformationMap({
                       : "LOS velocity · mm/yr"}
               </b>
               {layers.mask || layers.temporalCoherence ? (
-                <span>{layers.mask ? "Valid pixels" : "0 – 1"}</span>
+                <>
+                  <div className={layers.mask ? "mask-key" : "tc-key"} />
+                  <span>
+                    {layers.mask ? "Green · valid" : "≤ 0.70 to 1.00"}
+                  </span>
+                </>
               ) : (
                 <>
                   <div>
@@ -1381,9 +1441,7 @@ export function DeformationMap({
             {`${activeCity.centerLatLon[0].toFixed(4)}°N, ${activeCity.centerLatLon[1].toFixed(4)}°E`}
           </span>
           <span className="hidden xl:inline text-muted">·</span>
-          <span className="hidden xl:inline text-muted">
-            {basemapFallback ? "Coord Grid" : "Dark Basemap"}
-          </span>
+          <span className="hidden xl:inline text-muted">WGS84</span>
         </div>
       </div>
     </div>

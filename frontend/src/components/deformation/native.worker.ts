@@ -1,12 +1,25 @@
 import { analyze, clusters, type Grid, type Shape } from "./spatial";
 import meta from "@/data/verified/delhi_b0_raster_meta.json";
+async function sha256(buf: ArrayBuffer) {
+  const digest = Array.from(
+    new Uint8Array(await crypto.subtle.digest("SHA-256", buf)),
+    (x) => x.toString(16).padStart(2, "0"),
+  ).join("");
+  return digest;
+}
 let grid: Grid | undefined;
 const cache = new Map<string, Float32Array>();
 async function fetchGrid() {
   if (grid) return grid;
   const res = await fetch("/native-b0/index.json");
   if (!res.ok) throw Error("Missing index");
-  const info: Grid = await res.json();
+  const bytes = await res.arrayBuffer();
+  if (
+    (await sha256(bytes)) !==
+    "c189d6cb6c2c4a0d48248376c1915c99c448b2a6ed3274002b4364539691b28c"
+  )
+    throw Error("Unverified tile index");
+  const info: Grid = JSON.parse(new TextDecoder().decode(bytes));
   if (info.hashes.join() !== meta.release_assets.map((a) => a.sha256).join())
     throw Error("Stale release");
   return (grid = info);
@@ -21,10 +34,7 @@ async function getTile(key: string) {
   });
   if (!res.ok) throw Error("Tile missing");
   const buf = await res.arrayBuffer();
-  const digest = Array.from(
-    new Uint8Array(await crypto.subtle.digest("SHA-256", buf)),
-    (x) => x.toString(16).padStart(2, "0"),
-  ).join("");
+  const digest = await sha256(buf);
   if (digest !== hash || buf.byteLength % 16)
     throw Error("Tile digest mismatch");
   const data = new Float32Array(buf);

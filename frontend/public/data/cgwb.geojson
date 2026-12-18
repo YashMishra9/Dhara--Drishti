@@ -20,7 +20,9 @@
         "observation_span": "2021-11-15..2022-11-15",
         "source_mode": "manual_quarterly",
         "city": "delhi_ncr",
-        "source": "CGWB via NWIC NWDP"
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.111111,
+        "latitude": 28.603333
       }
     },
     {
@@ -42,7 +44,9 @@
         "observation_span": "2021-01-15..2022-11-15",
         "source_mode": "manual_quarterly",
         "city": "delhi_ncr",
-        "source": "CGWB via NWIC NWDP"
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.009444,
+        "latitude": 28.546389
       }
     },
     {
@@ -64,7 +68,9 @@
         "observation_span": "2021-01-15..2022-11-15",
         "source_mode": "manual_quarterly",
         "city": "delhi_ncr",
-        "source": "CGWB via NWIC NWDP"
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.026111,
+        "latitude": 28.585556
       }
     },
     {
@@ -86,7 +92,9 @@
         "observation_span": "2021-01-15..2022-11-15",
         "source_mode": "manual_quarterly",
         "city": "delhi_ncr",
-        "source": "CGWB via NWIC NWDP"
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.053889,
+        "latitude": 28.566667
       }
     },
     {
@@ -108,7 +116,9 @@
         "observation_span": "2021-01-15..2022-11-15",
         "source_mode": "manual_quarterly",
         "city": "delhi_ncr",
-        "source": "CGWB via NWIC NWDP"
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.055,
+        "latitude": 28.600278
       }
     },
     {
@@ -130,7 +140,9 @@
         "observation_span": "2021-01-15..2022-11-15",
         "source_mode": "manual_quarterly",
         "city": "delhi_ncr",
-        "source": "CGWB via NWIC NWDP"
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.1275,
+        "latitude": 28.592222
       }
     },
     {
@@ -152,7 +164,9 @@
         "observation_span": "2021-01-15..2022-11-15",
         "source_mode": "manual_quarterly",
         "city": "delhi_ncr",
-        "source": "CGWB via NWIC NWDP"
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.111111,
+        "latitude": 28.618611
       }
     },
     {
@@ -174,7 +188,9 @@
         "observation_span": "2021-08-15..2022-11-15",
         "source_mode": "manual_quarterly",
         "city": "delhi_ncr",
-        "source": "CGWB via NWIC NWDP"
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.000556,
+        "latitude": 28.614722
       }
     },
     {
@@ -196,7 +212,9 @@
         "observation_span": "2021-01-15..2022-11-15",
         "source_mode": "manual_quarterly",
         "city": "delhi_ncr",
-        "source": "CGWB via NWIC NWDP"
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.107778,
+        "latitude": 28.578333
       }
     },
     {
@@ -218,7 +236,9 @@
         "observation_span": "2021-01-15..2022-11-15",
         "source_mode": "manual_quarterly",
         "city": "delhi_ncr",
-        "source": "CGWB via NWIC NWDP"
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.108056,
+        "latitude": 28.578611
       }
     },
     {
@@ -240,7 +260,9 @@
         "observation_span": "2021-08-15..2022-11-15",
         "source_mode": "manual_quarterly",
         "city": "ahmedabad",
-        "source": "CGWB via NWIC NWDP"
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 72.513611,
+        "latitude": 23.081111
       }
     },
     {
@@ -262,7 +284,9 @@
         "observation_span": "2021-01-15..2022-05-15",
         "source_mode": "manual_quarterly",
         "city": "ahmedabad",
-        "source": "CGWB via NWIC NWDP"
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 72.616389,
+        "latitude": 22.953611
       }
     },
     {
@@ -284,7 +308,9 @@
         "observation_span": "2021-01-15..2022-11-15",
         "source_mode": "manual_quarterly",
         "city": "kolkata",
-        "source": "CGWB via NWIC NWDP"
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 88.316667,
+        "latitude": 22.491667
       }
     },
     {
@@ -306,7 +332,9 @@
         "observation_span": "2021-01-15..2022-11-15",
         "source_mode": "manual_quarterly",
         "city": "kolkata",
-        "source": "CGWB via NWIC NWDP"
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 88.43,
+        "latitude": 22.6
       }
     },
     {
@@ -328,7 +356,9 @@
         "observation_span": "2021-01-15..2022-08-15",
         "source_mode": "manual_quarterly",
         "city": "kolkata",
-        "source": "CGWB via NWIC NWDP"
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 88.333333,
+        "latitude": 22.591667
       }
     },
     {
@@ -350,7 +380,9 @@
         "observation_span": "2021-01-15..2022-01-15",
         "source_mode": "manual_quarterly",
         "city": "kolkata",
-        "source": "CGWB via NWIC NWDP"
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 88.412778,
+        "latitude": 22.539167
       }
     }
   ]
