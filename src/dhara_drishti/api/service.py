@@ -53,7 +53,9 @@ def _build_histogram(vals: list[float], bins: int = 12) -> list[int]:
     if not vals:
         return [0] * bins
     lo, hi = min(vals), max(vals)
-    span = max(hi - lo, 1e-6)
+    if hi == lo:
+        return [len(vals)]
+    span = hi - lo
     counts = [0] * bins
     for val in vals:
         idx = min(bins - 1, max(0, int((val - lo) / span * bins)))
@@ -405,8 +407,9 @@ class DharaDataService:
                     "area_m2": 0.0,
                     "perimeter_km": 0.0,
                     "valid": 0,
-                    "total": 0,
-                    "coverage": None,
+                    "total": 1,
+                    "inside": 0,
+                    "coverage": 0.0,
                     "velocity": None,
                     "uncertainty": None,
                     "coherence": None,
@@ -424,6 +427,7 @@ class DharaDataService:
                     "perimeter_km": 0.0,
                     "valid": 0,
                     "total": 1,
+                    "inside": 1,
                     "coverage": 0.0,
                     "velocity": None,
                     "uncertainty": None,
@@ -438,6 +442,7 @@ class DharaDataService:
                 "perimeter_km": 0.0,
                 "valid": 1,
                 "total": 1,
+                "inside": 1,
                 "coverage": 100.0,
                 "velocity": {
                     "mean": vel,
@@ -517,6 +522,7 @@ class DharaDataService:
                 "perimeter_km": perim_km,
                 "valid": 0,
                 "total": 0,
+                "inside": 0,
                 "coverage": None,
                 "velocity": None,
                 "uncertainty": None,
@@ -531,6 +537,7 @@ class DharaDataService:
                 "perimeter_km": perim_km,
                 "valid": 0,
                 "total": total,
+                "inside": in_raster_total,
                 "coverage": 0.0,
                 "velocity": None,
                 "uncertainty": None,
@@ -547,6 +554,7 @@ class DharaDataService:
                 "perimeter_km": perim_km,
                 "valid": 0,
                 "total": total,
+                "inside": in_raster_total,
                 "coverage": coverage,
                 "velocity": None,
                 "uncertainty": None,
@@ -564,6 +572,7 @@ class DharaDataService:
             "perimeter_km": perim_km,
             "valid": len(vel_sorted),
             "total": total,
+            "inside": in_raster_total,
             "coverage": coverage,
             "velocity": {
                 "mean": mean_v,
@@ -575,7 +584,7 @@ class DharaDataService:
                 "p10": _quantile_linear(vel_sorted, 0.10),
                 "p90": _quantile_linear(vel_sorted, 0.90),
                 "p95": _quantile_linear(vel_sorted, 0.95),
-                "histogram": _build_histogram(vel_sorted, 12),
+                "histogram": _build_histogram(vel_sorted, 10),
             },
             "uncertainty": statistics.median(unc_vals) if unc_vals else None,
             "coherence": statistics.median(coh_vals) if coh_vals else None,

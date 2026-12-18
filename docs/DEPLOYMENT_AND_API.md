@@ -66,8 +66,8 @@
 
 ## 4. Recovery, Rollback, Cache Invalidation & Backup Restore Drill
 
-1. **Native Tile Cache Invalidation:** Run `node frontend/scripts/prepare-native.mjs` inside `frontend/`. The script deletes stale `public/native-b0/index.json` first and re-verifies all four GeoTIFFs from GitHub Release `ph04-b0-delhi-v1` against `src/data/verified/delhi_b0_raster_meta.json` SHA-256 checksums before emitting content-addressed `.bin` tiles.
-2. **Deliverables Parity Check:** Run `sha256sum -c frontend/public/downloads/SHA256SUMS_deliverables.txt` (or `pytest tests/test_deliverables_integrity.py`) after any release edit; reject mismatches immediately.
+1. **Native Tile Cache Invalidation:** Run `node scripts/prepare-native.mjs` inside `frontend/`. The script deletes stale `public/native-b0/index.json` first and re-verifies all four GeoTIFFs from GitHub Release `ph04-b0-delhi-v1` against `src/data/verified/delhi_b0_raster_meta.json` SHA-256 checksums before emitting content-addressed `.bin` tiles.
+2. **Deliverables Parity Check:** Run `(cd frontend/public/downloads && sha256sum -c SHA256SUMS_deliverables.txt)` (or `pytest tests/test_deliverables_integrity.py`) after any release edit; reject mismatches immediately.
 3. **Deployment Rollback:** Redeploy the previous tagged Git revision (`git checkout <tag>`) on Vercel or re-tag the immutable Docker digest (`docker run ... dhara-drishti-api:<prev_sha>`). Static frontend artifacts and JSON API payloads carry explicit `run_id` and SHA-256 digests so client caches self-separate across builds.
 4. **Processing Job Recovery / Restore:** Jobs isolate telemetry under `<jobs_root>/<job_id>/` (`run_config.json`, `input_manifest.json`, `stage_events.jsonl`, `hardware_env.json`, `run_summary.json`). Preserve `<jobs_root>` on periodic snapshots; `POST /api/v1/jobs/{id}/resume` checks `config_hash` parity before relaunch.
 
@@ -110,3 +110,9 @@ Measured against local production `next start` (`chromium_swiftshader_win32`, `2
 The Docker build needs npm and GitHub Releases access to prepare the same native index as the frontend. The API verifies its pinned digest and checks individual tile hashes on first read. A configured remote native query fails visibly if the API returns only block aggregates or a listed tile is unavailable. The standalone viewer still uses the verified browser worker.
 
 PostGIS stores spatial audit records on cache misses. It does not replace the file-backed scientific catalogue or the jobs registry. A local PostgreSQL 16 / PostGIS 3.7 restart retained both test records (EPSG:4326). The deployed Vercel frontend alone does not expose the FastAPI service. Configure NEXT_PUBLIC_DHARA_API_URL at frontend build time only after verifying a separate API origin and allowing the viewer origin in DHARA_CORS_ORIGINS.
+
+### Release recovery check
+
+The [Linux recovery drill](../.github/workflows/api-recovery.yml) builds the PR and base API images in isolation, writes a real audit record, restarts PostGIS, restores a custom-format pg_dump into a separate database and runs the previous API image against that restore. Only the disposable CI project is torn down. For an operator restore, pause writes, take a jobs volume snapshot alongside the database dump, restrict access to both and compare the restored rows before changing any connection string. Verify the previous image with its matching viewer bundle and cache namespace. Keep the original database for rollback.
+
+Native map and API region summaries use Turf's 6,371,008.8 m mean radius for spherical area and distance and ten equal-width histogram bins (one for a constant field). The native UTM projection and scientific outputs are unchanged.

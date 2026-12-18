@@ -1,0 +1,69 @@
+name: API recovery drill
+on:
+  pull_request:
+    paths:
+      - "src/dhara_drishti/api/**"
+      - "Dockerfile.api"
+      - "docker-compose.yml"
+      - "docker/postgres/**"
+      - ".github/workflows/api-recovery.yml"
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Build clean candidate and base revision images
+        run: |
+          docker build -f Dockerfile.api -t candidate .
+          mkdir "$RUNNER_TEMP/base"
+          git archive HEAD^1 | tar -x -C "$RUNNER_TEMP/base"
+          cd "$RUNNER_TEMP/base"
+          docker build -f Dockerfile.api -t previous .
+      - name: Exercise API, restart, logical restore and image rollback
+        shell: bash
+        run: |
+          set -euo pipefail
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          export DHARA_DATABASE_URL="postgresql://dhara:$POSTGRES_PASSWORD@postgis/dhara_drishti"
+          compose() { docker compose -p drill --profile db "$@"; }
+          trap 'docker rm -f viewer 2>/dev/null || true; compose down -v' EXIT
+          compose up -d postgis
+          sql() { compose exec -T postgis psql -U dhara -d "$1" -At -v ON_ERROR_STOP=1 -c "$2"; }
+          ready() {
+            for i in {1..45}; do
+              if sql dhara_drishti 'select count(*) from dhara_area_queries' >/dev/null 2>&1; then return; fi
+              sleep 1
+            done
+            return 1
+          }
+          ready
+          serve() {
+            docker run -d --name viewer --network drill_default -p 127.0.0.1:8000:8000 -e DHARA_DATABASE_URL "$1"
+            curl -fsS --retry 20 --retry-delay 1 --retry-all-errors localhost:8000/api/v1/health | jq -e '.native_valid_pixels == 934462'
+          }
+          point() {
+            curl -fsS localhost:8000/api/v1/area-analysis -H 'Content-Type: application/json' -d '{"geometry":{"type":"Point","coordinates":[77.07316832,28.52309929]}}' |
+              jq -e '.velocity.mean == -83.9215087890625 and .valid == 1'
+          }
+          serve candidate
+          point
+          docker rm -f viewer
+          compose restart postgis
+          ready
+          test "$(sql dhara_drishti 'select count(*) from dhara_area_queries')" = 1
+          compose exec -T postgis pg_dump -U dhara -Fc dhara_drishti > "$RUNNER_TEMP/backup.dump"
+          sql dhara_drishti 'create database restored'
+          compose exec -T postgis pg_restore -U dhara -e -d restored < "$RUNNER_TEMP/backup.dump"
+          query="select md5(row_to_json(q)::text) from dhara_area_queries q order by id"
+          test "$(sql restored "$query")" = "$(sql dhara_drishti "$query")"
+          export DHARA_DATABASE_URL="postgresql://dhara:$POSTGRES_PASSWORD@postgis/restored"
+          serve previous
+          point
+          docker rm -f viewer
+          test "$(sql restored 'select count(*) from dhara_area_queries')" = 2
