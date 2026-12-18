@@ -35,7 +35,7 @@ def build_area_cache_key(
 ) -> str:
     canonical = json.dumps(geometry, sort_keys=True, separators=(",", ":"))
     digest = hashlib.sha256(
-        f"{city_id}:{run_id}:{support_mode}:{canonical}".encode("utf-8")
+        f"turf-v2:{city_id}:{run_id}:{support_mode}:{canonical}".encode("utf-8")
     ).hexdigest()[:24]
     return f"dhara:area:{city_id}:{support_mode}:{digest}"
 

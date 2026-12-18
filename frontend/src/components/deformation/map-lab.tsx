@@ -169,7 +169,7 @@ export function MapLab({
             valid: res.valid ?? 0,
             inside: res.inside ?? res.valid ?? 0,
             total: res.total ?? 0,
-            coverage: res.coverage ?? 0,
+            coverage: res.coverage ?? null,
             status: res.status ?? "measured",
             velocity: res.velocity ?? null,
             uncertainty: res.uncertainty ?? null,

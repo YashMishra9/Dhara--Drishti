@@ -15,7 +15,7 @@ WGS84_E2 = 2.0 * WGS84_F - WGS84_F * WGS84_F
 WGS84_EP2 = WGS84_E2 / (1.0 - WGS84_E2)
 UTM_K0 = 0.9996
 UTM43_LON0_RAD = math.radians(75.0)
-EARTH_RADIUS_M = 6378137.0
+EARTH_RADIUS_M = 6371008.8  # Turf mean radius for map area and distance only.
 MAX_RING_COORDS = 1500
 
 

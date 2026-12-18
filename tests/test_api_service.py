@@ -449,3 +449,11 @@ def test_native_tile_failure_is_not_masked_data(tmp_path: Path) -> None:
     with pytest.raises(OSError, match="integrity"):
         service._load_native_tile("0-0")
     assert service._load_native_tile("1-1") == {}
+
+
+def test_native_region_map_parity() -> None:
+    from dhara_drishti.api.service import _build_histogram
+
+    ring = [[77.061, 28.515], [77.081, 28.526], [77.064, 28.53], [77.061, 28.515]]
+    assert polygon_area_m2([ring]) == pytest.approx(1450298.018, abs=0.01)
+    assert _build_histogram([0.0, 0.0], 10) == [2]
