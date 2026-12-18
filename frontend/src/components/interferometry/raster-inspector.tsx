@@ -1,20 +1,18 @@
 "use client";
 
-import { useEffect, useState, type WheelEvent } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
-  Activity,
-  Contrast,
-  Eye,
+  GripVertical,
   Maximize2,
   Minimize2,
   RotateCcw,
   SplitSquareHorizontal,
-  X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import type { InterferogramPreviewLayer } from "@/lib/data/types";
-import { cn, formatNumber } from "@/lib/utils";
+import { Dialog, Button, Select } from "@/components/ui/controls";
+import { formatNumber } from "@/lib/utils";
 
 const COLORBAR_GRADIENTS: Record<InterferogramPreviewLayer["id"], string> = {
   wrapped:
@@ -23,21 +21,6 @@ const COLORBAR_GRADIENTS: Record<InterferogramPreviewLayer["id"], string> = {
     "linear-gradient(90deg, #440154, #3b528b, #21918c, #5ec962, #fde725)",
   unwrapped:
     "linear-gradient(90deg, #053061, #4393c3, #f7f7f7, #d6604d, #67001f)",
-};
-
-const LAYER_ICONS: Record<InterferogramPreviewLayer["id"], typeof Eye> = {
-  wrapped: Contrast,
-  coherence: Eye,
-  unwrapped: Activity,
-};
-
-const WHAT_TO_LOOK_FOR: Record<InterferogramPreviewLayer["id"], string> = {
-  wrapped:
-    "What to look for: Smooth repeating colour stripes (fringes) show ground height or surface shifts; speckled snowy patches usually come from farms or vegetation.",
-  coherence:
-    "What to look for: Bright yellow zones show paved roads and urban buildings with crisp radar consistency; dark purple zones are fields or water where signals scatter.",
-  unwrapped:
-    "What to look for: Instead of repeating bands, strong blue-vs-red gradients reveal relative movement or atmospheric delay smoothly across the city.",
 };
 
 export function RasterInspector({
@@ -53,10 +36,14 @@ export function RasterInspector({
   radarShape: number[];
   validPixels: number;
   medianCoh: number;
-  onViewStateChange?: (state: { activeLayer: InterferogramPreviewLayer["id"]; compareMode: boolean }) => void;
+  onViewStateChange?: (state: {
+    activeLayer: InterferogramPreviewLayer["id"];
+    compareMode: boolean;
+  }) => void;
 }) {
-  const [activeId, setActiveId] = useState<InterferogramPreviewLayer["id"]>("wrapped");
-  const [compareMode, setCompareMode] = useState(false);
+  const [activeId, setActiveId] =
+    useState<InterferogramPreviewLayer["id"]>("wrapped");
+  const [compareMode, setCompareMode] = useState(true);
 
   useEffect(() => {
     onViewStateChange?.({ activeLayer: activeId, compareMode });
@@ -84,7 +71,9 @@ export function RasterInspector({
 
   const primaryLayer = layers.find((l) => l.id === activeId) ?? layers[0];
   const resolvedSecondary =
-    layers.find((l) => l.id === compareSecondaryId && l.id !== primaryLayer.id) ??
+    layers.find(
+      (l) => l.id === compareSecondaryId && l.id !== primaryLayer.id,
+    ) ??
     layers.find((l) => l.id !== primaryLayer.id) ??
     layers[0];
   const secondaryLayer = resolvedSecondary;
@@ -94,286 +83,251 @@ export function RasterInspector({
     setPan({ x: 0, y: 0 });
   }
 
-  function handleWheel(e: WheelEvent<HTMLDivElement>) {
-    e.preventDefault();
-    const delta = e.deltaY < 0 ? 0.25 : -0.25;
-    setZoom((z) => Math.min(4, Math.max(1, Number((z + delta).toFixed(2)))));
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = frame.current;
+    if (!node) return;
+    const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      setZoom((v) =>
+        Math.max(1, Math.min(4, v + (e.deltaY < 0 ? 0.25 : -0.25))),
+      );
+    };
+    node.addEventListener("wheel", wheel, { passive: false });
+    return () => node.removeEventListener("wheel", wheel);
+  }, [fullscreen]);
+  function moveSplit(e: React.PointerEvent<HTMLButtonElement>) {
+    const box = frame.current!.getBoundingClientRect();
+    setSplitPct(
+      Math.max(
+        5,
+        Math.min(95, Math.round(((e.clientX - box.left) / box.width) * 100)),
+      ),
+    );
   }
-
+  const visible = compareMode ? [primaryLayer, secondaryLayer] : [primaryLayer];
   const bench = (
-    <div className="relative flex flex-col gap-5 lg:flex-row">
-      {/* Left Floating Circular Modality Rail (Dribbble Slide 3 signature) */}
-      <div className="flex shrink-0 items-center gap-2.5 lg:flex-col lg:pt-12">
-        {layers.map((layer) => {
-          const active = layer.id === activeId;
-          const Icon = LAYER_ICONS[layer.id];
-          return (
-            <button
-              key={layer.id}
-              type="button"
-              onClick={() => handleSelectPrimary(layer.id)}
-              title={layer.label}
-              aria-label={layer.label}
-              className={cn(
-                "flex h-11 w-11 items-center justify-center rounded-full border transition-all",
-                active
-                  ? "border-white bg-white text-[#121311] shadow-lg"
-                  : "border-white/[0.12] bg-[#242521] text-[#9a9c93] hover:border-[#f5c527]/50 hover:text-white"
-              )}
-            >
-              <Icon className="h-4 w-4" />
-            </button>
-          );
-        })}
-
-        <button
-          type="button"
-          onClick={() => setCompareMode((v) => !v)}
-          title={compareMode ? "Turn off side-by-side comparison" : "Compare two image layers side by side"}
+    <div className="phase-view space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <Button
+          aria-pressed={compareMode}
           aria-label="Toggle side-by-side comparison"
-          className={cn(
-            "flex h-11 w-11 items-center justify-center rounded-full border transition-all",
-            compareMode
-              ? "border-[#f5c527] bg-[#f5c527] text-[#121311]"
-              : "border-white/[0.12] bg-[#242521] text-[#9a9c93] hover:border-[#f5c527]/50 hover:text-white"
-          )}
+          onClick={() => setCompareMode((v) => !v)}
         >
-          <SplitSquareHorizontal className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* Main Framed Optical Gallery */}
-      <div className="min-w-0 flex-1 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            {layers.map((layer) => (
-              <button
-                key={layer.id}
-                type="button"
-                onClick={() => handleSelectPrimary(layer.id)}
-                className={cn(
-                  "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
-                  activeId === layer.id
-                    ? "bg-[#f5c527] font-semibold text-[#121311]"
-                    : "bg-[#232420] text-[#b7b9b2] hover:text-white"
-                )}
-              >
-                {layer.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            {compareMode && (
-              <select
-                aria-label="Comparison right layer"
-                value={compareSecondaryId}
-                onChange={(e) =>
-                  setCompareSecondaryId(e.target.value as InterferogramPreviewLayer["id"])
-                }
-                className="rounded-full border border-white/[0.12] bg-[#232420] px-3 py-1.5 text-xs text-white focus:outline-none"
-              >
-                {layers
-                  .filter((l) => l.id !== activeId)
-                  .map((l) => (
-                    <option key={l.id} value={l.id}>
-                      vs {l.label}
-                    </option>
-                  ))}
-              </select>
-            )}
-
-            <div className="flex items-center rounded-full border border-white/[0.1] bg-[#232420] px-1">
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
-                aria-label="Zoom out"
-                className="p-1.5 text-[#b7b9b2] hover:text-white"
-              >
-                <ZoomOut className="h-3.5 w-3.5" />
-              </button>
-              <span className="px-2 font-mono text-[11px] tabular-nums text-white">
-                {zoom.toFixed(1)}x
-              </span>
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.min(4, Number((z + 0.5).toFixed(2))))}
-                aria-label="Zoom in"
-                className="p-1.5 text-[#b7b9b2] hover:text-white"
-              >
-                <ZoomIn className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleReset}
-              aria-label="Reset zoom and pan"
-              className="rounded-full border border-white/[0.1] bg-[#232420] p-2 text-[#b7b9b2] hover:border-[#f5c527]/50 hover:text-white"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setFullscreen((v) => !v)}
-              aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen viewer"}
-              className="rounded-full border border-white/[0.1] bg-[#232420] p-2 text-[#b7b9b2] hover:border-[#f5c527]/50 hover:text-white"
-            >
-              {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-            </button>
-          </div>
-        </div>
-
-        {/* High-Contrast Dark Optical Viewport */}
-        <div
-          onWheel={handleWheel}
-          onMouseDown={(e) =>
-            setDragging({ startX: e.clientX, startY: e.clientY, origX: pan.x, origY: pan.y })
+          <SplitSquareHorizontal />
+          Compare
+        </Button>
+        <Select
+          label="Primary radar layer"
+          value={activeId}
+          onChange={(e) =>
+            handleSelectPrimary(e.target.value as typeof activeId)
           }
-          onMouseMove={(e) => {
-            if (!dragging) return;
-            setPan({
-              x: dragging.origX + (e.clientX - dragging.startX),
-              y: dragging.origY + (e.clientY - dragging.startY),
-            });
-          }}
-          onMouseUp={() => setDragging(null)}
-          onMouseLeave={() => setDragging(null)}
-          className={cn(
-            "relative overflow-hidden rounded-[22px] border border-white/[0.1] bg-[#090a08] select-none",
-            fullscreen ? "h-[66vh]" : "h-[380px] sm:h-[440px]",
-            dragging ? "cursor-grabbing" : "cursor-grab"
-          )}
         >
-          <div
-            className="flex h-full w-full items-center justify-center"
-            style={{
-              transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-              transformOrigin: "center center",
+          {layers.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.label}
+            </option>
+          ))}
+        </Select>
+        {compareMode && (
+          <Select
+            label="Comparison right layer"
+            value={secondaryLayer.id}
+            onChange={(e) =>
+              setCompareSecondaryId(e.target.value as typeof activeId)
+            }
+          >
+            {layers
+              .filter((l) => l.id !== activeId)
+              .map((l) => (
+                <option key={l.id} value={l.id}>
+                  vs {l.label}
+                </option>
+              ))}
+          </Select>
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-1 flex-wrap">
+        <span className="text-xs text-muted font-mono">
+          {pairId} · {radarShape.join(" × ")} px
+        </span>
+        <div className="flex items-center gap-1">
+          <Button
+            className="icon"
+            title="Zoom out"
+            aria-label="Zoom out"
+            onClick={() => setZoom((v) => Math.max(1, v - 0.5))}
+          >
+            <ZoomOut />
+          </Button>
+          <output className="text-xs font-mono w-10 text-center">
+            {zoom}×
+          </output>
+          <Button
+            className="icon"
+            title="Zoom in"
+            aria-label="Zoom in"
+            onClick={() => setZoom((v) => Math.min(4, v + 0.5))}
+          >
+            <ZoomIn />
+          </Button>
+          <Button
+            className="icon"
+            title="Reset view"
+            aria-label="Reset view"
+            onClick={() => {
+              handleReset();
+              setSplitPct(50);
             }}
+          >
+            <RotateCcw />
+          </Button>
+          <Button
+            className="icon"
+            title="Fullscreen"
+            aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen viewer"}
+            onClick={() => setFullscreen(!fullscreen)}
+          >
+            {fullscreen ? <Minimize2 /> : <Maximize2 />}
+          </Button>
+        </div>
+      </div>
+      <div
+        ref={frame}
+        className="relative bg-black overflow-hidden rounded-lg select-none cursor-grab active:cursor-grabbing"
+        style={{
+          height: fullscreen ? "60dvh" : undefined,
+          aspectRatio: fullscreen ? undefined : "2.2",
+          minHeight: 180,
+          touchAction: zoom > 1 ? "none" : "pan-y",
+        }}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setDragging({
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: pan.x,
+            origY: pan.y,
+          });
+        }}
+        onPointerMove={(e) => {
+          if (dragging) {
+            const { width, height } = e.currentTarget.getBoundingClientRect();
+            const clamp = (x: number, n: number) =>
+              Math.max(-n * zoom * 0.45, Math.min(n * zoom * 0.45, x));
+            setPan({
+              x: clamp(dragging.origX + e.clientX - dragging.startX, width),
+              y: clamp(dragging.origY + e.clientY - dragging.startY, height),
+            });
+          }
+        }}
+        onPointerCancel={() => setDragging(null)}
+        onPointerUp={() => setDragging(null)}
+      >
+        {visible.map((layer, i) => (
+          <div
+            key={layer.id}
+            className="absolute inset-0 bg-black pointer-events-none"
+            style={{ clipPath: i ? `inset(0 0 0 ${splitPct}%)` : undefined }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={primaryLayer.imagePath}
-              alt={primaryLayer.label}
+              src={layer.imagePath}
+              alt={layer.label}
               draggable={false}
-              className="max-h-full max-w-full object-contain"
+              className="w-full h-full object-contain"
+              style={{
+                transform: `translate(${pan.x}px,${pan.y}px) scale(${zoom})`,
+              }}
             />
+            <span className={i ? "phase-label right-2" : "phase-label left-2"}>
+              {layer.id}
+            </span>
           </div>
-
-          {compareMode && (
-            <>
-              <div
-                className="pointer-events-none absolute inset-0 overflow-hidden"
-                style={{ clipPath: `inset(0 0 0 ${splitPct}%)` }}
-              >
-                <div
-                  className="flex h-full w-full items-center justify-center"
-                  style={{
-                    transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-                    transformOrigin: "center center",
-                  }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={secondaryLayer.imagePath}
-                    alt={secondaryLayer.label}
-                    draggable={false}
-                    className="max-h-full max-w-full object-contain"
-                  />
-                </div>
-              </div>
-              <div
-                className="pointer-events-none absolute inset-y-0 w-px bg-[#f5c527]"
-                style={{ left: `${splitPct}%` }}
-              />
-            </>
-          )}
-
-          <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-[#121311]/90 px-3 py-1 text-[11px] font-medium text-white">
-            {compareMode
-              ? `${primaryLayer.label}  |  ${secondaryLayer.label}`
-              : primaryLayer.label}
-          </div>
-          <div className="pointer-events-none hidden sm:block absolute bottom-3 right-4 rounded-full bg-[#121311]/90 px-3 py-1 font-mono text-[11px] text-[#b7b9b2]">
-            {radarShape[0]} × {radarShape[1]} px · drag to move · scroll to zoom
-          </div>
-        </div>
-
+        ))}
         {compareMode && (
-          <div className="flex items-center gap-3 pt-1 text-xs">
-            <span className="text-[#9a9c93]">Split slider</span>
-            <input
-              aria-label="Compare split divider slider"
-              type="range"
-              min={5}
-              max={95}
-              value={splitPct}
-              onChange={(e) => setSplitPct(Number(e.target.value))}
-              className="flex-1 accent-[#f5c527]"
-            />
-            <span className="font-mono text-xs tabular-nums text-white">{splitPct}%</span>
-          </div>
+          <button
+            type="button"
+            aria-label="Drag phase divider"
+            title="Drag or use arrow keys"
+            className="divider"
+            style={{ left: splitPct + "%" }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                e.preventDefault();
+                setSplitPct((v) =>
+                  Math.min(
+                    95,
+                    Math.max(5, v + (e.key === "ArrowLeft" ? -1 : 1)),
+                  ),
+                );
+              }
+            }}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) moveSplit(e);
+            }}
+          >
+            <GripVertical size={20} />
+          </button>
         )}
-
-        {/* Colorbar & Scientific Metadata */}
-        <div className="space-y-2 pt-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-            <div>
-              <span className="font-semibold text-white">{primaryLayer.label}</span>
-              <span className="ml-2 font-mono text-[#9a9c93]">({primaryLayer.units})</span>
-            </div>
-            <span className="font-mono text-[11px] text-[#f5c527]">{primaryLayer.colormapName}</span>
-          </div>
-          <div
-            className="h-2.5 w-full rounded-full border border-white/[0.1]"
-            style={{ background: COLORBAR_GRADIENTS[primaryLayer.id] }}
-          />
-          <div className="flex justify-between font-mono text-[11px] tabular-nums text-[#8e9088]">
-            <span>{primaryLayer.minLabel}</span>
-            <span>{primaryLayer.midLabel}</span>
-            <span>{primaryLayer.maxLabel}</span>
-          </div>
-          <div className="space-y-1.5 pt-1 text-xs text-[#9a9c93]">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p>{primaryLayer.description}</p>
-              <span className="font-mono text-[11px] text-white">
-                Typical coherence {medianCoh.toFixed(4)} · {formatNumber(validPixels)} usable px
-              </span>
-            </div>
-            <p className="text-[11px] text-[#e5e6df]">{WHAT_TO_LOOK_FOR[primaryLayer.id]}</p>
-          </div>
-        </div>
       </div>
+      {compareMode && (
+        <label className="flex items-center gap-3 text-xs">
+          Split view
+          <input
+            aria-label="Compare split divider slider"
+            type="range"
+            min={5}
+            max={95}
+            value={splitPct}
+            onChange={(e) => setSplitPct(Number(e.target.value))}
+            className="min-w-0 flex-1"
+          />
+          {splitPct}%
+        </label>
+      )}
+      <div className="grid sm:grid-cols-2 gap-5">
+        {visible.map((layer) => (
+          <div key={layer.id} className="space-y-2 text-xs">
+            <strong title={layer.colormapName}>
+              {layer.label} · {layer.units}
+            </strong>
+            <div
+              className="h-2 rounded"
+              style={{ background: COLORBAR_GRADIENTS[layer.id] }}
+            />
+            <div className="flex justify-between font-mono text-muted">
+              <span>{layer.minLabel}</span>
+              <span>{layer.midLabel}</span>
+              <span>{layer.maxLabel}</span>
+            </div>
+            <p className="text-soft">{layer.description}</p>
+            <p className="text-muted">{layer.stats}</p>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-muted">
+        Median coherence {medianCoh.toFixed(4)} · {formatNumber(validPixels)}{" "}
+        usable pixels. Drag to pan both layers. Ctrl + scroll to zoom. Masked
+        areas have no usable observation.
+      </p>
     </div>
   );
-
-  return (
-    <>
+  return fullscreen ? (
+    <Dialog
+      className="phase-dialog"
+      title={"Radar comparison · " + pairId}
+      close={() => setFullscreen(false)}
+    >
       {bench}
-
-      {fullscreen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/92 p-5">
-          <div className="w-full max-w-6xl space-y-4 rounded-[28px] border border-white/[0.12] bg-[#191a17] p-6">
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-              <div className="font-display text-sm font-bold uppercase text-white">
-                Expanded Image View — <span className="font-mono text-[#f5c527]">{pairId}</span>{" "}
-                (9×3 averaging)
-              </div>
-              <button
-                type="button"
-                onClick={() => setFullscreen(false)}
-                aria-label="Close fullscreen modal"
-                className="rounded-full bg-[#242521] p-2 text-[#b7b9b2] hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            {bench}
-          </div>
-        </div>
-      )}
-    </>
+    </Dialog>
+  ) : (
+    bench
   );
 }

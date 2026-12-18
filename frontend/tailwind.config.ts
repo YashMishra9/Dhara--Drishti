@@ -8,20 +8,29 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      colors: {
-        canvas: "#121311",
-        surface: "#1a1b18",
-        subtle: "#232420",
-        gold: "#f5c527",
-        lime: "#b5ea32",
-        sage: "#4e6548",
-        slateearth: "#44515d",
-        plum: "#46333d",
-      },
+      colors: Object.fromEntries(
+        [
+          "canvas",
+          "panel",
+          "raised",
+          "ink",
+          "soft",
+          "muted",
+          "accent",
+          "danger",
+          "amber",
+          "ocean",
+        ].map((name) => [name, "rgb(var(--" + name + "-rgb) / <alpha-value>)"]),
+      ),
       fontFamily: {
         display: ["var(--font-display)", "system-ui", "sans-serif"],
         sans: ["var(--font-inter)", "system-ui", "-apple-system", "sans-serif"],
-        mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
+        mono: [
+          "var(--font-mono)",
+          "ui-monospace",
+          "SFMono-Regular",
+          "monospace",
+        ],
       },
     },
   },

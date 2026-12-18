@@ -30,7 +30,8 @@ export interface SelectedAreaData {
   id: string;
   title: string;
   subtitle: string;
-  kind: "hotspot" | "district" | "ward" | "grid_cell" | "landmark" | "empty_nodata";
+  kind:
+    "hotspot" | "district" | "ward" | "grid_cell" | "landmark" | "empty_nodata";
   lon: number;
   lat: number;
   validPx: number;
@@ -54,47 +55,63 @@ export interface SelectedAreaData {
   coverageNote?: string;
 }
 
-const TREND_LABELS: Record<string, { basic: string; adv: string; tone: string }> = {
+const TREND_LABELS: Record<
+  string,
+  { basic: string; adv: string; tone: string }
+> = {
   persistent_subsiding: {
     basic: "Steady downward / away motion across 2021–2022",
     adv: "Persistent negative-LOS trajectory (multi-year linear subsidence regime)",
-    tone: "text-[#f87171]",
+    tone: "text-danger",
   },
   accelerating_away: {
     basic: "Movement away speeded up during 2022",
     adv: "Accelerating negative-LOS velocity (2022 slope steeper than 2021)",
-    tone: "text-[#f87171]",
+    tone: "text-danger",
   },
   variable_away: {
     basic: "Seasonal swings around an overall downward drift",
     adv: "Variable / seasonal negative-LOS deflection above noise floor",
-    tone: "text-amber-300",
+    tone: "text-amber",
   },
   persistent_uplift: {
     basic: "Steady upward / toward-radar shift across 2021–2022",
     adv: "Persistent positive-LOS recovery (Dwarka-style positive gradient)",
-    tone: "text-[#38bdf8]",
+    tone: "text-ocean",
   },
   accelerating_toward: {
     basic: "Upward / toward-radar motion increased in 2022",
     adv: "Accelerating positive-LOS gradient (2022 > 2021)",
-    tone: "text-[#38bdf8]",
+    tone: "text-ocean",
   },
   variable_toward: {
     basic: "Variable positive shift toward the satellite",
     adv: "Variable positive-LOS deflection (seasonal recharge / noise mix)",
-    tone: "text-[#38bdf8]",
+    tone: "text-ocean",
   },
   within_noise_floor: {
     basic: "Inside background noise (±3.82 mm/yr) — no reliable movement",
     adv: "Below empirical stable-ground noise floor (|v| < 3.824 mm/yr)",
-    tone: "text-[#b7b9b2]",
+    tone: "text-soft",
   },
 };
 
 function shortMonthYear(iso: string) {
   const [y, m] = iso.split("-");
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const months = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
   return `${months[Math.max(0, Number(m) - 1)]} ${y.slice(2)}`;
 }
 
@@ -112,7 +129,7 @@ export function AreaInspectorPanel({
   const chartRows = useMemo(() => {
     if (!area?.dates?.length || !area?.seriesMeanMm?.length) return [];
     return area.dates.map((d, i) => {
-      const mean = area.seriesMeanMm?.[i] ?? 0;
+      const mean = area.seriesMeanMm?.[i] ?? null;
       const p25 = area.seriesP25Mm?.[i];
       const p75 = area.seriesP75Mm?.[i];
       return {
@@ -127,13 +144,26 @@ export function AreaInspectorPanel({
     });
   }, [area]);
 
-  if (!area) return null;
+  if (!area)
+    return (
+      <div className="surface p-5 text-sm text-muted">
+        Select a locality or a valid grid cell to inspect measurements.
+      </div>
+    );
 
   const medVel = area.medianVelMmyr;
   const isNeg = medVel !== null && medVel <= -3.8236;
   const isPos = medVel !== null && medVel >= 3.8236;
-  const lineColor = isNeg ? "#f87171" : isPos ? "#38bdf8" : "#d4d4c8";
-  const trendInfo = TREND_LABELS[area.trendClass ?? "within_noise_floor"] ?? TREND_LABELS.within_noise_floor;
+  const lineColor = isNeg
+    ? "var(--danger)"
+    : isPos
+      ? "var(--ocean)"
+      : "var(--soft)";
+  const trendInfo = (area.trendClass && TREND_LABELS[area.trendClass]) || {
+    tone: "text-muted",
+    adv: "Trend classification unavailable",
+    basic: "Trend classification unavailable",
+  };
 
   function handleDownloadAreaCsv() {
     if (!area || !area.dates?.length || !area.seriesMeanMm?.length) return;
@@ -156,10 +186,12 @@ export function AreaInspectorPanel({
           area.seriesP25Mm?.[i] ?? "",
           area.seriesP75Mm?.[i] ?? "",
           area.bperp?.[i] ?? "",
-        ].join(",")
+        ].join(","),
       );
     }
-    const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob([lines.join("\n") + "\n"], {
+      type: "text/csv;charset=utf-8;",
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     const safeId = area.id.toLowerCase().replace(/[^a-z0-9_-]+/g, "_");
@@ -172,27 +204,31 @@ export function AreaInspectorPanel({
   return (
     <section
       aria-label="Selected area ground movement summary and 61-date time series"
-      className="border-t border-white/[0.08] bg-[#151613] px-5 py-6 lg:px-10"
+      className="border-t border-ink/[0.08] bg-raised px-5 py-6 lg:px-10"
     >
       <div className="mx-auto max-w-[1440px] space-y-5">
         {/* Header Row + Quick Jumps */}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full border border-white/[0.1] bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] uppercase text-[#f5c527]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-ink/[0.1] bg-ink/[0.04] px-2.5 py-0.5 font-mono text-[11px] uppercase text-accent">
                 <MapPin className="h-3 w-3" />
                 {area.kind.replace("_", " ")}
               </span>
-              <span className="font-mono text-[11px] text-[#8e9088]">
+              <span className="font-mono text-[11px] text-muted">
                 {area.lat.toFixed(4)}° N, {area.lon.toFixed(4)}° E
               </span>
             </div>
-            <h2 className="font-display text-lg font-bold text-white sm:text-xl">{area.title}</h2>
-            <p className="text-xs text-[#9a9c93]">{area.subtitle}</p>
+            <h2 className="font-display text-lg font-bold text-ink sm:text-xl">
+              {area.title}
+            </h2>
+            <p className="text-xs text-muted">{area.subtitle}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="hidden text-[11px] text-[#7e8078] sm:inline">Quick jump:</span>
+            <span className="hidden text-[11px] text-muted sm:inline">
+              Quick jump:
+            </span>
             {[
               { id: "NEG-01", label: "Kapashera (NEG-01)" },
               { id: "POS-01", label: "Dwarka Uplift (POS-01)" },
@@ -206,8 +242,8 @@ export function AreaInspectorPanel({
                 className={cn(
                   "rounded-full border px-3 py-1 text-[11px] transition-colors",
                   area.id === q.id
-                    ? "border-[#f5c527] bg-[#f5c527]/15 font-semibold text-[#f5c527]"
-                    : "border-white/[0.1] bg-[#1a1b18] text-[#b7b9b2] hover:border-white/25 hover:text-white"
+                    ? "border-accent bg-accent/15 font-semibold text-accent"
+                    : "border-ink/[0.1] bg-panel text-soft hover:border-ink/25 hover:text-ink",
                 )}
               >
                 {q.label}
@@ -217,7 +253,7 @@ export function AreaInspectorPanel({
               type="button"
               onClick={onClose}
               aria-label="Close area inspector"
-              className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/[0.12] bg-[#1a1b18] text-[#9a9c93] hover:text-white"
+              className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-full border border-ink/[0.12] bg-panel text-muted hover:text-ink"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -226,13 +262,14 @@ export function AreaInspectorPanel({
 
         {/* Empty / NoData Coverage Message */}
         {area.kind === "empty_nodata" || area.validPx < 10 ? (
-          <div className="flex items-start gap-3 rounded-[20px] border border-white/[0.08] bg-[#191a17] p-5 text-xs text-[#d6d8cf]">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#f5c527]" />
+          <div className="flex items-start gap-3 rounded-xl border border-ink/[0.08] bg-panel p-5 text-xs text-soft">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
             <div className="space-y-1">
-              <div className="font-semibold text-white">
-                Insufficient Valid Radar Observations Here ({area.validPx} pixels)
+              <div className="font-semibold text-ink">
+                Insufficient Valid Radar Observations Here ({area.validPx}{" "}
+                pixels)
               </div>
-              <p className="text-[#9a9c93]">
+              <p className="text-muted">
                 {area.coverageNote ??
                   "This spot sits over open cropland, seasonal vegetation, or masked low-coherence terrain with fewer than 25 reliable pixels in the 2021–2022 stack. Select an urban ward, hotspot outline, or search a Delhi locality above."}
               </p>
@@ -241,66 +278,83 @@ export function AreaInspectorPanel({
         ) : (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Left Stats Column */}
-            <div className="space-y-4 rounded-[20px] border border-white/[0.08] bg-[#191a17] p-5 lg:col-span-4">
-              <div className="flex items-baseline justify-between border-b border-white/[0.07] pb-3">
+            <div className="space-y-4 rounded-xl border border-ink/[0.08] bg-panel p-5 lg:col-span-4">
+              <div className="flex items-baseline justify-between border-b border-ink/[0.07] pb-3">
                 <div>
-                  <div className="text-[11px] text-[#8e9088]">
-                    {isAdvanced ? "Median LOS Velocity" : "Average Yearly Rate (Along Radar Beam)"}
+                  <div className="text-[11px] text-muted">
+                    {isAdvanced
+                      ? "Median LOS Velocity"
+                      : "Average Yearly Rate (Along Radar Beam)"}
                   </div>
                   <div
                     className={cn(
                       "mt-1 font-mono text-2xl font-bold tabular-nums",
-                      isNeg ? "text-[#f87171]" : isPos ? "text-[#38bdf8]" : "text-white"
+                      isNeg ? "text-danger" : isPos ? "text-ocean" : "text-ink",
                     )}
                   >
-                    {medVel !== null ? `${medVel > 0 ? "+" : ""}${medVel.toFixed(2)} mm/yr` : "—"}
+                    {medVel !== null
+                      ? `${medVel > 0 ? "+" : ""}${medVel.toFixed(2)} mm/yr`
+                      : "—"}
                   </div>
                 </div>
                 {isNeg ? (
-                  <TrendingDown className="h-5 w-5 text-[#f87171]" />
+                  <TrendingDown className="h-5 w-5 text-danger" />
                 ) : isPos ? (
-                  <TrendingUp className="h-5 w-5 text-[#38bdf8]" />
+                  <TrendingUp className="h-5 w-5 text-ocean" />
                 ) : (
-                  <Activity className="h-5 w-5 text-[#9a9c93]" />
+                  <Activity className="h-5 w-5 text-muted" />
                 )}
               </div>
 
-              <div className={cn("text-xs font-medium leading-relaxed", trendInfo.tone)}>
+              <div
+                className={cn(
+                  "text-xs font-medium leading-relaxed",
+                  trendInfo.tone,
+                )}
+              >
                 {isAdvanced ? trendInfo.adv : trendInfo.basic}
               </div>
 
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-white/[0.07] pt-3 text-xs">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-ink/[0.07] pt-3 text-xs">
                 <div>
-                  <dt className="text-[11px] text-[#8e9088]">
-                    {isAdvanced ? "Peak Negative / Max away" : "Strongest sinking spot"}
+                  <dt className="text-[11px] text-muted">
+                    {isAdvanced
+                      ? "Peak Negative / Max away"
+                      : "Strongest motion away"}
                   </dt>
-                  <dd className="mt-0.5 font-mono text-white">
+                  <dd className="mt-0.5 font-mono text-ink">
                     {area.peakNegMmyr !== null && area.peakNegMmyr !== undefined
                       ? `${area.peakNegMmyr.toFixed(1)} mm/yr`
                       : "—"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] text-[#8e9088]">
-                    {isAdvanced ? "Median Fit Uncertainty (1σ)" : "Measurement Uncertainty"}
+                  <dt className="text-[11px] text-muted">
+                    {isAdvanced
+                      ? "Median Fit Uncertainty (1σ)"
+                      : "Measurement Uncertainty"}
                   </dt>
-                  <dd className="mt-0.5 font-mono text-[#f5c527]">
-                    {area.medianStdMmyr !== null ? `±${area.medianStdMmyr.toFixed(2)} mm/yr` : "—"}
+                  <dd className="mt-0.5 font-mono text-accent">
+                    {area.medianStdMmyr !== null
+                      ? `±${area.medianStdMmyr.toFixed(2)} mm/yr`
+                      : "—"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] text-[#8e9088]">
-                    {isAdvanced ? "Valid Masked Pixels" : "Reliable Ground Points"}
+                  <dt className="text-[11px] text-muted">
+                    {isAdvanced
+                      ? "Valid Masked Pixels"
+                      : "Reliable Ground Points"}
                   </dt>
-                  <dd className="mt-0.5 font-mono text-[#6ed491]">
+                  <dd className="mt-0.5 font-mono text-accent">
                     {area.validPx.toLocaleString("en-US")} px
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] text-[#8e9088]">
+                  <dt className="text-[11px] text-muted">
                     {isAdvanced ? "Temporal Coherence" : "Signal Consistency"}
                   </dt>
-                  <dd className="mt-0.5 font-mono text-white">
+                  <dd className="mt-0.5 font-mono text-ink">
                     {area.medianTcoh !== undefined && area.medianTcoh !== null
                       ? area.medianTcoh.toFixed(2)
                       : "—"}
@@ -309,51 +363,66 @@ export function AreaInspectorPanel({
                 {isAdvanced && (
                   <>
                     <div>
-                      <dt className="text-[11px] text-[#8e9088]">P10 / P90 LOS Spread</dt>
-                      <dd className="mt-0.5 font-mono text-[#d6d8cf]">
-                        {area.p10VelMmyr?.toFixed(1) ?? "—"} .. {area.p90VelMmyr?.toFixed(1) ?? "—"}
+                      <dt className="text-[11px] text-muted">
+                        P10 / P90 LOS Spread
+                      </dt>
+                      <dd className="mt-0.5 font-mono text-soft">
+                        {area.p10VelMmyr?.toFixed(1) ?? "—"} ..{" "}
+                        {area.p90VelMmyr?.toFixed(1) ?? "—"}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[11px] text-[#8e9088]">2021 vs 2022 Slope (R²)</dt>
-                      <dd className="mt-0.5 font-mono text-[#d6d8cf]">
-                        {area.slope2021 !== undefined ? `${area.slope2021} / ${area.slope2022}` : "—"}
-                        {area.r2Linear !== undefined ? ` (${area.r2Linear})` : ""}
+                      <dt className="text-[11px] text-muted">
+                        2021 vs 2022 Slope (R²)
+                      </dt>
+                      <dd className="mt-0.5 font-mono text-soft">
+                        {area.slope2021 !== undefined
+                          ? `${area.slope2021} / ${area.slope2022}`
+                          : "—"}
+                        {area.r2Linear !== undefined
+                          ? ` (${area.r2Linear})`
+                          : ""}
                       </dd>
                     </div>
                   </>
                 )}
               </dl>
 
-              <p className="border-t border-white/[0.07] pt-3 text-[11px] leading-relaxed text-[#8e9088]">
-                Period: <span className="font-mono text-[#d6d8cf]">2021-01-03 → 2022-12-24</span> (61
-                Sentinel-1 dates). Compare rate against the{" "}
-                <span className="font-mono text-white">±3.82 mm/yr</span> quiet-ground noise floor.
+              <p className="border-t border-ink/[0.07] pt-3 text-[11px] leading-relaxed text-muted">
+                Period:{" "}
+                <span className="font-mono text-soft">
+                  2021-01-03 → 2022-12-24
+                </span>{" "}
+                (61 Sentinel-1 dates). Compare rate against the{" "}
+                <span className="font-mono text-ink">±3.82 mm/yr</span>{" "}
+                quiet-ground noise floor.
               </p>
             </div>
 
             {/* Right 61-Epoch Chart Column */}
-            <div className="rounded-[20px] border border-white/[0.08] bg-[#191a17] p-5 lg:col-span-8">
+            <div className="rounded-xl border border-ink/[0.08] bg-panel p-5 lg:col-span-8">
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                 <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-white">
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-ink">
                     {isAdvanced
                       ? "61-Epoch Cumulative LOS Displacement (geo_timeseries_ramp_demErr.h5)"
                       : "Total Ground Change Over 2 Years (2021–2022)"}
                   </h3>
-                  <p className="mt-0.5 text-[11px] text-[#9a9c93]">
+                  <p className="mt-0.5 text-[11px] text-muted">
                     {isAdvanced
                       ? `Mean pixel cumulative shift in millimetres across ${area.validPx.toLocaleString("en-US")} masked pixels (negative = away from radar).`
-                      : "How the ground shifted across 61 satellite passes relative to January 2021 (negative values show downward / away movement)."}
+                      : "How the ground shifted across 61 satellite passes relative to January 2021 (negative values indicate motion away from the satellite)."}
                   </p>
                 </div>
-                <span className="font-mono text-[10px] text-[#8e9088]">Units: mm (LOS)</span>
+                <span className="font-mono text-[11px] text-muted">
+                  Units: mm (LOS)
+                </span>
               </div>
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={handleDownloadAreaCsv}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-[#141512] px-3 py-1 text-[11px] font-medium text-white transition-colors hover:border-[#f5c527] hover:text-[#f5c527]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-ink/[0.12] bg-canvas px-3 py-1 text-[11px] font-medium text-ink transition-colors hover:border-accent hover:text-accent"
                 >
                   <Download className="h-3 w-3" />
                   <span>Download 61-Date CSV</span>
@@ -361,7 +430,7 @@ export function AreaInspectorPanel({
                 <a
                   href="/downloads/dhara_drishti_delhi_ncr_brief.pdf"
                   download
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-[#141512] px-3 py-1 text-[11px] font-medium text-[#b7b9b2] transition-colors hover:border-[#f5c527] hover:text-[#f5c527]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-ink/[0.12] bg-canvas px-3 py-1 text-[11px] font-medium text-soft transition-colors hover:border-accent hover:text-accent"
                 >
                   <FileText className="h-3 w-3" />
                   <span>Regional Brief (PDF)</span>
@@ -375,37 +444,46 @@ export function AreaInspectorPanel({
                       data={chartRows}
                       margin={{ top: 8, right: 16, left: -12, bottom: 4 }}
                     >
-                      <CartesianGrid stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
+                      <CartesianGrid
+                        stroke="var(--edge)"
+                        strokeDasharray="3 3"
+                      />
                       <XAxis
                         dataKey="shortDate"
-                        tick={{ fill: "#8e9088", fontSize: 10 }}
+                        tick={{ fill: "var(--muted)", fontSize: 10 }}
                         minTickGap={28}
-                        stroke="rgba(255,255,255,0.12)"
+                        stroke="var(--edge)"
                       />
                       <YAxis
-                        tick={{ fill: "#8e9088", fontSize: 10 }}
-                        stroke="rgba(255,255,255,0.12)"
+                        tick={{ fill: "var(--muted)", fontSize: 10 }}
+                        stroke="var(--edge)"
                         unit=" mm"
                       />
-                      <ReferenceLine y={0} stroke="rgba(255,255,255,0.28)" strokeDasharray="4 4" />
+                      <ReferenceLine
+                        y={0}
+                        stroke="var(--edge)"
+                        strokeDasharray="4 4"
+                      />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: "#141512",
-                          border: "1px solid rgba(255,255,255,0.14)",
+                          backgroundColor: "var(--canvas)",
+                          border: "1px solid var(--edge)",
                           borderRadius: "12px",
                           fontSize: "11px",
-                          color: "#f6f6f2",
+                          color: "var(--ink)",
                         }}
                         formatter={(value, name) => {
-                          if (name === "meanMm") return [`${value} mm`, "Mean LOS shift"];
-                          if (name === "p25Mm") return [`${value} mm`, "25th pct"];
-                          if (name === "p75Mm") return [`${value} mm`, "75th pct"];
+                          if (name === "meanMm")
+                            return [`${value} mm`, "Mean LOS shift"];
+                          if (name === "p25Mm")
+                            return [`${value} mm`, "25th pct"];
+                          if (name === "p75Mm")
+                            return [`${value} mm`, "75th pct"];
                           return [String(value), String(name)];
                         }}
                         labelFormatter={(_, payload) => {
                           const row = payload?.[0]?.payload as
-                            | { date?: string; bperp?: number }
-                            | undefined;
+                            { date?: string; bperp?: number } | undefined;
                           if (!row) return "";
                           return isAdvanced && row.bperp !== undefined
                             ? `${row.date} · Bperp ${row.bperp} m`
@@ -425,7 +503,7 @@ export function AreaInspectorPanel({
                             type="monotone"
                             dataKey="p25Mm"
                             stroke="none"
-                            fill="#191a17"
+                            fill="var(--panel)"
                             fillOpacity={1}
                           />
                         </>
@@ -436,14 +514,15 @@ export function AreaInspectorPanel({
                         stroke={lineColor}
                         strokeWidth={2.2}
                         dot={isAdvanced ? { r: 2, fill: lineColor } : false}
-                        activeDot={{ r: 4, fill: "#f5c527" }}
+                        activeDot={{ r: 4, fill: "var(--accent)" }}
                       />
                     </ComposedChart>
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <div className="flex h-[240px] items-center justify-center text-xs text-[#8e9088]">
-                  61-epoch series unavailable for this district outside valid SAR swath.
+                <div className="flex h-[240px] items-center justify-center text-xs text-muted">
+                  61-epoch series unavailable for this district outside valid
+                  SAR swath.
                 </div>
               )}
             </div>

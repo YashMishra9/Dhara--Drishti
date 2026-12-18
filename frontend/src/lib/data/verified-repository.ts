@@ -58,24 +58,38 @@ function mapStageRows(group: string, rows: RawMetric[]): StageTelemetryRow[] {
 }
 
 export function getPh04BaselineState(): Ph04BaselineState {
-  const s1a = mapStageRows("Part 1a: Orbit & Geometry Alignment (Steps 1–8)", stage1aRaw as RawMetric[]);
-  const s1bc = mapStageRows("Part 1b+1c: Fine Image Registration (Steps 9–13)", stage1bcRaw as RawMetric[]);
-  const s2a = mapStageRows("Part 2a: Observation Network & Interferograms", stage2aRaw as RawMetric[]);
-  const consolidatedStages: StageTelemetryRow[] = ph04ConsolidatedRaw.stage_breakdown
-    .filter((s) => s.stage_name === "filtering_unwrapping" || s.stage_name === "estimate_deformation")
-    .map((s) => ({
-      phaseGroup:
-        s.stage_name === "filtering_unwrapping"
-          ? "Part 2b: Phase Unwrapping (SNAPHU)"
-          : "Part 3: Ground Movement Rates (MintPy)",
-      stageName: s.stage_name,
-      moduleId: s.module_id,
-      wallSec: s.wall_sec,
-      cpuSec: s.wall_sec,
-      peakRssGb: s.peak_rss_gb,
-      peakDiskGb: s.peak_scratch_gb,
-      status: s.status,
-    }));
+  const s1a = mapStageRows(
+    "Part 1a: Orbit & Geometry Alignment (Steps 1–8)",
+    stage1aRaw as RawMetric[],
+  );
+  const s1bc = mapStageRows(
+    "Part 1b+1c: Fine Image Registration (Steps 9–13)",
+    stage1bcRaw as RawMetric[],
+  );
+  const s2a = mapStageRows(
+    "Part 2a: Observation Network & Interferograms",
+    stage2aRaw as RawMetric[],
+  );
+  const consolidatedStages: StageTelemetryRow[] =
+    ph04ConsolidatedRaw.stage_breakdown
+      .filter(
+        (s) =>
+          s.stage_name === "filtering_unwrapping" ||
+          s.stage_name === "estimate_deformation",
+      )
+      .map((s) => ({
+        phaseGroup:
+          s.stage_name === "filtering_unwrapping"
+            ? "Part 2b: Phase Unwrapping (SNAPHU)"
+            : "Part 3: Ground Movement Rates (MintPy)",
+        stageName: s.stage_name,
+        moduleId: s.module_id,
+        wallSec: s.wall_sec,
+        cpuSec: null, // No per-stage CPU samples in the consolidated ledger.
+        peakRssGb: s.peak_rss_gb,
+        peakDiskGb: s.peak_scratch_gb,
+        status: s.status,
+      }));
 
   return {
     experimentId: "B0",
@@ -96,7 +110,8 @@ export function getPh04BaselineState(): Ph04BaselineState {
     unwrapper: "snaphu",
     referenceLatLon: [28.61864281, 77.03276062],
     validationGrade: "Grade B",
-    currentStage: "Baseline B0 Complete (Grade B B2+CGWB) · 0/9 D3 Gate · B2 r=0.975",
+    currentStage:
+      "Baseline B0 Complete (Grade B B2+CGWB) · 0/9 D3 Gate · B2 r=0.975",
     snapshotProgress: {
       completedPairs: 230,
       totalPairs: 230,
@@ -112,9 +127,17 @@ export function getPh04BaselineState(): Ph04BaselineState {
 }
 
 export function getPipelineStages(): PipelineStageRecord[] {
-  const s1aWall = (stage1aRaw as RawMetric[]).reduce((acc, r) => acc + r.wall_sec, 0);
-  const s1bcWall = (stage1bcRaw as RawMetric[]).reduce((acc, r) => acc + r.wall_sec, 0);
-  const s2aRow = (stage2aRaw as RawMetric[]).find((r) => r.stage_name === "interferogram_coherence");
+  const s1aWall = (stage1aRaw as RawMetric[]).reduce(
+    (acc, r) => acc + r.wall_sec,
+    0,
+  );
+  const s1bcWall = (stage1bcRaw as RawMetric[]).reduce(
+    (acc, r) => acc + r.wall_sec,
+    0,
+  );
+  const s2aRow = (stage2aRaw as RawMetric[]).find(
+    (r) => r.stage_name === "interferogram_coherence",
+  );
 
   return [
     {
@@ -127,9 +150,12 @@ export function getPipelineStages(): PipelineStageRecord[] {
       owner: "Sohan (WS-A)",
       status: "Completed",
       provenance: "VERIFIED",
-      summary: "Checked public satellite archives (ASF & Copernicus) for gaps across Delhi NCR, Kolkata, and Ahmedabad.",
-      ph02Status: "2,348 ASF and 2,350 Copernicus radar records audited; zero gaps longer than 12 days in SW Delhi (2021–2022).",
-      ph04Status: "Verified all 61 observation dates, precise satellite orbit files, calibration files, and GLO-30 elevation grid.",
+      summary:
+        "Checked public satellite archives (ASF & Copernicus) for gaps across Delhi NCR, Kolkata, and Ahmedabad.",
+      ph02Status:
+        "2,348 ASF and 2,350 Copernicus radar records audited; zero gaps longer than 12 days in SW Delhi (2021–2022).",
+      ph04Status:
+        "Verified all 61 observation dates, precise satellite orbit files, calibration files, and GLO-30 elevation grid.",
       details: [
         "Uses Sentinel-1 Pass 27 (moving South-to-North) radar burst footprints 027_056011_IW2 + 027_056012_IW2.",
         "Archive size checked: 18.66 GB radar bursts + 269 MB precise satellite flight paths.",
@@ -145,9 +171,12 @@ export function getPipelineStages(): PipelineStageRecord[] {
       owner: "Sohan (WS-A) / Yash (WS-B)",
       status: "Completed",
       provenance: "VERIFIED",
-      summary: "Assembled 122 small radar strips into 61 verified Sentinel-1 archive packages with SHA-256 file checks.",
-      ph02Status: "Initial 2-date and 3-date download and verification tests passed.",
-      ph04Status: "All 61 observation dates (1,046 files, 18.73 GB radar packages / 19.20 GB total) verified error-free.",
+      summary:
+        "Assembled 122 small radar strips into 61 verified Sentinel-1 archive packages with SHA-256 file checks.",
+      ph02Status:
+        "Initial 2-date and 3-date download and verification tests passed.",
+      ph04Status:
+        "All 61 observation dates (1,046 files, 18.73 GB radar packages / 19.20 GB total) verified error-free.",
       measuredWallSec: 99.93,
       peakRssGb: 0.095,
       diskFootprintGb: 19.2,
@@ -166,9 +195,12 @@ export function getPipelineStages(): PipelineStageRecord[] {
       owner: "Sohan (WS-A)",
       status: "Completed",
       provenance: "VERIFIED",
-      summary: "Aligned every Sentinel-1 radar image down to a fraction of a pixel against 2021-01-03 using ISCE2 and elevation data.",
-      ph02Status: "2-date alignment test passed in 386.46 s (median shift under 0.02 pixels).",
-      ph04Status: "All 61 dates aligned into crisp stacked radar grids (25,389 × 2,847 px) in 3h 10.6m.",
+      summary:
+        "Aligned every Sentinel-1 radar image down to a fraction of a pixel against 2021-01-03 using ISCE2 and elevation data.",
+      ph02Status:
+        "2-date alignment test passed in 386.46 s (median shift under 0.02 pixels).",
+      ph04Status:
+        "All 61 dates aligned into crisp stacked radar grids (25,389 × 2,847 px) in 3h 10.6m.",
       measuredWallSec: s1aWall + s1bcWall,
       peakRssGb: 1.183,
       diskFootprintGb: 41.78,
@@ -187,9 +219,12 @@ export function getPipelineStages(): PipelineStageRecord[] {
       owner: "Yash Mishra (WS-B)",
       status: "Completed",
       provenance: "VERIFIED",
-      summary: "Built 230 SBAS image pairs and generated interferograms plus coherence quality maps for each pair.",
-      ph02Status: "Early 2-date (6.0 s) and 3-date (3 pairs) interferogram tests passed cleanly.",
-      ph04Status: "All 230 image pairs (60/60 dates connected, 330 check loops, 949 × 2821 px grid) finished in 12.01 min.",
+      summary:
+        "Built 230 SBAS image pairs and generated interferograms plus coherence quality maps for each pair.",
+      ph02Status:
+        "Early 2-date (6.0 s) and 3-date (3 pairs) interferogram tests passed cleanly.",
+      ph04Status:
+        "All 230 image pairs (60/60 dates connected, 330 check loops, 949 × 2821 px grid) finished in 12.01 min.",
       measuredWallSec: s2aRow?.wall_sec ?? 720.63,
       measuredCpuSec: s2aRow?.cpu_sec ?? 1057.55,
       peakRssGb: (s2aRow?.peak_rss_bytes ?? 847000000) / 1e9,
@@ -209,9 +244,12 @@ export function getPipelineStages(): PipelineStageRecord[] {
       owner: "Yash Mishra (WS-B)",
       status: "Completed",
       provenance: "VERIFIED",
-      summary: "Converted repeating radar wave cycles into continuous movement surfaces across all 230 pairs.",
-      ph02Status: "Compared SNAPHU (86.09 s), tophu ICU (2.84 s), and tophu+SNAPHU (90.43 s) on one real pair.",
-      ph04Status: "All 230 pairs finished in 13,178.27 s (47.58% of total CPU time — our largest bottleneck).",
+      summary:
+        "Converted repeating radar wave cycles into continuous movement surfaces across all 230 pairs.",
+      ph02Status:
+        "Compared SNAPHU (86.09 s), tophu ICU (2.84 s), and tophu+SNAPHU (90.43 s) on one real pair.",
+      ph04Status:
+        "All 230 pairs finished in 13,178.27 s (47.58% of total CPU time — our largest bottleneck).",
       measuredWallSec: 13178.27,
       peakRssGb: 3.873,
       diskFootprintGb: 52.25,
@@ -230,9 +268,12 @@ export function getPipelineStages(): PipelineStageRecord[] {
       owner: "Yash Mishra (WS-B)",
       status: "Completed",
       provenance: "VERIFIED",
-      summary: "Combined all 230 unwrapped pairs with MintPy SBAS to calculate yearly ground movement rates.",
-      ph02Status: "Initial 2-date and 3-date MintPy GeoTIFF map exports verified on 38.71 m UTM grid.",
-      ph04Status: "934,462 reliable points (24.32%), fastest rate -87.26 mm/yr along radar beam, median uncertainty 1.625 mm/yr.",
+      summary:
+        "Combined all 230 unwrapped pairs with MintPy SBAS to calculate yearly ground movement rates.",
+      ph02Status:
+        "Initial 2-date and 3-date MintPy GeoTIFF map exports verified on 38.71 m UTM grid.",
+      ph04Status:
+        "934,462 reliable points (24.32%), fastest rate -87.26 mm/yr along radar beam, median uncertainty 1.625 mm/yr.",
       measuredWallSec: 2195.3,
       peakRssGb: 4.643,
       diskFootprintGb: 10.06,
@@ -251,9 +292,12 @@ export function getPipelineStages(): PipelineStageRecord[] {
       owner: "Saksham (WS-C) / Yash (WS-B)",
       status: "Completed",
       provenance: "VERIFIED",
-      summary: "Checked baseline noise over stable zones (3.824 mm/yr), verified hotspot comparison, evaluated ALL 9 D3 sweeps, and completed B2 COMET-LiCSAR cross-check (r=0.9748).",
-      ph02Status: "Unit tests complete; checked GPS station availability and Central Ground Water Board well logs for 2021–2022.",
-      ph04Status: "Kapashera matches Garg et al. (2022) (-83.92 mm/yr PASS) and B2 COMET-LiCSAR (r=0.9748 across 526 blocks); ALL 9 D3 shortcuts (D3-001..009) FAILED the locked quality gate.",
+      summary:
+        "Checked baseline noise over stable zones (3.824 mm/yr), verified hotspot comparison, evaluated ALL 9 D3 sweeps, and completed B2 COMET-LiCSAR cross-check (r=0.9748).",
+      ph02Status:
+        "Unit tests complete; checked GPS station availability and Central Ground Water Board well logs for 2021–2022.",
+      ph04Status:
+        "Kapashera matches Garg et al. (2022) (-83.92 mm/yr PASS) and B2 COMET-LiCSAR (r=0.9748 across 526 blocks); ALL 9 D3 shortcuts (D3-001..009) FAILED the locked quality gate.",
       details: [
         "Locked quality rules require >= 85% coverage, <= 6.69 mm/yr RMSE vs B0, >= 0.90 spatial r, and >= 0.85 hotspot F1.",
         "Complete PH-07 gate verdict: 0/8 full sweeps (D3-001..007, D3-009) + 0/1 mask-collapse early stop (D3-008) pass locked quality_gate.yaml (D3-004 F1=0.495 vs 0.85; D3-009 tophu_icu -66.9% compute but 34.0% coverage & F1=0.151).",
@@ -269,9 +313,12 @@ export function getPipelineStages(): PipelineStageRecord[] {
       owner: "Yash (WS-B) / Shivani (WS-D)",
       status: "Running",
       provenance: "SNAPSHOT",
-      summary: "Exporting shareable GeoTIFF ground movement maps, groundwater overlays, and expanding tests to Ahmedabad and Kolkata.",
-      ph02Status: "Map export, cost-quality plot, and groundwater/NISAR overlay tools built and tested.",
-      ph04Status: "Delhi baseline GeoTIFF + 10-well groundwater overlay (r = 0.276) exported; Ahmedabad & Kolkata data partially staged.",
+      summary:
+        "Exporting shareable GeoTIFF ground movement maps, groundwater overlays, and expanding tests to Ahmedabad and Kolkata.",
+      ph02Status:
+        "Map export, cost-quality plot, and groundwater/NISAR overlay tools built and tested.",
+      ph04Status:
+        "Delhi baseline GeoTIFF + 10-well groundwater overlay (r = 0.276) exported; Ahmedabad & Kolkata data partially staged.",
       details: [
         "Ahmedabad 3-date download trace and DEM/orbit inputs ready; Kolkata elevation grid and orbits staged.",
         "Cross-city comparison report generator ready for upcoming city runs.",
@@ -281,10 +328,20 @@ export function getPipelineStages(): PipelineStageRecord[] {
 }
 
 export function getPairNetworkSummary() {
-  const edges = pairNetworkRaw.pairs as PairNetworkEdge[];
-  const bperpVals = (coregManifestRaw.epochs as { perp_baseline_m: number }[]).map(
-    (e) => e.perp_baseline_m
+  const dates = new Map(
+    pairNetworkRaw.epochs.map((epoch) => [
+      epoch.epoch_id,
+      epoch.acquisition_date,
+    ]),
   );
+  const edges: PairNetworkEdge[] = pairNetworkRaw.pairs.map((pair) => ({
+    ...pair,
+    primary_date: dates.get(pair.primary_id) ?? pair.primary_id,
+    secondary_date: dates.get(pair.secondary_id) ?? pair.secondary_id,
+  }));
+  const bperpVals = (
+    coregManifestRaw.epochs as { perp_baseline_m: number }[]
+  ).map((e) => e.perp_baseline_m);
   return {
     strategy: pairNetworkRaw.strategy,
     nEpochs: pairNetworkRaw.n_epochs,
@@ -335,7 +392,7 @@ export function getInterferogramPreviewLayers(): {
         midLabel: "0.45",
         maxLabel: "0.90",
         description:
-          "Shows how consistently the radar signal returned across both observations (5 × 5 pixel window). Bright yellow concrete and urban rooftops give reliable readings; darker green/purple farms and trees scatter randomly.",
+          "Shows how consistently the radar signal returned across both observations (5 × 5 pixel window). Yellow indicates stronger consistency, purple weaker consistency. Coherence alone cannot establish displacement accuracy.",
         stats: `Typical (median) consistency: ${anchorPreviewMeta.cor_median.toFixed(3)} · Top 10%: ${anchorPreviewMeta.cor_p90.toFixed(3)}`,
       },
       {
@@ -362,10 +419,14 @@ export function getUnwrapBenchmarks(): {
   const realMap = new Map(mod05Comparison.map((r) => [r.variant, r]));
   const handoffRuns = new Map(realPairHandoff.runs.map((r) => [r.variant, r]));
 
-  const cmpIcu = realPairHandoff.comparisons["tophu_icu_vs_snaphu_phase_coh>=0.4"];
-  const cmpIcuUtm = realPairHandoff.comparisons["tophu_icu_vs_snaphu_utm_velocity"];
-  const cmpSnap = realPairHandoff.comparisons["tophu_snaphu_vs_snaphu_phase_coh>=0.4"];
-  const cmpSnapUtm = realPairHandoff.comparisons["tophu_snaphu_vs_snaphu_utm_velocity"];
+  const cmpIcu =
+    realPairHandoff.comparisons["tophu_icu_vs_snaphu_phase_coh>=0.4"];
+  const cmpIcuUtm =
+    realPairHandoff.comparisons["tophu_icu_vs_snaphu_utm_velocity"];
+  const cmpSnap =
+    realPairHandoff.comparisons["tophu_snaphu_vs_snaphu_phase_coh>=0.4"];
+  const cmpSnapUtm =
+    realPairHandoff.comparisons["tophu_snaphu_vs_snaphu_utm_velocity"];
 
   const snaphuMod05 = realMap.get("snaphu")!;
   const snaphuHand = handoffRuns.get("snaphu")!;
@@ -392,7 +453,8 @@ export function getUnwrapBenchmarks(): {
       rmseRadVsSnaphu: 0.0,
       pearsonRPhaseVsSnaphu: 1.0,
       pearsonRUtmVsSnaphu: 1.0,
-      notes: "Standard reference method (SNAPHU); accurate and currently used across all 230 baseline pairs, though slowest.",
+      notes:
+        "Standard reference method (SNAPHU); accurate and currently used across all 230 baseline pairs, though slowest.",
     },
     {
       variant: "tophu_icu",
@@ -411,7 +473,8 @@ export function getUnwrapBenchmarks(): {
       rmseRadVsSnaphu: cmpIcu.rmse_rad,
       pearsonRPhaseVsSnaphu: cmpIcu.pearson_r,
       pearsonRUtmVsSnaphu: cmpIcuUtm.pearson_r,
-      notes: "30.3x faster than SNAPHU (2.84 s vs 86.09 s) on real pair 2021-01-03 vs 2021-01-15 with 99.68% map match.",
+      notes:
+        "30.3x faster than SNAPHU (2.84 s vs 86.09 s) on real pair 2021-01-03 vs 2021-01-15 with 99.68% map match.",
     },
     {
       variant: "tophu_snaphu",
@@ -430,7 +493,8 @@ export function getUnwrapBenchmarks(): {
       rmseRadVsSnaphu: cmpSnap.rmse_rad,
       pearsonRPhaseVsSnaphu: cmpSnap.pearson_r,
       pearsonRUtmVsSnaphu: cmpSnapUtm.pearson_r,
-      notes: "Closest visual match to standard SNAPHU (r = 0.9999), but uses more laptop RAM (2,261 MB).",
+      notes:
+        "Closest visual match to standard SNAPHU (r = 0.9999), but uses more laptop RAM (2,261 MB).",
     },
   ];
 
@@ -475,7 +539,8 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
       unwrapWallSec: 86.09,
       peakRssGb: 1.521,
       validUtmPixels: 1352924,
-      qualityNote: "Single 12-day pair baseline test (proves processing chain works; too short for multi-year rate).",
+      qualityNote:
+        "Single 12-day pair baseline test (proves processing chain works; too short for multi-year rate).",
       citationOrRef: "PH-02 Real Pair Handoff · PR #19",
     },
     {
@@ -494,7 +559,8 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
       unwrapWallSec: 2.84,
       peakRssGb: 1.458,
       validUtmPixels: 1380469,
-      qualityNote: "Single-pair unwrapper benchmark only (30.3x faster on 1 pair; full 230-pair stack speed/quality NOT YET VERIFIED).",
+      qualityNote:
+        "Single-pair unwrapper benchmark only (30.3x faster on 1 pair; D3-009 later failed the 230-pair quality gate).",
       citationOrRef: "PH-02 Benchmark Evidence (real_pair_handoff.json)",
     },
     {
@@ -513,7 +579,8 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
       unwrapWallSec: 90.43,
       peakRssGb: 2.261,
       validUtmPixels: 1380469,
-      qualityNote: "Single-pair benchmark only (99.99% pixels within half-cycle of SNAPHU, r = 0.9999; 2.26 GB peak RAM).",
+      qualityNote:
+        "Single-pair benchmark only (99.99% pixels within half-cycle of SNAPHU, r = 0.9999; 2.26 GB peak RAM).",
       citationOrRef: "PH-02 Benchmark Evidence (real_pair_handoff.json)",
     },
     {
@@ -532,7 +599,8 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
       unwrapWallSec: 353.0,
       peakRssGb: null,
       validUtmPixels: null,
-      qualityNote: "Confirmed ISCE2 -> MintPy connection and GeoTIFF map export work cleanly.",
+      qualityNote:
+        "Confirmed ISCE2 -> MintPy connection and GeoTIFF map export work cleanly.",
       citationOrRef: "PR #21 · Issue #1 Log",
     },
     {
@@ -551,7 +619,8 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
       unwrapWallSec: 57.0,
       peakRssGb: null,
       validUtmPixels: null,
-      qualityNote: "3-pair warm-cache sanity check only; full 61-date 18x6 sweep (D3-003) later FAILED the locked quality gate.",
+      qualityNote:
+        "3-pair warm-cache sanity check only; full 61-date 18x6 sweep (D3-003) later FAILED the locked quality gate.",
       citationOrRef: "PR #21 · Issue #1 Log",
     },
     {
@@ -577,10 +646,13 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
         "Reference baseline complete (7.69 h cold / 4.52 h post-coreg, 86.88 GB peak scratch, peak -87.26 mm/yr LOS, 3.824 mm/yr noise floor, B1 literature PASS, B2 COMET-LiCSAR r=0.9748, Grade B multi-proxy).",
       citationOrRef: "PH-04–PH-08 Baseline & B2 Summary",
     },
-    ...(
-      ph07GateVerdictRaw.runs.filter((r) => r.experiment_id !== "B0").map((r) => ({
+    ...ph07GateVerdictRaw.runs
+      .filter((r) => r.experiment_id !== "B0")
+      .map((r) => ({
         id: `ph07-${r.experiment_id.toLowerCase()}`,
-        name: `Gate FAIL · ${r.experiment_id} (${Object.entries(r.varied_parameters)
+        name: `Gate FAIL · ${r.experiment_id} (${Object.entries(
+          r.varied_parameters,
+        )
           .map(([k, v]) => `${k}=${Array.isArray(v) ? JSON.stringify(v) : v}`)
           .join(", ")})`,
         scope: "PH-07 D3 Sweep" as const,
@@ -599,7 +671,10 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
         unwrapper:
           r.experiment_id === "D3-009"
             ? "tophu (icu) + goldstein 0.5"
-            : String((r.varied_parameters as Record<string, unknown>).unwrapper ?? "snaphu"),
+            : String(
+                (r.varied_parameters as Record<string, unknown>).unwrapper ??
+                  "snaphu",
+              ),
         multilookLooks: Array.isArray(r.varied_parameters.multilook_looks)
           ? r.varied_parameters.multilook_looks.join(" x ")
           : "9 x 3",
@@ -608,8 +683,10 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
         provenance: "VERIFIED" as const,
         totalComputeWallSec: r.computational_cost.compute_wall_sec,
         unwrapWallSec:
-          (r.computational_cost.stage_wall_sec as Record<string, number> | undefined)
-            ?.filtering_unwrapping ?? null,
+          (
+            r.computational_cost.stage_wall_sec as
+              Record<string, number> | undefined
+          )?.filtering_unwrapping ?? null,
         peakRssGb: r.computational_cost.peak_rss_gb,
         validUtmPixels: null,
         gateVerdict: r.gate_verdict as "PASS" | "FAIL",
@@ -622,34 +699,34 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
               ? `GATE FAIL: Topology/mask check failed (${r.failed_rules.join(", ") || "maskConnComp"}).`
               : `GATE FAIL (${r.failed_rules.join(", ")}): Coverage=${r.output_quality_vs_b0.valid_pixel_retention_pct?.toFixed(1) ?? "N/A"}%, RMSE=${r.output_quality_vs_b0.rmse_mmyr?.toFixed(2) ?? "N/A"} mm/yr, r=${r.output_quality_vs_b0.spatial_corr_block_pearson?.toFixed(3) ?? "N/A"}, hotspot F1=${r.output_quality_vs_b0.hotspot_f1?.toFixed(3) ?? "N/A"} (requires >=0.85).`,
         citationOrRef: "PH-07 Locked Gate Evaluation (docs/evidence/ph07)",
-      }))
-    ),
-    ...(
-      ph07ScalingRaw.points
-        .filter((p) => p.label === "B0-N15" || p.label === "B0-N30" || p.label === "B0-N45")
-        .map((p) => ({
-          id: `ph07-${p.label.toLowerCase()}`,
-          name: `Scaling Evidence (Not Optimisation) · ${p.label} (${p.n_epochs} Dates / ${p.n_pairs} Pairs)`,
-          scope: "PH-07 Scaling Curve" as const,
-          cityId: "delhi_ncr",
-          epochs: p.n_epochs,
-          pairs: p.n_pairs,
-          unwrapper: "snaphu (4 workers)",
-          multilookLooks: "9 x 3",
-          cacheState: "warm" as const,
-          status: "Completed" as const,
-          provenance: "VERIFIED" as const,
-          totalComputeWallSec: p.compute_wall_sec,
-          unwrapWallSec: null,
-          peakRssGb: p.peak_rss_gb,
-          validUtmPixels: null,
-          gateVerdict: "SCALING" as const,
-          rmseMmYr: null,
-          hotspotF1: null,
-          qualityNote: `Baseline B0 subset used strictly to measure runtime growth across stack length (CPU ${(p.compute_cpu_sec / 3600).toFixed(2)}h, peak scratch ${p.peak_scratch_gb.toFixed(2)} GB; 4-pt fit T ~ N^${ph07ScalingRaw.scaling_fit.postcoreg_power_law_vs_epochs.exponent}). Not an optimisation.`,
-          citationOrRef: "PH-07 4-Point Scaling Study (compile_ph07_scaling.py)",
-        }))
-    ),
+      })),
+    ...ph07ScalingRaw.points
+      .filter(
+        (p) =>
+          p.label === "B0-N15" || p.label === "B0-N30" || p.label === "B0-N45",
+      )
+      .map((p) => ({
+        id: `ph07-${p.label.toLowerCase()}`,
+        name: `Scaling Evidence (Not Optimisation) · ${p.label} (${p.n_epochs} Dates / ${p.n_pairs} Pairs)`,
+        scope: "PH-07 Scaling Curve" as const,
+        cityId: "delhi_ncr",
+        epochs: p.n_epochs,
+        pairs: p.n_pairs,
+        unwrapper: "snaphu (4 workers)",
+        multilookLooks: "9 x 3",
+        cacheState: "warm" as const,
+        status: "Completed" as const,
+        provenance: "VERIFIED" as const,
+        totalComputeWallSec: p.compute_wall_sec,
+        unwrapWallSec: null,
+        peakRssGb: p.peak_rss_gb,
+        validUtmPixels: null,
+        gateVerdict: "SCALING" as const,
+        rmseMmYr: null,
+        hotspotF1: null,
+        qualityNote: `Baseline B0 subset used strictly to measure runtime growth across stack length (CPU ${(p.compute_cpu_sec / 3600).toFixed(2)}h, peak scratch ${p.peak_scratch_gb.toFixed(2)} GB; 4-pt fit T ~ N^${ph07ScalingRaw.scaling_fit.postcoreg_power_law_vs_epochs.exponent}). Not an optimisation.`,
+        citationOrRef: "PH-07 4-Point Scaling Study (compile_ph07_scaling.py)",
+      })),
     {
       id: "ph07-d3-008",
       name: "Early Collapse FAIL · D3-008 (pre_unwrap_coherence_min=0.45)",
@@ -691,10 +768,12 @@ export function getCityProfiles(): CityProfile[] {
       zoom: 10.6,
       utmEpsg: 32643,
       trackLabel: "Pass 27 (Ascending) · Swath IW2",
-      status: "61-date B0 baseline complete: 934,462 valid pixels, peak -87.26 mm/yr LOS (median fit uncertainty 1.625 mm/yr, stable noise floor 3.824 mm/yr, COMET-LiCSAR B2 r=0.9748 across 526 blocks, Validation Grade B multi-proxy — zero overlapping GNSS).",
+      status:
+        "61-date B0 baseline complete: 934,462 valid pixels, peak -87.26 mm/yr LOS (median fit uncertainty 1.625 mm/yr, stable noise floor 3.824 mm/yr, COMET-LiCSAR B2 r=0.9748 across 526 blocks, Validation Grade B multi-proxy — zero overlapping GNSS).",
       publishedLiterature: {
         citation: "Garg et al. (2022), Nature Scientific Reports",
-        reportedRate: "Kapashera > 11–17 cm/yr along radar beam; Dwarka ground rebound (2014–2020 study)",
+        reportedRate:
+          "Kapashera > 11–17 cm/yr along radar beam; Dwarka ground rebound (2014–2020 study)",
         zones: [
           {
             name: "Stable Comparison Location (DEC-19)",
@@ -721,7 +800,8 @@ export function getCityProfiles(): CityProfile[] {
             name: "DELH GPS Survey Station (No 2021–2022 Overlap)",
             lat: 28.5806,
             lon: 77.0905,
-            expectedSign: "No overlap in 2021–2022 (Grade B via B2 LiCSAR + CGWB only; zero 2021–2022 GNSS)",
+            expectedSign:
+              "No overlap in 2021–2022 (Grade B via B2 LiCSAR + CGWB only; zero 2021–2022 GNSS)",
             note: "Public GPS station data only covers Sept 2023–Sept 2025, so it cannot directly verify 2021–2022 satellite numbers.",
           },
         ],
@@ -736,16 +816,19 @@ export function getCityProfiles(): CityProfile[] {
       zoom: 11.4,
       utmEpsg: 32645,
       trackLabel: "Pass 12 (South-to-North) · Swath IW2",
-      status: "Input prep verified (DEM, 61 orbits, CGWB); external COMET-LiCSAR 012A B2 check finished (94 pairs, 20,039 px, tcoh 0.999); full 61-epoch ASF B0 deferred by Earthdata bandwidth (~5-20 KB/s).",
+      status:
+        "Input prep verified (DEM, 61 orbits, CGWB); external COMET-LiCSAR 012A B2 check finished (94 pairs, 20,039 px, tcoh 0.999); full 61-epoch ASF B0 deferred by Earthdata bandwidth (~5-20 KB/s).",
       publishedLiterature: {
         citation: "Thakur et al. (2026), ISPRS Annals XI-3-2026",
-        reportedRate: "Average -2.8 to -5.5 mm/yr along radar beam across ~196 sq km (2017–2023)",
+        reportedRate:
+          "Average -2.8 to -5.5 mm/yr along radar beam across ~196 sq km (2017–2023)",
         zones: [
           {
             name: "Central-East Kolkata Study Zone",
             lat: 22.55,
             lon: 88.375,
-            expectedSign: "Negative along radar beam (sinking test over delta vegetation)",
+            expectedSign:
+              "Negative along radar beam (sinking test over delta vegetation)",
             note: "Scheduled next (PH-08) to test how well C-band radar keeps signal consistency in humid greenery.",
           },
         ],
@@ -760,10 +843,12 @@ export function getCityProfiles(): CityProfile[] {
       zoom: 11.4,
       utmEpsg: 32643,
       trackLabel: "Pass 34 (North-to-South) · Swath IW3",
-      status: "Config-only 3-epoch Track 34 IW3 screening PASS (2,001,228 valid px, median coh 0.9383, AMD-REF-01 tcoh 0.9941 locked in configs/cities/ahmedabad.yaml); full 58-epoch ASF B0 deferred by Earthdata bandwidth.",
+      status:
+        "Config-only 3-epoch Track 34 IW3 screening PASS (2,001,228 valid px, median coh 0.9383, AMD-REF-01 tcoh 0.9941 locked in configs/cities/ahmedabad.yaml); full 58-epoch ASF B0 deferred by Earthdata bandwidth.",
       publishedLiterature: {
         citation: "Pandit et al. (2025), ISPRS Annals X-G-2025",
-        reportedRate: "-15 to -35 mm/yr along radar beam in SW/SE areas (Apr 2020–Dec 2023)",
+        reportedRate:
+          "-15 to -35 mm/yr along radar beam in SW/SE areas (Apr 2020–Dec 2023)",
         zones: [
           {
             name: "SW/SE Ahmedabad Alluvial Basin Zone",

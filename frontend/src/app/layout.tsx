@@ -1,27 +1,8 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Unbounded } from "next/font/google";
+import "@fontsource-variable/inter/index.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import { AppShell } from "@/components/layout/app-shell";
-
-const unbounded = Unbounded({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-display",
-  display: "swap",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Dhara-Drishti — Satellite Land Subsidence Monitor",
@@ -35,11 +16,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${unbounded.variable} ${inter.variable} ${jetbrainsMono.variable} dark`}
-    >
-      <body className="min-h-screen bg-[#121311] text-[#f6f6f2] antialiased">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{document.documentElement.dataset.theme=localStorage.getItem('dhara-theme')==='light'?'light':'dark'}catch{}",
+          }}
+        />
+      </head>
+      <body className="min-h-screen bg-canvas text-ink antialiased">
         <AppShell>{children}</AppShell>
       </body>
     </html>

@@ -88,10 +88,11 @@ type GridCellTuple = [
   number,
   number,
   string,
-  number[]
+  number[],
 ];
 
 interface GridStatsDataset {
+  radius_hint_m: number;
   dates: string[];
   series_scale: number;
   cells: GridCellTuple[];
@@ -131,7 +132,7 @@ function buildGraticuleGeoJson() {
 function syncMapLayers(
   map: maplibregl.Map,
   layers: DeformationLayerState,
-  selectedCityId: CityProfile["cityId"]
+  selectedCityId: CityProfile["cityId"],
 ) {
   const setVis = (id: string, visible: boolean) => {
     if (map.getLayer(id)) {
@@ -154,10 +155,16 @@ function syncMapLayers(
   setVis("aoi-outline", layers.aoi);
 
   if (map.getLayer("b0-velocity-layer")) {
-    const velOpacity = layers.uncertainty ? Math.min(0.28, layers.opacity * 0.35) : layers.opacity;
+    const velOpacity = layers.uncertainty
+      ? Math.min(0.28, layers.opacity * 0.35)
+      : layers.opacity;
     map.setPaintProperty("b0-velocity-layer", "raster-opacity", velOpacity);
   }
-  for (const rasterId of ["b0-uncertainty-layer", "b0-tcoh-layer", "b0-mask-layer"]) {
+  for (const rasterId of [
+    "b0-uncertainty-layer",
+    "b0-tcoh-layer",
+    "b0-mask-layer",
+  ]) {
     if (map.getLayer(rasterId)) {
       map.setPaintProperty(rasterId, "raster-opacity", layers.opacity);
     }
@@ -167,7 +174,7 @@ function syncMapLayers(
 export function DeformationMap({
   cities,
   selectedCityId,
-  onSelectCity,
+
   delhiB0Raster,
   layers,
   onBasemapStatusChange,
@@ -177,7 +184,7 @@ export function DeformationMap({
 }: {
   cities: CityProfile[];
   selectedCityId: CityProfile["cityId"];
-  onSelectCity: (id: CityProfile["cityId"]) => void;
+
   delhiB0Raster: DelhiB0RasterMeta;
   layers: DeformationLayerState;
   onBasemapStatusChange?: (fallbackActive: boolean) => void;
@@ -191,8 +198,26 @@ export function DeformationMap({
   const latestStateRef = useRef({ layers, selectedCityId });
   latestStateRef.current = { layers, selectedCityId };
 
-  const [cursorCoords, setCursorCoords] = useState<{ lat: number; lon: number } | null>(null);
+  const coordsRef = useRef<HTMLSpanElement>(null);
+  // Pointer motion should update one readout without re-rendering the map controls.
+  function showCoords(point: maplibregl.LngLat) {
+    const { lat, lng } = point.wrap();
+    if (coordsRef.current)
+      coordsRef.current.textContent = `${Math.abs(lat).toFixed(4)}°${lat < 0 ? "S" : "N"}, ${Math.abs(lng).toFixed(4)}°${lng < 0 ? "W" : "E"}`;
+  }
+  const [lookupFailed, setLookupFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [layerError, setLayerError] = useState(false);
+  const [mapFailed, setMapFailed] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  useEffect(() => {
+    if (!fullscreen) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFullscreen(false);
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [fullscreen]);
   const [basemapFallback, setBasemapFallback] = useState(false);
 
   const [localities, setLocalities] = useState<LocalityEntry[]>([]);
@@ -203,7 +228,8 @@ export function DeformationMap({
   const onSelectAreaRef = useRef(onSelectArea);
   onSelectAreaRef.current = onSelectArea;
 
-  const activeCity = cities.find((c) => c.cityId === selectedCityId) ?? cities[0];
+  const activeCity =
+    cities.find((c) => c.cityId === selectedCityId) ?? cities[0];
 
   useEffect(() => {
     let cancelled = false;
@@ -216,11 +242,18 @@ export function DeformationMap({
         ]);
         if (cancelled) return;
         const [locJson, tsJson, gridJson] = await Promise.all([
-          locRes.ok ? (locRes.json() as Promise<LocalityEntry[]>) : Promise.resolve([]),
-          tsRes.ok ? (tsRes.json() as Promise<TimeseriesDataset>) : Promise.resolve(null),
-          gridRes.ok ? (gridRes.json() as Promise<GridStatsDataset>) : Promise.resolve(null),
+          locRes.ok
+            ? (locRes.json() as Promise<LocalityEntry[]>)
+            : Promise.resolve([]),
+          tsRes.ok
+            ? (tsRes.json() as Promise<TimeseriesDataset>)
+            : Promise.resolve(null),
+          gridRes.ok
+            ? (gridRes.json() as Promise<GridStatsDataset>)
+            : Promise.resolve(null),
         ]);
         if (cancelled) return;
+        setLookupFailed(!locRes.ok || !tsJson || !gridJson);
         setLocalities(locJson);
         tsRef.current = tsJson;
         gridRef.current = gridJson;
@@ -255,14 +288,14 @@ export function DeformationMap({
           });
         }
       } catch {
-        // Non-fatal: map rasters continue functioning without auxiliary area lookup.
+        if (!cancelled) setLookupFailed(true);
       }
     }
     loadPhase2SpatialData();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [retry]);
 
   useEffect(() => {
     const container = mapContainerRef.current;
@@ -304,7 +337,10 @@ export function DeformationMap({
           },
           geometry: {
             type: "Point" as const,
-            coordinates: [delhiB0Raster.reference_latlon[1], delhiB0Raster.reference_latlon[0]],
+            coordinates: [
+              delhiB0Raster.reference_latlon[1],
+              delhiB0Raster.reference_latlon[0],
+            ],
           },
         },
       ],
@@ -327,7 +363,7 @@ export function DeformationMap({
               type: "Point" as const,
               coordinates: [z.lon, z.lat],
             },
-          }))
+          })),
       ),
     };
 
@@ -337,245 +373,264 @@ export function DeformationMap({
     const labelTileUrl =
       "https://services.arcgisonline.com/arcgis/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
 
-    const map = new maplibregl.Map({
-      container,
-      canvasContextAttributes: { preserveDrawingBuffer: true },
-      style: {
-        version: 8,
-        sources: {
-          "dark-basemap-src": {
-            type: "raster",
-            tiles: [tileUrl],
-            tileSize: 256,
-            attribution: "&copy; Esri, HERE, Garmin, OpenStreetMap",
-          },
-          "dark-labels-src": {
-            type: "raster",
-            tiles: [labelTileUrl],
-            tileSize: 256,
-          },
-          graticule: {
-            type: "geojson",
-            data: buildGraticuleGeoJson(),
-          },
-          "b0-velocity": {
-            type: "image",
-            url: delhiB0Raster.overlay_urls.velocity,
-            coordinates: delhiB0Raster.wgs84_coordinates_quad,
-          },
-          "b0-uncertainty": {
-            type: "image",
-            url: delhiB0Raster.overlay_urls.uncertainty,
-            coordinates: delhiB0Raster.wgs84_coordinates_quad,
-          },
-          "b0-tcoh": {
-            type: "image",
-            url: delhiB0Raster.overlay_urls.temporalCoherence,
-            coordinates: delhiB0Raster.wgs84_coordinates_quad,
-          },
-          "b0-mask": {
-            type: "image",
-            url: delhiB0Raster.overlay_urls.validMask,
-            coordinates: delhiB0Raster.wgs84_coordinates_quad,
-          },
-          "b0-hotspots": {
-            type: "geojson",
-            data: delhiB0Raster.overlay_urls.hotspotsGeojson,
-          },
-          "districts-src": {
-            type: "geojson",
-            data: "/data/delhi_ncr_districts.geojson",
-          },
-          "wards-src": {
-            type: "geojson",
-            data: "/data/delhi_ncr_wards.geojson",
-          },
-          "selection-pin": {
-            type: "geojson",
-            data: { type: "FeatureCollection", features: [] },
-          },
-          "city-aoi": {
-            type: "geojson",
-            data: aoiGeoJson,
-          },
-          "literature-anchors": {
-            type: "geojson",
-            data: literatureGeoJson,
-          },
-          "reference-point": {
-            type: "geojson",
-            data: refGeoJson,
-          },
-        },
-        layers: [
-          {
-            id: "bg",
-            type: "background",
-            paint: { "background-color": "#121311" },
-          },
-          {
-            id: "dark-basemap",
-            type: "raster",
-            source: "dark-basemap-src",
-            paint: { "raster-opacity": 0.92 },
-          },
-          {
-            id: "graticule-lines",
-            type: "line",
-            source: "graticule",
-            paint: { "line-color": "#2b2c25", "line-width": 0.6, "line-opacity": 0.45 },
-          },
-          {
-            id: "b0-velocity-layer",
-            type: "raster",
-            source: "b0-velocity",
-            paint: { "raster-opacity": 0.82, "raster-resampling": "nearest" },
-          },
-          {
-            id: "b0-uncertainty-layer",
-            type: "raster",
-            source: "b0-uncertainty",
-            layout: { visibility: "none" },
-            paint: { "raster-opacity": 0.85, "raster-resampling": "nearest" },
-          },
-          {
-            id: "b0-tcoh-layer",
-            type: "raster",
-            source: "b0-tcoh",
-            layout: { visibility: "none" },
-            paint: { "raster-opacity": 0.78, "raster-resampling": "nearest" },
-          },
-          {
-            id: "b0-mask-layer",
-            type: "raster",
-            source: "b0-mask",
-            layout: { visibility: "none" },
-            paint: { "raster-opacity": 0.65, "raster-resampling": "nearest" },
-          },
-          {
-            id: "dark-labels",
-            type: "raster",
-            source: "dark-labels-src",
-            paint: { "raster-opacity": 0.78 },
-          },
-          {
-            id: "aoi-outline",
-            type: "line",
-            source: "city-aoi",
-            paint: {
-              "line-color": "#f5c527",
-              "line-width": 1.4,
-              "line-dasharray": [4, 3],
-              "line-opacity": 0.85,
-            },
-          },
-          {
-            id: "districts-outline",
-            type: "line",
-            source: "districts-src",
-            paint: {
-              "line-color": "#cbd5e1",
-              "line-width": 1.15,
-              "line-dasharray": [3, 2],
-              "line-opacity": 0.48,
-            },
-          },
-          {
-            id: "wards-outline",
-            type: "line",
-            source: "wards-src",
-            layout: { visibility: "none" },
-            paint: {
-              "line-color": "#94a3b8",
-              "line-width": 0.75,
-              "line-opacity": 0.35,
-            },
-          },
-          {
-            id: "selection-pin-layer",
-            type: "circle",
-            source: "selection-pin",
-            paint: {
-              "circle-radius": 7.5,
-              "circle-color": "#ffffff",
-              "circle-stroke-color": "#f5c527",
-              "circle-stroke-width": 3,
-            },
-          },
-          {
-            id: "hotspots-fill",
-            type: "fill",
-            source: "b0-hotspots",
-            paint: {
-              "fill-color": [
-                "case",
-                ["==", ["get", "class"], "subsidence_los"],
-                "#ef4444",
-                "#38bdf8",
-              ],
-              "fill-opacity": 0.04,
-            },
-          },
-          {
-            id: "hotspots-outline",
-            type: "line",
-            source: "b0-hotspots",
-            paint: {
-              "line-color": [
-                "case",
-                ["==", ["get", "class"], "subsidence_los"],
-                "#f87171",
-                "#38bdf8",
-              ],
-              "line-width": 1.8,
-              "line-opacity": 0.95,
-            },
-          },
-          {
-            id: "literature-layer",
-            type: "circle",
-            source: "literature-anchors",
-            layout: { visibility: "none" },
-            paint: {
-              "circle-radius": 6,
-              "circle-color": "rgba(18,19,17,0.7)",
-              "circle-stroke-color": "#f59e0b",
-              "circle-stroke-width": 2,
-            },
-          },
-          {
-            id: "reference-point-layer",
-            type: "circle",
-            source: "reference-point",
-            paint: {
-              "circle-radius": 7.5,
-              "circle-color": "#f5c527",
-              "circle-stroke-color": "#ffffff",
-              "circle-stroke-width": 2,
-            },
-          },
-        ],
-      },
-      center: [activeCity.centerLatLon[1], activeCity.centerLatLon[0]],
-      zoom: activeCity.zoom,
-      attributionControl: false,
-    });
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container,
 
-    map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: "metric" }), "bottom-left");
+        style: {
+          version: 8,
+          sources: {
+            "dark-basemap-src": {
+              type: "raster",
+              tiles: [tileUrl],
+              tileSize: 256,
+              attribution: "&copy; Esri, HERE, Garmin, OpenStreetMap",
+            },
+            "dark-labels-src": {
+              type: "raster",
+              tiles: [labelTileUrl],
+              tileSize: 256,
+            },
+            graticule: {
+              type: "geojson",
+              data: buildGraticuleGeoJson(),
+            },
+            "b0-velocity": {
+              type: "image",
+              url: delhiB0Raster.overlay_urls.velocity,
+              coordinates: delhiB0Raster.wgs84_coordinates_quad,
+            },
+            "b0-uncertainty": {
+              type: "image",
+              url: delhiB0Raster.overlay_urls.uncertainty,
+              coordinates: delhiB0Raster.wgs84_coordinates_quad,
+            },
+            "b0-tcoh": {
+              type: "image",
+              url: delhiB0Raster.overlay_urls.temporalCoherence,
+              coordinates: delhiB0Raster.wgs84_coordinates_quad,
+            },
+            "b0-mask": {
+              type: "image",
+              url: delhiB0Raster.overlay_urls.validMask,
+              coordinates: delhiB0Raster.wgs84_coordinates_quad,
+            },
+            "b0-hotspots": {
+              type: "geojson",
+              data: delhiB0Raster.overlay_urls.hotspotsGeojson,
+            },
+            "districts-src": {
+              type: "geojson",
+              data: "/data/delhi_ncr_districts.geojson",
+            },
+            "wards-src": {
+              type: "geojson",
+              data: "/data/delhi_ncr_wards.geojson",
+            },
+            "selection-pin": {
+              type: "geojson",
+              data: { type: "FeatureCollection", features: [] },
+            },
+            "city-aoi": {
+              type: "geojson",
+              data: aoiGeoJson,
+            },
+            "literature-anchors": {
+              type: "geojson",
+              data: literatureGeoJson,
+            },
+            "reference-point": {
+              type: "geojson",
+              data: refGeoJson,
+            },
+          },
+          layers: [
+            {
+              id: "bg",
+              type: "background",
+              paint: { "background-color": "#121311" },
+            },
+            {
+              id: "dark-basemap",
+              type: "raster",
+              source: "dark-basemap-src",
+              paint: { "raster-opacity": 0.92 },
+            },
+            {
+              id: "graticule-lines",
+              type: "line",
+              source: "graticule",
+              paint: {
+                "line-color": "#2b2c25",
+                "line-width": 0.6,
+                "line-opacity": 0.45,
+              },
+            },
+            {
+              id: "b0-velocity-layer",
+              type: "raster",
+              source: "b0-velocity",
+              paint: { "raster-opacity": 0.82, "raster-resampling": "nearest" },
+            },
+            {
+              id: "b0-uncertainty-layer",
+              type: "raster",
+              source: "b0-uncertainty",
+              layout: { visibility: "none" },
+              paint: { "raster-opacity": 0.85, "raster-resampling": "nearest" },
+            },
+            {
+              id: "b0-tcoh-layer",
+              type: "raster",
+              source: "b0-tcoh",
+              layout: { visibility: "none" },
+              paint: { "raster-opacity": 0.78, "raster-resampling": "nearest" },
+            },
+            {
+              id: "b0-mask-layer",
+              type: "raster",
+              source: "b0-mask",
+              layout: { visibility: "none" },
+              paint: { "raster-opacity": 0.65, "raster-resampling": "nearest" },
+            },
+            {
+              id: "dark-labels",
+              type: "raster",
+              source: "dark-labels-src",
+              paint: { "raster-opacity": 0.78 },
+            },
+            {
+              id: "aoi-outline",
+              type: "line",
+              source: "city-aoi",
+              paint: {
+                "line-color": "#f5c527",
+                "line-width": 1.4,
+                "line-dasharray": [4, 3],
+                "line-opacity": 0.85,
+              },
+            },
+            {
+              id: "districts-outline",
+              type: "line",
+              source: "districts-src",
+              paint: {
+                "line-color": "#cbd5e1",
+                "line-width": 1.15,
+                "line-dasharray": [3, 2],
+                "line-opacity": 0.48,
+              },
+            },
+            {
+              id: "wards-outline",
+              type: "line",
+              source: "wards-src",
+              layout: { visibility: "none" },
+              paint: {
+                "line-color": "#94a3b8",
+                "line-width": 0.75,
+                "line-opacity": 0.35,
+              },
+            },
+            {
+              id: "selection-pin-layer",
+              type: "circle",
+              source: "selection-pin",
+              paint: {
+                "circle-radius": 7.5,
+                "circle-color": "#ffffff",
+                "circle-stroke-color": "#f5c527",
+                "circle-stroke-width": 3,
+              },
+            },
+            {
+              id: "hotspots-fill",
+              type: "fill",
+              source: "b0-hotspots",
+              paint: {
+                "fill-color": [
+                  "case",
+                  ["==", ["get", "class"], "subsidence_los"],
+                  "#ef4444",
+                  "#38bdf8",
+                ],
+                "fill-opacity": 0.04,
+              },
+            },
+            {
+              id: "hotspots-outline",
+              type: "line",
+              source: "b0-hotspots",
+              paint: {
+                "line-color": [
+                  "case",
+                  ["==", ["get", "class"], "subsidence_los"],
+                  "#f87171",
+                  "#38bdf8",
+                ],
+                "line-width": 1.8,
+                "line-opacity": 0.95,
+              },
+            },
+            {
+              id: "literature-layer",
+              type: "circle",
+              source: "literature-anchors",
+              layout: { visibility: "none" },
+              paint: {
+                "circle-radius": 6,
+                "circle-color": "rgba(18,19,17,0.7)",
+                "circle-stroke-color": "#f59e0b",
+                "circle-stroke-width": 2,
+              },
+            },
+            {
+              id: "reference-point-layer",
+              type: "circle",
+              source: "reference-point",
+              paint: {
+                "circle-radius": 7.5,
+                "circle-color": "#f5c527",
+                "circle-stroke-color": "#ffffff",
+                "circle-stroke-width": 2,
+              },
+            },
+          ],
+        },
+        center: [activeCity.centerLatLon[1], activeCity.centerLatLon[0]],
+        zoom: activeCity.zoom,
+        attributionControl: false,
+      });
+    } catch {
+      setMapFailed(true);
+      return;
+    }
+
+    map.addControl(
+      new maplibregl.ScaleControl({ maxWidth: 110, unit: "metric" }),
+      "bottom-left",
+    );
 
     map.on("load", () => {
-      syncMapLayers(map, latestStateRef.current.layers, latestStateRef.current.selectedCityId);
+      syncMapLayers(
+        map,
+        latestStateRef.current.layers,
+        latestStateRef.current.selectedCityId,
+      );
     });
 
     map.on("error", (e) => {
-      if ((e as { sourceId?: string }).sourceId === "dark-basemap-src") {
+      const id = (e as { sourceId?: string }).sourceId;
+      if (id === "dark-basemap-src" || id === "dark-labels-src") {
         setBasemapFallback(true);
         onBasemapStatusChange?.(true);
-      }
+      } else if (id) setLayerError(true);
     });
 
+    map.on("moveend", () => showCoords(map.getCenter()));
     map.on("mousemove", (e) => {
-      setCursorCoords({ lat: e.lngLat.lat, lon: e.lngLat.lng });
+      showCoords(e.lngLat);
     });
 
     map.on("click", "hotspots-fill", (e) => {
@@ -590,20 +645,20 @@ export function DeformationMap({
             <div style="font-weight:700;color:${isNeg ? "#fca5a5" : "#7dd3fc"};margin-bottom:3px;">
               Derived LOS Hotspot ${p?.hotspot_id ?? ""}
             </div>
-            <div style="font-family:monospace;font-size:11px;color:#f6f6f2;margin-bottom:6px;">
+            <div style="font-family:monospace;font-size:11px;color:var(--ink);margin-bottom:6px;">
               ${isNeg ? "Moving away (negative LOS)" : "Moving toward (positive LOS)"}
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-family:monospace;font-size:11px;color:#d6d8cf;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-family:monospace;font-size:11px;color:var(--soft);">
               <span>Peak LOS:</span><span style="text-align:right;color:#fff;">${p?.peak_vel_mmyr} mm/yr</span>
               <span>Median / Mean:</span><span style="text-align:right;">${p?.median_vel_mmyr} / ${p?.mean_vel_mmyr}</span>
               <span>Median Uncert:</span><span style="text-align:right;">+/-${p?.median_std_mmyr} mm/yr</span>
               <span>Valid Pixels:</span><span style="text-align:right;">${p?.pixel_count} (${p?.area_km2} km²)</span>
               <span>Temporal Coh:</span><span style="text-align:right;">${p?.median_tcoh}</span>
             </div>
-            <div style="margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,0.12);color:#9a9c93;font-size:10px;line-height:1.35;">
+            <div style="margin-top:6px;padding-top:5px;border-top:1px solid var(--edge);color:var(--muted);font-size:10px;line-height:1.35;">
               8-connected cluster (|v| &gt; 11.47 mm/yr, >= 25 valid px). Single-track LOS rate is not automatically vertical subsidence.
             </div>
-          </div>`
+          </div>`,
         )
         .addTo(map);
 
@@ -641,11 +696,14 @@ export function DeformationMap({
     });
 
     map.on("click", (e) => {
+      showCoords(e.lngLat);
       if (latestStateRef.current.selectedCityId !== "delhi_ncr") return;
       const hits = map.queryRenderedFeatures(e.point, {
-        layers: ["hotspots-fill", "reference-point-layer", "literature-layer"].filter((lid) =>
-          Boolean(map.getLayer(lid))
-        ),
+        layers: [
+          "hotspots-fill",
+          "reference-point-layer",
+          "literature-layer",
+        ].filter((lid) => Boolean(map.getLayer(lid))),
       });
       if (hits.length > 0) return;
 
@@ -656,10 +714,12 @@ export function DeformationMap({
       const clickLon = e.lngLat.lng;
       const clickLat = e.lngLat.lat;
       let bestCell: GridCellTuple | null = null;
-      let bestDistSq = 0.0085 * 0.0085;
+      // Limit point lookup to the published grid search radius, in metres.
+      let bestDistSq = grid.radius_hint_m ** 2;
       for (const cell of grid.cells) {
-        const dLon = cell[0] - clickLon;
-        const dLat = cell[1] - clickLat;
+        const dLon =
+          (cell[0] - clickLon) * 111320 * Math.cos((clickLat * Math.PI) / 180);
+        const dLat = (cell[1] - clickLat) * 111320;
         const d2 = dLon * dLon + dLat * dLat;
         if (d2 < bestDistSq) {
           bestDistSq = d2;
@@ -670,8 +730,9 @@ export function DeformationMap({
       if (!bestCell) {
         onSelectAreaRef.current({
           id: `EMPTY_${clickLat.toFixed(3)}_${clickLon.toFixed(3)}`,
-          title: `Unmasked / Rural Gap (${clickLat.toFixed(4)}°N, ${clickLon.toFixed(4)}°E)`,
-          subtitle: "Fewer than 25 valid masked Sentinel-1 pixels in this ~700 m cell.",
+          title: `No measurement available (${clickLat.toFixed(4)}°N, ${clickLon.toFixed(4)}°E)`,
+          subtitle: "Outside the available grid or in a masked area.",
+          coverageNote: `No valid grid centre within ${grid.radius_hint_m} m of the selected location.`,
           kind: "empty_nodata",
           lon: clickLon,
           lat: clickLat,
@@ -700,7 +761,7 @@ export function DeformationMap({
       ] = bestCell;
       onSelectAreaRef.current({
         id: `CELL_${lat.toFixed(4)}_${lon.toFixed(4)}`,
-        title: `Area Summary (~700 m Block · ${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E)`,
+        title: `Nearest grid summary (~700 m block · ${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E)`,
         subtitle: `Spatial average over ${valid_px} valid B0 pixels (~700 m × 700 m window) — avoids single-pixel radar noise.`,
         kind: "grid_cell",
         lon,
@@ -717,7 +778,9 @@ export function DeformationMap({
         trendClass: tclass,
         dates: grid.dates,
         bperp: ts?.bperp_m,
-        seriesMeanMm: seriesTenths.map((x) => Number((x * grid.series_scale).toFixed(1))),
+        seriesMeanMm: seriesTenths.map((x) =>
+          Number((x * grid.series_scale).toFixed(1)),
+        ),
       });
     });
 
@@ -729,10 +792,10 @@ export function DeformationMap({
         .setLngLat(feature.geometry.coordinates as [number, number])
         .setHTML(
           `<div style="font-size:12px;max-width:260px;">
-            <div style="font-weight:600;color:#f5c527;margin-bottom:3px;">${p?.name ?? ""}</div>
+            <div style="font-weight:600;color:var(--accent);margin-bottom:3px;">${p?.name ?? ""}</div>
             <div style="font-family:monospace;font-size:11px;color:#fff;margin-bottom:4px;">${p?.vel ?? ""} · tcoh ${p?.tcoh ?? ""}</div>
-            <div style="color:#b7b9b2;font-size:11px;line-height:1.4;">${p?.note ?? ""}</div>
-          </div>`
+            <div style="color:var(--soft);font-size:11px;line-height:1.4;">${p?.note ?? ""}</div>
+          </div>`,
         )
         .addTo(map);
     });
@@ -745,15 +808,19 @@ export function DeformationMap({
         .setLngLat(feature.geometry.coordinates as [number, number])
         .setHTML(
           `<div style="font-size:12px;max-width:260px;">
-            <div style="font-weight:600;color:#f6f6f2;margin-bottom:3px;">${p?.name ?? ""}</div>
-            <div style="font-family:monospace;font-size:11px;color:#f59e0b;margin-bottom:4px;">${p?.expectedSign ?? ""}</div>
-            <div style="color:#b7b9b2;font-size:11px;line-height:1.4;">${p?.note ?? ""}</div>
-          </div>`
+            <div style="font-weight:600;color:var(--ink);margin-bottom:3px;">${p?.name ?? ""}</div>
+            <div style="font-family:monospace;font-size:11px;color:var(--amber);margin-bottom:4px;">${p?.expectedSign ?? ""}</div>
+            <div style="color:var(--soft);font-size:11px;line-height:1.4;">${p?.note ?? ""}</div>
+          </div>`,
         )
         .addTo(map);
     });
 
-    for (const lid of ["hotspots-fill", "reference-point-layer", "literature-layer"]) {
+    for (const lid of [
+      "hotspots-fill",
+      "reference-point-layer",
+      "literature-layer",
+    ]) {
       map.on("mouseenter", lid, () => {
         map.getCanvas().style.cursor = "pointer";
       });
@@ -800,7 +867,8 @@ export function DeformationMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const src = map.getSource("selection-pin") as maplibregl.GeoJSONSource | undefined;
+    const src = map.getSource("selection-pin") as
+      maplibregl.GeoJSONSource | undefined;
     if (!src) return;
     if (!selectedArea || selectedCityId !== "delhi_ncr") {
       src.setData({ type: "FeatureCollection", features: [] });
@@ -812,7 +880,10 @@ export function DeformationMap({
         {
           type: "Feature",
           properties: { id: selectedArea.id },
-          geometry: { type: "Point", coordinates: [selectedArea.lon, selectedArea.lat] },
+          geometry: {
+            type: "Point",
+            coordinates: [selectedArea.lon, selectedArea.lat],
+          },
         },
       ],
     });
@@ -824,7 +895,7 @@ export function DeformationMap({
     overrideSubtitle?: string,
     center?: [number, number],
     bbox?: [number, number, number, number],
-    kindOverride?: SelectedAreaData["kind"]
+    kindOverride?: SelectedAreaData["kind"],
   ) => {
     const ts = tsRef.current;
     const map = mapRef.current;
@@ -834,7 +905,7 @@ export function DeformationMap({
           [bbox[0], bbox[1]],
           [bbox[2], bbox[3]],
         ],
-        { padding: 70, maxZoom: 13.5, duration: 700 }
+        { padding: 70, maxZoom: 13.5, duration: 700 },
       );
     } else if (map && center) {
       map.flyTo({ center, zoom: 12.6, duration: 700 });
@@ -858,8 +929,10 @@ export function DeformationMap({
     }
     if (!rec) return;
 
-    const lon = center?.[0] ?? rec.centroid?.[0] ?? delhiB0Raster.reference_latlon[1];
-    const lat = center?.[1] ?? rec.centroid?.[1] ?? delhiB0Raster.reference_latlon[0];
+    const lon =
+      center?.[0] ?? rec.centroid?.[0] ?? delhiB0Raster.reference_latlon[1];
+    const lat =
+      center?.[1] ?? rec.centroid?.[1] ?? delhiB0Raster.reference_latlon[0];
     onSelectAreaRef.current({
       id: tsKey,
       title: overrideTitle ?? rec.label ?? tsKey,
@@ -893,7 +966,9 @@ export function DeformationMap({
   useEffect(() => {
     if (!quickJumpRequest) return;
     const match = localities.find(
-      (l) => l.id === quickJumpRequest.id || l.timeseries_key === quickJumpRequest.id
+      (l) =>
+        l.id === quickJumpRequest.id ||
+        l.timeseries_key === quickJumpRequest.id,
     );
     if (match && match.timeseries_key) {
       selectTimeseriesKey(
@@ -905,10 +980,10 @@ export function DeformationMap({
         match.kind === "district"
           ? "district"
           : match.kind === "ward"
-          ? "ward"
-          : match.kind === "hotspot"
-          ? "hotspot"
-          : "landmark"
+            ? "ward"
+            : match.kind === "hotspot"
+              ? "hotspot"
+              : "landmark",
       );
     } else if (quickJumpRequest.id === "REF_POINT") {
       selectTimeseriesKey(
@@ -917,7 +992,7 @@ export function DeformationMap({
         "Stable 230/230 urban scatterer anchor (-0.24 mm/yr)",
         [delhiB0Raster.reference_latlon[1], delhiB0Raster.reference_latlon[0]],
         undefined,
-        "landmark"
+        "landmark",
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -931,12 +1006,14 @@ export function DeformationMap({
         (l) =>
           l.name.toLowerCase().includes(q) ||
           l.subtitle.toLowerCase().includes(q) ||
-          l.id.toLowerCase().includes(q)
+          l.id.toLowerCase().includes(q),
       )
       .slice(0, 10);
   }, [localities, searchQuery]);
 
   function handleResetView() {
+    setSearchQuery("");
+    setSearchOpen(false);
     mapRef.current?.flyTo({
       center: [activeCity.centerLatLon[1], activeCity.centerLatLon[0]],
       zoom: activeCity.zoom,
@@ -956,56 +1033,84 @@ export function DeformationMap({
     <div
       ref={wrapperRef}
       className={cn(
-        "relative flex h-full w-full flex-col bg-[#121311]",
-        fullscreen && "fixed inset-0 z-50"
+        "relative flex h-full w-full flex-col bg-canvas",
+        fullscreen && "map-expanded",
       )}
     >
       {selectedCityId !== "delhi_ncr" && (
-        <div className="flex items-center gap-2 border-b border-white/[0.08] bg-[#191a17] px-5 py-2 text-xs text-[#d6d8cf]">
-          <Info className="h-3.5 w-3.5 shrink-0 text-[#f5c527]" />
+        <div className="flex items-center gap-2 border-b border-ink/[0.08] bg-panel px-5 py-2 text-xs text-soft">
+          <Info className="h-3.5 w-3.5 shrink-0 text-accent" />
           <span>
-            <strong>{activeCity.name}:</strong> Processed velocity GeoTIFFs are not generated yet
-            (queued under <span className="font-mono">PH-08</span>). Displaying configured boundary
-            extent and prior published context only.
+            <strong>{activeCity.name}:</strong> Processed velocity GeoTIFFs are
+            not generated yet (full B0 deferred). Showing the study extent and
+            published context only.
           </span>
         </div>
       )}
 
       {/* Full-Viewport Map Canvas (explicit mobile height + absolute fill ensures WebGL canvas never collapses) */}
-      <div className="relative h-[460px] sm:h-[540px] w-full lg:h-auto lg:flex-1">
+      <div className="relative min-h-0 w-full flex-1">
         <div ref={mapContainerRef} className="absolute inset-0 h-full w-full" />
 
-        {/* Top-left Study Region Pill Dock + Locality Search */}
-        <div className="absolute left-4 top-4 z-10 flex flex-wrap items-start gap-2.5 pr-16">
-          <div className="inline-flex items-center gap-1 rounded-full border border-white/[0.1] bg-[#191a17]/95 p-1 backdrop-blur-md">
-            {cities.map((c) => {
-              const active = c.cityId === selectedCityId;
-              return (
-                <button
-                  key={c.cityId}
-                  type="button"
-                  onClick={() => onSelectCity(c.cityId)}
-                  className={cn(
-                    "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
-                    active
-                      ? "bg-[#f5c527] font-semibold text-[#121311]"
-                      : "text-[#9a9c93] hover:text-white"
-                  )}
-                >
-                  {c.cityId === "delhi_ncr"
-                    ? "Delhi NCR"
-                    : c.cityId === "kolkata"
-                    ? "Kolkata"
-                    : "Ahmedabad"}
-                </button>
-              );
-            })}
+        {layerError && (
+          <p
+            role="alert"
+            className="absolute left-3 bottom-40 z-10 rounded-md p-2 bg-panel text-xs"
+          >
+            A layer could not load.{" "}
+            <button
+              className="text-accent"
+              onClick={() => window.location.reload()}
+            >
+              Reload map
+            </button>
+          </p>
+        )}
+        {mapFailed && (
+          <div
+            role="alert"
+            className="absolute inset-0 z-20 bg-panel flex flex-col items-center justify-center gap-4 p-4"
+          >
+            <p>
+              WebGL map unavailable. Enable hardware acceleration or use the
+              catalogue.
+            </p>
+            <a className="control" href="/data">
+              Data catalogue
+            </a>
           </div>
-
+        )}
+        {lookupFailed && selectedCityId === "delhi_ncr" && (
+          <div
+            role="alert"
+            className="absolute left-3 top-28 bg-panel z-10 p-2 text-xs rounded-md"
+          >
+            Area data incomplete.{" "}
+            <button
+              className="text-accent"
+              onClick={() => setRetry((v) => v + 1)}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+        {basemapFallback && (
+          <p className="absolute bottom-36 left-3 bg-panel px-2 rounded text-xs">
+            Basemap unavailable · Coordinate grid
+          </p>
+        )}
+        {/* Top-left Study Region Pill Dock + Locality Search */}
+        <div className="absolute left-4 top-4 z-30 flex flex-wrap items-start gap-2.5 pr-16">
           {selectedCityId === "delhi_ncr" && (
-            <div className="relative w-56 sm:w-72">
-              <div className="flex items-center rounded-full border border-white/[0.14] bg-[#191a17]/95 px-3 py-1.5 backdrop-blur-md transition-colors focus-within:border-[#f5c527]">
-                <Search className="mr-2 h-3.5 w-3.5 shrink-0 text-[#9a9c93]" />
+            <div
+              className="relative w-[min(290px,calc(100vw-120px))] z-20"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget))
+                  setSearchOpen(false);
+              }}
+            >
+              <div className="flex items-center rounded-lg border border-ink/[0.14] bg-panel/95 px-3 py-1.5 backdrop-blur-md transition-colors focus-within:border-accent">
+                <Search className="mr-2 h-3.5 w-3.5 shrink-0 text-muted" />
                 <input
                   type="text"
                   aria-label="Search Delhi NCR locality, ward, or district"
@@ -1018,8 +1123,8 @@ export function DeformationMap({
                     setSearchQuery(e.target.value);
                     setSearchOpen(true);
                   }}
-                  placeholder="Search district, ward, or zone..."
-                  className="w-full bg-transparent text-xs text-white placeholder:text-[#7e8078] focus:outline-none"
+                  placeholder="Find a locality, ward or district"
+                  className="w-full bg-transparent text-xs text-ink placeholder:text-muted focus:outline-none"
                 />
                 {searchQuery && (
                   <button
@@ -1029,15 +1134,25 @@ export function DeformationMap({
                       setSearchQuery("");
                       setSearchOpen(false);
                     }}
-                    className="ml-1 text-[#9a9c93] hover:text-white"
+                    className="ml-1 text-muted hover:text-ink"
                   >
                     <X className="h-3 w-3" />
                   </button>
                 )}
               </div>
 
+              {searchOpen &&
+                searchQuery.trim() &&
+                filteredLocalities.length === 0 && (
+                  <div
+                    role="status"
+                    className="bg-panel rounded-lg p-3 text-xs mt-2"
+                  >
+                    No matching locality.
+                  </div>
+                )}
               {searchOpen && filteredLocalities.length > 0 && (
-                <div className="mt-1.5 max-h-64 overflow-y-auto rounded-2xl border border-white/[0.16] bg-[#161714] p-1.5 shadow-2xl">
+                <div className="mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-ink/[0.16] bg-canvas p-1.5 shadow-2xl">
                   {filteredLocalities.map((loc) => (
                     <button
                       key={loc.id}
@@ -1052,7 +1167,7 @@ export function DeformationMap({
                             loc.subtitle,
                             loc.center,
                             loc.bbox,
-                            loc.kind
+                            loc.kind,
                           );
                         } else {
                           mapRef.current?.fitBounds(
@@ -1060,7 +1175,7 @@ export function DeformationMap({
                               [loc.bbox[0], loc.bbox[1]],
                               [loc.bbox[2], loc.bbox[3]],
                             ],
-                            { padding: 60, maxZoom: 12.8, duration: 700 }
+                            { padding: 60, maxZoom: 12.8, duration: 700 },
                           );
                           onSelectAreaRef.current?.({
                             id: loc.id,
@@ -1078,13 +1193,17 @@ export function DeformationMap({
                           });
                         }
                       }}
-                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs hover:bg-white/[0.06]"
+                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs hover:bg-ink/[0.06]"
                     >
                       <div className="min-w-0 pr-2">
-                        <div className="truncate font-medium text-white">{loc.name}</div>
-                        <div className="truncate text-[10px] text-[#8e9088]">{loc.subtitle}</div>
+                        <div className="truncate font-medium text-ink">
+                          {loc.name}
+                        </div>
+                        <div className="truncate text-[11px] text-muted">
+                          {loc.subtitle}
+                        </div>
                       </div>
-                      <span className="shrink-0 font-mono text-[10px] text-[#f5c527]">
+                      <span className="shrink-0 font-mono text-[11px] text-accent">
                         {loc.median_vel_mmyr !== null
                           ? `${loc.median_vel_mmyr > 0 ? "+" : ""}${loc.median_vel_mmyr}`
                           : "—"}
@@ -1101,33 +1220,39 @@ export function DeformationMap({
         <div className="absolute right-4 top-4 z-10 flex flex-col gap-2">
           <button
             type="button"
+            title="Zoom in"
             onClick={() => mapRef.current?.zoomIn()}
             aria-label="Zoom in map"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] bg-[#191a17]/95 text-[#e5e6df] backdrop-blur-md transition-colors hover:border-[#f5c527] hover:text-[#f5c527]"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-ink/[0.12] bg-panel/95 text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
           >
             <ZoomIn className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
+            title="Zoom out"
             onClick={() => mapRef.current?.zoomOut()}
             aria-label="Zoom out map"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] bg-[#191a17]/95 text-[#e5e6df] backdrop-blur-md transition-colors hover:border-[#f5c527] hover:text-[#f5c527]"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-ink/[0.12] bg-panel/95 text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
           >
             <ZoomOut className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
             onClick={handleResetView}
+            title="Reset view"
             aria-label="Reset map center"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] bg-[#191a17]/95 text-[#e5e6df] backdrop-blur-md transition-colors hover:border-[#f5c527] hover:text-[#f5c527]"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-ink/[0.12] bg-panel/95 text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
             onClick={handleToggleFullscreen}
-            aria-label={fullscreen ? "Exit map fullscreen" : "Enter map fullscreen"}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] bg-[#191a17]/95 text-[#e5e6df] backdrop-blur-md transition-colors hover:border-[#f5c527] hover:text-[#f5c527]"
+            title={fullscreen ? "Exit fullscreen" : "Fullscreen"}
+            aria-label={
+              fullscreen ? "Exit map fullscreen" : "Enter map fullscreen"
+            }
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-ink/[0.12] bg-panel/95 text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
           >
             {fullscreen ? (
               <Minimize2 className="h-3.5 w-3.5" />
@@ -1137,34 +1262,78 @@ export function DeformationMap({
           </button>
         </div>
 
+        {selectedCityId === "delhi_ncr" && (
+          <div className="map-key">
+            <b>
+              {layers.mask
+                ? "Quality mask"
+                : layers.temporalCoherence
+                  ? "Temporal coherence"
+                  : layers.uncertainty
+                    ? "Uncertainty · mm/yr"
+                    : "LOS velocity · mm/yr"}
+            </b>
+            {layers.mask || layers.temporalCoherence ? (
+              <span>{layers.mask ? "Valid pixels" : "0 – 1"}</span>
+            ) : (
+              <>
+                <div>
+                  {(layers.uncertainty
+                    ? delhiB0Raster.uncertainty_bins
+                    : delhiB0Raster.velocity_bins
+                  ).map((bin) => (
+                    <i
+                      key={bin.id}
+                      title={bin.label}
+                      style={{ backgroundColor: bin.hex }}
+                    />
+                  ))}
+                </div>
+                <span>
+                  {layers.uncertainty ? "Lower" : "Away"}
+                  <small>{layers.uncertainty ? "" : "0"}</small>
+                  {layers.uncertainty ? "Higher" : "Toward"}
+                </span>
+              </>
+            )}
+          </div>
+        )}
+        <div className="absolute right-2 bottom-0 text-[10px] bg-canvas/90 px-1 text-soft">
+          Esri, HERE, Garmin, OSM · Sentinel-1
+        </div>
         {/* Bottom-left Action Trigger for Area & 61-Epoch Time Series */}
-        {selectedCityId === "delhi_ncr" && selectedArea && (
+        {!searchOpen && selectedCityId === "delhi_ncr" && selectedArea && (
           <a
             href="#area-inspector"
-            className="hidden sm:inline-flex items-center gap-2 absolute bottom-4 left-36 z-10 rounded-full border border-white/[0.12] bg-[#191a17]/95 px-3.5 py-1.5 text-[11px] text-[#e5e6df] backdrop-blur-md transition-colors hover:border-[#f5c527] hover:text-white"
+            onClick={() => setFullscreen(false)}
+            className="area-link inline-flex items-center gap-2 absolute z-10 rounded-lg border border-ink/[0.12] bg-panel/95 px-3.5 py-1.5 text-[11px] text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-ink"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#f5c527]" />
-            <span className="max-w-[230px] truncate font-medium">{selectedArea.title}</span>
+            <span className="h-1.5 w-1.5 rounded-lg bg-accent" />
+            <span className="max-w-[230px] truncate font-medium">
+              {selectedArea.title}
+            </span>
             {selectedArea.medianVelMmyr !== null && (
-              <span className="font-mono text-[#f5c527]">
+              <span className="font-mono text-accent">
                 {selectedArea.medianVelMmyr > 0 ? "+" : ""}
                 {selectedArea.medianVelMmyr.toFixed(1)} mm/yr
               </span>
             )}
-            <span className="text-[#8e9088]">· 61-date chart ↓</span>
+            <span className="text-muted">· Inspect ↓</span>
           </a>
         )}
 
         {/* Bottom-right Coordinate & Projection Telemetry */}
-        <div className="pointer-events-none absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#191a17]/95 px-2.5 py-1 sm:px-3.5 sm:py-1.5 font-mono text-[10px] sm:text-[11px] text-[#e5e6df] backdrop-blur-md">
-          <Compass className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#f5c527]" />
-          <span className="tabular-nums">
-            {cursorCoords
-              ? `${cursorCoords.lat.toFixed(4)}°N, ${cursorCoords.lon.toFixed(4)}°E`
-              : `${activeCity.centerLatLon[0].toFixed(4)}°N, ${activeCity.centerLatLon[1].toFixed(4)}°E`}
+        <div className="pointer-events-none absolute bottom-5 right-2 z-10 flex items-center gap-2 rounded-lg border border-ink/[0.1] bg-panel/95 px-2.5 py-1 sm:px-3.5 sm:py-1.5 font-mono text-[11px] sm:text-[11px] text-ink backdrop-blur-md">
+          <Compass className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-accent" />
+          <span
+            ref={coordsRef}
+            aria-label="Map coordinates"
+            className="tabular-nums"
+          >
+            {`${activeCity.centerLatLon[0].toFixed(4)}°N, ${activeCity.centerLatLon[1].toFixed(4)}°E`}
           </span>
-          <span className="hidden sm:inline text-[#5e6058]">·</span>
-          <span className="hidden sm:inline text-[#9a9c93]">
+          <span className="hidden xl:inline text-muted">·</span>
+          <span className="hidden xl:inline text-muted">
             {basemapFallback ? "Coord Grid" : "Dark Basemap"}
           </span>
         </div>

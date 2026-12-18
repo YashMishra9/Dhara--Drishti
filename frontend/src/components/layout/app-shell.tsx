@@ -1,38 +1,81 @@
 "use client";
-
-import { useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  type ReactNode,
+} from "react";
 import { usePathname } from "next/navigation";
 import { TopNav } from "./topnav";
-import { cn } from "@/lib/utils";
 import { ModeProvider } from "@/lib/mode-context";
 import { ChatContextProvider } from "@/lib/chat/chat-context";
 import { AskDharaWidget } from "@/components/chat/ask-dhara-widget";
-
+import type { CityProfile } from "@/lib/data/types";
+type City = CityProfile["cityId"];
+const Workspace = createContext<{
+  city: City;
+  setCity: (v: City) => void;
+  light: boolean;
+  toggleTheme: () => void;
+} | null>(null);
+export function useWorkspace() {
+  return useContext(Workspace)!;
+}
 export function AppShell({ children }: { children: ReactNode }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const pathname = usePathname();
-  const isMapFull = pathname === "/deformation";
-
+  const path = usePathname();
+  const [folded, fold] = useState(false);
+  const [city, setCity] = useState<City>("delhi_ncr");
+  const [light, setLight] = useState(false);
+  useEffect(() => {
+    setLight(document.documentElement.dataset.theme === "light");
+    try {
+      fold(localStorage.getItem("dhara-rail") === "closed");
+    } catch {}
+  }, []);
+  function toggleTheme() {
+    const value = light ? "dark" : "light";
+    document.documentElement.dataset.theme = value;
+    setLight(!light);
+    try {
+      localStorage.setItem("dhara-theme", value);
+    } catch {}
+  }
+  function toggle() {
+    fold(!folded);
+    try {
+      localStorage.setItem("dhara-rail", folded ? "open" : "closed");
+    } catch {}
+  }
   return (
-    <ModeProvider>
-      <ChatContextProvider>
-        <div className="flex min-h-screen flex-col overflow-x-clip bg-[#121311] bg-radar-grid text-[#f6f6f2]">
-          <TopNav
-            mobileOpen={mobileOpen}
-            onToggleMobile={() => setMobileOpen((v) => !v)}
-            onCloseMobile={() => setMobileOpen(false)}
-          />
-          <main
-            className={cn(
-              "flex-1 w-full",
-              isMapFull ? "p-0" : "mx-auto max-w-[1440px] px-5 pt-8 pb-24 lg:px-10 lg:pt-12 lg:pb-24"
-            )}
+    <Workspace.Provider value={{ city, setCity, light, toggleTheme }}>
+      <ModeProvider>
+        <ChatContextProvider>
+          <div
+            className={
+              path === "/" ? "public" : folded ? "desk folded" : "desk"
+            }
           >
-            {children}
-          </main>
-          <AskDharaWidget />
-        </div>
-      </ChatContextProvider>
-    </ModeProvider>
+            <a href="#main" className="skip">
+              Skip to content
+            </a>
+            <TopNav folded={folded} toggle={toggle} />
+            <main
+              id="main"
+              className={
+                path === "/"
+                  ? ""
+                  : path === "/deformation"
+                    ? "map-page"
+                    : "content"
+              }
+            >
+              {children}
+            </main>
+            <AskDharaWidget />
+          </div>
+        </ChatContextProvider>
+      </ModeProvider>
+    </Workspace.Provider>
   );
 }

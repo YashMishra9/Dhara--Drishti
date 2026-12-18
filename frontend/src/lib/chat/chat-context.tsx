@@ -73,7 +73,7 @@ interface ChatContextValue {
   clearMessages: () => void;
   publishPageContext: (
     pathname: string,
-    partial: Partial<Omit<ChatPageContext, "pathname" | "mode">>
+    partial: Partial<Omit<ChatPageContext, "pathname" | "mode">>,
   ) => void;
 }
 
@@ -122,7 +122,10 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      window.sessionStorage.setItem(STORAGE_MESSAGES_KEY, JSON.stringify(messages.slice(-24)));
+      window.sessionStorage.setItem(
+        STORAGE_MESSAGES_KEY,
+        JSON.stringify(messages.slice(-24)),
+      );
     } catch {
       // Ignore sessionStorage quota issues.
     }
@@ -132,7 +135,9 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     fetch("/api/chat", { method: "GET", cache: "no-store" })
-      .then((res) => (res.ok ? (res.json() as Promise<ChatStatusResponse>) : null))
+      .then((res) =>
+        res.ok ? (res.json() as Promise<ChatStatusResponse>) : null,
+      )
       .then((data) => {
         if (active && data) setStatus(data);
       })
@@ -145,7 +150,10 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const publishPageContext = useCallback(
-    (pathname: string, partial: Partial<Omit<ChatPageContext, "pathname" | "mode">>) => {
+    (
+      pathname: string,
+      partial: Partial<Omit<ChatPageContext, "pathname" | "mode">>,
+    ) => {
       setOverride((prev) => {
         const next: PageOverride = { pathname, partial };
         if (
@@ -158,7 +166,7 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
         return next;
       });
     },
-    []
+    [],
   );
 
   const pageContext = useMemo<ChatPageContext>(() => {
@@ -167,7 +175,9 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
       summary: "Satellite-powered land deformation monitoring workspace.",
     };
     const activeOverride =
-      override && override.pathname === normalizedPath ? override.partial : undefined;
+      override && override.pathname === normalizedPath
+        ? override.partial
+        : undefined;
 
     return {
       pathname: normalizedPath,
@@ -221,12 +231,12 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
         });
 
         const payload = (await res.json().catch(() => null)) as
-          | ChatApiResponse
-          | { code?: string; error?: string }
-          | null;
+          ChatApiResponse | { code?: string; error?: string } | null;
 
         if (!res.ok || !payload || !("reply" in payload)) {
-          const errCode = (payload && "code" in payload && payload.code) || `HTTP_${res.status}`;
+          const errCode =
+            (payload && "code" in payload && payload.code) ||
+            `HTTP_${res.status}`;
           const errMessage =
             (payload && "error" in payload && payload.error) ||
             "Ask Dhara could not complete this request right now.";
@@ -275,7 +285,7 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
         setIsLoading(false);
       }
     },
-    [messages, pageContext, status]
+    [messages, pageContext, status],
   );
 
   const clearMessages = useCallback(() => {
@@ -313,7 +323,7 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
       sendMessage,
       clearMessages,
       publishPageContext,
-    ]
+    ],
   );
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
@@ -333,12 +343,17 @@ export function useChatContext() {
  */
 export function usePublishPageContext(
   pathname: string,
-  partial: Partial<Omit<ChatPageContext, "pathname" | "mode">>
+  partial: Partial<Omit<ChatPageContext, "pathname" | "mode">>,
 ) {
   const { publishPageContext } = useChatContext();
   const serialized = JSON.stringify(partial);
 
   useEffect(() => {
-    publishPageContext(pathname, JSON.parse(serialized) as Partial<Omit<ChatPageContext, "pathname" | "mode">>);
+    publishPageContext(
+      pathname,
+      JSON.parse(serialized) as Partial<
+        Omit<ChatPageContext, "pathname" | "mode">
+      >,
+    );
   }, [pathname, serialized, publishPageContext]);
 }

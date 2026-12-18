@@ -260,6 +260,8 @@ python scripts/verify_int4_release.py --city-manifest /path/to/deformation_manif
 
 ### Frontend Dashboard (`frontend/`)
 
+Visit `/` for the public introduction or `/dashboard` for the interactive map. See the [frontend guide](docs/FRONTEND_REDESIGN.md) for the routes, evidence limits, screenshots and browser test commands.
+
 ```sh
 cd frontend
 npm ci
@@ -269,7 +271,7 @@ npm run build
 npm run dev
 ```
 
-The built-in **Ask Dhara** floating research assistant (`/api/chat`) works out of the box with zero API keys using a server-side deterministic verified knowledge engine (`verified-kb`). To optionally upgrade responses with an external conversational LLM, set a server-side key in `frontend/.env.local` (or Vercel project environment variables; never use `NEXT_PUBLIC_`):
+The built-in **Ask Dhara** research assistant (`/api/chat`) works out of the box with zero API keys using a server-side deterministic verified knowledge engine (`verified-kb`). To optionally upgrade responses with an external conversational LLM, set a server-side key in `frontend/.env.local` (or Vercel project environment variables; never use `NEXT_PUBLIC_`):
 
 ```sh
 # Optional external LLM provider (otherwise verified-kb runs automatically)

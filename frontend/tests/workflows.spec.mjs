@@ -1,0 +1,179 @@
+import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+const btn = (p, name) => p.getByRole("button", { name, exact: true });
+const errors = new Set();
+test.beforeEach(({ page }) => {
+  errors.clear();
+  page.on("pageerror", (e) => errors.add(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.add(m.text().slice(0, 150));
+  });
+  page.on("response", (r) => {
+    if (r.status() >= 400) errors.add(r.status() + " " + r.url());
+  });
+});
+test.afterEach(() => expect([...errors].slice(0, 4)).toEqual([]));
+test("navigation and persistence", async ({ page: p }) => {
+  await p.goto("/");
+  await p.getByRole("link", { name: "Open dashboard" }).click();
+  await btn(p, "Collapse sidebar").click();
+  await btn(p, "advanced").click();
+  await btn(p, "Use light theme").click();
+  await p.reload();
+  await expect(btn(p, "Expand sidebar")).toBeVisible();
+  await expect(btn(p, "advanced")).toHaveAttribute("aria-pressed", "true");
+  await expect(btn(p, "Use dark theme")).toBeVisible();
+  await p.setViewportSize({ width: 360, height: 800 });
+  await btn(p, "Open navigation").click();
+  await p.getByRole("link", { name: "Data catalogue" }).click();
+  await expect(p).toHaveURL(/data/);
+  await btn(p, "Open navigation").click();
+  await p.keyboard.press("Escape");
+  await expect(p.getByRole("dialog")).toHaveCount(0);
+});
+test("map controls, location lookup, CSV and coverage", async ({ page: p }) => {
+  await p.goto("/dashboard");
+  await expect(p.locator(".area-link")).toBeVisible();
+  await p.locator(".maplibregl-canvas").hover({ position: { x: 300, y: 240 } });
+  await expect(p.locator(".maplibregl-ctrl-scale")).toHaveText(/m/);
+  const layer = p.getByRole("button", { name: /Measurement uncertainty/ });
+  await layer.click();
+  await expect(layer).toHaveAttribute("aria-pressed", "true");
+  await p.getByLabel("Raster layer opacity").press("ArrowLeft");
+  await expect(p.getByLabel("Raster layer opacity")).toHaveValue("84");
+  await btn(p, "Legend").click();
+  await expect(p.getByText(/Ground Movement Rate along/)).toBeVisible();
+  await btn(p, "Details").click();
+  await expect(p.getByText("Verified Downloads")).toBeVisible();
+  for (const name of [
+    "Zoom in map",
+    "Zoom out map",
+    "Reset map center",
+    "Enter map fullscreen",
+  ])
+    await btn(p, name).click();
+  await expect(p.locator(".map-expanded")).toBeVisible();
+  await p.keyboard.press("Escape");
+  await expect(p.locator(".map-expanded")).toHaveCount(0);
+  const csv = p.waitForEvent("download");
+  await btn(p, "Download 61-Date CSV").click();
+  expect(
+    (await readFile(await (await csv).path(), "utf8"))
+      .split("\n")
+      .filter((line) => /^\d+,/.test(line)),
+  ).toHaveLength(61);
+  await p.evaluate(() => window.scrollTo(0, 0));
+  const search = p.getByLabel(/Search Delhi NCR/);
+  await search.fill("impossible-lookup");
+  await expect(p.getByText("No matching locality.")).toBeVisible();
+  await search.fill("Dwarka");
+  await p
+    .locator("button")
+    .filter({ hasText: /Dwarka/i })
+    .first()
+    .click();
+  await expect(p.locator(".area-link")).toContainText("Dwarka");
+  for (const city of ["kolkata", "ahmedabad"]) {
+    await p.getByLabel("Study region").selectOption(city);
+    await expect(p.getByText(/Processed velocity GeoTIFFs/)).toBeVisible();
+    await expect(p.locator(".map-key")).toHaveCount(0);
+  }
+  await p.getByLabel("Study region").selectOption("delhi_ncr");
+  await expect(p.locator(".map-key")).toBeVisible();
+});
+test("phase divider, zoom, pan, fullscreen and keyboard pair inspection", async ({
+  page: p,
+}) => {
+  await p.goto("/interferometry");
+  const split = p.getByLabel("Compare split divider slider");
+  await split.press("ArrowRight");
+  await expect(split).toHaveValue("51");
+  await p.getByLabel("Primary radar layer").selectOption("coherence");
+  await btn(p, "Zoom in").click();
+  await expect(p.locator("output")).toHaveText("1.5×");
+  const rect = await p.locator(".phase-view img").first().boundingBox();
+  await p.mouse.move(rect.x + rect.width * 0.4, rect.y + rect.height * 0.5);
+  await p.mouse.down();
+  await p.mouse.move(
+    rect.x + rect.width * 0.4 + 18,
+    rect.y + rect.height * 0.5,
+  );
+  await p.mouse.up();
+  const transforms = await p
+    .locator(".phase-view img")
+    .evaluateAll((els) => els.map((el) => el.style.transform));
+  expect(transforms[0]).toEqual(transforms[1]);
+  expect(transforms[0]).toContain("18px");
+  await btn(p, "Reset view").click();
+  await btn(p, "Fullscreen viewer").click();
+  await expect(p.getByRole("dialog")).toBeVisible();
+  await p.keyboard.press("Escape");
+  await btn(p, "Toggle side-by-side comparison").click();
+  await expect(split).toHaveCount(0);
+  await p.locator("#pair-filter").fill("20210115");
+  await p.locator("tr[aria-selected=false]").first().press("Enter");
+  await expect(p.locator("tr[aria-selected=true]")).toHaveCount(1);
+});
+test("experiment gate inspection, filtering, sorting and export", async ({
+  page: p,
+}) => {
+  await p.goto("/experiments");
+  await p.getByLabel("Experiment scope").selectOption("PH-07 D3 Sweep");
+  const rows = p
+    .getByRole("region", { name: "Filtered experiment results" })
+    .locator("tbody tr");
+  await expect(rows).toHaveCount(9);
+  await p.getByLabel("Sort experiments").selectOption("time");
+  await p.getByLabel("Search experiments").fill("D3-009");
+  await expect(rows).toHaveCount(1);
+  await rows.locator("button").click();
+  await expect(p.getByRole("dialog")).toContainText("FAIL");
+  await p.keyboard.press("Escape");
+  const download = p.waitForEvent("download");
+  await btn(p, "Export JSON").click();
+  const files = JSON.parse(
+    await readFile(await (await download).path(), "utf8"),
+  );
+  expect(files.results).toHaveLength(1);
+  expect(files.results[0].gateVerdict).toBe("FAIL");
+});
+test("catalogue checksums, dates and filters", async ({ page: p }) => {
+  await p.goto("/data");
+  const search = p.getByLabel("Search catalogue");
+  await search.fill(".pdf");
+  await btn(p, "Check").click();
+  await expect(
+    p.getByRole("region", { name: "Download inventory" }),
+  ).toContainText("Verified");
+  await p.getByRole("button", { name: /Observations/ }).click();
+  await expect(p.locator("tbody tr")).toHaveCount(61);
+  const first = p.locator("tbody tr").first();
+  const before = await first.innerText();
+  await btn(p, "Change catalogue order").click();
+  expect(await first.innerText()).not.toEqual(before);
+  await search.fill("invalid-date");
+  await expect(p.getByText(/No observation dates match/)).toBeVisible();
+  await p.getByRole("button", { name: /Archives/ }).click();
+  await p.getByLabel("Filter by city").selectOption({ index: 1 });
+  await expect(first).toBeVisible();
+});
+test("Ask Dhara and confirmation", async ({ page: p }) => {
+  await p.goto("/about");
+  await btn(p, "Ask Dhara").click();
+  const question = p.getByTestId("ask-dhara-input");
+  await question.fill("How many dates are in the Delhi baseline?");
+  const response = p.waitForResponse(
+    (r) => r.url().endsWith("/api/chat") && r.request().method() === "POST",
+  );
+  await question.press("Enter");
+  expect((await response).ok()).toBe(true);
+  await expect(p.getByRole("log")).toContainText("61");
+  await btn(p, "Clear conversation").click();
+  await btn(p, "Cancel").click();
+  await expect(p.getByRole("log")).toContainText("61");
+  await btn(p, "Clear conversation").click();
+  await btn(p, "Clear messages").click();
+  await expect(p.getByRole("log")).not.toContainText(
+    "How many dates are in the Delhi baseline?",
+  );
+});

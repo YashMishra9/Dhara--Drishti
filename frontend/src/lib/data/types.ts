@@ -6,11 +6,7 @@ export type StageStatus =
   | "Failed"
   | "Not Yet Validated";
 
-export type ProvenanceKind =
-  | "VERIFIED"
-  | "SNAPSHOT"
-  | "PENDING"
-  | "DEMO";
+export type ProvenanceKind = "VERIFIED" | "SNAPSHOT" | "PENDING" | "DEMO";
 
 export interface PipelineStageRecord {
   id: string;
@@ -37,7 +33,7 @@ export interface StageTelemetryRow {
   stageName: string;
   moduleId: string;
   wallSec: number;
-  cpuSec: number;
+  cpuSec: number | null;
   peakRssGb: number;
   peakDiskGb: number;
   status: string;
@@ -240,14 +236,24 @@ export interface CityProfile {
   publishedLiterature: {
     citation: string;
     reportedRate: string;
-    zones: { name: string; lat: number; lon: number; expectedSign: string; note: string }[];
+    zones: {
+      name: string;
+      lat: number;
+      lon: number;
+      expectedSign: string;
+      note: string;
+    }[];
   };
 }
 
 export interface ExperimentRunSummary {
   id: string;
   name: string;
-  scope: "PH-02 Validation" | "PH-04 Completed Baseline" | "PH-07 D3 Sweep" | "PH-07 Scaling Curve";
+  scope:
+    | "PH-02 Validation"
+    | "PH-04 Completed Baseline"
+    | "PH-07 D3 Sweep"
+    | "PH-07 Scaling Curve";
   cityId: string;
   epochs: number;
   pairs: number;

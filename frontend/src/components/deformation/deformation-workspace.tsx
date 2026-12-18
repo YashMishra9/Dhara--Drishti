@@ -1,11 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useReadingMode } from "@/lib/mode-context";
+import { useWorkspace } from "@/components/layout/app-shell";
+import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import type { CityProfile, DelhiB0RasterMeta } from "@/lib/data/types";
 import type { DeformationLayerState } from "./deformation-map";
 import { MapInfoDrawer } from "./map-info-drawer";
-import { AreaInspectorPanel, type SelectedAreaData } from "./area-inspector-panel";
+import {
+  AreaInspectorPanel,
+  type SelectedAreaData,
+} from "./area-inspector-panel";
 import { usePublishPageContext } from "@/lib/chat/chat-context";
 
 const DeformationMap = dynamic(
@@ -13,11 +19,11 @@ const DeformationMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full min-h-[500px] items-center justify-center bg-[#121311] font-mono text-xs text-[#8e9088]">
+      <div className="flex h-full min-h-[500px] items-center justify-center bg-canvas font-mono text-xs text-muted">
         Loading verified B0 LOS deformation velocity map...
       </div>
     ),
-  }
+  },
 );
 
 export function DeformationWorkspace({
@@ -27,13 +33,18 @@ export function DeformationWorkspace({
   cities: CityProfile[];
   delhiB0Raster: DelhiB0RasterMeta;
 }) {
-  const [selectedCityId, setSelectedCityId] = useState<CityProfile["cityId"]>("delhi_ncr");
+  const { city: selectedCityId, setCity: setSelectedCityId } = useWorkspace();
+  const path = usePathname();
   const [basemapFallback, setBasemapFallback] = useState(false);
-  const [selectedArea, setSelectedArea] = useState<SelectedAreaData | null>(null);
-  const [quickJumpRequest, setQuickJumpRequest] = useState<{ id: string; seq: number } | null>(
-    null
+  const [selectedArea, setSelectedArea] = useState<SelectedAreaData | null>(
+    null,
   );
-  const [layers, setLayers] = useState<DeformationLayerState>({
+  const [quickJumpRequest, setQuickJumpRequest] = useState<{
+    id: string;
+    seq: number;
+  } | null>(null);
+  const { isAdvanced } = useReadingMode();
+  const [settings, setLayers] = useState<DeformationLayerState>({
     uncertainty: false,
     temporalCoherence: false,
     mask: false,
@@ -46,7 +57,22 @@ export function DeformationWorkspace({
     opacity: 0.85,
   });
 
-  const activeCity = cities.find((c) => c.cityId === selectedCityId) ?? cities[0];
+  const layers = useMemo(
+    () =>
+      isAdvanced
+        ? settings
+        : {
+            ...settings,
+            mask: false,
+            temporalCoherence: false,
+            wards: false,
+            literatureAnchors: false,
+            aoi: true,
+          },
+    [settings, isAdvanced],
+  );
+  const activeCity =
+    cities.find((c) => c.cityId === selectedCityId) ?? cities[0];
 
   const activeLayerNames = useMemo(() => {
     const enabled = ["B0 LOS Velocity"];
@@ -60,30 +86,33 @@ export function DeformationWorkspace({
     return enabled;
   }, [layers]);
 
-  usePublishPageContext("/deformation", {
+  usePublishPageContext(path, {
     pageTitle: "Ground Movement Map",
     summary: `Interactive MapLibre GIS workspace focused on ${activeCity.name}.`,
     activeCityId: activeCity.cityId,
     activeCityName: activeCity.name,
-    activeLayers: activeLayerNames,
-    selectedArea: selectedArea
-      ? {
-          id: selectedArea.id,
-          name: selectedArea.title,
-          kind: selectedArea.kind,
-          velocityMmYr: selectedArea.meanVelMmyr,
-          medianVelocityMmYr: selectedArea.medianVelMmyr,
-          uncertaintyMmYr: selectedArea.medianStdMmyr,
-          temporalCoherence: selectedArea.medianTcoh ?? null,
-          cumulativeDispMm:
-            selectedArea.seriesMeanMm && selectedArea.seriesMeanMm.length > 0
-              ? selectedArea.seriesMeanMm[selectedArea.seriesMeanMm.length - 1]
-              : null,
-          validPixels: selectedArea.validPx,
-          measurementPeriod: "2021-01-03 to 2022-12-24 (61 epochs)",
-          provenance: selectedArea.subtitle,
-        }
-      : null,
+    activeLayers: selectedCityId === "delhi_ncr" ? activeLayerNames : [],
+    selectedArea:
+      selectedCityId === "delhi_ncr" && selectedArea
+        ? {
+            id: selectedArea.id,
+            name: selectedArea.title,
+            kind: selectedArea.kind,
+            velocityMmYr: selectedArea.meanVelMmyr,
+            medianVelocityMmYr: selectedArea.medianVelMmyr,
+            uncertaintyMmYr: selectedArea.medianStdMmyr,
+            temporalCoherence: selectedArea.medianTcoh ?? null,
+            cumulativeDispMm:
+              selectedArea.seriesMeanMm && selectedArea.seriesMeanMm.length > 0
+                ? selectedArea.seriesMeanMm[
+                    selectedArea.seriesMeanMm.length - 1
+                  ]
+                : null,
+            validPixels: selectedArea.validPx,
+            measurementPeriod: "2021-01-03 to 2022-12-24 (61 epochs)",
+            provenance: selectedArea.subtitle,
+          }
+        : null,
   });
 
   function handleQuickJump(id: string) {
@@ -93,12 +122,12 @@ export function DeformationWorkspace({
 
   return (
     <div className="flex flex-col">
-      <div className="flex flex-col lg:h-[calc(100vh-68px)] lg:flex-row lg:overflow-hidden">
-        <div className="flex min-w-0 flex-1 flex-col border-white/[0.08] lg:border-r">
+      <div className="map-stage">
+        <div className="min-w-0 map-host">
           <DeformationMap
             cities={cities}
             selectedCityId={selectedCityId}
-            onSelectCity={setSelectedCityId}
+
             delhiB0Raster={delhiB0Raster}
             layers={layers}
             onBasemapStatusChange={setBasemapFallback}
@@ -109,6 +138,7 @@ export function DeformationWorkspace({
         </div>
 
         <MapInfoDrawer
+          area={selectedArea}
           city={activeCity}
           rasterMeta={delhiB0Raster}
           layers={layers}
@@ -118,7 +148,8 @@ export function DeformationWorkspace({
       </div>
 
       {selectedCityId === "delhi_ncr" && (
-        <div id="area-inspector">
+        <div id="area-inspector" className="mt-6">
+          <p className="kicker mb-3">Area inspector · Delhi NCR</p>
           <AreaInspectorPanel
             area={selectedArea}
             onSelectQuickId={handleQuickJump}
