@@ -1,0 +1,7 @@
+# Enforce consistent LF line endings for hashed deliverables across Windows and Linux
+frontend/public/downloads/*.csv text eol=lf
+frontend/public/downloads/*.json text eol=lf
+frontend/public/downloads/*.txt text eol=lf
+frontend/public/downloads/configs/*.yaml text eol=lf
+frontend/public/downloads/*.pdf binary
+frontend/public/api/v1/**/*.json text eol=lf

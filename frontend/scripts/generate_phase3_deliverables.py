@@ -15,7 +15,6 @@ import csv
 import datetime as dt
 import hashlib
 import json
-import shutil
 from pathlib import Path
 import matplotlib
 
@@ -27,7 +26,7 @@ import numpy as np
 from PIL import Image
 
 
-REPO = Path("/mnt/d/Dhara--Drishti")
+REPO = Path(__file__).resolve().parents[2]
 FRONTEND = REPO / "frontend"
 DATA_DIR = FRONTEND / "public" / "data"
 RASTERS_DIR = FRONTEND / "public" / "rasters"
@@ -36,9 +35,12 @@ DL_DIR = FRONTEND / "public" / "downloads"
 CFG_OUT = DL_DIR / "configs"
 API_DIR = FRONTEND / "public" / "api" / "v1"
 API_COL_DIR = API_DIR / "collections"
-SCRATCH = Path(
-    "/mnt/c/Users/luffy/.gemini/antigravity/brain/f0a8b799-688c-41d3-9a52-caa070e7dcbb/scratch"
-)
+
+
+def write_lf_text(path: Path, content: str) -> None:
+    """Write UTF-8 text with strict LF line endings across Windows and POSIX."""
+    normalized = content.replace("\r\n", "\n").replace("\r", "\n")
+    path.write_bytes(normalized.encode("utf-8"))
 
 
 def sha256_file(path: Path) -> str:
@@ -74,7 +76,7 @@ def write_csv_exports(meta: dict, hotspots_gj: dict, ts_data: dict, grid_data: d
             f"quality_mask applied, 8-connected clusters >= {meta['hotspot_rule']['min_cluster_pixels']} pixels "
             f"({meta['hotspot_rule']['min_cluster_area_km2']} km2)\n"
         )
-        writer = csv.writer(fh)
+        writer = csv.writer(fh, lineterminator="\n")
         writer.writerow(
             [
                 "hotspot_id",
@@ -142,7 +144,7 @@ def write_csv_exports(meta: dict, hotspots_gj: dict, ts_data: dict, grid_data: d
         fh.write(
             f"# Spatial Aggregation: ~{grid_data['cell_size_approx_m']} m blocks (min 25 valid masked pixels per cell to suppress single-pixel noise)\n"
         )
-        writer = csv.writer(fh)
+        writer = csv.writer(fh, lineterminator="\n")
         writer.writerow(
             [
                 "center_lat",
@@ -198,7 +200,7 @@ def write_csv_exports(meta: dict, hotspots_gj: dict, ts_data: dict, grid_data: d
     with ts_csv.open("w", encoding="utf-8", newline="") as fh:
         for line in common_header:
             fh.write(line + "\n")
-        writer = csv.writer(fh)
+        writer = csv.writer(fh, lineterminator="\n")
         writer.writerow(
             [
                 "epoch_index",
@@ -258,7 +260,7 @@ def copy_configs() -> list[dict]:
     out: list[dict] = []
     for src, dst_name, desc in sources:
         dst = CFG_OUT / dst_name
-        shutil.copyfile(src, dst)
+        write_lf_text(dst, src.read_text(encoding="utf-8"))
         out.append(
             {
                 "id": f"cfg_{dst.stem}",
@@ -687,7 +689,7 @@ def build_static_api(
             {"rel": "licenses", "href": "/data/attribution_licenses.json", "type": "application/json", "title": "Data Sources & License Attribution"},
         ],
     }
-    (API_DIR / "catalog.json").write_text(json.dumps(catalog, indent=2), encoding="utf-8")
+    write_lf_text(API_DIR / "catalog.json", json.dumps(catalog, indent=2) + "\n")
 
     collection = {
         "stac_version": "1.0.0",
@@ -721,7 +723,7 @@ def build_static_api(
             "timeseries_json": "/data/delhi_b0_timeseries.json",
         },
     }
-    (API_COL_DIR / "delhi-ncr-b0.json").write_text(json.dumps(collection, indent=2), encoding="utf-8")
+    write_lf_text(API_COL_DIR / "delhi-ncr-b0.json", json.dumps(collection, indent=2) + "\n")
 
     experiments_api = {
         "updated_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -733,7 +735,7 @@ def build_static_api(
         "d3_007": d3_007,
         "scaling_curve": scaling_snap,
     }
-    (API_DIR / "experiments.json").write_text(json.dumps(experiments_api, indent=2), encoding="utf-8")
+    write_lf_text(API_DIR / "experiments.json", json.dumps(experiments_api, indent=2) + "\n")
 
 
 def main() -> None:
@@ -770,8 +772,9 @@ def main() -> None:
             {"title": "Experiments & Gate Verdicts JSON", "path": "/api/v1/experiments.json"},
         ],
     }
-    (DL_DIR / "deliverables_manifest.json").write_text(
-        json.dumps(deliverables_manifest, indent=2), encoding="utf-8"
+    write_lf_text(
+        DL_DIR / "deliverables_manifest.json",
+        json.dumps(deliverables_manifest, indent=2) + "\n",
     )
 
     sums = [f"{pdf_asset['sha256']}  {pdf_asset['filename']}"]
@@ -779,7 +782,7 @@ def main() -> None:
         sums.append(f"{a['sha256']}  {a['filename']}")
     for c in config_assets:
         sums.append(f"{c['sha256']}  configs/{c['title']}")
-    (DL_DIR / "SHA256SUMS_deliverables.txt").write_text("\n".join(sums) + "\n", encoding="utf-8")
+    write_lf_text(DL_DIR / "SHA256SUMS_deliverables.txt", "\n".join(sums) + "\n")
     print("Generated all Phase 3 deliverables successfully:", len(csv_assets), "CSVs,", len(config_assets), "configs, 1 PDF brief, 3 API JSONs.")
 
 

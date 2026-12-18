@@ -23,14 +23,47 @@ jobs:
           python -m ruff check scripts src/dhara_drishti/acquisition src/dhara_drishti/config
           src/dhara_drishti/orchestrator/runner.py src/dhara_drishti/orchestrator/schemas.py
           src/dhara_drishti/preprocessing src/dhara_drishti/telemetry tests/test_acquisition.py
-          tests/test_config.py tests/test_telemetry.py tests/test_tops_stack.py tests/test_wsa_runner.py
+          tests/test_config.py tests/test_deliverables_integrity.py tests/test_telemetry.py
+          tests/test_tops_stack.py tests/test_wsa_runner.py
       - name: WS-A format check
         run: >-
           python -m ruff format --check scripts src/dhara_drishti/acquisition src/dhara_drishti/config
           src/dhara_drishti/orchestrator/runner.py src/dhara_drishti/orchestrator/schemas.py
           src/dhara_drishti/preprocessing src/dhara_drishti/telemetry tests/test_acquisition.py
-          tests/test_config.py tests/test_telemetry.py tests/test_tops_stack.py tests/test_wsa_runner.py
+          tests/test_config.py tests/test_deliverables_integrity.py tests/test_telemetry.py
+          tests/test_tops_stack.py tests/test_wsa_runner.py
+      - name: Verify Linux deliverable checksums
+        if: matrix.os == 'ubuntu-latest'
+        working-directory: frontend/public/downloads
+        run: sha256sum -c SHA256SUMS_deliverables.txt
       - run: python -m pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: frontend/.prod03
+          key: prod03-${{ hashFiles('frontend/src/data/verified/delhi_b0_raster_meta.json') }}
+      - run: npx playwright install chromium --only-shell --with-deps
+      - name: Verify Linux deliverable checksums
+        working-directory: frontend/public/downloads
+        run: sha256sum -c SHA256SUMS_deliverables.txt
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm run build
+      - run: npm test
 
   conda-environment:
     runs-on: ubuntu-latest

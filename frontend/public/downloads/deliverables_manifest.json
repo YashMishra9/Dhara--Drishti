@@ -1,12 +1,12 @@
 {
-  "generated_utc": "2026-12-15T15:47:26Z",
+  "generated_utc": "2026-12-18T13:20:42Z",
   "pdf_brief": {
     "id": "pdf_regional_brief",
     "title": "Delhi NCR Regional Land Deformation Brief (PDF)",
     "filename": "dhara_drishti_delhi_ncr_brief.pdf",
     "path": "/downloads/dhara_drishti_delhi_ncr_brief.pdf",
     "bytes": 562253,
-    "sha256": "dd593199471a695c5fde2d27daeb5f602386a60f73fe29a4b58a57d28e40cfb4",
+    "sha256": "5a61f240e4d80111bf079a14ebfcb99ea551b1585f0768c9f9e7c8b63e560544",
     "pages": 2,
     "description": "2-page A4 briefing synthesized directly from verified B0 GeoTIFFs, derived hotspots, 61-epoch H5 curves, compute ledger, and mandatory caveats."
   },
@@ -16,8 +16,8 @@
       "title": "Derived LOS Hotspot Clusters (CSV)",
       "filename": "delhi_b0_hotspot_clusters.csv",
       "path": "/downloads/delhi_b0_hotspot_clusters.csv",
-      "bytes": 7989,
-      "sha256": "9134f1567274a95b5389a011e707831af7a4b898db75e06d0685308cf37f9ce4",
+      "bytes": 7939,
+      "sha256": "5cce97391216b5d7b95491cd62394a7c58dbcfcc6f32efbbe0d24944029b18e1",
       "rows": 49,
       "description": "All 49 connected negative-LOS (24) & positive-LOS (25) hotspot summaries with uncertainty & 2021-2022 trend metrics."
     },
@@ -26,8 +26,8 @@
       "title": "Delhi NCR ~700 m Valid Cell Summary Grid (CSV)",
       "filename": "delhi_b0_grid_700m.csv",
       "path": "/downloads/delhi_b0_grid_700m.csv",
-      "bytes": 412692,
-      "sha256": "fa830a2e8fa981b4950499148c3a85d23e33a40817622766b5b7c4a9e2b8357a",
+      "bytes": 407942,
+      "sha256": "743e8d23b9fe667a6877d99d81cd6e724dfd7b7bc2015211aba6b82c5f52aef8",
       "rows": 4749,
       "description": "4,749 spatially aggregated grid blocks covering all masked Sentinel-1 urban ground points across Delhi NCR."
     },
@@ -36,8 +36,8 @@
       "title": "61-Epoch Key Corridors Displacement Series (CSV)",
       "filename": "delhi_b0_timeseries_summary.csv",
       "path": "/downloads/delhi_b0_timeseries_summary.csv",
-      "bytes": 3715,
-      "sha256": "d87a2e592273ebc890ddcaf7a3670e918c190296b8589e17fb4ae2f1c8b5eff8",
+      "bytes": 3653,
+      "sha256": "4f26dc7d6208eec99a7a1175867893f2baa00f4acb42281751ee9597288047f7",
       "rows": 61,
       "description": "Exact 61-date (2021-01-03..2022-12-24) cumulative LOS shift trajectories for Kapashera NEG-01, NEG-02, Dwarka POS-01, South West District, and Reference Control."
     }
@@ -47,40 +47,40 @@
       "id": "cfg_delhi_ncr",
       "title": "delhi_ncr.yaml",
       "path": "/downloads/configs/delhi_ncr.yaml",
-      "bytes": 361,
-      "sha256": "5aa6ba8cc7f21d3656e46a6c83a5a1bf7812c993cbe291e51a476bb80c453b27",
+      "bytes": 351,
+      "sha256": "96065c18dc2609654c70af3c80a9d4d716dcc0f1159815dd2472179b0e756f02",
       "description": "City study area bounds & reference anchor"
     },
     {
       "id": "cfg_baseline_b0",
       "title": "baseline_b0.yaml",
       "path": "/downloads/configs/baseline_b0.yaml",
-      "bytes": 515,
-      "sha256": "11760e279d76bab5872b4aa75c1ae8a7a3a8df25be675f4d226f3d5868ec924a",
+      "bytes": 501,
+      "sha256": "691ed7d909e32ed7d0f3f752590ccaac8913d27e3693a6b2e16ab87ad0061179",
       "description": "Conventional B0 dense SBAS configuration"
     },
     {
       "id": "cfg_quality_gate",
       "title": "quality_gate.yaml",
       "path": "/downloads/configs/quality_gate.yaml",
-      "bytes": 334,
-      "sha256": "28e3b3eee89133f274d9fcd81a0c2897fb8904c85f2471322596b935e8dc48ce",
+      "bytes": 322,
+      "sha256": "9013e25b179f0cfb0252fb3943d995157ef2a1a493e3a8be5924271285741281",
       "description": "Locked DEC-12 pass/fail quality gate rules"
     },
     {
       "id": "cfg_delhi_ncr_d3",
       "title": "delhi_ncr_d3.yaml",
       "path": "/downloads/configs/delhi_ncr_d3.yaml",
-      "bytes": 454,
-      "sha256": "8b2134b5a1c819bbc26c878745435060a7834ecba5edeb9b4085baec23796630",
+      "bytes": 436,
+      "sha256": "a2603b036896f9150fc65144e8696916acb6b1046a0c99e31f1a3f0d1a3349ab",
       "description": "D3 one-at-a-time budget lever sweep specification"
     },
     {
       "id": "cfg_b1_hotspots",
       "title": "b1_hotspots.yaml",
       "path": "/downloads/configs/b1_hotspots.yaml",
-      "bytes": 3551,
-      "sha256": "d3d92f2cd8fd73cc7ca1a3f96da89c810c059869a66af0b0464d3c961da17155",
+      "bytes": 3478,
+      "sha256": "e5f6b56b21f9fa188a592a2fa75e0e25150da086ca416bbbe752f6c4d04e2fcb",
       "description": "Literature B1 hotspot sanity check anchors"
     }
   ],

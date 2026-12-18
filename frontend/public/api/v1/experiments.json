@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-15T15:47:26Z",
+  "updated_utc": "2026-12-18T13:20:42Z",
   "quality_gate_pass_count": 0,
   "evaluated_d3_runs": 9,
   "note": "0 of 9 tested D3 optimisation runs pass locked DEC-12 quality_gate.yaml (D3-001..007 & D3-009 FAIL full evaluation; D3-008 collapsed at 0.0% mask intersection across first 10 pairs). B0-N15/N30/N45 measure scaling only.",

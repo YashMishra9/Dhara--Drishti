@@ -33,10 +33,10 @@ The estimates below are rough planning ranges in working days for parallel team 
 
 ### 1. Repair release checks first
 
-- [ ] Resolve the Ruff formatting failure in [tests/test_config.py](../tests/test_config.py#L217) from [CI run 49581449994](https://github.com/YashMishra9/Dhara--Drishti/actions/runs/49581449994). The Ubuntu job stopped at formatting, Windows was cancelled and the conda job passed. Preserve the locked configuration hash assertion.
-- [ ] Standardise output line endings in the [export generator](../frontend/scripts/generate_phase3_deliverables.py) and Git attributes. At the reviewed revision, three CSVs and five YAML files differed from the [published SHA-256 list](../frontend/public/downloads/SHA256SUMS_deliverables.txt) when read directly from Git. The PDF matched. Line-ending conversions reproduced the differences.
-- [ ] Regenerate checksums and byte counts from the final distributed files. Check the manifest, checksum list and served bytes on Windows and Linux. Fail the release check on any mismatch or missing asset.
-- [ ] Extend [CI](../.github/workflows/python-tests.yml) with a clean frontend dependency install, lint, TypeScript checks, production build and browser smoke tests. Validate catalogue links and keep README, UI, chat and report claims consistent with the archived run.
+- [x] Resolve the Ruff formatting failure in [tests/test_config.py](../tests/test_config.py#L217) from [CI run 49581449994](https://github.com/YashMishra9/Dhara--Drishti/actions/runs/49581449994). Verified `ruff check` and `ruff format --check` pass (`87a472c`), preserving the locked configuration hash assertion.
+- [x] Standardise output line endings in the [export generator](../frontend/scripts/generate_phase3_deliverables.py) and [.gitattributes](../.gitattributes) so CSVs (`lineterminator="\n"`), copied YAML configs, JSON endpoints, and `SHA256SUMS_deliverables.txt` use strict LF bytes on both Windows and Linux.
+- [x] Regenerated checksums and byte counts in `deliverables_manifest.json`, `/api/v1/collections/delhi-ncr-b0.json`, and `SHA256SUMS_deliverables.txt`, and added [tests/test_deliverables_integrity.py](../tests/test_deliverables_integrity.py) + Linux `sha256sum -c` CI verification.
+- [x] Extended [CI](../.github/workflows/python-tests.yml) with a clean `frontend` job running `npm ci`, `.prod03` release verification, `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build`, and all `32` Playwright tests (`accessibility`, `evidence`, `map-lab`, `responsive`, `spatial`, `workflows`).
 
 ### 2. Put the map first
 

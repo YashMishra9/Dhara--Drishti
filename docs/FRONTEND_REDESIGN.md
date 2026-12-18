@@ -43,7 +43,7 @@ Open `/` for the public introduction or `/dashboard` for the study overview. The
 - Report LOS velocity in mm/yr and displacement in mm. A negative value indicates motion away from the satellite. A single viewing geometry cannot isolate vertical motion.
 - Delhi validation is Grade B using multiple proxies. There are no overlapping GNSS measurements for the study period. Coherence describes signal consistency.
 - The [cold B0 scaling record](../frontend/src/data/verified/ph07_scaling_snapshot.json) provides sampled CPU hours. The [stage breakdown](../frontend/src/data/verified/ph04_consolidated_summary.json) reports wall time for filtering and deformation without separate CPU samples. Those CPU entries remain unavailable.
-- The [published manifest](../frontend/public/downloads/deliverables_manifest.json) predates the redesign. CSV and YAML byte checks can fail after Git line-ending conversion. Investigate a mismatch before using the file. This change preserves the archived exports.
+- The [published manifest](../frontend/public/downloads/deliverables_manifest.json) and `SHA256SUMS_deliverables.txt` have been regenerated with strict LF line endings enforced via `.gitattributes`, resolving the earlier cross-platform Windows CRLF vs Git LF byte mismatch across CSV and YAML deliverables.
 - MapLibre requires WebGL. The remote cartographic basemap depends on network access. The study overlays and lookup files are local to the frontend. No new processing job runs in the browser.
 
 ## Repeat the checks
