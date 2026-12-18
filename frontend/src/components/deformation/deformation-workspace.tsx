@@ -13,7 +13,7 @@ const DeformationMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full min-h-[500px] items-center justify-center bg-[#121311] font-mono text-xs text-[#8e9088]">
+      <div className="flex h-full min-h-[500px] items-center justify-center bg-canvas font-mono text-xs text-muted">
         Loading verified B0 LOS deformation velocity map...
       </div>
     ),
@@ -94,7 +94,7 @@ export function DeformationWorkspace({
   return (
     <div className="flex flex-col">
       <div className="flex flex-col lg:h-[calc(100vh-68px)] lg:flex-row lg:overflow-hidden">
-        <div className="flex min-w-0 flex-1 flex-col border-white/[0.08] lg:border-r">
+        <div className="flex min-w-0 flex-1 flex-col border-ink/[0.08] lg:border-r">
           <DeformationMap
             cities={cities}
             selectedCityId={selectedCityId}

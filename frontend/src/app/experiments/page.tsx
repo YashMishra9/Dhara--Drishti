@@ -50,55 +50,55 @@ export default function ExperimentsPage() {
       <section className="space-y-5">
         <div className="max-w-3xl space-y-2">
           <Eyebrow>PROCESSING TIME, MEMORY USAGE &amp; HONEST GATE VERDICTS</Eyebrow>
-          <h1 className="font-display text-2xl font-extrabold uppercase tracking-tight text-white sm:text-3xl">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
             EXPERIMENTS &amp; RESOURCE USAGE
           </h1>
-          <p className="text-sm leading-relaxed text-[#9a9c93]">
+          <p className="text-sm leading-relaxed text-muted">
             Measured runtime, RAM, and accuracy against the{" "}
-            <strong className="font-medium text-white">Sentinel-1 B0 Baseline</strong>. All 9
-            evaluated <span className="font-mono text-white">D3</span> shortcuts (
-            <span className="font-mono text-white">D3-001..009</span>, incl.{" "}
-            <span className="font-mono text-white">tophu ICU + Goldstein</span> &amp;{" "}
-            <span className="font-mono text-white">D3-008</span> mask collapse) fail the locked{" "}
-            <span className="font-mono text-white">DEC-12</span> quality gate;{" "}
-            <span className="font-mono text-white">30.3×</span> refers strictly to a single-pair
-            benchmark, and <span className="font-mono text-white">B0-N15/N30/N45</span> measure stack
+            <strong className="font-medium text-ink">Sentinel-1 B0 Baseline</strong>. All 9
+            evaluated <span className="font-mono text-ink">D3</span> shortcuts (
+            <span className="font-mono text-ink">D3-001..009</span>, incl.{" "}
+            <span className="font-mono text-ink">tophu ICU + Goldstein</span> &amp;{" "}
+            <span className="font-mono text-ink">D3-008</span> mask collapse) fail the locked{" "}
+            <span className="font-mono text-ink">DEC-12</span> quality gate;{" "}
+            <span className="font-mono text-ink">30.3×</span> refers strictly to a single-pair
+            benchmark, and <span className="font-mono text-ink">B0-N15/N30/N45</span> measure stack
             scaling rather than optimisation.
           </p>
         </div>
 
         {/* High-Signal 3-Column Experiment Status Scorecard */}
-        <div className="grid grid-cols-1 gap-4 border-y border-white/[0.08] py-4 sm:grid-cols-3 sm:divide-x sm:divide-white/[0.08]">
+        <div className="grid grid-cols-1 gap-4 border-y border-ink/[0.08] py-4 sm:grid-cols-3 sm:divide-x sm:divide-ink/[0.08]">
           <div className="sm:pr-5">
-            <div className="text-[11px] uppercase tracking-wider text-[#8e9088]">
+            <div className="text-[11px] uppercase tracking-wider text-muted">
               Reference Baseline (B0)
             </div>
-            <div className="mt-1 font-mono text-xl font-bold text-[#6ed491]">
+            <div className="mt-1 font-mono text-xl font-bold text-accent">
               7h 41.6m · Grade B
             </div>
-            <div className="mt-0.5 text-xs text-[#9a9c93]">
+            <div className="mt-0.5 text-xs text-muted">
               934,462 valid px · B1 PASS · B2 LiCSAR r=0.975
             </div>
           </div>
           <div className="sm:px-5">
-            <div className="text-[11px] uppercase tracking-wider text-[#8e9088]">
+            <div className="text-[11px] uppercase tracking-wider text-muted">
               D3 Budget Shortcuts (DEC-12 Gate)
             </div>
-            <div className="mt-1 font-mono text-xl font-bold text-[#f87171]">
+            <div className="mt-1 font-mono text-xl font-bold text-danger">
               0 / 9 Passed Gate
             </div>
-            <div className="mt-0.5 text-xs text-[#9a9c93]">
+            <div className="mt-0.5 text-xs text-muted">
               D3-001..009 all FAIL (D3-004 F1=0.495; D3-009 cov=34%)
             </div>
           </div>
           <div className="sm:pl-5">
-            <div className="text-[11px] uppercase tracking-wider text-[#8e9088]">
+            <div className="text-[11px] uppercase tracking-wider text-muted">
               Scaling &amp; 1-Pair Benchmark
             </div>
-            <div className="mt-1 font-mono text-xl font-bold text-white">
+            <div className="mt-1 font-mono text-xl font-bold text-ink">
               T ∝ N^0.7654
             </div>
-            <div className="mt-0.5 text-xs text-[#9a9c93]">
+            <div className="mt-0.5 text-xs text-muted">
               4-pt curve (15..61 dates); 30.3× on 1 pair only
             </div>
           </div>
@@ -106,14 +106,14 @@ export default function ExperimentsPage() {
       </section>
 
       {!isAdvanced && (
-        <section className="rounded-2xl border border-white/[0.08] bg-[#181916] px-5 py-4 text-xs leading-relaxed text-[#d6d8cf]">
-          <strong className="text-white">Plain Summary of Speed Tests:</strong> Our slow full-detail
-          baseline (<span className="font-mono text-[#6ed491]">B0 · 7h 41.6m</span>) is the only
+        <section className="rounded-xl border border-ink/[0.08] bg-panel px-5 py-4 text-xs leading-relaxed text-soft">
+          <strong className="text-ink">Plain Summary of Speed Tests:</strong> Our slow full-detail
+          baseline (<span className="font-mono text-accent">B0 · 7h 41.6m</span>) is the only
           setting that passes all accuracy rules. We tested 9 faster or filtered shortcuts ({" "}
-          <span className="font-mono text-[#f87171]">D3-001 to D3-009</span>, incl.{" "}
-          <span className="font-mono text-[#f87171]">tophu ICU</span> &amp; coherence masking): every one either
+          <span className="font-mono text-danger">D3-001 to D3-009</span>, incl.{" "}
+          <span className="font-mono text-danger">tophu ICU</span> &amp; coherence masking): every one either
           dropped too many reliable city points, smeared hotspots, or collapsed
-          during final map stitching. Switch to <strong className="text-white">Advanced</strong>{" "}
+          during final map stitching. Switch to <strong className="text-ink">Advanced</strong>{" "}
           above to inspect exact mathematical pass/fail limits.
         </section>
       )}
@@ -125,13 +125,13 @@ export default function ExperimentsPage() {
       />
 
       {/* Experiment Configuration & Benchmark Table */}
-      <section className="space-y-5 border-t border-white/[0.08] pt-10">
+      <section className="space-y-5 border-t border-ink/[0.08] pt-10">
         <SectionHeader
           eyebrow="Complete Run History · Failures Shown Openly"
           title="Experiment Settings &amp; Gate Verdicts"
           subtitle="Distinguishes the B0 baseline, all 9 FAIL D3 experiments (D3-001..009), 1-pair unwrapper benchmarks, and N=15/30/45 scaling runs."
           action={
-            <div className="flex flex-wrap gap-1.5 rounded-full border border-white/[0.08] bg-[#191a17] p-1">
+            <div className="flex flex-wrap gap-1.5 rounded-full border border-ink/[0.08] bg-panel p-1">
               {SCOPE_FILTERS.map((scope) => {
                 const active = scopeFilter === scope.id;
                 return (
@@ -142,8 +142,8 @@ export default function ExperimentsPage() {
                     className={cn(
                       "rounded-full px-3.5 py-1.5 text-xs transition-colors",
                       active
-                        ? "bg-[#f5c527] font-semibold text-[#121311]"
-                        : "text-[#9a9c93] hover:text-white"
+                        ? "bg-accent font-semibold text-canvas"
+                        : "text-muted hover:text-ink"
                     )}
                   >
                     {scope.label}
@@ -156,7 +156,7 @@ export default function ExperimentsPage() {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/[0.08] text-[11px] font-medium text-[#8e9088]">
+            <thead className="border-b border-ink/[0.08] text-[11px] font-medium text-muted">
               <tr>
                 <th className="py-3 pr-4">Experiment Name</th>
                 <th className="py-3 pr-4">Test Type &amp; Source</th>
@@ -168,7 +168,7 @@ export default function ExperimentsPage() {
                 <th className="py-3">Quality Indicators &amp; Notes</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06]">
+            <tbody className="divide-y divide-ink/[0.06]">
               {visibleRuns.map((run: ExperimentRunSummary) => {
                 const isFail = run.status === "Failed";
                 const isRef = run.id === "ph04-delhi-b0";
@@ -176,40 +176,40 @@ export default function ExperimentsPage() {
                 <tr
                   key={run.id}
                   className={cn(
-                    "transition-colors hover:bg-white/[0.03]",
-                    isFail && "border-l-2 border-l-[#f87171]/70 bg-[#241616]/35",
-                    isRef && "border-l-2 border-l-[#6ed491] bg-[#162119]/30"
+                    "transition-colors hover:bg-ink/[0.03]",
+                    isFail && "border-l-2 border-l-danger/70 bg-[#241616]/35",
+                    isRef && "border-l-2 border-l-accent bg-[#162119]/30"
                   )}
                 >
                   <td className="py-3.5 pl-3 pr-4">
-                    <div className="font-medium text-white">{run.name}</div>
-                    <div className="font-mono text-[11px] text-[#7e8078]">{run.citationOrRef}</div>
+                    <div className="font-medium text-ink">{run.name}</div>
+                    <div className="font-mono text-[11px] text-muted">{run.citationOrRef}</div>
                   </td>
                   <td className="py-3.5 pr-4">
-                    <div className="text-[#e5e6df]">{run.scope}</div>
-                    <div className="font-mono text-[10px] text-[#8e9088]">{run.provenance}</div>
+                    <div className="text-ink">{run.scope}</div>
+                    <div className="font-mono text-[11px] text-muted">{run.provenance}</div>
                   </td>
                   <td className="py-3.5 pr-4">
                     <StatusIndicator status={run.status} />
                   </td>
-                  <td className="py-3.5 pr-4 font-mono text-[11px] text-[#e5e6df]">
+                  <td className="py-3.5 pr-4 font-mono text-[11px] text-ink">
                     <div>
                       {run.epochs} dates · {run.pairs} pairs
                     </div>
-                    <div className="text-[#8e9088]">
+                    <div className="text-muted">
                       {run.unwrapper} · {run.multilookLooks} ({run.cacheState} start)
                     </div>
                   </td>
-                  <td className="py-3.5 pr-4 text-right font-mono tabular-nums text-white">
+                  <td className="py-3.5 pr-4 text-right font-mono tabular-nums text-ink">
                     {run.totalComputeWallSec !== null ? formatDuration(run.totalComputeWallSec) : "—"}
                   </td>
-                  <td className="py-3.5 pr-4 text-right font-mono tabular-nums text-[#f5c527]">
+                  <td className="py-3.5 pr-4 text-right font-mono tabular-nums text-accent">
                     {run.unwrapWallSec !== null ? formatDuration(run.unwrapWallSec) : "—"}
                   </td>
-                  <td className="py-3.5 pr-4 text-right font-mono tabular-nums text-[#b7b9b2]">
+                  <td className="py-3.5 pr-4 text-right font-mono tabular-nums text-soft">
                     {run.peakRssGb !== null ? `${run.peakRssGb.toFixed(2)} GB` : "—"}
                   </td>
-                  <td className="max-w-xs py-3.5 text-[11px] leading-relaxed text-[#9a9c93]">
+                  <td className="max-w-xs py-3.5 text-[11px] leading-relaxed text-muted">
                     {run.qualityNote}
                   </td>
                 </tr>
@@ -222,13 +222,13 @@ export default function ExperimentsPage() {
 
       {/* Quality Gate Registry (Detailed thresholds in Advanced Mode) */}
       {isAdvanced && (
-        <section className="space-y-4 border-t border-white/[0.08] pt-10">
+        <section className="space-y-4 border-t border-ink/[0.08] pt-10">
           <SectionHeader
             eyebrow="PRE-REGISTERED PASS / FAIL RULES (DEC-12)"
             title="Minimum Quality Standards"
             subtitle="Faster settings must pass every rule below—calibrated from the Delhi baseline's quiet-zone noise (3.8236 mm/yr)—to qualify as a reliable shortcut."
             action={
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#242521] px-3.5 py-1.5 font-mono text-[11px] text-[#6ed491]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-raised px-3.5 py-1.5 font-mono text-[11px] text-accent">
                 <Lock className="h-3.5 w-3.5" />
                 LOCKED STANDARDS
               </span>
@@ -237,25 +237,25 @@ export default function ExperimentsPage() {
 
           {isAdvanced && (
             <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
-              <span className="text-[#8e9088]">Reproducible configs:</span>
+              <span className="text-muted">Reproducible configs:</span>
               <a
                 href="/downloads/configs/baseline_b0.yaml"
                 download
-                className="rounded-full border border-white/[0.12] bg-[#191a17] px-3 py-1 font-mono text-[#e5e6df] hover:border-[#f5c527] hover:text-[#f5c527]"
+                className="rounded-full border border-ink/[0.12] bg-panel px-3 py-1 font-mono text-ink hover:border-accent hover:text-accent"
               >
                 baseline_b0.yaml
               </a>
               <a
                 href="/downloads/configs/delhi_ncr_d3.yaml"
                 download
-                className="rounded-full border border-white/[0.12] bg-[#191a17] px-3 py-1 font-mono text-[#e5e6df] hover:border-[#f5c527] hover:text-[#f5c527]"
+                className="rounded-full border border-ink/[0.12] bg-panel px-3 py-1 font-mono text-ink hover:border-accent hover:text-accent"
               >
                 delhi_ncr_d3.yaml
               </a>
               <a
                 href="/downloads/configs/quality_gate.yaml"
                 download
-                className="rounded-full border border-white/[0.12] bg-[#191a17] px-3 py-1 font-mono text-[#e5e6df] hover:border-[#f5c527] hover:text-[#f5c527]"
+                className="rounded-full border border-ink/[0.12] bg-panel px-3 py-1 font-mono text-ink hover:border-accent hover:text-accent"
               >
                 quality_gate.yaml
               </a>
@@ -263,7 +263,7 @@ export default function ExperimentsPage() {
                 href="/api/v1/experiments.json"
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-full border border-white/[0.12] bg-[#191a17] px-3 py-1 font-mono text-[#6ed491] hover:border-[#f5c527]"
+                className="rounded-full border border-ink/[0.12] bg-panel px-3 py-1 font-mono text-accent hover:border-accent"
               >
                 /api/v1/experiments.json
               </a>
@@ -272,22 +272,22 @@ export default function ExperimentsPage() {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-white/[0.08] text-[11px] font-medium text-[#8e9088]">
+              <thead className="border-b border-ink/[0.08] text-[11px] font-medium text-muted">
                 <tr>
                   <th className="py-2.5 pr-4">Quality Indicator</th>
                   <th className="py-2.5 pr-4">Required Limit</th>
                   <th className="py-2.5">What It Checks</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.05]">
+              <tbody className="divide-y divide-ink/[0.05]">
                 {GATE_THRESHOLDS.map((t) => (
                   <tr key={t.codeKey}>
                     <td className="py-3 pr-4">
-                      <div className="font-medium text-white">{t.metric}</div>
-                      <div className="font-mono text-[10px] text-[#7e8078]">{t.codeKey}</div>
+                      <div className="font-medium text-ink">{t.metric}</div>
+                      <div className="font-mono text-[11px] text-muted">{t.codeKey}</div>
                     </td>
-                    <td className="py-3 pr-4 font-mono text-[11px] text-[#f5c527]">{t.value}</td>
-                    <td className="py-3 text-[#9a9c93]">{t.note}</td>
+                    <td className="py-3 pr-4 font-mono text-[11px] text-accent">{t.value}</td>
+                    <td className="py-3 text-muted">{t.note}</td>
                   </tr>
                 ))}
               </tbody>

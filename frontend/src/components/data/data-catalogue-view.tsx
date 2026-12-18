@@ -126,57 +126,57 @@ export function DataCatalogueView({
     <div className="space-y-10">
       <section className="max-w-3xl space-y-2">
         <Eyebrow>WHERE THE DATA CAME FROM · VERIFIED CHECKSUMS</Eyebrow>
-        <h1 className="font-display text-2xl font-extrabold uppercase tracking-tight text-white sm:text-3xl">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
           SATELLITE DATA CATALOGUE
         </h1>
-        <p className="text-sm leading-relaxed text-[#9a9c93]">
+        <p className="text-sm leading-relaxed text-muted">
           All radar imagery comes from public European{" "}
-          <strong className="font-medium text-white">Sentinel-1</strong> archives (Alaska Satellite
+          <strong className="font-medium text-ink">Sentinel-1</strong> archives (Alaska Satellite
           Facility and Copernicus). Administrative boundaries use{" "}
-          <strong className="font-medium text-white">geoBoundaries (ODbL-1.0)</strong> and{" "}
-          <strong className="font-medium text-white">DataMeet (CC-BY-SA-2.5-IN)</strong>.
+          <strong className="font-medium text-ink">geoBoundaries (ODbL-1.0)</strong> and{" "}
+          <strong className="font-medium text-ink">DataMeet (CC-BY-SA-2.5-IN)</strong>.
         </p>
       </section>
 
       {/* Matte Summary Band */}
-      <section className="grid grid-cols-2 gap-6 rounded-2xl border border-white/[0.08] bg-[#181916] px-6 py-5 sm:grid-cols-4 sm:gap-4 sm:divide-x sm:divide-white/[0.07]">
+      <section className="grid grid-cols-2 gap-6 rounded-xl border border-ink/[0.08] bg-panel px-6 py-5 sm:grid-cols-4 sm:gap-4 sm:divide-x sm:divide-ink/[0.07]">
         <div className="sm:pr-5">
-          <div className="text-xs text-[#8e9088]">Downloaded Radar Files</div>
-          <div className="mt-1.5 font-mono text-2xl font-semibold text-white tabular-nums">
+          <div className="text-xs text-muted">Downloaded Radar Files</div>
+          <div className="mt-1.5 font-mono text-2xl font-semibold text-ink tabular-nums">
             18.73 GB
           </div>
-          <div className="mt-0.5 text-[11px] text-[#9a9c93]">
+          <div className="mt-0.5 text-[11px] text-muted">
             61 observation dates · 1,046 file checksums verified
           </div>
         </div>
         <div className="sm:px-5">
-          <div className="text-xs text-[#8e9088]">Flight Paths &amp; Elevation</div>
-          <div className="mt-1.5 font-mono text-2xl font-semibold text-white tabular-nums">
+          <div className="text-xs text-muted">Flight Paths &amp; Elevation</div>
+          <div className="mt-1.5 font-mono text-2xl font-semibold text-ink tabular-nums">
             305.3 MB
           </div>
-          <div className="mt-0.5 text-[11px] text-[#9a9c93]">61 orbit files · GLO-30 terrain grid</div>
+          <div className="mt-0.5 text-[11px] text-muted">61 orbit files · GLO-30 terrain grid</div>
         </div>
         <div className="sm:px-5">
-          <div className="text-xs text-[#8e9088]">Aligned Radar Stack</div>
-          <div className="mt-1.5 font-mono text-2xl font-semibold text-white tabular-nums">
+          <div className="text-xs text-muted">Aligned Radar Stack</div>
+          <div className="mt-1.5 font-mono text-2xl font-semibold text-ink tabular-nums">
             41.78 GB
           </div>
-          <div className="mt-0.5 text-[11px] text-[#9a9c93]">25,389 × 2,847 complex radar grids</div>
+          <div className="mt-0.5 text-[11px] text-muted">25,389 × 2,847 complex radar grids</div>
         </div>
         <div className="sm:pl-5">
-          <div className="text-xs text-[#8e9088]">Public Archive Audit</div>
-          <div className="mt-1.5 font-mono text-2xl font-semibold text-white tabular-nums">
-            2,348 <span className="text-xs font-normal text-[#8e9088]">ASF</span> · 2,350{" "}
-            <span className="text-xs font-normal text-[#8e9088]">CDSE</span>
+          <div className="text-xs text-muted">Public Archive Audit</div>
+          <div className="mt-1.5 font-mono text-2xl font-semibold text-ink tabular-nums">
+            2,348 <span className="text-xs font-normal text-muted">ASF</span> · 2,350{" "}
+            <span className="text-xs font-normal text-muted">CDSE</span>
           </div>
-          <div className="mt-0.5 text-[11px] text-[#f5c527]">Checked across all 3 study cities</div>
+          <div className="mt-0.5 text-[11px] text-accent">Checked across all 3 study cities</div>
         </div>
       </section>
 
       {/* Tabs, Search & Table */}
       <section className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap gap-1.5 rounded-full border border-white/[0.08] bg-[#191a17] p-1">
+          <div className="flex flex-wrap gap-1.5 rounded-full border border-ink/[0.08] bg-panel p-1">
             {(
               [
                 { id: "downloads", label: "Public Downloads & PDF Brief" },
@@ -193,8 +193,8 @@ export function DataCatalogueView({
                 className={cn(
                   "rounded-full px-3.5 py-1.5 text-xs transition-colors",
                   tab === t.id
-                    ? "bg-[#f5c527] font-semibold text-[#121311]"
-                    : "text-[#9a9c93] hover:text-white"
+                    ? "bg-accent font-semibold text-canvas"
+                    : "text-muted hover:text-ink"
                 )}
               >
                 {t.label}
@@ -210,7 +210,7 @@ export function DataCatalogueView({
                 aria-label="Filter by city"
                 value={cityFilter}
                 onChange={(e) => setCityFilter(e.target.value)}
-                className="rounded-full border border-white/[0.1] bg-[#191a17] px-3.5 py-2 text-xs text-white focus:border-[#f5c527] focus:outline-none"
+                className="rounded-full border border-ink/[0.1] bg-panel px-3.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
               >
                 <option value="all">All Cities</option>
                 <option value="delhi_ncr">Delhi NCR</option>
@@ -220,7 +220,7 @@ export function DataCatalogueView({
             )}
 
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#7e8078]" />
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-muted" />
               <input
                 id="catalogue-filter"
                 name="catalogueFilter"
@@ -228,7 +228,7 @@ export function DataCatalogueView({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search date, orbit, file hash..."
-                className="w-56 rounded-full border border-white/[0.1] bg-[#191a17] py-2 pl-9 pr-4 font-mono text-xs text-white placeholder:text-[#6e7068] focus:border-[#f5c527] focus:outline-none"
+                className="w-56 rounded-full border border-ink/[0.1] bg-panel py-2 pl-9 pr-4 font-mono text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
               />
             </div>
 
@@ -236,9 +236,9 @@ export function DataCatalogueView({
               <button
                 type="button"
                 onClick={() => setSortAsc((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#191a17] px-3.5 py-2 text-xs text-[#e5e6df] hover:border-[#f5c527]/50"
+                className="inline-flex items-center gap-1.5 rounded-full border border-ink/[0.1] bg-panel px-3.5 py-2 text-xs text-ink hover:border-accent/50"
               >
-                <ArrowUpDown className="h-3.5 w-3.5 text-[#f5c527]" />
+                <ArrowUpDown className="h-3.5 w-3.5 text-accent" />
                 {sortAsc ? "Oldest First" : "Newest First"}
               </button>
             )}
@@ -249,21 +249,21 @@ export function DataCatalogueView({
         {tab === "downloads" && (
           <div className="space-y-8 pt-2">
             {/* Regional Brief Hero Card */}
-            <div className="flex flex-col justify-between gap-5 rounded-[24px] border border-[#f5c527]/30 bg-[#1c1d18] p-6 md:flex-row md:items-center">
+            <div className="flex flex-col justify-between gap-5 rounded-[24px] border border-accent/30 bg-[#1c1d18] p-6 md:flex-row md:items-center">
               <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#f5c527]">
+                <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-accent">
                   <FileText className="h-3.5 w-3.5" />
                   Official Regional Briefing · {deliverables.pdf_brief.pages} Pages (A4 PDF)
                 </div>
-                <h2 className="text-base font-bold text-white sm:text-lg">
+                <h2 className="text-base font-bold text-ink sm:text-lg">
                   {deliverables.pdf_brief.title}
                 </h2>
-                <p className="max-w-2xl text-xs leading-relaxed text-[#b7b9b2]">
+                <p className="max-w-2xl text-xs leading-relaxed text-soft">
                   {deliverables.pdf_brief.description}
                 </p>
                 {isAdvanced && (
                   <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px]">
-                    <span className="font-mono text-[#8e9088]">
+                    <span className="font-mono text-muted">
                       Size: {formatBytes(deliverables.pdf_brief.bytes)}
                     </span>
                     <CopyChip
@@ -277,7 +277,7 @@ export function DataCatalogueView({
                 <a
                   href={deliverables.pdf_brief.path}
                   download
-                  className="inline-flex items-center gap-2 rounded-full bg-[#f5c527] px-5 py-2.5 text-xs font-bold text-[#121311] transition-colors hover:bg-[#ffd647]"
+                  className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-canvas transition-colors hover:bg-accent"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>Download PDF Brief</span>
@@ -286,7 +286,7 @@ export function DataCatalogueView({
                   href={deliverables.pdf_brief.path}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#141512] px-4 py-2.5 text-xs text-white transition-colors hover:border-[#f5c527]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-ink/[0.14] bg-canvas px-4 py-2.5 text-xs text-ink transition-colors hover:border-accent"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>Open in Tab</span>
@@ -297,11 +297,11 @@ export function DataCatalogueView({
             {/* Verified CSV Exports & Derived Boundaries */}
             <div className="space-y-3">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <FileSpreadsheet className="h-4 w-4 text-[#f5c527]" />
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <FileSpreadsheet className="h-4 w-4 text-accent" />
                   Ready-to-Use CSV Tables &amp; Vector Polygons
                 </h3>
-                <span className="text-[11px] text-[#8e9088]">
+                <span className="text-[11px] text-muted">
                   Includes CRS, units, noise floor &amp; Validation Grade B headers
                 </span>
               </div>
@@ -309,20 +309,20 @@ export function DataCatalogueView({
                 {deliverables.csv_exports.map((c) => (
                   <div
                     key={c.id}
-                    className="flex flex-col justify-between gap-4 rounded-[20px] border border-white/[0.08] bg-[#191a17] p-5"
+                    className="flex flex-col justify-between gap-4 rounded-[20px] border border-ink/[0.08] bg-panel p-5"
                   >
                     <div className="space-y-1.5">
-                      <div className="font-mono text-[10px] text-[#f5c527]">
+                      <div className="font-mono text-[11px] text-accent">
                         {c.rows.toLocaleString("en-US")} rows · {formatBytes(c.bytes)}
                       </div>
-                      <div className="text-xs font-semibold text-white">{c.title}</div>
-                      <p className="text-[11px] leading-relaxed text-[#9a9c93]">{c.description}</p>
+                      <div className="text-xs font-semibold text-ink">{c.title}</div>
+                      <p className="text-[11px] leading-relaxed text-muted">{c.description}</p>
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/[0.06] pt-3">
                       <a
                         href={c.path}
                         download
-                        className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-[#f5c527] hover:text-[#121311]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-ink/[0.08] px-3 py-1.5 text-[11px] font-medium text-ink transition-colors hover:bg-accent hover:text-canvas"
                       >
                         <Download className="h-3 w-3" />
                         <span>Download CSV</span>
@@ -339,23 +339,23 @@ export function DataCatalogueView({
             {/* Original 4 MOD-09 GeoTIFF Release Assets */}
             <div className="space-y-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <Globe className="h-4 w-4 text-[#6ed491]" />
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <Globe className="h-4 w-4 text-accent" />
                   Original Scientific GeoTIFF Rasters (GitHub Release{" "}
-                  <span className="font-mono text-[#6ed491]">ph04-b0-delhi-v1</span>)
+                  <span className="font-mono text-accent">ph04-b0-delhi-v1</span>)
                 </h3>
                 <a
                   href="https://github.com/YashMishra9/Dhara--Drishti/releases/tag/ph04-b0-delhi-v1"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-[11px] text-[#f5c527] underline underline-offset-2 hover:text-white"
+                  className="text-[11px] text-accent underline underline-offset-2 hover:text-ink"
                 >
                   Open Release &amp; SHA256SUMS.txt ↗
                 </a>
               </div>
-              <div className="overflow-x-auto rounded-[20px] border border-white/[0.08] bg-[#191a17]">
+              <div className="overflow-x-auto rounded-[20px] border border-ink/[0.08] bg-panel">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-white/[0.08] text-[11px] font-medium text-[#8e9088]">
+                  <thead className="border-b border-ink/[0.08] text-[11px] font-medium text-muted">
                     <tr>
                       <th className="px-4 py-3">GeoTIFF Layer</th>
                       <th className="px-4 py-3">CRS / NoData</th>
@@ -365,18 +365,18 @@ export function DataCatalogueView({
                       <th className="px-4 py-3 text-right">Download</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.05]">
+                  <tbody className="divide-y divide-ink/[0.05]">
                     {delhiB0Raster.release_assets.map((asset) => (
-                      <tr key={asset.id} className="hover:bg-white/[0.025]">
+                      <tr key={asset.id} className="hover:bg-ink/[0.025]">
                         <td className="px-4 py-3">
-                          <div className="font-medium text-white">{asset.label}</div>
-                          <div className="font-mono text-[10px] text-[#8e9088]">{asset.filename}</div>
+                          <div className="font-medium text-ink">{asset.label}</div>
+                          <div className="font-mono text-[11px] text-muted">{asset.filename}</div>
                         </td>
-                        <td className="px-4 py-3 font-mono text-[11px] text-[#d6d8cf]">
+                        <td className="px-4 py-3 font-mono text-[11px] text-soft">
                           {asset.crs} · NoData {asset.nodata}
                         </td>
-                        <td className="px-4 py-3 text-[11px] text-[#b7b9b2]">{asset.units}</td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums text-[#e5e6df]">
+                        <td className="px-4 py-3 text-[11px] text-soft">{asset.units}</td>
+                        <td className="px-4 py-3 text-right font-mono tabular-nums text-ink">
                           {formatBytes(asset.size_bytes)}
                         </td>
                         {isAdvanced && (
@@ -392,7 +392,7 @@ export function DataCatalogueView({
                             href={asset.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full border border-white/[0.14] bg-[#141512] px-3 py-1 text-[11px] text-white hover:border-[#f5c527] hover:text-[#f5c527]"
+                            className="inline-flex items-center gap-1 rounded-full border border-ink/[0.14] bg-canvas px-3 py-1 text-[11px] text-ink hover:border-accent hover:text-accent"
                           >
                             <Download className="h-3 w-3" />
                             <span>.tif</span>
@@ -403,7 +403,7 @@ export function DataCatalogueView({
                   </tbody>
                 </table>
               </div>
-              <p className="text-[11px] text-[#8e9088]">
+              <p className="text-[11px] text-muted">
                 GeoTIFF License: Derived from ESA Copernicus Sentinel-1 IW SLC (2021–2022) via ASF
                 DAAC; open CC-BY-4.0 / MIT processing code. Boundaries: geoBoundaries IND ADM2
                 (ODbL-1.0) &amp; DataMeet Delhi Wards (CC-BY-SA-2.5-IN).
@@ -413,31 +413,31 @@ export function DataCatalogueView({
             {/* Reproducible Configs & Static Read-Only STAC JSON API (Advanced Mode) */}
             {isAdvanced && (
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <div className="rounded-[20px] border border-white/[0.08] bg-[#191a17] p-5 space-y-3">
+                <div className="rounded-[20px] border border-ink/[0.08] bg-panel p-5 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white">
-                      <FileCode2 className="h-4 w-4 text-[#f5c527]" />
+                    <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink">
+                      <FileCode2 className="h-4 w-4 text-accent" />
                       Reproducible Pipeline Configs (YAML)
                     </h3>
                     <a
                       href="/downloads/SHA256SUMS_deliverables.txt"
                       download
-                      className="font-mono text-[10px] text-[#f5c527] underline"
+                      className="font-mono text-[11px] text-accent underline"
                     >
                       SHA256SUMS_deliverables.txt
                     </a>
                   </div>
-                  <div className="divide-y divide-white/[0.06] text-xs">
+                  <div className="divide-y divide-ink/[0.06] text-xs">
                     {deliverables.configs.map((cfg) => (
                       <div key={cfg.id} className="flex items-center justify-between gap-3 py-2.5">
                         <div>
-                          <div className="font-mono font-medium text-white">{cfg.title}</div>
-                          <div className="text-[11px] text-[#8e9088]">{cfg.description}</div>
+                          <div className="font-mono font-medium text-ink">{cfg.title}</div>
+                          <div className="text-[11px] text-muted">{cfg.description}</div>
                         </div>
                         <a
                           href={cfg.path}
                           download
-                          className="shrink-0 rounded-full border border-white/[0.12] bg-[#141512] px-3 py-1 font-mono text-[10px] text-[#e5e6df] hover:border-[#f5c527]"
+                          className="shrink-0 rounded-full border border-ink/[0.12] bg-canvas px-3 py-1 font-mono text-[11px] text-ink hover:border-accent"
                         >
                           Download
                         </a>
@@ -446,26 +446,26 @@ export function DataCatalogueView({
                   </div>
                 </div>
 
-                <div className="rounded-[20px] border border-white/[0.08] bg-[#191a17] p-5 space-y-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
+                <div className="rounded-[20px] border border-ink/[0.08] bg-panel p-5 space-y-3">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-ink">
                     Static STAC / JSON Programmatic Endpoints (v1)
                   </h3>
-                  <p className="text-[11px] leading-relaxed text-[#9a9c93]">
+                  <p className="text-[11px] leading-relaxed text-muted">
                     Read-only edge-cached JSON endpoints exposing extent, checksums, and gate
                     records without requiring an active processing database.
                   </p>
-                  <div className="divide-y divide-white/[0.06] text-xs">
+                  <div className="divide-y divide-ink/[0.06] text-xs">
                     {deliverables.static_api_endpoints.map((ep) => (
                       <div key={ep.path} className="flex items-center justify-between gap-3 py-2.5">
                         <div>
-                          <div className="font-medium text-white">{ep.title}</div>
-                          <div className="font-mono text-[11px] text-[#6ed491]">{ep.path}</div>
+                          <div className="font-medium text-ink">{ep.title}</div>
+                          <div className="font-mono text-[11px] text-accent">{ep.path}</div>
                         </div>
                         <a
                           href={ep.path}
                           target="_blank"
                           rel="noreferrer"
-                          className="shrink-0 rounded-full border border-white/[0.12] bg-[#141512] px-3 py-1 font-mono text-[10px] text-white hover:border-[#f5c527]"
+                          className="shrink-0 rounded-full border border-ink/[0.12] bg-canvas px-3 py-1 font-mono text-[11px] text-ink hover:border-accent"
                         >
                           Inspect JSON
                         </a>
@@ -480,9 +480,9 @@ export function DataCatalogueView({
 
         {/* Tab 1 */}
         {tab === "epochs" && (
-          <div className="max-h-[560px] overflow-auto border-y border-white/[0.08]">
+          <div className="max-h-[560px] overflow-auto border-y border-ink/[0.08]">
             <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 z-10 border-b border-white/[0.08] bg-[#121311] text-[11px] font-medium text-[#8e9088]">
+              <thead className="sticky top-0 z-10 border-b border-ink/[0.08] bg-canvas text-[11px] font-medium text-muted">
                 <tr>
                   <th className="py-3 pr-4">Observation Date</th>
                   {isAdvanced && <th className="py-3 pr-4">Orbit #</th>}
@@ -494,40 +494,40 @@ export function DataCatalogueView({
                   {isAdvanced && <th className="py-3">Orbit File Checksum (SHA-256)</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.05]">
+              <tbody className="divide-y divide-ink/[0.05]">
                 {filteredEpochs.length === 0 ? (
                   <tr>
-                    <td colSpan={isAdvanced ? 6 : 4} className="py-6 text-center text-xs text-[#8e9088]">
+                    <td colSpan={isAdvanced ? 6 : 4} className="py-6 text-center text-xs text-muted">
                       No observation dates match &ldquo;{search}&rdquo;.
                     </td>
                   </tr>
                 ) : (
                   filteredEpochs.map((ep) => (
-                    <tr key={ep.date} className="hover:bg-white/[0.025]">
-                      <td className="whitespace-nowrap py-3 pr-4 font-mono font-medium text-white tabular-nums">
+                    <tr key={ep.date} className="hover:bg-ink/[0.025]">
+                      <td className="whitespace-nowrap py-3 pr-4 font-mono font-medium text-ink tabular-nums">
                         {ep.date}
                       </td>
                       {isAdvanced && (
-                        <td className="py-3 pr-4 font-mono text-[#e5e6df] tabular-nums">
+                        <td className="py-3 pr-4 font-mono text-ink tabular-nums">
                           {ep.absolute_orbit}
                         </td>
                       )}
                       <td className="py-3 pr-4 font-mono text-[11px]">
                         {isAdvanced ? (
                           <>
-                            <div className="text-[#e5e6df]">{ep.burst_1}</div>
-                            <div className="text-[#7e8078]">{ep.burst_2}</div>
+                            <div className="text-ink">{ep.burst_1}</div>
+                            <div className="text-muted">{ep.burst_2}</div>
                           </>
                         ) : (
-                          <div className="text-[#d6d8cf]">
+                          <div className="text-soft">
                             Sentinel-1 Track 27 · 2 verified strips ({ep.date})
                           </div>
                         )}
                       </td>
-                      <td className="py-3 pr-4 text-[11px] text-[#6ed491]">
+                      <td className="py-3 pr-4 text-[11px] text-accent">
                         {isAdvanced ? "Downloaded · Aligned · Paired" : "Verified & Included"}
                       </td>
-                      <td className="whitespace-nowrap py-3 pr-4 text-right font-mono tabular-nums text-[#e5e6df]">
+                      <td className="whitespace-nowrap py-3 pr-4 text-right font-mono tabular-nums text-ink">
                         {formatBytes(ep.asf_catalog_bytes)}
                       </td>
                       {isAdvanced && (
@@ -548,9 +548,9 @@ export function DataCatalogueView({
 
         {/* Tab 2 */}
         {tab === "inventories" && (
-          <div className="overflow-x-auto border-y border-white/[0.08]">
+          <div className="overflow-x-auto border-y border-ink/[0.08]">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-white/[0.08] text-[11px] font-medium text-[#8e9088]">
+              <thead className="border-b border-ink/[0.08] text-[11px] font-medium text-muted">
                 <tr>
                   <th className="py-3 pr-4">City</th>
                   <th className="py-3 pr-4">Data Archive</th>
@@ -561,10 +561,10 @@ export function DataCatalogueView({
                   <th className="py-3">Date Range (UTC)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.05]">
+              <tbody className="divide-y divide-ink/[0.05]">
                 {filteredInventories.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-6 text-center text-xs text-[#8e9088]">
+                    <td colSpan={7} className="py-6 text-center text-xs text-muted">
                       No city coverage records match your filter.
                     </td>
                   </tr>
@@ -572,21 +572,21 @@ export function DataCatalogueView({
                   filteredInventories.map((row) => (
                     <tr
                       key={`${row.city}-${row.provider}-${row.direction}-${row.track}`}
-                      className="hover:bg-white/[0.025]"
+                      className="hover:bg-ink/[0.025]"
                     >
-                      <td className="py-3 pr-4 font-medium text-white">{row.city}</td>
-                      <td className="py-3 pr-4 font-mono text-[#e5e6df]">{row.provider}</td>
-                      <td className="py-3 pr-4 text-[#b7b9b2]">{row.direction}</td>
-                      <td className="py-3 pr-4 text-right font-mono tabular-nums text-[#e5e6df]">
+                      <td className="py-3 pr-4 font-medium text-ink">{row.city}</td>
+                      <td className="py-3 pr-4 font-mono text-ink">{row.provider}</td>
+                      <td className="py-3 pr-4 text-soft">{row.direction}</td>
+                      <td className="py-3 pr-4 text-right font-mono tabular-nums text-ink">
                         {row.track}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono tabular-nums text-white">
+                      <td className="py-3 pr-4 text-right font-mono tabular-nums text-ink">
                         {row.unique_dates}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono tabular-nums text-[#8e9088]">
+                      <td className="py-3 pr-4 text-right font-mono tabular-nums text-muted">
                         {row.burst_records}
                       </td>
-                      <td className="py-3 font-mono text-[11px] text-[#9a9c93]">
+                      <td className="py-3 font-mono text-[11px] text-muted">
                         {row.first_date} to {row.last_date}
                       </td>
                     </tr>
@@ -599,9 +599,9 @@ export function DataCatalogueView({
 
         {/* Tab 3 */}
         {tab === "gaps" && (
-          <div className="max-h-[500px] overflow-auto border-y border-white/[0.08]">
+          <div className="max-h-[500px] overflow-auto border-y border-ink/[0.08]">
             <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 z-10 border-b border-white/[0.08] bg-[#121311] text-[11px] font-medium text-[#8e9088]">
+              <thead className="sticky top-0 z-10 border-b border-ink/[0.08] bg-canvas text-[11px] font-medium text-muted">
                 <tr>
                   <th className="py-3 pr-4">City</th>
                   <th className="py-3 pr-4">Archive</th>
@@ -611,10 +611,10 @@ export function DataCatalogueView({
                   <th className="py-3 text-right">Days Apart</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.05]">
+              <tbody className="divide-y divide-ink/[0.05]">
                 {filteredGaps.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-6 text-center text-xs text-[#8e9088]">
+                    <td colSpan={6} className="py-6 text-center text-xs text-muted">
                       No pass-gap records match your filter.
                     </td>
                   </tr>
@@ -622,16 +622,16 @@ export function DataCatalogueView({
                   filteredGaps.slice(0, 120).map((g, idx) => (
                     <tr
                       key={`${g.city}-${g.track}-${g.earlier}-${idx}`}
-                      className="hover:bg-white/[0.025]"
+                      className="hover:bg-ink/[0.025]"
                     >
-                      <td className="py-3 pr-4 text-white">{g.city}</td>
-                      <td className="py-3 pr-4 font-mono text-[#e5e6df]">{g.provider}</td>
-                      <td className="py-3 pr-4 font-mono text-[#e5e6df]">
+                      <td className="py-3 pr-4 text-ink">{g.city}</td>
+                      <td className="py-3 pr-4 font-mono text-ink">{g.provider}</td>
+                      <td className="py-3 pr-4 font-mono text-ink">
                         {g.track} {g.direction}
                       </td>
-                      <td className="py-3 pr-4 font-mono text-[#e5e6df]">{g.earlier}</td>
-                      <td className="py-3 pr-4 font-mono text-[#e5e6df]">{g.later}</td>
-                      <td className="py-3 text-right font-mono tabular-nums text-[#f5c527]">
+                      <td className="py-3 pr-4 font-mono text-ink">{g.earlier}</td>
+                      <td className="py-3 pr-4 font-mono text-ink">{g.later}</td>
+                      <td className="py-3 text-right font-mono tabular-nums text-accent">
                         {g.days} d
                       </td>
                     </tr>
@@ -645,12 +645,12 @@ export function DataCatalogueView({
         {/* Tab 4 */}
         {tab === "aux" && (
           <div className="space-y-8 pt-2">
-            <div className="grid grid-cols-1 gap-8 rounded-[24px] border border-white/[0.08] bg-[#191a17] p-6 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-8 rounded-[24px] border border-ink/[0.08] bg-panel p-6 md:grid-cols-2">
               <div>
-                <h3 className="text-xs font-semibold text-white">
+                <h3 className="text-xs font-semibold text-ink">
                   Supporting Reference Files (Delhi NCR Pilot)
                 </h3>
-                <dl className="mt-3 divide-y divide-white/[0.06] text-xs">
+                <dl className="mt-3 divide-y divide-ink/[0.06] text-xs">
                   <AuxRow label="Elevation Model (DEM)" value="Copernicus GLO-30 (3996×2232 px · 35.68 MB)" />
                   <AuxRow label="Sensor Calibration" value="S1A_AUX_CAL (626 KB official radar tone file)" />
                   <AuxRow label="Satellite Flight Paths" value="61 Precise Orbit .EOF files (269.00 MB · verified)" />
@@ -658,10 +658,10 @@ export function DataCatalogueView({
                 </dl>
               </div>
               <div>
-                <h3 className="text-xs font-semibold text-white">
+                <h3 className="text-xs font-semibold text-ink">
                   Scientific File Types Explained
                 </h3>
-                <dl className="mt-3 divide-y divide-white/[0.06] text-xs">
+                <dl className="mt-3 divide-y divide-ink/[0.06] text-xs">
                   <AuxRow label="Aligned Radar Images" value="ENVI binary grids (25,389×2,847 · 552 MiB/date)" />
                   <AuxRow label="Interferograms" value="GeoTIFF complex maps (949×2,821 @ 9×3 averaging)" />
                   <AuxRow label="Unwrapped Phase Maps" value="Float rasters + XML headers (10.71 MB/pair)" />
@@ -670,9 +670,9 @@ export function DataCatalogueView({
               </div>
             </div>
 
-            <div className="overflow-x-auto border-y border-white/[0.08]">
+            <div className="overflow-x-auto border-y border-ink/[0.08]">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-white/[0.08] text-[11px] font-medium text-[#8e9088]">
+                <thead className="border-b border-ink/[0.08] text-[11px] font-medium text-muted">
                   <tr>
                     <th className="py-3 pr-4">City</th>
                     <th className="py-3 pr-4">COMET-LiCSAR Reference Frame</th>
@@ -682,21 +682,21 @@ export function DataCatalogueView({
                     <th className="py-3">How It Helps</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.05]">
+                <tbody className="divide-y divide-ink/[0.05]">
                   {licsarFrames.map((f) => (
-                    <tr key={f.frame} className="hover:bg-white/[0.025]">
-                      <td className="py-3 pr-4 font-medium text-white">{f.city}</td>
-                      <td className="py-3 pr-4 font-mono text-[#f5c527]">{f.frame}</td>
-                      <td className="py-3 pr-4 text-[#e5e6df]">
+                    <tr key={f.frame} className="hover:bg-ink/[0.025]">
+                      <td className="py-3 pr-4 font-medium text-ink">{f.city}</td>
+                      <td className="py-3 pr-4 font-mono text-accent">{f.frame}</td>
+                      <td className="py-3 pr-4 text-ink">
                         {f.full_aoi ? "Complete" : "Partial"}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono tabular-nums text-white">
+                      <td className="py-3 pr-4 text-right font-mono tabular-nums text-ink">
                         {f.portal_products}
                       </td>
-                      <td className="py-3 pr-4 text-right font-mono tabular-nums text-[#b7b9b2]">
+                      <td className="py-3 pr-4 text-right font-mono tabular-nums text-soft">
                         {f.portal_max_network_years} yr
                       </td>
-                      <td className="py-3 text-[#8e9088]">External comparison archive (B2)</td>
+                      <td className="py-3 text-muted">External comparison archive (B2)</td>
                     </tr>
                   ))}
                 </tbody>
@@ -714,8 +714,8 @@ export function DataCatalogueView({
 function AuxRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2.5">
-      <dt className="text-[#8e9088]">{label}</dt>
-      <dd className="text-right font-mono text-[11px] text-[#e5e6df]">{value}</dd>
+      <dt className="text-muted">{label}</dt>
+      <dd className="text-right font-mono text-[11px] text-ink">{value}</dd>
     </div>
   );
 }

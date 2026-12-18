@@ -23,11 +23,11 @@ import type {
 import { SectionHeader } from "@/components/ui/badge";
 
 const TOOLTIP_STYLE = {
-  backgroundColor: "#191a17",
+  backgroundColor: "var(--panel)",
   borderColor: "rgba(255,255,255,0.12)",
   borderRadius: "10px",
   fontSize: "12px",
-  color: "#f6f6f2",
+  color: "var(--ink)",
 };
 
 function shortenStageName(raw: string): string {
@@ -89,7 +89,7 @@ export function ExperimentCharts({
   return (
     <div className="space-y-8">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-white/[0.08] bg-[#181916] p-6">
+        <section className="rounded-xl border border-ink/[0.08] bg-panel p-6">
           <SectionHeader
             eyebrow="Baseline Step Timings (Ubuntu Laptop CPU)"
             title="How Long Each Baseline Step Took (min)"
@@ -101,7 +101,7 @@ export function ExperimentCharts({
                 <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
                 <XAxis
                   dataKey="stage"
-                  tick={{ fill: "#8e9088", fontSize: 10 }}
+                  tick={{ fill: "var(--muted)", fontSize: 10 }}
                   axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
                   tickLine={false}
                   interval={0}
@@ -111,7 +111,7 @@ export function ExperimentCharts({
                 />
                 <YAxis
                   width={40}
-                  tick={{ fill: "#8e9088", fontSize: 11 }}
+                  tick={{ fill: "var(--muted)", fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -119,12 +119,12 @@ export function ExperimentCharts({
                 <Legend
                   verticalAlign="top"
                   align="right"
-                  wrapperStyle={{ fontSize: 11, color: "#b7b9b2", paddingBottom: "8px" }}
+                  wrapperStyle={{ fontSize: 11, color: "var(--soft)", paddingBottom: "8px" }}
                 />
                 <Bar
                   dataKey="wallMin"
                   name="Clock Wait Time (min)"
-                  fill="#f5c527"
+                  fill="var(--accent)"
                   radius={[4, 4, 0, 0]}
                   isAnimationActive={false}
                 />
@@ -140,7 +140,7 @@ export function ExperimentCharts({
           </div>
         </section>
 
-        <section className="rounded-[26px] border border-white/[0.08] bg-[#191a17] p-6">
+        <section className="rounded-[26px] border border-ink/[0.08] bg-panel p-6">
           <SectionHeader
             eyebrow="Synthetic Speed Benchmark"
             title="How Image Size Affects Unwrapping Speed"
@@ -152,13 +152,13 @@ export function ExperimentCharts({
                 <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
                 <XAxis
                   dataKey="grid"
-                  tick={{ fill: "#8e9088", fontSize: 11 }}
+                  tick={{ fill: "var(--muted)", fontSize: 11 }}
                   axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
                   tickLine={false}
                 />
                 <YAxis
                   width={36}
-                  tick={{ fill: "#8e9088", fontSize: 11 }}
+                  tick={{ fill: "var(--muted)", fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -166,13 +166,13 @@ export function ExperimentCharts({
                 <Legend
                   verticalAlign="top"
                   align="right"
-                  wrapperStyle={{ fontSize: 11, color: "#b7b9b2", paddingBottom: "8px" }}
+                  wrapperStyle={{ fontSize: 11, color: "var(--soft)", paddingBottom: "8px" }}
                 />
                 <Line
                   type="monotone"
                   dataKey="snaphu_py"
                   name="SNAPHU"
-                  stroke="#e25b4b"
+                  stroke="var(--danger)"
                   strokeWidth={2}
                   dot={{ r: 3.5 }}
                   isAnimationActive={false}
@@ -181,7 +181,7 @@ export function ExperimentCharts({
                   type="monotone"
                   dataKey="tophu_snaphu"
                   name="tophu + SNAPHU"
-                  stroke="#f5c527"
+                  stroke="var(--accent)"
                   strokeWidth={2}
                   dot={{ r: 3.5 }}
                   isAnimationActive={false}
@@ -190,7 +190,7 @@ export function ExperimentCharts({
                   type="monotone"
                   dataKey="tophu_icu"
                   name="tophu ICU"
-                  stroke="#b5ea32"
+                  stroke="var(--accent)"
                   strokeWidth={2.5}
                   dot={{ r: 3.5 }}
                   isAnimationActive={false}
@@ -201,7 +201,7 @@ export function ExperimentCharts({
         </section>
       </div>
 
-      <section className="rounded-2xl border border-white/[0.08] bg-[#181916] p-6">
+      <section className="rounded-xl border border-ink/[0.08] bg-panel p-6">
         <SectionHeader
           eyebrow="1-Pair Unwrapper Benchmark vs. Full-Stack Gate Failures"
           title="Cost vs. Quality Trade-Off (0 / 9 D3 Pass Gate)"
@@ -217,7 +217,7 @@ export function ExperimentCharts({
                 dataKey="unwrapSec"
                 name="Time Taken"
                 unit=" s"
-                tick={{ fill: "#8e9088", fontSize: 11 }}
+                tick={{ fill: "var(--muted)", fontSize: 11 }}
                 axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
                 domain={[0, 100]}
               />
@@ -226,7 +226,7 @@ export function ExperimentCharts({
                 type="number"
                 dataKey="utmCorrelation"
                 name="Map Match Score (r)"
-                tick={{ fill: "#8e9088", fontSize: 11 }}
+                tick={{ fill: "var(--muted)", fontSize: 11 }}
                 axisLine={false}
                 domain={[0.995, 1.0005]}
               />
@@ -238,13 +238,13 @@ export function ExperimentCharts({
               <Scatter
                 name="2-Date Unwrappers (2021-01-03 vs 2021-01-15)"
                 data={tradeoffPoints}
-                fill="#f5c527"
+                fill="var(--accent)"
                 isAnimationActive={false}
               />
             </ScatterChart>
           </ResponsiveContainer>
           </div>
-          <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-white p-2 lg:col-span-6">
+          <div className="overflow-hidden rounded-xl border border-ink/[0.08] bg-ink p-2 lg:col-span-6">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/previews/cost_quality_pareto.png"
@@ -255,13 +255,13 @@ export function ExperimentCharts({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-white/[0.08] bg-[#181916] p-6">
+      <section className="rounded-xl border border-ink/[0.08] bg-panel p-6">
         <SectionHeader
           eyebrow="4-Point Baseline Scaling Evidence (Not Optimisation)"
           title="How Processing Time &amp; Memory Grow With More Dates (N = 15, 30, 45, 61)"
           subtitle="Measured post-coregistration scaling across B0 subsets: T ~ N^0.7654 and T ~ E^0.6965 (50, 110, 169, 230 pairs), while peak RAM holds near 4.6–5.4 GB."
         />
-        <div className="mt-5 overflow-hidden rounded-2xl border border-white/[0.08] bg-white p-2">
+        <div className="mt-5 overflow-hidden rounded-xl border border-ink/[0.08] bg-ink p-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/previews/scaling_curve.png"

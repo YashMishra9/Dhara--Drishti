@@ -36,28 +36,28 @@ export function MapInfoDrawer({
   };
 
   return (
-    <aside className="flex h-full w-full flex-col divide-y divide-white/[0.08] bg-[#181916] pb-24 text-xs lg:w-[404px] lg:overflow-y-auto">
+    <aside className="flex h-full w-full flex-col divide-y divide-ink/[0.08] bg-panel pb-24 text-xs lg:w-[404px] lg:overflow-y-auto">
       {/* 1. City & Verified Product Basis */}
       <section className="px-6 py-5">
         <div className="flex items-center justify-between gap-2">
           <Eyebrow>{isDelhi ? "Active Pilot Site" : "Queued Transfer City"}</Eyebrow>
-          <span className="rounded-md border border-white/[0.1] bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] text-[#b7b9b2]">
+          <span className="rounded-md border border-ink/[0.1] bg-ink/[0.03] px-2 py-0.5 font-mono text-[11px] text-soft">
             {isDelhi ? `GRADE ${rasterMeta.validation_grade}` : "PH-08 QUEUED"}
           </span>
         </div>
-        <h2 className="mt-1.5 font-display text-lg font-bold tracking-tight text-white">
+        <h2 className="mt-1.5 font-display text-lg font-bold tracking-tight text-ink">
           {city.name}
         </h2>
-        <p className="mt-0.5 text-xs text-[#9a9c93]">{city.role}</p>
+        <p className="mt-0.5 text-xs text-muted">{city.role}</p>
 
-        <dl className="mt-3.5 divide-y divide-white/[0.06] text-xs">
+        <dl className="mt-3.5 divide-y divide-ink/[0.06] text-xs">
           <MetaRow label="Measurement Period">
-            <span className="whitespace-nowrap font-mono text-[11px] text-[#e5e6df]">
+            <span className="whitespace-nowrap font-mono text-[11px] text-ink">
               {isDelhi
                 ? `${rasterMeta.epoch_start} → ${rasterMeta.epoch_end}`
                 : "2021-01-01 → 2022-12-31"}
             </span>
-            <span className="ml-1.5 font-mono text-[10px] text-[#8e9088]">
+            <span className="ml-1.5 font-mono text-[11px] text-muted">
               {isDelhi ? `(${rasterMeta.epoch_count})` : "(Queued)"}
             </span>
           </MetaRow>
@@ -68,12 +68,12 @@ export function MapInfoDrawer({
             />
           </MetaRow>
           <MetaRow label="Satellite Pass">
-            <span className="font-mono text-[11px] text-[#e5e6df]">{city.trackLabel}</span>
+            <span className="font-mono text-[11px] text-ink">{city.trackLabel}</span>
           </MetaRow>
           {isDelhi && (
             <>
               <MetaRow label="Valid Coverage">
-                <span className="font-mono text-[11px] text-[#6ed491]">
+                <span className="font-mono text-[11px] text-accent">
                   {formatNumber(rasterMeta.summary_stats.valid_pixel_count)} px (
                   {rasterMeta.summary_stats.coverage_pct}%)
                 </span>
@@ -87,7 +87,7 @@ export function MapInfoDrawer({
           )}
         </dl>
 
-        <p className="mt-3 border-l-2 border-[#f5c527]/50 pl-3 text-[11px] leading-relaxed text-[#b7b9b2]">
+        <p className="mt-3 border-l-2 border-accent/50 pl-3 text-[11px] leading-relaxed text-soft">
           {city.status}
         </p>
       </section>
@@ -96,13 +96,13 @@ export function MapInfoDrawer({
       {isDelhi && (
         <section className="space-y-4 px-6 py-5">
           <div>
-            <h3 className="text-xs font-semibold text-white">
+            <h3 className="text-xs font-semibold text-ink">
               Ground Movement Rate along Radar Beam (LOS, mm/yr)
             </h3>
-            <p className="mt-1 text-[11px] leading-relaxed text-[#9a9c93]">
-              <strong className="font-medium text-white">Negative (-)</strong> means moving away
+            <p className="mt-1 text-[11px] leading-relaxed text-muted">
+              <strong className="font-medium text-ink">Negative (-)</strong> means moving away
               from the satellite (consistent with sinking);{" "}
-              <strong className="font-medium text-white">Positive (+)</strong> means moving toward
+              <strong className="font-medium text-ink">Positive (+)</strong> means moving toward
               it. Single-track LOS velocity is not automatically equivalent to vertical ground
               movement.
             </p>
@@ -114,19 +114,19 @@ export function MapInfoDrawer({
                 key={b.id}
                 className={cn(
                   "flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-[11px]",
-                  b.isNoiseFloor && "border border-white/[0.12] bg-[#131412]"
+                  b.isNoiseFloor && "border border-ink/[0.12] bg-canvas"
                 )}
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span
-                    className="h-3 w-3 shrink-0 rounded-sm border border-white/20"
+                    className="h-3 w-3 shrink-0 rounded-sm border border-ink/20"
                     style={{ backgroundColor: b.hex }}
                   />
-                  <span className="truncate font-mono text-[#e5e6df]">
+                  <span className="truncate font-mono text-ink">
                     {isAdvanced ? b.label : `${b.label}`}
                   </span>
                 </div>
-                <span className="shrink-0 font-mono text-[10px] text-[#8e9088] tabular-nums">
+                <span className="shrink-0 font-mono text-[11px] text-muted tabular-nums">
                   {b.isNoiseFloor
                     ? "Noise floor"
                     : isAdvanced
@@ -137,8 +137,8 @@ export function MapInfoDrawer({
             ))}
           </div>
 
-          <div className="rounded-xl border border-[#f5c527]/25 bg-[#242012]/70 px-3 py-2 text-[11px] leading-relaxed text-[#efe3b6]">
-            <strong className="font-semibold text-white">
+          <div className="rounded-xl border border-accent/25 bg-[#242012]/70 px-3 py-2 text-[11px] leading-relaxed text-amber">
+            <strong className="font-semibold text-ink">
               Noise floor: ±{rasterMeta.sigma_stable_mmyr.toFixed(2)} mm/yr.
             </strong>{" "}
             Movement smaller than about <span className="font-mono">3.8 mm/yr</span> is within
@@ -150,12 +150,12 @@ export function MapInfoDrawer({
           </div>
 
           {layers.uncertainty && (
-            <div className="space-y-1.5 border-t border-white/[0.07] pt-3">
+            <div className="space-y-1.5 border-t border-ink/[0.07] pt-3">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="font-semibold text-white">
+                <span className="font-semibold text-ink">
                   Uncertainty Layer Active (1σ, mm/yr)
                 </span>
-                <span className="text-[10px] text-[#f5c527]">Velocity dimmed</span>
+                <span className="text-[11px] text-accent">Velocity dimmed</span>
               </div>
               {rasterMeta.uncertainty_bins.map((u) => (
                 <div key={u.id} className="flex items-center justify-between gap-2 text-[11px]">
@@ -164,35 +164,35 @@ export function MapInfoDrawer({
                       className="h-2.5 w-2.5 shrink-0 rounded-sm"
                       style={{ backgroundColor: u.hex }}
                     />
-                    <span className="font-mono text-[#d6d8cf]">{u.label}</span>
+                    <span className="font-mono text-soft">{u.label}</span>
                   </div>
-                  <span className="font-mono text-[10px] text-[#8e9088]">{u.plainLabel}</span>
+                  <span className="font-mono text-[11px] text-muted">{u.plainLabel}</span>
                 </div>
               ))}
             </div>
           )}
 
-          <div className="space-y-1.5 border-t border-white/[0.07] pt-3 text-[11px]">
-            <div className="font-medium text-white">Derived LOS Hotspot Outlines (Click on map)</div>
-            <div className="flex items-center justify-between text-[#b7b9b2]">
+          <div className="space-y-1.5 border-t border-ink/[0.07] pt-3 text-[11px]">
+            <div className="font-medium text-ink">Derived LOS Hotspot Outlines (Click on map)</div>
+            <div className="flex items-center justify-between text-soft">
               <span className="flex items-center gap-2">
-                <span className="h-2.5 w-4 rounded-sm border-2 border-[#f87171]" />
+                <span className="h-2.5 w-4 rounded-sm border-2 border-danger" />
                 Negative LOS (&lt; -11.47 mm/yr)
               </span>
-              <span className="font-mono text-[#f87171]">
+              <span className="font-mono text-danger">
                 {rasterMeta.hotspot_rule.subsidence_cluster_count} polygons
               </span>
             </div>
-            <div className="flex items-center justify-between text-[#b7b9b2]">
+            <div className="flex items-center justify-between text-soft">
               <span className="flex items-center gap-2">
-                <span className="h-2.5 w-4 rounded-sm border-2 border-[#38bdf8]" />
+                <span className="h-2.5 w-4 rounded-sm border-2 border-ocean" />
                 Positive LOS (&gt; +11.47 mm/yr)
               </span>
-              <span className="font-mono text-[#38bdf8]">
+              <span className="font-mono text-ocean">
                 {rasterMeta.hotspot_rule.uplift_cluster_count} polygons
               </span>
             </div>
-            <p className="text-[10px] leading-relaxed text-[#8e9088]">
+            <p className="text-[11px] leading-relaxed text-muted">
               Rule: |v| &gt; {rasterMeta.hotspot_rule.threshold_mmyr} mm/yr (3× noise floor),
               quality mask applied, 8-connected clusters ≥{" "}
               {rasterMeta.hotspot_rule.min_cluster_pixels} valid pixels (
@@ -205,22 +205,22 @@ export function MapInfoDrawer({
       {/* 3. Visual Hierarchy Layer Toggles */}
       <section className="px-6 py-5">
         <div className="flex items-center justify-between">
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold text-white">
-            <Layers className="h-3.5 w-3.5 text-[#f5c527]" />
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+            <Layers className="h-3.5 w-3.5 text-accent" />
             Map Layers
           </h3>
-          <span className="font-mono text-[10px] text-[#7e8078]">
+          <span className="font-mono text-[11px] text-muted">
             {basemapFallback ? "Grid fallback" : "Street & Terrain"}
           </span>
         </div>
 
         <div className="mt-3 space-y-1.5">
-          <div className="flex items-center justify-between rounded-full bg-white/[0.07] px-3 py-1.5 text-xs text-white">
+          <div className="flex items-center justify-between rounded-full bg-ink/[0.07] px-3 py-1.5 text-xs text-ink">
             <span className="flex items-center gap-2">
-              <Eye className="h-3.5 w-3.5 text-[#f5c527]" />
+              <Eye className="h-3.5 w-3.5 text-accent" />
               <span>{isAdvanced ? "B0 LOS Velocity (Base Layer)" : "Ground Movement Rate (Base)"}</span>
             </span>
-            <span className="font-mono text-[10px] text-[#6ed491]">Primary</span>
+            <span className="font-mono text-[11px] text-accent">Primary</span>
           </div>
           <LayerRow
             label={
@@ -302,8 +302,8 @@ export function MapInfoDrawer({
 
         <div className="mt-4">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="text-[#9a9c93]">Raster Layer Opacity</span>
-            <span className="font-mono text-white tabular-nums">
+            <span className="text-muted">Raster Layer Opacity</span>
+            <span className="font-mono text-ink tabular-nums">
               {Math.round(layers.opacity * 100)}%
             </span>
           </div>
@@ -317,7 +317,7 @@ export function MapInfoDrawer({
               const next = Number(e.target.value) / 100;
               onChangeLayers((p) => ({ ...p, opacity: next }));
             }}
-            className="mt-1.5 w-full accent-[#f5c527]"
+            className="mt-1.5 w-full accent-accent"
           />
         </div>
       </section>
@@ -325,21 +325,21 @@ export function MapInfoDrawer({
       {/* 4. Downloads, Attribution & Fixed Caveats */}
       <section className="space-y-3 px-6 py-5">
         <div className="space-y-2">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink">
             Verified Downloads
           </div>
           <div className="flex flex-wrap gap-2">
             <a
               href="/downloads/dhara_drishti_delhi_ncr_brief.pdf"
               download
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#f5c527] px-3 py-1.5 text-[11px] font-semibold text-[#121311] transition-colors hover:bg-[#ffd647]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-[11px] font-semibold text-canvas transition-colors hover:bg-accent"
             >
               Regional Brief (PDF)
             </a>
             <a
               href="/downloads/delhi_b0_hotspot_clusters.csv"
               download
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#141512] px-3 py-1.5 text-[11px] text-white transition-colors hover:border-[#f5c527]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-ink/[0.14] bg-canvas px-3 py-1.5 text-[11px] text-ink transition-colors hover:border-accent"
             >
               Hotspots CSV
             </a>
@@ -348,7 +348,7 @@ export function MapInfoDrawer({
                 <a
                   href="/downloads/delhi_b0_grid_700m.csv"
                   download
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#141512] px-3 py-1.5 text-[11px] text-white transition-colors hover:border-[#f5c527]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-ink/[0.14] bg-canvas px-3 py-1.5 text-[11px] text-ink transition-colors hover:border-accent"
                 >
                   700m Grid CSV
                 </a>
@@ -356,7 +356,7 @@ export function MapInfoDrawer({
                   href={rasterMeta.release_assets[0]?.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#141512] px-3 py-1.5 text-[11px] text-[#6ed491] transition-colors hover:border-[#f5c527]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-ink/[0.14] bg-canvas px-3 py-1.5 text-[11px] text-accent transition-colors hover:border-accent"
                 >
                   Velocity GeoTIFF
                 </a>
@@ -366,7 +366,7 @@ export function MapInfoDrawer({
         </div>
 
         <CaveatBlock compact />
-        <p className="text-[10px] leading-relaxed text-[#7e8078]">
+        <p className="text-[11px] leading-relaxed text-muted">
           Boundaries: geoBoundaries IND ADM2 (ODbL-1.0) &amp; DataMeet Delhi Wards
           (CC-BY-SA-2.5-IN). Imagery: Copernicus Sentinel-1 (ESA). Overlay uses{" "}
           <span className="font-mono">EPSG:4326</span> nearest-neighbor resampling directly from{" "}
@@ -380,7 +380,7 @@ export function MapInfoDrawer({
 function MetaRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 py-2">
-      <dt className="text-[#8e9088]">{label}</dt>
+      <dt className="text-muted">{label}</dt>
       <dd className="text-right">{children}</dd>
     </div>
   );
@@ -410,29 +410,29 @@ function LayerRow({
         disabled
           ? "cursor-not-allowed border-transparent opacity-35"
           : checked
-          ? "border-white/[0.1] bg-white/[0.06] text-white"
-          : "border-transparent text-[#8e9088] hover:bg-white/[0.03] hover:text-white"
+          ? "border-ink/[0.1] bg-ink/[0.06] text-ink"
+          : "border-transparent text-muted hover:bg-ink/[0.03] hover:text-ink"
       )}
     >
       <span className="flex min-w-0 items-center gap-2.5">
         {checked && !disabled ? (
-          <Eye className="h-3.5 w-3.5 shrink-0 text-[#f5c527]" />
+          <Eye className="h-3.5 w-3.5 shrink-0 text-accent" />
         ) : (
-          <EyeOff className="h-3.5 w-3.5 shrink-0 text-[#5e6058]" />
+          <EyeOff className="h-3.5 w-3.5 shrink-0 text-muted" />
         )}
         <span className="truncate text-xs">{label}</span>
       </span>
       <span className="flex shrink-0 items-center gap-2">
-        {note && <span className="font-mono text-[10px] text-[#7e8078]">{note}</span>}
+        {note && <span className="font-mono text-[11px] text-muted">{note}</span>}
         <span
           className={cn(
             "inline-flex h-4 w-7 items-center rounded-full p-0.5 transition-colors",
-            checked && !disabled ? "bg-[#f5c527]" : "bg-white/[0.12]"
+            checked && !disabled ? "bg-accent" : "bg-ink/[0.12]"
           )}
         >
           <span
             className={cn(
-              "h-3 w-3 rounded-full bg-[#121311] transition-transform",
+              "h-3 w-3 rounded-full bg-canvas transition-transform",
               checked && !disabled ? "translate-x-3" : "translate-x-0"
             )}
           />

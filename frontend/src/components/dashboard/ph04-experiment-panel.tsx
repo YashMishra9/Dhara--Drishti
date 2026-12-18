@@ -116,8 +116,8 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
               className={cn(
                 "flex h-11 w-11 items-center justify-center rounded-full border transition-all",
                 active
-                  ? "border-white bg-white text-[#121311] shadow-lg"
-                  : "border-white/[0.12] bg-[#242521] text-[#9a9c93] hover:border-[#f5c527]/60 hover:text-white"
+                  ? "border-ink bg-ink text-canvas shadow-lg"
+                  : "border-ink/[0.12] bg-raised text-muted hover:border-accent/60 hover:text-ink"
               )}
             >
               <Icon className="h-4 w-4" />
@@ -127,7 +127,7 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
       </div>
 
       {/* Main matte charcoal & olive-glow architectural panel */}
-      <div className="overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#191a17] bg-olive-glow p-6 sm:p-10 md:pl-12">
+      <div className="overflow-hidden rounded-[28px] border border-ink/[0.08] bg-panel bg-olive-glow p-6 sm:p-10 md:pl-12">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
           {/* Left Narrative Column */}
           <div className="space-y-5 lg:col-span-5">
@@ -136,29 +136,29 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
               <StatusIndicator status="Completed" />
             </div>
 
-            <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight text-white sm:text-3xl">
+            <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
               {facet.headline}
             </h2>
 
-            <p className="text-sm leading-relaxed text-[#b7b9b2]">{facet.copy}</p>
+            <p className="text-sm leading-relaxed text-soft">{facet.copy}</p>
 
-            <div className="space-y-2 border-t border-white/[0.08] pt-4 text-xs">
+            <div className="space-y-2 border-t border-ink/[0.08] pt-4 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#8e9088]">Study Area &amp; Satellite Pass</span>
-                <span className="font-mono text-[#e5e6df]">
+                <span className="text-muted">Study Area &amp; Satellite Pass</span>
+                <span className="font-mono text-ink">
                   Delhi NCR · Pass {ph04.track} (Ascending)
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#8e9088]">Comparison Location (Stable)</span>
+                <span className="text-muted">Comparison Location (Stable)</span>
                 <CopyChip
                   value={`${ph04.referenceLatLon[0]}, ${ph04.referenceLatLon[1]}`}
                   display={`${ph04.referenceLatLon[0].toFixed(5)}°N, ${ph04.referenceLatLon[1].toFixed(5)}°E`}
                 />
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#8e9088]">Total Computing Time (Excl. Download)</span>
-                <span className="font-mono text-[#e5e6df]">
+                <span className="text-muted">Total Computing Time (Excl. Download)</span>
+                <span className="font-mono text-ink">
                   7h 41.6m (align {formatDuration(stage1Wall)} · pairs {formatDuration(stage2aWall)} · unwrap 3h 39.6m)
                 </span>
               </div>
@@ -168,12 +168,12 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
               <button
                 type="button"
                 onClick={() => setShowLedger((v) => !v)}
-                className="inline-flex items-center gap-2 rounded-full border border-white/[0.14] bg-[#242521] px-5 py-2.5 text-xs font-medium text-white transition-colors hover:border-[#f5c527]/50"
+                className="inline-flex items-center gap-2 rounded-full border border-ink/[0.14] bg-raised px-5 py-2.5 text-xs font-medium text-ink transition-colors hover:border-accent/50"
               >
                 {showLedger ? (
-                  <ChevronUp className="h-3.5 w-3.5 text-[#f5c527]" />
+                  <ChevronUp className="h-3.5 w-3.5 text-accent" />
                 ) : (
-                  <ChevronDown className="h-3.5 w-3.5 text-[#f5c527]" />
+                  <ChevronDown className="h-3.5 w-3.5 text-accent" />
                 )}
                 <span>
                   {showLedger
@@ -185,17 +185,17 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
           </div>
 
           {/* Right Chartreuse Telemetry Card */}
-          <div className="rounded-[22px] border border-white/[0.08] bg-[#131412]/92 p-5 sm:p-6 lg:col-span-7">
+          <div className="rounded-[22px] border border-ink/[0.08] bg-canvas/92 p-5 sm:p-6 lg:col-span-7">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="text-xs font-medium text-white">
+                <div className="text-xs font-medium text-ink">
                   {ph04.experimentName}
                 </div>
-                <div className="mt-0.5 text-[11px] text-[#8e9088]">
+                <div className="mt-0.5 text-[11px] text-muted">
                   Total running CPU time across processing steps (minutes, excluding downloads)
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#242521] px-3 py-1 font-mono text-[11px] text-[#f5c527]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-raised px-3 py-1 font-mono text-[11px] text-accent">
                 <Clock className="h-3 w-3" />
                 Saved {ph04.snapshotProgress.snapshotTimestampIst}
               </span>
@@ -207,36 +207,36 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
                 <AreaChart data={areaSeries} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
                   <defs>
                     <linearGradient id="dharaLimeFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#b5ea32" stopOpacity={0.85} />
-                      <stop offset="95%" stopColor="#b5ea32" stopOpacity={0.1} />
+                      <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.85} />
+                      <stop offset="95%" stopColor="var(--accent)" stopOpacity={0.1} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
                   <XAxis
                     dataKey="name"
-                    tick={{ fill: "#7e8078", fontSize: 10 }}
+                    tick={{ fill: "var(--muted)", fontSize: 10 }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fill: "#7e8078", fontSize: 10 }}
+                    tick={{ fill: "var(--muted)", fontSize: 10 }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#1a1b18",
+                      backgroundColor: "var(--panel)",
                       borderColor: "rgba(255,255,255,0.12)",
                       borderRadius: "10px",
                       fontSize: "12px",
-                      color: "#f6f6f2",
+                      color: "var(--ink)",
                     }}
                   />
                   <Area
                     type="monotone"
                     dataKey="cumMin"
                     name="Running Total (min)"
-                    stroke="#b5ea32"
+                    stroke="var(--accent)"
                     strokeWidth={2}
                     fill="url(#dharaLimeFill)"
                     isAnimationActive={false}
@@ -246,24 +246,24 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
             </div>
 
             {/* 3-Column Tabular Readout */}
-            <div className="mt-5 grid grid-cols-3 gap-4 border-t border-white/[0.07] pt-4">
+            <div className="mt-5 grid grid-cols-3 gap-4 border-t border-ink/[0.07] pt-4">
               <div>
-                <div className="font-mono text-xl font-semibold tabular-nums text-white sm:text-2xl">
+                <div className="font-mono text-xl font-semibold tabular-nums text-ink sm:text-2xl">
                   934,462
                 </div>
-                <div className="mt-0.5 text-[11px] text-[#8e9088]">Reliable ground points (24.3%)</div>
+                <div className="mt-0.5 text-[11px] text-muted">Reliable ground points (24.3%)</div>
               </div>
               <div>
-                <div className="font-mono text-xl font-semibold tabular-nums text-white sm:text-2xl">
+                <div className="font-mono text-xl font-semibold tabular-nums text-ink sm:text-2xl">
                   -87.26
                 </div>
-                <div className="mt-0.5 text-[11px] text-[#8e9088]">Fastest rate mm/yr (radar beam)</div>
+                <div className="mt-0.5 text-[11px] text-muted">Fastest rate mm/yr (radar beam)</div>
               </div>
               <div>
-                <div className="font-mono text-xl font-semibold tabular-nums text-white sm:text-2xl">
+                <div className="font-mono text-xl font-semibold tabular-nums text-ink sm:text-2xl">
                   86.88 GB
                 </div>
-                <div className="mt-0.5 text-[11px] text-[#8e9088]">Peak temp disk (10.06 GB kept)</div>
+                <div className="mt-0.5 text-[11px] text-muted">Peak temp disk (10.06 GB kept)</div>
               </div>
             </div>
 
@@ -272,22 +272,22 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
               <div className="relative flex h-3 items-center">
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#2a2b27]">
                   <div
-                    className="h-full rounded-full bg-white"
+                    className="h-full rounded-full bg-ink"
                     style={{ width: `${ph04.snapshotProgress.percent}%` }}
                   />
                 </div>
                 <span
                   aria-hidden="true"
-                  className="absolute h-4 w-4 -translate-x-1/2 rounded-full border-2 border-white bg-[#e25b4b] shadow"
+                  className="absolute h-4 w-4 -translate-x-1/2 rounded-full border-2 border-ink bg-danger shadow"
                   style={{ left: `${ph04.snapshotProgress.percent}%` }}
                 />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="inline-flex items-center rounded-full bg-[#6ed491] px-3.5 py-1 text-xs font-bold text-[#121311]">
+                <span className="inline-flex items-center rounded-full bg-accent px-3.5 py-1 text-xs font-bold text-canvas">
                   61-Date Delhi Baseline Complete · 230/230 Pairs (7.69h)
                 </span>
-                <span className="text-xs text-[#9a9c93]">
+                <span className="text-xs text-muted">
                   PH-07 complete: 0/9 D3 shortcuts pass · B2 LiCSAR r=0.975 · 4-pt scaling done
                 </span>
               </div>
@@ -297,9 +297,9 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
 
         {/* Expandable Stage Telemetry Table */}
         {showLedger && (
-          <div className="mt-8 overflow-x-auto border-t border-white/[0.08] pt-6">
+          <div className="mt-8 overflow-x-auto border-t border-ink/[0.08] pt-6">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-white/[0.08] text-[11px] font-medium text-[#8e9088]">
+              <thead className="border-b border-ink/[0.08] text-[11px] font-medium text-muted">
                 <tr>
                   <th className="py-2 pr-4">Phase</th>
                   <th className="py-2 pr-4">Processing Step</th>
@@ -310,22 +310,22 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
                   <th className="py-2 text-right">Disk Used</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.05] font-mono">
+              <tbody className="divide-y divide-ink/[0.05] font-mono">
                 {ph04.stageMetrics.map((row) => (
-                  <tr key={`${row.phaseGroup}-${row.stageName}`} className="hover:bg-white/[0.02]">
-                    <td className="py-2.5 pr-4 font-sans text-[#9a9c93]">{row.phaseGroup}</td>
-                    <td className="py-2.5 pr-4 text-[#f6f6f2]">{row.stageName}</td>
-                    <td className="py-2.5 pr-4 text-[#f5c527]">{row.moduleId}</td>
-                    <td className="py-2.5 pr-4 text-right tabular-nums text-[#f6f6f2]">
+                  <tr key={`${row.phaseGroup}-${row.stageName}`} className="hover:bg-ink/[0.02]">
+                    <td className="py-2.5 pr-4 font-sans text-muted">{row.phaseGroup}</td>
+                    <td className="py-2.5 pr-4 text-ink">{row.stageName}</td>
+                    <td className="py-2.5 pr-4 text-accent">{row.moduleId}</td>
+                    <td className="py-2.5 pr-4 text-right tabular-nums text-ink">
                       {formatDuration(row.wallSec)}
                     </td>
-                    <td className="py-2.5 pr-4 text-right tabular-nums text-[#9a9c93]">
+                    <td className="py-2.5 pr-4 text-right tabular-nums text-muted">
                       {formatDuration(row.cpuSec)}
                     </td>
-                    <td className="py-2.5 pr-4 text-right tabular-nums text-[#e5e6df]">
+                    <td className="py-2.5 pr-4 text-right tabular-nums text-ink">
                       {row.peakRssGb.toFixed(3)} GB
                     </td>
-                    <td className="py-2.5 text-right tabular-nums text-[#b7b9b2]">
+                    <td className="py-2.5 text-right tabular-nums text-soft">
                       {row.peakDiskGb.toFixed(2)} GB
                     </td>
                   </tr>

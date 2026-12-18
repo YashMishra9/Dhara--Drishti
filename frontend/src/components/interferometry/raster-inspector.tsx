@@ -117,8 +117,8 @@ export function RasterInspector({
               className={cn(
                 "flex h-11 w-11 items-center justify-center rounded-full border transition-all",
                 active
-                  ? "border-white bg-white text-[#121311] shadow-lg"
-                  : "border-white/[0.12] bg-[#242521] text-[#9a9c93] hover:border-[#f5c527]/50 hover:text-white"
+                  ? "border-ink bg-ink text-canvas shadow-lg"
+                  : "border-ink/[0.12] bg-raised text-muted hover:border-accent/50 hover:text-ink"
               )}
             >
               <Icon className="h-4 w-4" />
@@ -134,8 +134,8 @@ export function RasterInspector({
           className={cn(
             "flex h-11 w-11 items-center justify-center rounded-full border transition-all",
             compareMode
-              ? "border-[#f5c527] bg-[#f5c527] text-[#121311]"
-              : "border-white/[0.12] bg-[#242521] text-[#9a9c93] hover:border-[#f5c527]/50 hover:text-white"
+              ? "border-accent bg-accent text-canvas"
+              : "border-ink/[0.12] bg-raised text-muted hover:border-accent/50 hover:text-ink"
           )}
         >
           <SplitSquareHorizontal className="h-4 w-4" />
@@ -154,8 +154,8 @@ export function RasterInspector({
                 className={cn(
                   "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
                   activeId === layer.id
-                    ? "bg-[#f5c527] font-semibold text-[#121311]"
-                    : "bg-[#232420] text-[#b7b9b2] hover:text-white"
+                    ? "bg-accent font-semibold text-canvas"
+                    : "bg-raised text-soft hover:text-ink"
                 )}
               >
                 {layer.label}
@@ -171,7 +171,7 @@ export function RasterInspector({
                 onChange={(e) =>
                   setCompareSecondaryId(e.target.value as InterferogramPreviewLayer["id"])
                 }
-                className="rounded-full border border-white/[0.12] bg-[#232420] px-3 py-1.5 text-xs text-white focus:outline-none"
+                className="rounded-full border border-ink/[0.12] bg-raised px-3 py-1.5 text-xs text-ink focus:outline-none"
               >
                 {layers
                   .filter((l) => l.id !== activeId)
@@ -183,23 +183,23 @@ export function RasterInspector({
               </select>
             )}
 
-            <div className="flex items-center rounded-full border border-white/[0.1] bg-[#232420] px-1">
+            <div className="flex items-center rounded-full border border-ink/[0.1] bg-raised px-1">
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
                 aria-label="Zoom out"
-                className="p-1.5 text-[#b7b9b2] hover:text-white"
+                className="p-1.5 text-soft hover:text-ink"
               >
                 <ZoomOut className="h-3.5 w-3.5" />
               </button>
-              <span className="px-2 font-mono text-[11px] tabular-nums text-white">
+              <span className="px-2 font-mono text-[11px] tabular-nums text-ink">
                 {zoom.toFixed(1)}x
               </span>
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.min(4, Number((z + 0.5).toFixed(2))))}
                 aria-label="Zoom in"
-                className="p-1.5 text-[#b7b9b2] hover:text-white"
+                className="p-1.5 text-soft hover:text-ink"
               >
                 <ZoomIn className="h-3.5 w-3.5" />
               </button>
@@ -209,7 +209,7 @@ export function RasterInspector({
               type="button"
               onClick={handleReset}
               aria-label="Reset zoom and pan"
-              className="rounded-full border border-white/[0.1] bg-[#232420] p-2 text-[#b7b9b2] hover:border-[#f5c527]/50 hover:text-white"
+              className="rounded-full border border-ink/[0.1] bg-raised p-2 text-soft hover:border-accent/50 hover:text-ink"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
@@ -218,7 +218,7 @@ export function RasterInspector({
               type="button"
               onClick={() => setFullscreen((v) => !v)}
               aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen viewer"}
-              className="rounded-full border border-white/[0.1] bg-[#232420] p-2 text-[#b7b9b2] hover:border-[#f5c527]/50 hover:text-white"
+              className="rounded-full border border-ink/[0.1] bg-raised p-2 text-soft hover:border-accent/50 hover:text-ink"
             >
               {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             </button>
@@ -241,7 +241,7 @@ export function RasterInspector({
           onMouseUp={() => setDragging(null)}
           onMouseLeave={() => setDragging(null)}
           className={cn(
-            "relative overflow-hidden rounded-[22px] border border-white/[0.1] bg-[#090a08] select-none",
+            "relative overflow-hidden rounded-[22px] border border-ink/[0.1] bg-[#090a08] select-none",
             fullscreen ? "h-[66vh]" : "h-[380px] sm:h-[440px]",
             dragging ? "cursor-grabbing" : "cursor-grab"
           )}
@@ -285,25 +285,25 @@ export function RasterInspector({
                 </div>
               </div>
               <div
-                className="pointer-events-none absolute inset-y-0 w-px bg-[#f5c527]"
+                className="pointer-events-none absolute inset-y-0 w-px bg-accent"
                 style={{ left: `${splitPct}%` }}
               />
             </>
           )}
 
-          <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-[#121311]/90 px-3 py-1 text-[11px] font-medium text-white">
+          <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-canvas/90 px-3 py-1 text-[11px] font-medium text-ink">
             {compareMode
               ? `${primaryLayer.label}  |  ${secondaryLayer.label}`
               : primaryLayer.label}
           </div>
-          <div className="pointer-events-none hidden sm:block absolute bottom-3 right-4 rounded-full bg-[#121311]/90 px-3 py-1 font-mono text-[11px] text-[#b7b9b2]">
+          <div className="pointer-events-none hidden sm:block absolute bottom-3 right-4 rounded-full bg-canvas/90 px-3 py-1 font-mono text-[11px] text-soft">
             {radarShape[0]} × {radarShape[1]} px · drag to move · scroll to zoom
           </div>
         </div>
 
         {compareMode && (
           <div className="flex items-center gap-3 pt-1 text-xs">
-            <span className="text-[#9a9c93]">Split slider</span>
+            <span className="text-muted">Split slider</span>
             <input
               aria-label="Compare split divider slider"
               type="range"
@@ -311,9 +311,9 @@ export function RasterInspector({
               max={95}
               value={splitPct}
               onChange={(e) => setSplitPct(Number(e.target.value))}
-              className="flex-1 accent-[#f5c527]"
+              className="flex-1 accent-accent"
             />
-            <span className="font-mono text-xs tabular-nums text-white">{splitPct}%</span>
+            <span className="font-mono text-xs tabular-nums text-ink">{splitPct}%</span>
           </div>
         )}
 
@@ -321,28 +321,28 @@ export function RasterInspector({
         <div className="space-y-2 pt-1">
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
             <div>
-              <span className="font-semibold text-white">{primaryLayer.label}</span>
-              <span className="ml-2 font-mono text-[#9a9c93]">({primaryLayer.units})</span>
+              <span className="font-semibold text-ink">{primaryLayer.label}</span>
+              <span className="ml-2 font-mono text-muted">({primaryLayer.units})</span>
             </div>
-            <span className="font-mono text-[11px] text-[#f5c527]">{primaryLayer.colormapName}</span>
+            <span className="font-mono text-[11px] text-accent">{primaryLayer.colormapName}</span>
           </div>
           <div
-            className="h-2.5 w-full rounded-full border border-white/[0.1]"
+            className="h-2.5 w-full rounded-full border border-ink/[0.1]"
             style={{ background: COLORBAR_GRADIENTS[primaryLayer.id] }}
           />
-          <div className="flex justify-between font-mono text-[11px] tabular-nums text-[#8e9088]">
+          <div className="flex justify-between font-mono text-[11px] tabular-nums text-muted">
             <span>{primaryLayer.minLabel}</span>
             <span>{primaryLayer.midLabel}</span>
             <span>{primaryLayer.maxLabel}</span>
           </div>
-          <div className="space-y-1.5 pt-1 text-xs text-[#9a9c93]">
+          <div className="space-y-1.5 pt-1 text-xs text-muted">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p>{primaryLayer.description}</p>
-              <span className="font-mono text-[11px] text-white">
+              <span className="font-mono text-[11px] text-ink">
                 Typical coherence {medianCoh.toFixed(4)} · {formatNumber(validPixels)} usable px
               </span>
             </div>
-            <p className="text-[11px] text-[#e5e6df]">{WHAT_TO_LOOK_FOR[primaryLayer.id]}</p>
+            <p className="text-[11px] text-ink">{WHAT_TO_LOOK_FOR[primaryLayer.id]}</p>
           </div>
         </div>
       </div>
@@ -355,17 +355,17 @@ export function RasterInspector({
 
       {fullscreen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/92 p-5">
-          <div className="w-full max-w-6xl space-y-4 rounded-[28px] border border-white/[0.12] bg-[#191a17] p-6">
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-              <div className="font-display text-sm font-bold uppercase text-white">
-                Expanded Image View — <span className="font-mono text-[#f5c527]">{pairId}</span>{" "}
+          <div className="w-full max-w-6xl space-y-4 rounded-[28px] border border-ink/[0.12] bg-panel p-6">
+            <div className="flex items-center justify-between border-b border-ink/[0.08] pb-3">
+              <div className="font-display text-sm font-bold uppercase text-ink">
+                Expanded Image View — <span className="font-mono text-accent">{pairId}</span>{" "}
                 (9×3 averaging)
               </div>
               <button
                 type="button"
                 onClick={() => setFullscreen(false)}
                 aria-label="Close fullscreen modal"
-                className="rounded-full bg-[#242521] p-2 text-[#b7b9b2] hover:text-white"
+                className="rounded-full bg-raised p-2 text-soft hover:text-ink"
               >
                 <X className="h-4 w-4" />
               </button>

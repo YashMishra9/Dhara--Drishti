@@ -956,13 +956,13 @@ export function DeformationMap({
     <div
       ref={wrapperRef}
       className={cn(
-        "relative flex h-full w-full flex-col bg-[#121311]",
+        "relative flex h-full w-full flex-col bg-canvas",
         fullscreen && "fixed inset-0 z-50"
       )}
     >
       {selectedCityId !== "delhi_ncr" && (
-        <div className="flex items-center gap-2 border-b border-white/[0.08] bg-[#191a17] px-5 py-2 text-xs text-[#d6d8cf]">
-          <Info className="h-3.5 w-3.5 shrink-0 text-[#f5c527]" />
+        <div className="flex items-center gap-2 border-b border-ink/[0.08] bg-panel px-5 py-2 text-xs text-soft">
+          <Info className="h-3.5 w-3.5 shrink-0 text-accent" />
           <span>
             <strong>{activeCity.name}:</strong> Processed velocity GeoTIFFs are not generated yet
             (queued under <span className="font-mono">PH-08</span>). Displaying configured boundary
@@ -977,7 +977,7 @@ export function DeformationMap({
 
         {/* Top-left Study Region Pill Dock + Locality Search */}
         <div className="absolute left-4 top-4 z-10 flex flex-wrap items-start gap-2.5 pr-16">
-          <div className="inline-flex items-center gap-1 rounded-full border border-white/[0.1] bg-[#191a17]/95 p-1 backdrop-blur-md">
+          <div className="inline-flex items-center gap-1 rounded-full border border-ink/[0.1] bg-panel/95 p-1 backdrop-blur-md">
             {cities.map((c) => {
               const active = c.cityId === selectedCityId;
               return (
@@ -988,8 +988,8 @@ export function DeformationMap({
                   className={cn(
                     "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
                     active
-                      ? "bg-[#f5c527] font-semibold text-[#121311]"
-                      : "text-[#9a9c93] hover:text-white"
+                      ? "bg-accent font-semibold text-canvas"
+                      : "text-muted hover:text-ink"
                   )}
                 >
                   {c.cityId === "delhi_ncr"
@@ -1004,8 +1004,8 @@ export function DeformationMap({
 
           {selectedCityId === "delhi_ncr" && (
             <div className="relative w-56 sm:w-72">
-              <div className="flex items-center rounded-full border border-white/[0.14] bg-[#191a17]/95 px-3 py-1.5 backdrop-blur-md transition-colors focus-within:border-[#f5c527]">
-                <Search className="mr-2 h-3.5 w-3.5 shrink-0 text-[#9a9c93]" />
+              <div className="flex items-center rounded-full border border-ink/[0.14] bg-panel/95 px-3 py-1.5 backdrop-blur-md transition-colors focus-within:border-accent">
+                <Search className="mr-2 h-3.5 w-3.5 shrink-0 text-muted" />
                 <input
                   type="text"
                   aria-label="Search Delhi NCR locality, ward, or district"
@@ -1019,7 +1019,7 @@ export function DeformationMap({
                     setSearchOpen(true);
                   }}
                   placeholder="Search district, ward, or zone..."
-                  className="w-full bg-transparent text-xs text-white placeholder:text-[#7e8078] focus:outline-none"
+                  className="w-full bg-transparent text-xs text-ink placeholder:text-muted focus:outline-none"
                 />
                 {searchQuery && (
                   <button
@@ -1029,7 +1029,7 @@ export function DeformationMap({
                       setSearchQuery("");
                       setSearchOpen(false);
                     }}
-                    className="ml-1 text-[#9a9c93] hover:text-white"
+                    className="ml-1 text-muted hover:text-ink"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -1037,7 +1037,7 @@ export function DeformationMap({
               </div>
 
               {searchOpen && filteredLocalities.length > 0 && (
-                <div className="mt-1.5 max-h-64 overflow-y-auto rounded-2xl border border-white/[0.16] bg-[#161714] p-1.5 shadow-2xl">
+                <div className="mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-ink/[0.16] bg-canvas p-1.5 shadow-2xl">
                   {filteredLocalities.map((loc) => (
                     <button
                       key={loc.id}
@@ -1078,13 +1078,13 @@ export function DeformationMap({
                           });
                         }
                       }}
-                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs hover:bg-white/[0.06]"
+                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs hover:bg-ink/[0.06]"
                     >
                       <div className="min-w-0 pr-2">
-                        <div className="truncate font-medium text-white">{loc.name}</div>
-                        <div className="truncate text-[10px] text-[#8e9088]">{loc.subtitle}</div>
+                        <div className="truncate font-medium text-ink">{loc.name}</div>
+                        <div className="truncate text-[11px] text-muted">{loc.subtitle}</div>
                       </div>
-                      <span className="shrink-0 font-mono text-[10px] text-[#f5c527]">
+                      <span className="shrink-0 font-mono text-[11px] text-accent">
                         {loc.median_vel_mmyr !== null
                           ? `${loc.median_vel_mmyr > 0 ? "+" : ""}${loc.median_vel_mmyr}`
                           : "—"}
@@ -1103,7 +1103,7 @@ export function DeformationMap({
             type="button"
             onClick={() => mapRef.current?.zoomIn()}
             aria-label="Zoom in map"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] bg-[#191a17]/95 text-[#e5e6df] backdrop-blur-md transition-colors hover:border-[#f5c527] hover:text-[#f5c527]"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/[0.12] bg-panel/95 text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
           >
             <ZoomIn className="h-3.5 w-3.5" />
           </button>
@@ -1111,7 +1111,7 @@ export function DeformationMap({
             type="button"
             onClick={() => mapRef.current?.zoomOut()}
             aria-label="Zoom out map"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] bg-[#191a17]/95 text-[#e5e6df] backdrop-blur-md transition-colors hover:border-[#f5c527] hover:text-[#f5c527]"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/[0.12] bg-panel/95 text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
           >
             <ZoomOut className="h-3.5 w-3.5" />
           </button>
@@ -1119,7 +1119,7 @@ export function DeformationMap({
             type="button"
             onClick={handleResetView}
             aria-label="Reset map center"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] bg-[#191a17]/95 text-[#e5e6df] backdrop-blur-md transition-colors hover:border-[#f5c527] hover:text-[#f5c527]"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/[0.12] bg-panel/95 text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
@@ -1127,7 +1127,7 @@ export function DeformationMap({
             type="button"
             onClick={handleToggleFullscreen}
             aria-label={fullscreen ? "Exit map fullscreen" : "Enter map fullscreen"}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] bg-[#191a17]/95 text-[#e5e6df] backdrop-blur-md transition-colors hover:border-[#f5c527] hover:text-[#f5c527]"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/[0.12] bg-panel/95 text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
           >
             {fullscreen ? (
               <Minimize2 className="h-3.5 w-3.5" />
@@ -1141,30 +1141,30 @@ export function DeformationMap({
         {selectedCityId === "delhi_ncr" && selectedArea && (
           <a
             href="#area-inspector"
-            className="hidden sm:inline-flex items-center gap-2 absolute bottom-4 left-36 z-10 rounded-full border border-white/[0.12] bg-[#191a17]/95 px-3.5 py-1.5 text-[11px] text-[#e5e6df] backdrop-blur-md transition-colors hover:border-[#f5c527] hover:text-white"
+            className="hidden sm:inline-flex items-center gap-2 absolute bottom-4 left-36 z-10 rounded-full border border-ink/[0.12] bg-panel/95 px-3.5 py-1.5 text-[11px] text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-ink"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#f5c527]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
             <span className="max-w-[230px] truncate font-medium">{selectedArea.title}</span>
             {selectedArea.medianVelMmyr !== null && (
-              <span className="font-mono text-[#f5c527]">
+              <span className="font-mono text-accent">
                 {selectedArea.medianVelMmyr > 0 ? "+" : ""}
                 {selectedArea.medianVelMmyr.toFixed(1)} mm/yr
               </span>
             )}
-            <span className="text-[#8e9088]">· 61-date chart ↓</span>
+            <span className="text-muted">· 61-date chart ↓</span>
           </a>
         )}
 
         {/* Bottom-right Coordinate & Projection Telemetry */}
-        <div className="pointer-events-none absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#191a17]/95 px-2.5 py-1 sm:px-3.5 sm:py-1.5 font-mono text-[10px] sm:text-[11px] text-[#e5e6df] backdrop-blur-md">
-          <Compass className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#f5c527]" />
+        <div className="pointer-events-none absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 flex items-center gap-2 rounded-full border border-ink/[0.1] bg-panel/95 px-2.5 py-1 sm:px-3.5 sm:py-1.5 font-mono text-[11px] sm:text-[11px] text-ink backdrop-blur-md">
+          <Compass className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-accent" />
           <span className="tabular-nums">
             {cursorCoords
               ? `${cursorCoords.lat.toFixed(4)}°N, ${cursorCoords.lon.toFixed(4)}°E`
               : `${activeCity.centerLatLon[0].toFixed(4)}°N, ${activeCity.centerLatLon[1].toFixed(4)}°E`}
           </span>
-          <span className="hidden sm:inline text-[#5e6058]">·</span>
-          <span className="hidden sm:inline text-[#9a9c93]">
+          <span className="hidden sm:inline text-muted">·</span>
+          <span className="hidden sm:inline text-muted">
             {basemapFallback ? "Coord Grid" : "Dark Basemap"}
           </span>
         </div>
