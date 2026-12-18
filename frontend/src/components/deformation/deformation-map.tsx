@@ -1021,7 +1021,8 @@ return ()=>window.removeEventListener('keydown',escape)},[fullscreen])
                 )}
               </div>
 
-              {searchOpen && filteredLocalities.length > 0 && (
+              {searchOpen&&searchQuery.trim()&&filteredLocalities.length===0&&<div role="status" className="bg-panel rounded-lg p-3 text-xs mt-2">No matching locality.</div>}
+{searchOpen && filteredLocalities.length > 0 && (
                 <div className="mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-ink/[0.16] bg-canvas p-1.5 shadow-2xl">
                   {filteredLocalities.map((loc) => (
                     <button

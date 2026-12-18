@@ -12,28 +12,28 @@ const WORKSTREAMS = [
   {
     ws: "WS-A",
     owner: "Sohan",
-    reviewer: "Yash Mishra (WS-B)",
+    reviewer: "TBD",
     modules: "MOD-01–04, Runner Core",
     focus: "Settings validation, runtime/memory logging, radar data downloads, ISCE2 image alignment, and city setup.",
   },
   {
     ws: "WS-B",
     owner: "Yash Mishra",
-    reviewer: "Sohan (WS-A)",
+    reviewer: "TBD",
     modules: "MOD-05, MOD-06, Sweeps",
     focus: "SBAS image pair networks, interferograms, SNAPHU/tophu phase unwrapping, MintPy ground speed maps, and multi-city runs.",
   },
   {
     ws: "WS-C",
     owner: "Saksham",
-    reviewer: "Shivani (WS-D)",
+    reviewer: "TBD",
     modules: "MOD-08",
     focus: "Quality rule calibration, baseline vs. shortcut error scoring, published hotspot checks, and groundwater/GPS audits.",
   },
   {
     ws: "WS-D",
     owner: "Shivani",
-    reviewer: "Saksham (WS-C)",
+    reviewer: "TBD",
     modules: "MOD-09, Final Checks",
     focus: "Shareable GeoTIFF maps, speed-vs-accuracy charts, groundwater/NISAR overlays, integration tests, and documentation.",
   },
@@ -52,7 +52,7 @@ const DECISIONS = [
   { id: "DEC-01", status: "CONFIRMED", text: "Study computational cost vs. map quality using one shared configurable CPU pipeline (D3)." },
   { id: "DEC-02", status: "CONFIRMED", text: "Focus first on three Indian cities: Delhi NCR, Kolkata, and Ahmedabad (easy to add more via settings files)." },
   { id: "DEC-03/04", status: "CONFIRMED", text: "Runs strictly on standard laptop CPUs—expensive graphics cards (GPUs) are not required." },
-  { id: "DEC-05/06", status: "CONFIRMED", text: "Uses public European Sentinel-1 radar; upcoming NISAR satellite data stays an optional overlay." },
+  { id: "DEC-05/06", status: "CONFIRMED", text: "Uses public European Sentinel-1 radar; NISAR satellite data stays an optional overlay." },
   { id: "DEC-07", status: "CONFIRMED", text: "Always measure an un-optimised full baseline (B0) before claiming any shortcut speeds up processing." },
   { id: "DEC-09", status: "CONFIRMED", text: "Open-source stack: ASF download -> ISCE2 alignment -> SNAPHU/tophu unwrapping -> MintPy ground speeds." },
   { id: "DEC-10", status: "CONFIRMED", text: "Southwest Delhi NCR pilot uses 61 dates (2021–2022) on Pass 27 (Ascending) anchored to a verified building point." },
@@ -70,31 +70,21 @@ export function ProjectInfoView() {
   const visibleDecisions = DECISIONS.filter((d) => decFilter === "ALL" || d.status === decFilter);
 
   return (
-    <div className="max-w-5xl space-y-10">
+    <div className="max-w-6xl space-y-8">
       {/* Editorial Header */}
       <section className="space-y-2.5">
-        <Eyebrow>ABOUT THE PROJECT · METHODOLOGY &amp; CREDIBILITY</Eyebrow>
+        <Eyebrow>Methodology · Research notes</Eyebrow>
         <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-          HOW DHARA-DRISHTI WORKS
+          How the measurements work
         </h1>
-        <p className="max-w-3xl text-sm leading-relaxed text-muted">
-          Dhara-Drishti tracks{" "}
-          <strong className="font-medium text-ink">Land Subsidence</strong> (gradual sinking of
-          the ground) across Indian cities on ordinary laptop CPUs. Using{" "}
-          <strong className="font-medium text-ink">Sentinel-1</strong>{" "}
-          <strong className="font-medium text-ink">
-            InSAR (Interferometric Synthetic Aperture Radar)
-          </strong>
-          , one shared codebase runs both a full-quality reference baseline (
-          <span className="font-mono text-ink">B0</span>) and faster cost-saving experiments
-          without needing expensive supercomputers.
-        </p>
+<p className="text-muted text-sm leading-relaxed">Dhara-Drishti uses Sentinel-1 radar to measure movement along the satellite’s line of sight. A single CPU pipeline compares conventional processing with lower-cost experiments. Only the Delhi baseline has a full local velocity product.</p>
+<div className="flex flex-wrap gap-2 pt-3">{[["Research design","DOC01_PROJECT_DEFINITION"],["System architecture","DOC02_SYSTEM_ARCHITECTURE"],["Validation rules","EVALUATION_PROTOCOL"],["Data sources","DATA_AND_RESEARCH"],["Decision log","DECISION_LOG"]].map(([name,file])=><a key={file} className="control" href={`https://github.com/YashMishra9/Dhara--Drishti/blob/main/docs/${file}.md`}>{name} ↗</a>)}</div>
       </section>
 
       {/* Open Editorial 3-Column Explainer Band */}
       <section className="grid grid-cols-1 divide-y divide-ink/[0.08] border-y border-ink/[0.08] md:grid-cols-3 md:divide-x md:divide-y-0">
         <div className="space-y-2 py-5 md:pr-6">
-          <h2 className="text-sm font-semibold text-ink">1. Why Land Subsidence Matters</h2>
+          <h2 className="text-base font-semibold text-ink">1. Why Land Subsidence Matters</h2>
           <p className="text-xs leading-relaxed text-muted">
             {PLAIN_GLOSSARY.landSubsidence.summary} Over years, centimeters of yearly settling can
             quietly strain foundations, pipes, roads, and stormwater drains across fast-growing urban
@@ -247,7 +237,7 @@ export function ProjectInfoView() {
                       <button
                         key={f}
                         type="button"
-                        onClick={() => setDecFilter(f)}
+                        onClick={() => setDecFilter(f)} aria-pressed={decFilter===f}
                         className={cn(
                           "rounded-full px-3 py-1 text-[11px] transition-colors",
                           decFilter === f

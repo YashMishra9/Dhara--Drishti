@@ -15,7 +15,7 @@ import {
   MessageSquareText,
   RotateCcw,
   Send,
-  Sparkles,
+  Orbit,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -70,7 +70,7 @@ function renderFormattedText(text: string) {
         if (isBullet) {
           return (
             <div key={i} className="flex items-start gap-2 pl-0.5">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent/80" />
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-lg bg-accent/80" />
               <span className="min-w-0 flex-1">{renderedParts}</span>
             </div>
           );
@@ -311,20 +311,20 @@ export function AskDharaWidget() {
           {/* Compact Research Header */}
           <header className="flex items-center justify-between gap-2 border-b border-ink/[0.08] bg-canvas px-4 py-2.5">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-accent/30 bg-accent/12 text-accent">
-                <Sparkles className="h-3.5 w-3.5" />
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-accent/30 bg-accent/10 text-accent">
+                <Orbit className="h-3.5 w-3.5" />
               </span>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h2 className="truncate font-display text-sm font-bold tracking-tight text-ink">
                     Ask Dhara
                   </h2>
-                  <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-accent">
+                  <span className="rounded-lg bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-accent">
                     {statusBadge}
                   </span>
                 </div>
-                <p className="truncate text-[10.5px] text-muted">
-                  InSAR research &amp; navigation assistant
+                <p className="truncate text-xs text-muted">
+                  Research assistant
                 </p>
               </div>
             </div>
@@ -375,14 +375,14 @@ export function AskDharaWidget() {
           </header>
 
           {/* Live Page-Aware Context Strip */}
-          <div className="flex items-center gap-2 border-b border-ink/[0.06] bg-panel px-4 py-1.5 text-[10.5px] text-soft">
+          <div className="flex items-center gap-2 border-b border-ink/[0.06] bg-panel px-4 py-1.5 text-xs text-soft">
             <Compass className="h-3 w-3 shrink-0 text-accent" />
             <span className="truncate font-mono">{activeContextLabel}</span>
           </div>
 
           {/* Conversation History + Compact Starter Questions */}
           <div
-            ref={bodyRef}
+            ref={bodyRef} role="log" aria-live="polite" aria-label="Conversation"
             className="relative flex-1 space-y-2.5 overflow-y-auto px-3.5 py-3"
           >
             {messages.length === 0 ? (
@@ -465,7 +465,7 @@ export function AskDharaWidget() {
                       type="button"
                       disabled={isLoading}
                       onClick={() => void handleQuickPrompt(q)}
-                      className="rounded-lg border border-ink/[0.09] bg-canvas px-2 py-1 text-left text-[10.5px] text-ink transition-colors hover:border-accent/50 hover:text-ink"
+                      className="rounded-lg border border-ink/[0.09] bg-canvas px-2 py-1 text-left text-xs text-ink transition-colors hover:border-accent/50 hover:text-ink"
                     >
                       {q}
                     </button>
@@ -479,9 +479,9 @@ export function AskDharaWidget() {
               <div className="flex justify-start" data-testid="ask-dhara-loading">
                 <div className="inline-flex items-center gap-2 rounded-xl rounded-bl-sm border border-ink/[0.08] bg-panel px-3.5 py-2.5 text-xs text-soft">
                   <span className="flex gap-1">
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent [animation-delay:-0.25s]" />
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent [animation-delay:-0.1s]" />
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-lg bg-accent [animation-delay:-0.25s]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-lg bg-accent [animation-delay:-0.1s]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-lg bg-accent" />
                   </span>
                   <span>Checking verified records...</span>
                 </div>
@@ -500,7 +500,7 @@ export function AskDharaWidget() {
                   type="button"
                   disabled={isLoading}
                   onClick={() => void handleQuickPrompt("Explain this selected area")}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-accent/35 bg-accent/10 px-2.5 py-1 text-[10.5px] font-medium text-accent transition-colors hover:bg-accent/20"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent transition-colors hover:bg-accent/20"
                 >
                   <MapPin className="h-3 w-3" />
                   <span className="max-w-[260px] truncate">
@@ -550,11 +550,11 @@ export function AskDharaWidget() {
           aria-label="Open Ask Dhara research assistant"
           aria-expanded={false}
           data-testid="ask-dhara-trigger"
-          className="pointer-events-auto group flex items-center gap-2 rounded-full border border-ink/[0.16] bg-canvas/95 px-3.5 py-2 text-xs font-semibold text-ink shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-accent/65 hover:bg-panel focus:outline-none focus:ring-2 focus:ring-accent/50 sm:px-4 sm:py-2.5"
+          className="pointer-events-auto group flex items-center gap-2 rounded-lg border border-ink/[0.16] bg-canvas/95 px-3.5 py-2 text-xs font-semibold text-ink shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-accent/65 hover:bg-panel focus:outline-none focus:ring-2 focus:ring-accent/50 sm:px-4 sm:py-2.5"
         >
-          <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-accent/15 text-accent">
+          <span className="relative flex h-6 w-6 items-center justify-center rounded-lg bg-accent/15 text-accent">
             <MessageSquareText className="h-3.5 w-3.5" />
-            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-accent ring-2 ring-canvas" />
+            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-lg bg-accent ring-2 ring-canvas" />
           </span>
           <span className="tracking-tight">Ask Dhara</span>
         </button>

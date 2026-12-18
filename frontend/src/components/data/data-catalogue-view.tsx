@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import {Button,ScrollTable,Empty} from "@/components/ui/controls"
 import { ArrowUpDown, Download, ExternalLink, FileCode2, FileSpreadsheet, FileText, Globe, Search } from "lucide-react";
 import type {
   CatalogEpochItem,
@@ -72,6 +73,7 @@ export function DataCatalogueView({
   const [tab, setTab] = useState<TabId>("downloads");
   const [search, setSearch] = useState("");
   const [cityFilter, setCityFilter] = useState<string>("all");
+  const [verification,verify]=useState<Record<string,string>>({})
   const [sortAsc, setSortAsc] = useState(true);
 
   usePublishPageContext("/data", {
@@ -88,11 +90,11 @@ export function DataCatalogueView({
         !q ||
         e.date.includes(q) ||
         e.parent_scene.toLowerCase().includes(q) ||
-        e.burst_1.toLowerCase().includes(q) ||
+        e.burst_1.toLowerCase().includes(q) || e.burst_2.toLowerCase().includes(q)||String(e.absolute_orbit).includes(q)||
         e.orbit_filename.toLowerCase().includes(q) ||
         e.orbit_sha256.toLowerCase().includes(q)
     );
-    return sortAsc ? list : [...list].reverse();
+    return list.sort((a,b)=>(sortAsc?1:-1)*a.date.localeCompare(b.date));
   }, [epochs, search, sortAsc]);
 
   const filteredInventories = useMemo(() => {
@@ -105,8 +107,8 @@ export function DataCatalogueView({
         r.provider.toLowerCase().includes(q) ||
         String(r.track).includes(q)
       );
-    });
-  }, [cityInventories, cityFilter, search]);
+    }).sort((a,b)=>(sortAsc?1:-1)*(a.city.localeCompare(b.city)||a.track-b.track));
+  }, [cityInventories, cityFilter, search,sortAsc]);
 
   const filteredGaps = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -119,15 +121,34 @@ export function DataCatalogueView({
         g.later.includes(q) ||
         String(g.track).includes(q)
       );
-    });
-  }, [gaps, cityFilter, search]);
+    }).sort((a,b)=>(sortAsc?1:-1)*a.earlier.localeCompare(b.earlier));
+  }, [gaps, cityFilter, search,sortAsc]);
+ const query=search.trim().toLowerCase()
+ const frames=licsarFrames.filter(f=>[f.city,f.frame,f.product_directory].join(" ").toLowerCase().includes(query)).sort((a,b)=>(sortAsc?1:-1)*a.frame.localeCompare(b.frame))
+ const files=[
+ ...[deliverables.pdf_brief,...deliverables.csv_exports,...deliverables.configs].map(d=>({title:d.title,path:d.path,size:d.bytes,hash:d.sha256})),
+ ...delhiB0Raster.release_assets.map(d=>({title:d.label,path:d.url,size:d.size_bytes,hash:d.sha256})),
+ ...deliverables.static_api_endpoints.map(d=>({title:d.title,path:d.path,size:null,hash:null}))
+ ].filter(d=>[d.title,d.path,d.hash].join(' ').toLowerCase().includes(query)).sort((a,b)=>(sortAsc?1:-1)*a.title.localeCompare(b.title))
+ async function check(path:string,expected:string){
+   const update=(value:string)=>verify(prev=>({...prev,[path]:value}))
+   update("Checking…")
+   try{
+    const res=await fetch(path,{cache:"no-store"})
+    if(!res.ok)throw new Error()
+    const buffer=await crypto.subtle.digest("SHA-256",await res.arrayBuffer())
+    const actual=Array.from(new Uint8Array(buffer),b=>b.toString(16).padStart(2,"0")).join("")
+    update(actual===expected?"Verified":"Mismatch")
+   }catch{update("Check unavailable")}
+ }
+ const count={epochs:filteredEpochs.length,downloads:files.length,aux:frames.length,inventories:filteredInventories.length,gaps:filteredGaps.length}[tab]
 
   return (
     <div className="space-y-10">
       <section className="max-w-3xl space-y-2">
-        <Eyebrow>WHERE THE DATA CAME FROM · VERIFIED CHECKSUMS</Eyebrow>
+        <Eyebrow>Sources · Files and provenance</Eyebrow>
         <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-          SATELLITE DATA CATALOGUE
+          Data catalogue
         </h1>
         <p className="text-sm leading-relaxed text-muted">
           All radar imagery comes from public European{" "}
@@ -176,22 +197,22 @@ export function DataCatalogueView({
       {/* Tabs, Search & Table */}
       <section className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap gap-1.5 rounded-full border border-ink/[0.08] bg-panel p-1">
+          <div className="flex flex-wrap gap-1.5 rounded-lg border border-ink/[0.08] bg-panel p-1">
             {(
               [
-                { id: "downloads", label: "Public Downloads & PDF Brief" },
-                { id: "epochs", label: `Delhi Observation Dates (${epochs.length})` },
-                { id: "inventories", label: `3-City Archive Counts (${cityInventories.length})` },
-                { id: "gaps", label: `Gaps Between Passes (${gaps.length})` },
-                { id: "aux", label: `File Types & Reference Maps (${licsarFrames.length})` },
+                { id: "downloads", label: "Downloads" },
+                { id: "epochs", label: `Observations (${epochs.length})` },
+                { id: "inventories", label: `Archives (${cityInventories.length})` },
+                { id: "gaps", label: `Gaps (${gaps.length})` },
+                { id: "aux", label: `References (${licsarFrames.length})` },
               ] as const
             ).map((t) => (
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setTab(t.id)}
+                aria-pressed={tab===t.id} onClick={() => {setTab(t.id);setSearch("");setCityFilter("all");setSortAsc(true)}}
                 className={cn(
-                  "rounded-full px-3.5 py-1.5 text-xs transition-colors",
+                  "rounded-lg px-3.5 py-1.5 text-xs transition-colors",
                   tab === t.id
                     ? "bg-accent font-semibold text-canvas"
                     : "text-muted hover:text-ink"
@@ -210,7 +231,7 @@ export function DataCatalogueView({
                 aria-label="Filter by city"
                 value={cityFilter}
                 onChange={(e) => setCityFilter(e.target.value)}
-                className="rounded-full border border-ink/[0.1] bg-panel px-3.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+                className="rounded-lg border border-ink/[0.1] bg-panel px-3.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
               >
                 <option value="all">All Cities</option>
                 <option value="delhi_ncr">Delhi NCR</option>
@@ -222,34 +243,44 @@ export function DataCatalogueView({
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-muted" />
               <input
-                id="catalogue-filter"
+                aria-label="Search catalogue" id="catalogue-filter"
                 name="catalogueFilter"
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search date, orbit, file hash..."
-                className="w-56 rounded-full border border-ink/[0.1] bg-panel py-2 pl-9 pr-4 font-mono text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+                placeholder={tab==="downloads"?"File, type or SHA-256":tab==="epochs"?"Date, orbit or SHA-256":tab==="aux"?"City or frame":"City or track"}
+                className="w-56 rounded-lg border border-ink/[0.1] bg-panel py-2 pl-9 pr-4 font-mono text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
               />
             </div>
 
-            {tab === "epochs" && (
-              <button
+            {(
+              <button aria-label="Change catalogue order"
                 type="button"
                 onClick={() => setSortAsc((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-ink/[0.1] bg-panel px-3.5 py-2 text-xs text-ink hover:border-accent/50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.1] bg-panel px-3.5 py-2 text-xs text-ink hover:border-accent/50"
               >
                 <ArrowUpDown className="h-3.5 w-3.5 text-accent" />
-                {sortAsc ? "Oldest First" : "Newest First"}
+                {tab==="epochs"||tab==="gaps"?sortAsc?"Oldest first":"Newest first":sortAsc?"A–Z":"Z–A"}
               </button>
             )}
           </div>
         </div>
 
+<p aria-live="polite" className="text-xs text-muted">{count} {tab==="aux"?"matching reference frames":"matching records"}</p>
+{tab==="downloads"&&<>
+<div className="surface p-4 text-xs text-soft">
+ <strong>Published {deliverables.generated_utc.slice(0,10)} · Delhi B0</strong>
+ <p className="my-2">Compare the received file with its published SHA-256. CSV and YAML line endings may differ between builds. Investigate mismatches before reuse. External rasters have separate release checksums.</p>
+ {files.length===0?<Empty>No matching files. <button className="text-accent" onClick={()=>setSearch("")}>Clear search</button></Empty>:<ScrollTable label="Download inventory"><thead><tr><th>File</th><th>Size</th><th>Published SHA-256</th><th>Integrity</th></tr></thead>
+ <tbody>{files.map(d=><tr key={d.path}><td><a href={d.path} className="text-accent hover:underline">{d.title}</a><div className="text-muted mt-1">{d.path.split('/').pop()}</div></td>
+ <td>{d.size===null?'—':formatBytes(d.size)}</td><td>{d.hash?<CopyChip value={d.hash} display={d.hash.slice(0,12)+'…'}/>:'Unavailable'}</td>
+ <td>{d.hash&&d.path.startsWith('/downloads/')?<div className="flex gap-2 items-center"><Button disabled={verification[d.path]==="Checking…"} onClick={()=>check(d.path,d.hash!)}>Check</Button><span role="status" className={verification[d.path]==="Mismatch"?"text-danger":"text-ink"}>{verification[d.path]}</span></div>:d.hash?'GitHub release':'—'}</td></tr>)}</tbody></ScrollTable>}
+</div></>}
         {/* Tab 0: Public Downloads, Regional Brief PDF, GeoTIFFs, CSVs, Configs & Static API */}
-        {tab === "downloads" && (
+        {tab === "downloads" && !query && (
           <div className="space-y-8 pt-2">
             {/* Regional Brief Hero Card */}
-            <div className="flex flex-col justify-between gap-5 rounded-[24px] border border-accent/30 bg-[#1c1d18] p-6 md:flex-row md:items-center">
+            <div className="flex flex-col justify-between gap-5 rounded-xl border border-accent/30 bg-panel p-6 md:flex-row md:items-center">
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-accent">
                   <FileText className="h-3.5 w-3.5" />
@@ -277,7 +308,7 @@ export function DataCatalogueView({
                 <a
                   href={deliverables.pdf_brief.path}
                   download
-                  className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-canvas transition-colors hover:bg-accent"
+                  className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-xs font-bold text-canvas transition-colors hover:bg-accent"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>Download PDF Brief</span>
@@ -286,7 +317,7 @@ export function DataCatalogueView({
                   href={deliverables.pdf_brief.path}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-ink/[0.14] bg-canvas px-4 py-2.5 text-xs text-ink transition-colors hover:border-accent"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.14] bg-canvas px-4 py-2.5 text-xs text-ink transition-colors hover:border-accent"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>Open in Tab</span>
@@ -322,7 +353,7 @@ export function DataCatalogueView({
                       <a
                         href={c.path}
                         download
-                        className="inline-flex items-center gap-1.5 rounded-full bg-ink/[0.08] px-3 py-1.5 text-[11px] font-medium text-ink transition-colors hover:bg-accent hover:text-canvas"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-ink/[0.08] px-3 py-1.5 text-[11px] font-medium text-ink transition-colors hover:bg-accent hover:text-canvas"
                       >
                         <Download className="h-3 w-3" />
                         <span>Download CSV</span>
@@ -392,7 +423,7 @@ export function DataCatalogueView({
                             href={asset.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full border border-ink/[0.14] bg-canvas px-3 py-1 text-[11px] text-ink hover:border-accent hover:text-accent"
+                            className="inline-flex items-center gap-1 rounded-lg border border-ink/[0.14] bg-canvas px-3 py-1 text-[11px] text-ink hover:border-accent hover:text-accent"
                           >
                             <Download className="h-3 w-3" />
                             <span>.tif</span>
@@ -437,7 +468,7 @@ export function DataCatalogueView({
                         <a
                           href={cfg.path}
                           download
-                          className="shrink-0 rounded-full border border-ink/[0.12] bg-canvas px-3 py-1 font-mono text-[11px] text-ink hover:border-accent"
+                          className="shrink-0 rounded-lg border border-ink/[0.12] bg-canvas px-3 py-1 font-mono text-[11px] text-ink hover:border-accent"
                         >
                           Download
                         </a>
@@ -465,7 +496,7 @@ export function DataCatalogueView({
                           href={ep.path}
                           target="_blank"
                           rel="noreferrer"
-                          className="shrink-0 rounded-full border border-ink/[0.12] bg-canvas px-3 py-1 font-mono text-[11px] text-ink hover:border-accent"
+                          className="shrink-0 rounded-lg border border-ink/[0.12] bg-canvas px-3 py-1 font-mono text-[11px] text-ink hover:border-accent"
                         >
                           Inspect JSON
                         </a>
@@ -619,7 +650,7 @@ export function DataCatalogueView({
                     </td>
                   </tr>
                 ) : (
-                  filteredGaps.slice(0, 120).map((g, idx) => (
+                  filteredGaps.map((g, idx) => (
                     <tr
                       key={`${g.city}-${g.track}-${g.earlier}-${idx}`}
                       className="hover:bg-ink/[0.025]"
@@ -643,9 +674,10 @@ export function DataCatalogueView({
         )}
 
         {/* Tab 4 */}
+        {tab === "aux" && frames.length===0 && <Empty>No matching frames.</Empty>}
         {tab === "aux" && (
           <div className="space-y-8 pt-2">
-            <div className="grid grid-cols-1 gap-8 rounded-[24px] border border-ink/[0.08] bg-panel p-6 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-8 rounded-xl border border-ink/[0.08] bg-panel p-6 md:grid-cols-2">
               <div>
                 <h3 className="text-xs font-semibold text-ink">
                   Supporting Reference Files (Delhi NCR Pilot)
@@ -683,7 +715,7 @@ export function DataCatalogueView({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ink/[0.05]">
-                  {licsarFrames.map((f) => (
+                  {frames.map((f) => (
                     <tr key={f.frame} className="hover:bg-ink/[0.025]">
                       <td className="py-3 pr-4 font-medium text-ink">{f.city}</td>
                       <td className="py-3 pr-4 font-mono text-accent">{f.frame}</td>

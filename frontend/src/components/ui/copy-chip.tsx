@@ -13,15 +13,16 @@ export function CopyChip({
   display?: string;
   className?: string;
 }) {
+  const [failed,setFailed]=useState(false)
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(value);
-      setCopied(true);
+      setFailed(false);setCopied(true);
       window.setTimeout(() => setCopied(false), 1400);
     } catch {
-      // Clipboard API unavailable
+      setFailed(true)
     }
   }
 
@@ -35,7 +36,7 @@ export function CopyChip({
         className
       )}
     >
-      <span>{display ?? value}</span>
+      <span className="break-all">{failed?value:display ?? value}</span><span role="status" className={failed?"text-amber":"sr-only"}>{failed?"Select to copy":copied?"Copied":""}</span>
       {copied ? (
         <Check className="h-3 w-3 text-accent" />
       ) : (
