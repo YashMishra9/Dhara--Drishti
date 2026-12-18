@@ -22,7 +22,9 @@ export function ModeIndicatorNote() {
       <span>
         Viewing in{" "}
         <strong className="font-medium text-ink">
-          {mode === "basic" ? "Basic Mode (Plain Language)" : "Advanced Mode (Full Technical)"}
+          {mode === "basic"
+            ? "Basic Mode (Plain Language)"
+            : "Advanced Mode (Full Technical)"}
         </strong>
       </span>
       <button

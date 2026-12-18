@@ -24,7 +24,7 @@ export default function InterferometryPage() {
       (e) =>
         e.pair_id.toLowerCase().includes(q) ||
         e.primary_date.includes(q) ||
-        e.secondary_date.includes(q)
+        e.secondary_date.includes(q),
     );
   }, [network.edges, search]);
 
@@ -40,7 +40,7 @@ export default function InterferometryPage() {
     (next: { activeLayer: string; compareMode: boolean }) => {
       setInspectorView(next);
     },
-    []
+    [],
   );
 
   usePublishPageContext("/interferometry", {
@@ -64,7 +64,9 @@ export default function InterferometryPage() {
           Radar interferometry
         </h1>
         <p className="text-sm leading-relaxed text-muted">
-          Explore the {network.nPairs}-pair network. The image viewer uses the archived 3–15 January 2021 pair. Other pairs have timing and orbit metadata only.
+          Explore the {network.nPairs}-pair network. The image viewer uses the
+          archived 3–15 January 2021 pair. Other pairs have timing and orbit
+          metadata only.
         </p>
       </section>
 
@@ -85,14 +87,18 @@ export default function InterferometryPage() {
           <aside className="min-w-0 space-y-6 border-t border-ink/[0.08] pt-6 xl:col-span-4 xl:border-l xl:border-t-0 xl:pl-8 xl:pt-0">
             <div>
               <div className="flex items-baseline justify-between gap-2 border-b border-ink/[0.08] pb-2.5">
-                <h2 className="text-sm font-semibold text-ink">Pair of Satellite Observations</h2>
+                <h2 className="text-sm font-semibold text-ink">
+                  Pair of Satellite Observations
+                </h2>
                 <CopyChip value={activePair.pair_id} />
               </div>
 
               <dl className="mt-3 divide-y divide-ink/[0.06] text-xs">
                 <div className="flex justify-between py-2.5">
                   <dt className="text-muted">Time between observations</dt>
-                  <dd className="font-mono text-ink">{activePair.temporal_baseline_days} days</dd>
+                  <dd className="font-mono text-ink">
+                    {activePair.temporal_baseline_days} days
+                  </dd>
                 </div>
                 <div className="flex justify-between py-2.5">
                   <dt
@@ -106,17 +112,25 @@ export default function InterferometryPage() {
                   </dd>
                 </div>
                 <div className="flex justify-between py-2.5">
-                  <dt className="text-muted">Satellite pass &amp; radar beam</dt>
-                  <dd className="font-mono text-ink">Pass 27 (Asc) · IW2 · VV</dd>
+                  <dt className="text-muted">
+                    Satellite pass &amp; radar beam
+                  </dt>
+                  <dd className="font-mono text-ink">
+                    Pass 27 (Asc) · IW2 · VV
+                  </dd>
                 </div>
                 {isAdvanced && (
                   <>
                     <div className="flex justify-between py-2.5">
                       <dt className="text-muted">Radar burst strips</dt>
-                      <dd className="font-mono text-ink">027_056011 + 027_056012</dd>
+                      <dd className="font-mono text-ink">
+                        027_056011 + 027_056012
+                      </dd>
                     </div>
                     <div className="flex justify-between py-2.5">
-                      <dt className="text-muted">Pixel averaging &amp; check window</dt>
+                      <dt className="text-muted">
+                        Pixel averaging &amp; check window
+                      </dt>
                       <dd className="font-mono text-ink">9 × 3 · 5 × 5 px</dd>
                     </div>
                   </>
@@ -126,8 +140,9 @@ export default function InterferometryPage() {
               {!isAnchorWithImages && (
                 <SubtleNote tone="warning" className="mt-3">
                   The preview image remains on our verified reference pair{" "}
-                  <span className="font-mono">20210103_20210115</span> while letting you browse
-                  exact timing and orbit offsets for all {network.nPairs} network pairs.
+                  <span className="font-mono">20210103_20210115</span> while
+                  letting you browse exact timing and orbit offsets for all{" "}
+                  {network.nPairs} network pairs.
                 </SubtleNote>
               )}
             </div>
@@ -148,7 +163,8 @@ export default function InterferometryPage() {
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-muted" />
                 <input
-                  aria-label="Search observation pairs" id="pair-filter"
+                  aria-label="Search observation pairs"
+                  id="pair-filter"
                   name="pairFilter"
                   type="text"
                   value={search}
@@ -163,15 +179,23 @@ export default function InterferometryPage() {
                   <thead className="sticky top-0 border-b border-ink/[0.08] bg-panel text-[11px] text-muted">
                     <tr>
                       <th className="py-2 pr-2 font-medium">Date Pair</th>
-                      <th className="py-2 pr-2 text-right font-medium">Days Apart</th>
-                      <th className="py-2 text-right font-medium">Orbit Shift</th>
+                      <th className="py-2 pr-2 text-right font-medium">
+                        Days Apart
+                      </th>
+                      <th className="py-2 text-right font-medium">
+                        Orbit Shift
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-ink/[0.04]">
                     {filteredPairs.length === 0 ? (
                       <tr>
-                        <td colSpan={3} className="py-6 text-center font-sans text-xs text-muted">
-                          No satellite observation pairs match &ldquo;{search}&rdquo;. Try a date like 20210103.
+                        <td
+                          colSpan={3}
+                          className="py-6 text-center font-sans text-xs text-muted"
+                        >
+                          No satellite observation pairs match &ldquo;{search}
+                          &rdquo;. Try a date like 20210103.
                         </td>
                       </tr>
                     ) : (
@@ -181,7 +205,13 @@ export default function InterferometryPage() {
                         return (
                           <tr
                             key={edge.pair_id}
-                            tabIndex={0} aria-selected={selected} onKeyDown={e=>{if(e.key==="Enter")setSelectedPairId(edge.pair_id)}} onClick={() => setSelectedPairId(edge.pair_id)}
+                            tabIndex={0}
+                            aria-selected={selected}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter")
+                                setSelectedPairId(edge.pair_id);
+                            }}
+                            onClick={() => setSelectedPairId(edge.pair_id)}
                             className={
                               selected
                                 ? "cursor-pointer bg-ink/[0.07] text-ink"
@@ -216,30 +246,43 @@ export default function InterferometryPage() {
       {/* Open Editorial 3-Column Educational Band (No nested box clutter) */}
       <section className="grid grid-cols-1 divide-y divide-ink/[0.08] border-y border-ink/[0.08] md:grid-cols-3 md:divide-x md:divide-y-0">
         <div className="py-4 md:pr-6">
-          <div className="text-xs font-semibold text-ink">1. Interferogram (Wrapped Phase)</div>
+          <div className="text-xs font-semibold text-ink">
+            1. Interferogram (Wrapped Phase)
+          </div>
           <p className="mt-1 text-xs leading-relaxed text-muted">
-            Repeating phase bands between <span className="font-mono text-ink">2021-01-03</span>{" "}
-            and <span className="font-mono text-ink">2021-01-15</span>. Tighter color bands
-            mark stronger surface distance or height differences.
+            Repeating phase bands between{" "}
+            <span className="font-mono text-ink">2021-01-03</span> and{" "}
+            <span className="font-mono text-ink">2021-01-15</span>. Tighter
+            color bands mark stronger surface distance or height differences.
           </p>
         </div>
         <div className="py-4 md:px-6">
-          <div className="text-xs font-semibold text-ink">2. Coherence (Signal Quality)</div>
+          <div className="text-xs font-semibold text-ink">
+            2. Coherence (Signal Quality)
+          </div>
           <p className="mt-1 text-xs leading-relaxed text-muted">
-            Shows where the radar beam bounced back steadily. Bright green/yellow blocks mark
-            rooftops and roads; dark purple patches scatter over fields.
+            Shows where the radar beam bounced back steadily. Bright
+            green/yellow blocks mark rooftops and roads; dark purple patches
+            scatter over fields.
           </p>
         </div>
         <div className="py-4 md:pl-6">
-          <div className="text-xs font-semibold text-ink">3. Unwrapped Phase</div>
+          <div className="text-xs font-semibold text-ink">
+            3. Unwrapped Phase
+          </div>
           <p className="mt-1 text-xs leading-relaxed text-muted">
-            Stitches repeating wave cycles into a smooth relative shift map before MintPy stacks all
-            230 pairs into multi-year speeds.
+            Stitches repeating wave cycles into a smooth relative shift map
+            before MintPy stacks all 230 pairs into multi-year speeds.
           </p>
         </div>
       </section>
 
-<p className="text-sm text-muted">Phase differences can include atmosphere and terrain. Displacement is estimated across many pairs along the satellite line of sight. The uncertainty layer describes the fitted rate’s standard error, separate from coherence.</p>
+      <p className="text-sm text-muted">
+        Phase differences can include atmosphere and terrain. Displacement is
+        estimated across many pairs along the satellite line of sight. The
+        uncertainty layer describes the fitted rate’s standard error, separate
+        from coherence.
+      </p>
 
       <UnwrapComparison
         realPair={benchmarks.realPair}
@@ -258,7 +301,8 @@ function AlignmentQcSection() {
   const { residualOffsets } = dharaClient.getInterferometry();
   const accepted = residualOffsets.filter((p) => p.accepted);
   const meanCorr =
-    accepted.reduce((acc, p) => acc + (p.correlation ?? 0), 0) / Math.max(1, accepted.length);
+    accepted.reduce((acc, p) => acc + (p.correlation ?? 0), 0) /
+    Math.max(1, accepted.length);
 
   return (
     <section
@@ -271,14 +315,15 @@ function AlignmentQcSection() {
           Sub-Pixel Radar Alignment Verification (236 Check Windows)
         </h2>
         <p className="text-xs leading-relaxed text-muted">
-          Internal quality control verifying that consecutive Sentinel-1 images align to sub-pixel
-          precision before interferograms are computed ({accepted.length} of{" "}
-          {residualOffsets.length} windows passed correlation ≥ 0.35, mean match{" "}
+          Internal quality control verifying that consecutive Sentinel-1 images
+          align to sub-pixel precision before interferograms are computed (
+          {accepted.length} of {residualOffsets.length} windows passed
+          correlation ≥ 0.35, mean match{" "}
           <span className="font-mono text-ink">{meanCorr.toFixed(4)}</span>).
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 rounded-[22px] border border-ink/[0.08] bg-panel p-5 text-xs sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 rounded-xl border border-ink/[0.08] bg-panel p-5 text-xs sm:grid-cols-4">
         <div>
           <div className="text-muted">Check Windows Sampled</div>
           <div className="mt-1 font-mono text-lg font-semibold text-ink">
@@ -299,7 +344,9 @@ function AlignmentQcSection() {
         </div>
         <div>
           <div className="text-muted">Role in Pipeline</div>
-          <div className="mt-1 text-soft">Internal MOD-04 QC (not ground movement)</div>
+          <div className="mt-1 text-soft">
+            Internal MOD-04 QC (not ground movement)
+          </div>
         </div>
       </div>
     </section>

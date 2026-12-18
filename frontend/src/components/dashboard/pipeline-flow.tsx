@@ -7,7 +7,8 @@ import { cn, formatDuration } from "@/lib/utils";
 import { SectionHeader, StatusIndicator } from "@/components/ui/badge";
 
 export function PipelineFlow({ stages }: { stages: PipelineStageRecord[] }) {
-  const defaultSelected = stages.find((s) => s.status === "Running")?.id ?? stages[0].id;
+  const defaultSelected =
+    stages.find((s) => s.status === "Running")?.id ?? stages[0].id;
   const [selectedId, setSelectedId] = useState<string>(defaultSelected);
   const selected = stages.find((s) => s.id === selectedId) ?? stages[0];
   const completedCount = stages.filter((s) => s.status === "Completed").length;
@@ -59,7 +60,7 @@ export function PipelineFlow({ stages }: { stages: PipelineStageRecord[] }) {
                 onClick={() => setSelectedId(stage.id)}
                 className={cn(
                   "group relative flex flex-1 flex-col items-start rounded-xl px-3 py-2 text-left transition-colors focus:outline-none",
-                  active ? "bg-ink/[0.05]" : "hover:bg-ink/[0.025]"
+                  active ? "bg-ink/[0.05]" : "hover:bg-ink/[0.025]",
                 )}
               >
                 <div className="relative z-10 flex items-center gap-2">
@@ -67,12 +68,13 @@ export function PipelineFlow({ stages }: { stages: PipelineStageRecord[] }) {
                     className={cn(
                       "flex h-7 w-7 items-center justify-center rounded-full border font-mono text-[11px]",
                       stage.status === "Completed" &&
-                        "border-accent/50 bg-[#1a241c] text-accent",
+                        "border-accent/50 bg-raised text-accent",
                       stage.status === "Running" &&
-                        "border-accent/70 bg-[#2b2512] text-accent",
-                      (stage.status === "Pending" || stage.status === "Not Yet Validated") &&
+                        "border-accent/70 bg-raised text-accent",
+                      (stage.status === "Pending" ||
+                        stage.status === "Not Yet Validated") &&
                         "border-ink/[0.15] bg-raised text-muted",
-                      active && "ring-2 ring-accent/50"
+                      active && "ring-2 ring-accent/50",
                     )}
                   >
                     {stage.status === "Completed" ? (
@@ -85,13 +87,15 @@ export function PipelineFlow({ stages }: { stages: PipelineStageRecord[] }) {
                       <Clock className="h-3.5 w-3.5" />
                     )}
                   </span>
-                  <span className="font-mono text-[11px] text-muted">{stage.moduleId}</span>
+                  <span className="font-mono text-[11px] text-muted">
+                    {stage.moduleId}
+                  </span>
                 </div>
 
                 <div
                   className={cn(
                     "mt-3 text-[13px] font-medium leading-tight",
-                    active ? "text-accent" : "text-ink group-hover:text-ink"
+                    active ? "text-accent" : "text-ink group-hover:text-ink",
                   )}
                 >
                   {stage.shortName}
@@ -100,8 +104,8 @@ export function PipelineFlow({ stages }: { stages: PipelineStageRecord[] }) {
                   {stage.status === "Completed" && stage.measuredWallSec
                     ? formatDuration(stage.measuredWallSec)
                     : stage.status === "Running"
-                    ? "Active (Multi-City)"
-                    : stage.status}
+                      ? "Active (Multi-City)"
+                      : stage.status}
                 </div>
               </button>
             );
@@ -114,24 +118,34 @@ export function PipelineFlow({ stages }: { stages: PipelineStageRecord[] }) {
         <div className="space-y-2.5 lg:col-span-5">
           <div className="flex flex-wrap items-center gap-3">
             <span className="font-mono text-xs text-accent">
-              Step 0{selected.order} · {selected.moduleId} ({selected.architectureId})
+              Step 0{selected.order} · {selected.moduleId} (
+              {selected.architectureId})
             </span>
             <StatusIndicator status={selected.status} />
           </div>
           <h3 className="text-lg font-semibold text-ink">{selected.name}</h3>
-          <p className="text-sm leading-relaxed text-soft">{selected.summary}</p>
+          <p className="text-sm leading-relaxed text-soft">
+            {selected.summary}
+          </p>
           <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-xs text-muted">
             <span>
-              Maintained by: <strong className="font-medium text-ink">{selected.owner}</strong>
+              Maintained by:{" "}
+              <strong className="font-medium text-ink">{selected.owner}</strong>
             </span>
             {selected.measuredWallSec !== undefined && (
-              <span className="font-mono">Time {formatDuration(selected.measuredWallSec)}</span>
+              <span className="font-mono">
+                Time {formatDuration(selected.measuredWallSec)}
+              </span>
             )}
             {selected.peakRssGb !== undefined && (
-              <span className="font-mono">Peak RAM {selected.peakRssGb.toFixed(2)} GB</span>
+              <span className="font-mono">
+                Peak RAM {selected.peakRssGb.toFixed(2)} GB
+              </span>
             )}
             {selected.diskFootprintGb !== undefined && (
-              <span className="font-mono">Disk {selected.diskFootprintGb.toFixed(2)} GB</span>
+              <span className="font-mono">
+                Disk {selected.diskFootprintGb.toFixed(2)} GB
+              </span>
             )}
           </div>
         </div>
@@ -141,18 +155,25 @@ export function PipelineFlow({ stages }: { stages: PipelineStageRecord[] }) {
             <div className="text-xs font-medium text-muted">
               Early Check (2–3 Observation Dates)
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-soft">{selected.ph02Status}</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-soft">
+              {selected.ph02Status}
+            </p>
           </div>
           <div>
             <div className="text-xs font-medium text-ink">
               Full Delhi Baseline (61 Dates)
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-ink">{selected.ph04Status}</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-ink">
+              {selected.ph04Status}
+            </p>
           </div>
           {selected.details.length > 0 && (
             <div className="space-y-1.5 border-t border-ink/[0.07] pt-3.5 sm:col-span-2">
               {selected.details.map((d) => (
-                <div key={d} className="flex items-start gap-2 text-xs text-muted">
+                <div
+                  key={d}
+                  className="flex items-start gap-2 text-xs text-muted"
+                >
                   <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
                   <span>{d}</span>
                 </div>

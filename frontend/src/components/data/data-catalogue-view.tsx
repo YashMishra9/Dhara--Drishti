@@ -1,8 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {Button,ScrollTable,Empty} from "@/components/ui/controls"
-import { ArrowUpDown, Download, ExternalLink, FileCode2, FileSpreadsheet, FileText, Globe, Search } from "lucide-react";
+import { Button, ScrollTable, Empty } from "@/components/ui/controls";
+import {
+  ArrowUpDown,
+  Download,
+  ExternalLink,
+  FileCode2,
+  FileSpreadsheet,
+  FileText,
+  Globe,
+  Search,
+} from "lucide-react";
 import type {
   CatalogEpochItem,
   CityInventorySummary,
@@ -73,7 +82,7 @@ export function DataCatalogueView({
   const [tab, setTab] = useState<TabId>("downloads");
   const [search, setSearch] = useState("");
   const [cityFilter, setCityFilter] = useState<string>("all");
-  const [verification,verify]=useState<Record<string,string>>({})
+  const [verification, verify] = useState<Record<string, string>>({});
   const [sortAsc, setSortAsc] = useState(true);
 
   usePublishPageContext("/data", {
@@ -90,58 +99,114 @@ export function DataCatalogueView({
         !q ||
         e.date.includes(q) ||
         e.parent_scene.toLowerCase().includes(q) ||
-        e.burst_1.toLowerCase().includes(q) || e.burst_2.toLowerCase().includes(q)||String(e.absolute_orbit).includes(q)||
+        e.burst_1.toLowerCase().includes(q) ||
+        e.burst_2.toLowerCase().includes(q) ||
+        String(e.absolute_orbit).includes(q) ||
         e.orbit_filename.toLowerCase().includes(q) ||
-        e.orbit_sha256.toLowerCase().includes(q)
+        e.orbit_sha256.toLowerCase().includes(q),
     );
-    return list.sort((a,b)=>(sortAsc?1:-1)*a.date.localeCompare(b.date));
+    return list.sort(
+      (a, b) => (sortAsc ? 1 : -1) * a.date.localeCompare(b.date),
+    );
   }, [epochs, search, sortAsc]);
 
   const filteredInventories = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return cityInventories.filter((r) => {
-      if (cityFilter !== "all" && r.city !== cityFilter) return false;
-      if (!q) return true;
-      return (
-        r.city.toLowerCase().includes(q) ||
-        r.provider.toLowerCase().includes(q) ||
-        String(r.track).includes(q)
+    return cityInventories
+      .filter((r) => {
+        if (cityFilter !== "all" && r.city !== cityFilter) return false;
+        if (!q) return true;
+        return (
+          r.city.toLowerCase().includes(q) ||
+          r.provider.toLowerCase().includes(q) ||
+          String(r.track).includes(q)
+        );
+      })
+      .sort(
+        (a, b) =>
+          (sortAsc ? 1 : -1) *
+          (a.city.localeCompare(b.city) || a.track - b.track),
       );
-    }).sort((a,b)=>(sortAsc?1:-1)*(a.city.localeCompare(b.city)||a.track-b.track));
-  }, [cityInventories, cityFilter, search,sortAsc]);
+  }, [cityInventories, cityFilter, search, sortAsc]);
 
   const filteredGaps = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return gaps.filter((g) => {
-      if (cityFilter !== "all" && g.city !== cityFilter) return false;
-      if (!q) return true;
-      return (
-        g.city.toLowerCase().includes(q) ||
-        g.earlier.includes(q) ||
-        g.later.includes(q) ||
-        String(g.track).includes(q)
+    return gaps
+      .filter((g) => {
+        if (cityFilter !== "all" && g.city !== cityFilter) return false;
+        if (!q) return true;
+        return (
+          g.city.toLowerCase().includes(q) ||
+          g.earlier.includes(q) ||
+          g.later.includes(q) ||
+          String(g.track).includes(q)
+        );
+      })
+      .sort((a, b) => (sortAsc ? 1 : -1) * a.earlier.localeCompare(b.earlier));
+  }, [gaps, cityFilter, search, sortAsc]);
+  const query = search.trim().toLowerCase();
+  const frames = licsarFrames
+    .filter((f) =>
+      [f.city, f.frame, f.product_directory]
+        .join(" ")
+        .toLowerCase()
+        .includes(query),
+    )
+    .sort((a, b) => (sortAsc ? 1 : -1) * a.frame.localeCompare(b.frame));
+  const files = [
+    ...[
+      deliverables.pdf_brief,
+      ...deliverables.csv_exports,
+      ...deliverables.configs,
+    ].map((d) => ({
+      title: d.title,
+      path: d.path,
+      size: d.bytes,
+      hash: d.sha256,
+    })),
+    ...delhiB0Raster.release_assets.map((d) => ({
+      title: d.label,
+      path: d.url,
+      size: d.size_bytes,
+      hash: d.sha256,
+    })),
+    ...deliverables.static_api_endpoints.map((d) => ({
+      title: d.title,
+      path: d.path,
+      size: null,
+      hash: null,
+    })),
+  ]
+    .filter((d) =>
+      [d.title, d.path, d.hash].join(" ").toLowerCase().includes(query),
+    )
+    .sort((a, b) => (sortAsc ? 1 : -1) * a.title.localeCompare(b.title));
+  async function check(path: string, expected: string) {
+    const update = (value: string) =>
+      verify((prev) => ({ ...prev, [path]: value }));
+    update("Checking…");
+    try {
+      const res = await fetch(path, { cache: "no-store" });
+      if (!res.ok) throw new Error();
+      const buffer = await crypto.subtle.digest(
+        "SHA-256",
+        await res.arrayBuffer(),
       );
-    }).sort((a,b)=>(sortAsc?1:-1)*a.earlier.localeCompare(b.earlier));
-  }, [gaps, cityFilter, search,sortAsc]);
- const query=search.trim().toLowerCase()
- const frames=licsarFrames.filter(f=>[f.city,f.frame,f.product_directory].join(" ").toLowerCase().includes(query)).sort((a,b)=>(sortAsc?1:-1)*a.frame.localeCompare(b.frame))
- const files=[
- ...[deliverables.pdf_brief,...deliverables.csv_exports,...deliverables.configs].map(d=>({title:d.title,path:d.path,size:d.bytes,hash:d.sha256})),
- ...delhiB0Raster.release_assets.map(d=>({title:d.label,path:d.url,size:d.size_bytes,hash:d.sha256})),
- ...deliverables.static_api_endpoints.map(d=>({title:d.title,path:d.path,size:null,hash:null}))
- ].filter(d=>[d.title,d.path,d.hash].join(' ').toLowerCase().includes(query)).sort((a,b)=>(sortAsc?1:-1)*a.title.localeCompare(b.title))
- async function check(path:string,expected:string){
-   const update=(value:string)=>verify(prev=>({...prev,[path]:value}))
-   update("Checking…")
-   try{
-    const res=await fetch(path,{cache:"no-store"})
-    if(!res.ok)throw new Error()
-    const buffer=await crypto.subtle.digest("SHA-256",await res.arrayBuffer())
-    const actual=Array.from(new Uint8Array(buffer),b=>b.toString(16).padStart(2,"0")).join("")
-    update(actual===expected?"Verified":"Mismatch")
-   }catch{update("Check unavailable")}
- }
- const count={epochs:filteredEpochs.length,downloads:files.length,aux:frames.length,inventories:filteredInventories.length,gaps:filteredGaps.length}[tab]
+      const actual = Array.from(new Uint8Array(buffer), (b) =>
+        b.toString(16).padStart(2, "0"),
+      ).join("");
+      update(actual === expected ? "Verified" : "Mismatch");
+    } catch {
+      update("Check unavailable");
+    }
+  }
+  const count = {
+    epochs: filteredEpochs.length,
+    downloads: files.length,
+    aux: frames.length,
+    inventories: filteredInventories.length,
+    gaps: filteredGaps.length,
+  }[tab];
 
   return (
     <div className="space-y-10">
@@ -152,10 +217,17 @@ export function DataCatalogueView({
         </h1>
         <p className="text-sm leading-relaxed text-muted">
           All radar imagery comes from public European{" "}
-          <strong className="font-medium text-ink">Sentinel-1</strong> archives (Alaska Satellite
-          Facility and Copernicus). Administrative boundaries use{" "}
-          <strong className="font-medium text-ink">geoBoundaries (ODbL-1.0)</strong> and{" "}
-          <strong className="font-medium text-ink">DataMeet (CC-BY-SA-2.5-IN)</strong>.
+          <strong className="font-medium text-ink">Sentinel-1</strong> archives
+          (Alaska Satellite Facility and Copernicus). Administrative boundaries
+          use{" "}
+          <strong className="font-medium text-ink">
+            geoBoundaries (ODbL-1.0)
+          </strong>{" "}
+          and{" "}
+          <strong className="font-medium text-ink">
+            DataMeet (CC-BY-SA-2.5-IN)
+          </strong>
+          .
         </p>
       </section>
 
@@ -175,22 +247,28 @@ export function DataCatalogueView({
           <div className="mt-1.5 font-mono text-2xl font-semibold text-ink tabular-nums">
             305.3 MB
           </div>
-          <div className="mt-0.5 text-[11px] text-muted">61 orbit files · GLO-30 terrain grid</div>
+          <div className="mt-0.5 text-[11px] text-muted">
+            61 orbit files · GLO-30 terrain grid
+          </div>
         </div>
         <div className="sm:px-5">
           <div className="text-xs text-muted">Aligned Radar Stack</div>
           <div className="mt-1.5 font-mono text-2xl font-semibold text-ink tabular-nums">
             41.78 GB
           </div>
-          <div className="mt-0.5 text-[11px] text-muted">25,389 × 2,847 complex radar grids</div>
+          <div className="mt-0.5 text-[11px] text-muted">
+            25,389 × 2,847 complex radar grids
+          </div>
         </div>
         <div className="sm:pl-5">
           <div className="text-xs text-muted">Public Archive Audit</div>
           <div className="mt-1.5 font-mono text-2xl font-semibold text-ink tabular-nums">
-            2,348 <span className="text-xs font-normal text-muted">ASF</span> · 2,350{" "}
-            <span className="text-xs font-normal text-muted">CDSE</span>
+            2,348 <span className="text-xs font-normal text-muted">ASF</span> ·
+            2,350 <span className="text-xs font-normal text-muted">CDSE</span>
           </div>
-          <div className="mt-0.5 text-[11px] text-accent">Checked across all 3 study cities</div>
+          <div className="mt-0.5 text-[11px] text-accent">
+            Checked across all 3 study cities
+          </div>
         </div>
       </section>
 
@@ -202,7 +280,10 @@ export function DataCatalogueView({
               [
                 { id: "downloads", label: "Downloads" },
                 { id: "epochs", label: `Observations (${epochs.length})` },
-                { id: "inventories", label: `Archives (${cityInventories.length})` },
+                {
+                  id: "inventories",
+                  label: `Archives (${cityInventories.length})`,
+                },
                 { id: "gaps", label: `Gaps (${gaps.length})` },
                 { id: "aux", label: `References (${licsarFrames.length})` },
               ] as const
@@ -210,12 +291,18 @@ export function DataCatalogueView({
               <button
                 key={t.id}
                 type="button"
-                aria-pressed={tab===t.id} onClick={() => {setTab(t.id);setSearch("");setCityFilter("all");setSortAsc(true)}}
+                aria-pressed={tab === t.id}
+                onClick={() => {
+                  setTab(t.id);
+                  setSearch("");
+                  setCityFilter("all");
+                  setSortAsc(true);
+                }}
                 className={cn(
                   "rounded-lg px-3.5 py-1.5 text-xs transition-colors",
                   tab === t.id
                     ? "bg-accent font-semibold text-canvas"
-                    : "text-muted hover:text-ink"
+                    : "text-muted hover:text-ink",
                 )}
               >
                 {t.label}
@@ -243,39 +330,137 @@ export function DataCatalogueView({
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-muted" />
               <input
-                aria-label="Search catalogue" id="catalogue-filter"
+                aria-label="Search catalogue"
+                id="catalogue-filter"
                 name="catalogueFilter"
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={tab==="downloads"?"File, type or SHA-256":tab==="epochs"?"Date, orbit or SHA-256":tab==="aux"?"City or frame":"City or track"}
+                placeholder={
+                  tab === "downloads"
+                    ? "File, type or SHA-256"
+                    : tab === "epochs"
+                      ? "Date, orbit or SHA-256"
+                      : tab === "aux"
+                        ? "City or frame"
+                        : "City or track"
+                }
                 className="w-56 rounded-lg border border-ink/[0.1] bg-panel py-2 pl-9 pr-4 font-mono text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
               />
             </div>
 
-            {(
-              <button aria-label="Change catalogue order"
+            {
+              <button
+                aria-label="Change catalogue order"
                 type="button"
                 onClick={() => setSortAsc((v) => !v)}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.1] bg-panel px-3.5 py-2 text-xs text-ink hover:border-accent/50"
               >
                 <ArrowUpDown className="h-3.5 w-3.5 text-accent" />
-                {tab==="epochs"||tab==="gaps"?sortAsc?"Oldest first":"Newest first":sortAsc?"A–Z":"Z–A"}
+                {tab === "epochs" || tab === "gaps"
+                  ? sortAsc
+                    ? "Oldest first"
+                    : "Newest first"
+                  : sortAsc
+                    ? "A–Z"
+                    : "Z–A"}
               </button>
-            )}
+            }
           </div>
         </div>
 
-<p aria-live="polite" className="text-xs text-muted">{count} {tab==="aux"?"matching reference frames":"matching records"}</p>
-{tab==="downloads"&&<>
-<div className="surface p-4 text-xs text-soft">
- <strong>Published {deliverables.generated_utc.slice(0,10)} · Delhi B0</strong>
- <p className="my-2">Compare the received file with its published SHA-256. CSV and YAML line endings may differ between builds. Investigate mismatches before reuse. External rasters have separate release checksums.</p>
- {files.length===0?<Empty>No matching files. <button className="text-accent" onClick={()=>setSearch("")}>Clear search</button></Empty>:<ScrollTable label="Download inventory"><thead><tr><th>File</th><th>Size</th><th>Published SHA-256</th><th>Integrity</th></tr></thead>
- <tbody>{files.map(d=><tr key={d.path}><td><a href={d.path} className="text-accent hover:underline">{d.title}</a><div className="text-muted mt-1">{d.path.split('/').pop()}</div></td>
- <td>{d.size===null?'—':formatBytes(d.size)}</td><td>{d.hash?<CopyChip value={d.hash} display={d.hash.slice(0,12)+'…'}/>:'Unavailable'}</td>
- <td>{d.hash&&d.path.startsWith('/downloads/')?<div className="flex gap-2 items-center"><Button disabled={verification[d.path]==="Checking…"} onClick={()=>check(d.path,d.hash!)}>Check</Button><span role="status" className={verification[d.path]==="Mismatch"?"text-danger":"text-ink"}>{verification[d.path]}</span></div>:d.hash?'GitHub release':'—'}</td></tr>)}</tbody></ScrollTable>}
-</div></>}
+        <p aria-live="polite" className="text-xs text-muted">
+          {count}{" "}
+          {tab === "aux" ? "matching reference frames" : "matching records"}
+        </p>
+        {tab === "downloads" && (
+          <>
+            <div className="surface p-4 text-xs text-soft">
+              <strong>
+                Published {deliverables.generated_utc.slice(0, 10)} · Delhi B0
+              </strong>
+              <p className="my-2">
+                Compare the received file with its published SHA-256. CSV and
+                YAML line endings may differ between builds. Investigate
+                mismatches before reuse. External rasters have separate release
+                checksums.
+              </p>
+              {files.length === 0 ? (
+                <Empty>
+                  No matching files.{" "}
+                  <button className="text-accent" onClick={() => setSearch("")}>
+                    Clear search
+                  </button>
+                </Empty>
+              ) : (
+                <ScrollTable label="Download inventory">
+                  <thead>
+                    <tr>
+                      <th>File</th>
+                      <th>Size</th>
+                      <th>Published SHA-256</th>
+                      <th>Integrity</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {files.map((d) => (
+                      <tr key={d.path}>
+                        <td>
+                          <a
+                            href={d.path}
+                            className="text-accent hover:underline"
+                          >
+                            {d.title}
+                          </a>
+                          <div className="text-muted mt-1">
+                            {d.path.split("/").pop()}
+                          </div>
+                        </td>
+                        <td>{d.size === null ? "—" : formatBytes(d.size)}</td>
+                        <td>
+                          {d.hash ? (
+                            <CopyChip
+                              value={d.hash}
+                              display={d.hash.slice(0, 12) + "…"}
+                            />
+                          ) : (
+                            "Unavailable"
+                          )}
+                        </td>
+                        <td>
+                          {d.hash && d.path.startsWith("/downloads/") ? (
+                            <div className="flex gap-2 items-center">
+                              <Button
+                                disabled={verification[d.path] === "Checking…"}
+                                onClick={() => check(d.path, d.hash!)}
+                              >
+                                Check
+                              </Button>
+                              <span
+                                role="status"
+                                className={
+                                  verification[d.path] === "Mismatch"
+                                    ? "text-danger"
+                                    : "text-ink"
+                                }
+                              >
+                                {verification[d.path]}
+                              </span>
+                            </div>
+                          ) : d.hash ? (
+                            "GitHub release"
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </ScrollTable>
+              )}
+            </div>
+          </>
+        )}
         {/* Tab 0: Public Downloads, Regional Brief PDF, GeoTIFFs, CSVs, Configs & Static API */}
         {tab === "downloads" && !query && (
           <div className="space-y-8 pt-2">
@@ -284,7 +469,10 @@ export function DataCatalogueView({
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-accent">
                   <FileText className="h-3.5 w-3.5" />
-                  Official Regional Briefing · {deliverables.pdf_brief.pages} Pages (A4 PDF)
+                  Official Regional Briefing · {
+                    deliverables.pdf_brief.pages
+                  }{" "}
+                  Pages (A4 PDF)
                 </div>
                 <h2 className="text-base font-bold text-ink sm:text-lg">
                   {deliverables.pdf_brief.title}
@@ -333,21 +521,27 @@ export function DataCatalogueView({
                   Ready-to-Use CSV Tables &amp; Vector Polygons
                 </h3>
                 <span className="text-[11px] text-muted">
-                  Includes CRS, units, noise floor &amp; Validation Grade B headers
+                  Includes CRS, units, noise floor &amp; Validation Grade B
+                  headers
                 </span>
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 {deliverables.csv_exports.map((c) => (
                   <div
                     key={c.id}
-                    className="flex flex-col justify-between gap-4 rounded-[20px] border border-ink/[0.08] bg-panel p-5"
+                    className="flex flex-col justify-between gap-4 rounded-xl border border-ink/[0.08] bg-panel p-5"
                   >
                     <div className="space-y-1.5">
                       <div className="font-mono text-[11px] text-accent">
-                        {c.rows.toLocaleString("en-US")} rows · {formatBytes(c.bytes)}
+                        {c.rows.toLocaleString("en-US")} rows ·{" "}
+                        {formatBytes(c.bytes)}
                       </div>
-                      <div className="text-xs font-semibold text-ink">{c.title}</div>
-                      <p className="text-[11px] leading-relaxed text-muted">{c.description}</p>
+                      <div className="text-xs font-semibold text-ink">
+                        {c.title}
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-muted">
+                        {c.description}
+                      </p>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/[0.06] pt-3">
                       <a
@@ -359,7 +553,10 @@ export function DataCatalogueView({
                         <span>Download CSV</span>
                       </a>
                       {isAdvanced && (
-                        <CopyChip value={c.sha256} display={`${c.sha256.slice(0, 10)}...`} />
+                        <CopyChip
+                          value={c.sha256}
+                          display={`${c.sha256.slice(0, 10)}...`}
+                        />
                       )}
                     </div>
                   </div>
@@ -373,7 +570,10 @@ export function DataCatalogueView({
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
                   <Globe className="h-4 w-4 text-accent" />
                   Original Scientific GeoTIFF Rasters (GitHub Release{" "}
-                  <span className="font-mono text-accent">ph04-b0-delhi-v1</span>)
+                  <span className="font-mono text-accent">
+                    ph04-b0-delhi-v1
+                  </span>
+                  )
                 </h3>
                 <a
                   href="https://github.com/YashMishra9/Dhara--Drishti/releases/tag/ph04-b0-delhi-v1"
@@ -384,7 +584,7 @@ export function DataCatalogueView({
                   Open Release &amp; SHA256SUMS.txt ↗
                 </a>
               </div>
-              <div className="overflow-x-auto rounded-[20px] border border-ink/[0.08] bg-panel">
+              <div className="relative overflow-x-auto rounded-xl border border-ink/[0.08] bg-panel">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-ink/[0.08] text-[11px] font-medium text-muted">
                     <tr>
@@ -392,7 +592,9 @@ export function DataCatalogueView({
                       <th className="px-4 py-3">CRS / NoData</th>
                       <th className="px-4 py-3">Units</th>
                       <th className="px-4 py-3 text-right">File Size</th>
-                      {isAdvanced && <th className="px-4 py-3">SHA-256 Checksum</th>}
+                      {isAdvanced && (
+                        <th className="px-4 py-3">SHA-256 Checksum</th>
+                      )}
                       <th className="px-4 py-3 text-right">Download</th>
                     </tr>
                   </thead>
@@ -400,13 +602,19 @@ export function DataCatalogueView({
                     {delhiB0Raster.release_assets.map((asset) => (
                       <tr key={asset.id} className="hover:bg-ink/[0.025]">
                         <td className="px-4 py-3">
-                          <div className="font-medium text-ink">{asset.label}</div>
-                          <div className="font-mono text-[11px] text-muted">{asset.filename}</div>
+                          <div className="font-medium text-ink">
+                            {asset.label}
+                          </div>
+                          <div className="font-mono text-[11px] text-muted">
+                            {asset.filename}
+                          </div>
                         </td>
                         <td className="px-4 py-3 font-mono text-[11px] text-soft">
                           {asset.crs} · NoData {asset.nodata}
                         </td>
-                        <td className="px-4 py-3 text-[11px] text-soft">{asset.units}</td>
+                        <td className="px-4 py-3 text-[11px] text-soft">
+                          {asset.units}
+                        </td>
                         <td className="px-4 py-3 text-right font-mono tabular-nums text-ink">
                           {formatBytes(asset.size_bytes)}
                         </td>
@@ -435,16 +643,17 @@ export function DataCatalogueView({
                 </table>
               </div>
               <p className="text-[11px] text-muted">
-                GeoTIFF License: Derived from ESA Copernicus Sentinel-1 IW SLC (2021–2022) via ASF
-                DAAC; open CC-BY-4.0 / MIT processing code. Boundaries: geoBoundaries IND ADM2
-                (ODbL-1.0) &amp; DataMeet Delhi Wards (CC-BY-SA-2.5-IN).
+                GeoTIFF License: Derived from ESA Copernicus Sentinel-1 IW SLC
+                (2021–2022) via ASF DAAC; open CC-BY-4.0 / MIT processing code.
+                Boundaries: geoBoundaries IND ADM2 (ODbL-1.0) &amp; DataMeet
+                Delhi Wards (CC-BY-SA-2.5-IN).
               </p>
             </div>
 
             {/* Reproducible Configs & Static Read-Only STAC JSON API (Advanced Mode) */}
             {isAdvanced && (
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <div className="rounded-[20px] border border-ink/[0.08] bg-panel p-5 space-y-3">
+                <div className="rounded-xl border border-ink/[0.08] bg-panel p-5 space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink">
                       <FileCode2 className="h-4 w-4 text-accent" />
@@ -460,10 +669,17 @@ export function DataCatalogueView({
                   </div>
                   <div className="divide-y divide-ink/[0.06] text-xs">
                     {deliverables.configs.map((cfg) => (
-                      <div key={cfg.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <div
+                        key={cfg.id}
+                        className="flex items-center justify-between gap-3 py-2.5"
+                      >
                         <div>
-                          <div className="font-mono font-medium text-ink">{cfg.title}</div>
-                          <div className="text-[11px] text-muted">{cfg.description}</div>
+                          <div className="font-mono font-medium text-ink">
+                            {cfg.title}
+                          </div>
+                          <div className="text-[11px] text-muted">
+                            {cfg.description}
+                          </div>
                         </div>
                         <a
                           href={cfg.path}
@@ -477,20 +693,26 @@ export function DataCatalogueView({
                   </div>
                 </div>
 
-                <div className="rounded-[20px] border border-ink/[0.08] bg-panel p-5 space-y-3">
+                <div className="rounded-xl border border-ink/[0.08] bg-panel p-5 space-y-3">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-ink">
                     Static STAC / JSON Programmatic Endpoints (v1)
                   </h3>
                   <p className="text-[11px] leading-relaxed text-muted">
-                    Read-only edge-cached JSON endpoints exposing extent, checksums, and gate
-                    records without requiring an active processing database.
+                    Read-only edge-cached JSON endpoints exposing extent,
+                    checksums, and gate records without requiring an active
+                    processing database.
                   </p>
                   <div className="divide-y divide-ink/[0.06] text-xs">
                     {deliverables.static_api_endpoints.map((ep) => (
-                      <div key={ep.path} className="flex items-center justify-between gap-3 py-2.5">
+                      <div
+                        key={ep.path}
+                        className="flex items-center justify-between gap-3 py-2.5"
+                      >
                         <div>
                           <div className="font-medium text-ink">{ep.title}</div>
-                          <div className="font-mono text-[11px] text-accent">{ep.path}</div>
+                          <div className="font-mono text-[11px] text-accent">
+                            {ep.path}
+                          </div>
                         </div>
                         <a
                           href={ep.path}
@@ -518,17 +740,24 @@ export function DataCatalogueView({
                   <th className="py-3 pr-4">Observation Date</th>
                   {isAdvanced && <th className="py-3 pr-4">Orbit #</th>}
                   <th className="py-3 pr-4">
-                    {isAdvanced ? "Radar Strips (IW2 Bursts)" : "Satellite Pass Window"}
+                    {isAdvanced
+                      ? "Radar Strips (IW2 Bursts)"
+                      : "Satellite Pass Window"}
                   </th>
                   <th className="py-3 pr-4">Status</th>
                   <th className="py-3 pr-4 text-right">Download Size</th>
-                  {isAdvanced && <th className="py-3">Orbit File Checksum (SHA-256)</th>}
+                  {isAdvanced && (
+                    <th className="py-3">Orbit File Checksum (SHA-256)</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink/[0.05]">
                 {filteredEpochs.length === 0 ? (
                   <tr>
-                    <td colSpan={isAdvanced ? 6 : 4} className="py-6 text-center text-xs text-muted">
+                    <td
+                      colSpan={isAdvanced ? 6 : 4}
+                      className="py-6 text-center text-xs text-muted"
+                    >
                       No observation dates match &ldquo;{search}&rdquo;.
                     </td>
                   </tr>
@@ -556,7 +785,9 @@ export function DataCatalogueView({
                         )}
                       </td>
                       <td className="py-3 pr-4 text-[11px] text-accent">
-                        {isAdvanced ? "Downloaded · Aligned · Paired" : "Verified & Included"}
+                        {isAdvanced
+                          ? "Downloaded · Aligned · Paired"
+                          : "Verified & Included"}
                       </td>
                       <td className="whitespace-nowrap py-3 pr-4 text-right font-mono tabular-nums text-ink">
                         {formatBytes(ep.asf_catalog_bytes)}
@@ -595,7 +826,10 @@ export function DataCatalogueView({
               <tbody className="divide-y divide-ink/[0.05]">
                 {filteredInventories.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-6 text-center text-xs text-muted">
+                    <td
+                      colSpan={7}
+                      className="py-6 text-center text-xs text-muted"
+                    >
                       No city coverage records match your filter.
                     </td>
                   </tr>
@@ -605,8 +839,12 @@ export function DataCatalogueView({
                       key={`${row.city}-${row.provider}-${row.direction}-${row.track}`}
                       className="hover:bg-ink/[0.025]"
                     >
-                      <td className="py-3 pr-4 font-medium text-ink">{row.city}</td>
-                      <td className="py-3 pr-4 font-mono text-ink">{row.provider}</td>
+                      <td className="py-3 pr-4 font-medium text-ink">
+                        {row.city}
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-ink">
+                        {row.provider}
+                      </td>
                       <td className="py-3 pr-4 text-soft">{row.direction}</td>
                       <td className="py-3 pr-4 text-right font-mono tabular-nums text-ink">
                         {row.track}
@@ -645,7 +883,10 @@ export function DataCatalogueView({
               <tbody className="divide-y divide-ink/[0.05]">
                 {filteredGaps.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-6 text-center text-xs text-muted">
+                    <td
+                      colSpan={6}
+                      className="py-6 text-center text-xs text-muted"
+                    >
                       No pass-gap records match your filter.
                     </td>
                   </tr>
@@ -656,12 +897,18 @@ export function DataCatalogueView({
                       className="hover:bg-ink/[0.025]"
                     >
                       <td className="py-3 pr-4 text-ink">{g.city}</td>
-                      <td className="py-3 pr-4 font-mono text-ink">{g.provider}</td>
+                      <td className="py-3 pr-4 font-mono text-ink">
+                        {g.provider}
+                      </td>
                       <td className="py-3 pr-4 font-mono text-ink">
                         {g.track} {g.direction}
                       </td>
-                      <td className="py-3 pr-4 font-mono text-ink">{g.earlier}</td>
-                      <td className="py-3 pr-4 font-mono text-ink">{g.later}</td>
+                      <td className="py-3 pr-4 font-mono text-ink">
+                        {g.earlier}
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-ink">
+                        {g.later}
+                      </td>
                       <td className="py-3 text-right font-mono tabular-nums text-accent">
                         {g.days} d
                       </td>
@@ -674,7 +921,9 @@ export function DataCatalogueView({
         )}
 
         {/* Tab 4 */}
-        {tab === "aux" && frames.length===0 && <Empty>No matching frames.</Empty>}
+        {tab === "aux" && frames.length === 0 && (
+          <Empty>No matching frames.</Empty>
+        )}
         {tab === "aux" && (
           <div className="space-y-8 pt-2">
             <div className="grid grid-cols-1 gap-8 rounded-xl border border-ink/[0.08] bg-panel p-6 md:grid-cols-2">
@@ -683,10 +932,22 @@ export function DataCatalogueView({
                   Supporting Reference Files (Delhi NCR Pilot)
                 </h3>
                 <dl className="mt-3 divide-y divide-ink/[0.06] text-xs">
-                  <AuxRow label="Elevation Model (DEM)" value="Copernicus GLO-30 (3996×2232 px · 35.68 MB)" />
-                  <AuxRow label="Sensor Calibration" value="S1A_AUX_CAL (626 KB official radar tone file)" />
-                  <AuxRow label="Satellite Flight Paths" value="61 Precise Orbit .EOF files (269.00 MB · verified)" />
-                  <AuxRow label="Map Grid & Units" value={`EPSG:${ph04.crsEpsg} (UTM Zone 43N) · ${ph04.units}`} />
+                  <AuxRow
+                    label="Elevation Model (DEM)"
+                    value="Copernicus GLO-30 (3996×2232 px · 35.68 MB)"
+                  />
+                  <AuxRow
+                    label="Sensor Calibration"
+                    value="S1A_AUX_CAL (626 KB official radar tone file)"
+                  />
+                  <AuxRow
+                    label="Satellite Flight Paths"
+                    value="61 Precise Orbit .EOF files (269.00 MB · verified)"
+                  />
+                  <AuxRow
+                    label="Map Grid & Units"
+                    value={`EPSG:${ph04.crsEpsg} (UTM Zone 43N) · ${ph04.units}`}
+                  />
                 </dl>
               </div>
               <div>
@@ -694,10 +955,22 @@ export function DataCatalogueView({
                   Scientific File Types Explained
                 </h3>
                 <dl className="mt-3 divide-y divide-ink/[0.06] text-xs">
-                  <AuxRow label="Aligned Radar Images" value="ENVI binary grids (25,389×2,847 · 552 MiB/date)" />
-                  <AuxRow label="Interferograms" value="GeoTIFF complex maps (949×2,821 @ 9×3 averaging)" />
-                  <AuxRow label="Unwrapped Phase Maps" value="Float rasters + XML headers (10.71 MB/pair)" />
-                  <AuxRow label="Final Movement Maps" value="GeoTIFF + HDF5 velocity grids (from MintPy)" />
+                  <AuxRow
+                    label="Aligned Radar Images"
+                    value="ENVI binary grids (25,389×2,847 · 552 MiB/date)"
+                  />
+                  <AuxRow
+                    label="Interferograms"
+                    value="GeoTIFF complex maps (949×2,821 @ 9×3 averaging)"
+                  />
+                  <AuxRow
+                    label="Unwrapped Phase Maps"
+                    value="Float rasters + XML headers (10.71 MB/pair)"
+                  />
+                  <AuxRow
+                    label="Final Movement Maps"
+                    value="GeoTIFF + HDF5 velocity grids (from MintPy)"
+                  />
                 </dl>
               </div>
             </div>
@@ -717,8 +990,12 @@ export function DataCatalogueView({
                 <tbody className="divide-y divide-ink/[0.05]">
                   {frames.map((f) => (
                     <tr key={f.frame} className="hover:bg-ink/[0.025]">
-                      <td className="py-3 pr-4 font-medium text-ink">{f.city}</td>
-                      <td className="py-3 pr-4 font-mono text-accent">{f.frame}</td>
+                      <td className="py-3 pr-4 font-medium text-ink">
+                        {f.city}
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-accent">
+                        {f.frame}
+                      </td>
                       <td className="py-3 pr-4 text-ink">
                         {f.full_aoi ? "Complete" : "Partial"}
                       </td>
@@ -728,7 +1005,9 @@ export function DataCatalogueView({
                       <td className="py-3 pr-4 text-right font-mono tabular-nums text-soft">
                         {f.portal_max_network_years} yr
                       </td>
-                      <td className="py-3 text-muted">External comparison archive (B2)</td>
+                      <td className="py-3 text-muted">
+                        External comparison archive (B2)
+                      </td>
                     </tr>
                   ))}
                 </tbody>

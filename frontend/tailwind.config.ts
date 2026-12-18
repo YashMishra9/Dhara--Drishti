@@ -9,14 +9,28 @@ const config: Config = {
   theme: {
     extend: {
       colors: Object.fromEntries(
-        ["canvas","panel","raised","ink","soft","muted","accent","danger","amber","ocean"].map(
-          name=>[name, 'rgb(var(--'+name+'-rgb) / <alpha-value>)']
-        )
+        [
+          "canvas",
+          "panel",
+          "raised",
+          "ink",
+          "soft",
+          "muted",
+          "accent",
+          "danger",
+          "amber",
+          "ocean",
+        ].map((name) => [name, "rgb(var(--" + name + "-rgb) / <alpha-value>)"]),
       ),
       fontFamily: {
         display: ["var(--font-display)", "system-ui", "sans-serif"],
         sans: ["var(--font-inter)", "system-ui", "-apple-system", "sans-serif"],
-        mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
+        mono: [
+          "var(--font-mono)",
+          "ui-monospace",
+          "SFMono-Regular",
+          "monospace",
+        ],
       },
     },
   },

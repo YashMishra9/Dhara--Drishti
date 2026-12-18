@@ -24,7 +24,7 @@ import { SectionHeader } from "@/components/ui/badge";
 
 const TOOLTIP_STYLE = {
   backgroundColor: "var(--panel)",
-  borderColor: "rgba(255,255,255,0.12)",
+  borderColor: "var(--edge)",
   borderRadius: "10px",
   fontSize: "12px",
   color: "var(--ink)",
@@ -63,26 +63,30 @@ export function ExperimentCharts({
     .map((m) => ({
       stage: shortenStageName(m.stageName),
       wallMin: Number((m.wallSec / 60).toFixed(1)),
-      cpuMin: m.cpuSec===null?null:Number((m.cpuSec / 60).toFixed(1)),
+      cpuMin: m.cpuSec === null ? null : Number((m.cpuSec / 60).toFixed(1)),
       rssGb: Number(m.peakRssGb.toFixed(2)),
     }));
 
   const gridSizes = ["256x256", "512x512", "1024x1024"];
   const scalingSeries = gridSizes.map((g) => {
     const rows = syntheticScaling.filter((s) => s.gridSize === g);
-    const getVal = (b: string) => rows.find((r) => r.backend === b)?.wallSec ?? 0;
+    const getVal = (b: string) =>
+      rows.find((r) => r.backend === b)?.wallSec ?? null;
     return {
       grid: g,
-      snaphu_py: Number(getVal("snaphu_py").toFixed(3)),
-      tophu_snaphu: Number(getVal("tophu_snaphu").toFixed(3)),
-      tophu_icu: Number(getVal("tophu_icu").toFixed(3)),
+      snaphu_py: getVal("snaphu_py"),
+      tophu_snaphu: getVal("tophu_snaphu"),
+      tophu_icu: getVal("tophu_icu"),
     };
   });
 
   const tradeoffPoints = realPair.map((r) => ({
     name: r.label,
     unwrapSec: Number(r.unwrapSecReal.toFixed(2)),
-    utmCorrelation: Number((r.pearsonRUtmVsSnaphu ?? 1.0).toFixed(4)),
+    utmCorrelation:
+      r.pearsonRUtmVsSnaphu === null
+        ? null
+        : Number(r.pearsonRUtmVsSnaphu.toFixed(4)),
     rssMb: Number(r.peakRssMbReal.toFixed(0)),
   }));
 
@@ -93,16 +97,19 @@ export function ExperimentCharts({
           <SectionHeader
             eyebrow="Baseline Step Timings (Ubuntu Laptop CPU)"
             title="How Long Each Baseline Step Took (min)"
-            subtitle="The full run took 7.69 hours. Multiple cores can accumulate more CPU time than elapsed time. Missing CPU bars indicate unavailable samples."
+            subtitle="Stages of at least 10 seconds are shown. The full run took 7.69 hours. Multiple cores can accumulate more CPU time than elapsed time. Missing CPU bars indicate unavailable samples."
           />
           <div className="mt-5 h-[300px] w-full">
             <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={stageBars} margin={{ top: 8, right: 14, left: 16, bottom: 56 }}>
+              <BarChart
+                data={stageBars}
+                margin={{ top: 8, right: 14, left: 16, bottom: 56 }}
+              >
                 <CartesianGrid stroke="var(--edge)" vertical={false} />
                 <XAxis
                   dataKey="stage"
                   tick={{ fill: "var(--muted)", fontSize: 10 }}
-                  axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
+                  axisLine={{ stroke: "var(--edge)" }}
                   tickLine={false}
                   interval={0}
                   angle={-32}
@@ -119,7 +126,11 @@ export function ExperimentCharts({
                 <Legend
                   verticalAlign="top"
                   align="right"
-                  wrapperStyle={{ fontSize: 11, color: "var(--soft)", paddingBottom: "8px" }}
+                  wrapperStyle={{
+                    fontSize: 11,
+                    color: "var(--soft)",
+                    paddingBottom: "8px",
+                  }}
                 />
                 <Bar
                   dataKey="wallMin"
@@ -148,12 +159,15 @@ export function ExperimentCharts({
           />
           <div className="mt-5 h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={scalingSeries} margin={{ top: 8, right: 20, left: 4, bottom: 16 }}>
+              <LineChart
+                data={scalingSeries}
+                margin={{ top: 8, right: 20, left: 4, bottom: 16 }}
+              >
                 <CartesianGrid stroke="var(--edge)" vertical={false} />
                 <XAxis
                   dataKey="grid"
                   tick={{ fill: "var(--muted)", fontSize: 11 }}
-                  axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
+                  axisLine={{ stroke: "var(--edge)" }}
                   tickLine={false}
                 />
                 <YAxis
@@ -166,7 +180,11 @@ export function ExperimentCharts({
                 <Legend
                   verticalAlign="top"
                   align="right"
-                  wrapperStyle={{ fontSize: 11, color: "var(--soft)", paddingBottom: "8px" }}
+                  wrapperStyle={{
+                    fontSize: 11,
+                    color: "var(--soft)",
+                    paddingBottom: "8px",
+                  }}
                 />
                 <Line
                   type="monotone"
@@ -208,45 +226,71 @@ export function ExperimentCharts({
           subtitle="Left: 1-pair speed vs match. Right: All 8 full-stack gate sweeps (D3-001..007 & D3-009 tophu_icu) failed the DEC-12 F1 >= 0.85 or 85% coverage rule; D3-008 hit 0% mask overlap."
         />
         <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="h-64 w-full lg:col-span-6">
-          <ResponsiveContainer width="100%" height="100%">
-            <ScatterChart margin={{ top: 12, right: 24, left: 8, bottom: 16 }}>
-              <CartesianGrid stroke="var(--edge)" />
-              <XAxis
-                type="number"
-                dataKey="unwrapSec"
-                name="Time Taken"
-                unit=" s"
-                tick={{ fill: "var(--muted)", fontSize: 11 }}
-                axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
-                domain={[0, 100]}
-              />
-              <YAxis
-                width={52}
-                type="number"
-                dataKey="utmCorrelation"
-                name="Map Match Score (r)"
-                tick={{ fill: "var(--muted)", fontSize: 11 }}
-                axisLine={false}
-                domain={[0.995, 1.0005]}
-              />
-              <ZAxis type="number" dataKey="rssMb" range={[150, 360]} name="Peak Memory (MB)" />
-              <Tooltip
-                cursor={{ strokeDasharray: "3 3", stroke: "rgba(255,255,255,0.2)" }}
-                contentStyle={TOOLTIP_STYLE}
-              />
-              <Scatter
-                name="2-Date Unwrappers (2021-01-03 vs 2021-01-15)"
-                data={tradeoffPoints}
-                fill="var(--accent)"
-                isAnimationActive={false}
-              />
-            </ScatterChart>
-          </ResponsiveContainer>
+          <div
+            className="h-64 w-full lg:col-span-6"
+            role="img"
+            aria-label={tradeoffPoints
+              .map(
+                (p) =>
+                  p.name +
+                  ": " +
+                  p.unwrapSec +
+                  " seconds, agreement r=" +
+                  p.utmCorrelation +
+                  ", peak memory " +
+                  p.rssMb +
+                  " MB",
+              )
+              .join(". ")}
+          >
+            <div className="h-full" aria-hidden="true">
+              <ResponsiveContainer width="100%" height="100%">
+                <ScatterChart
+                  margin={{ top: 12, right: 24, left: 8, bottom: 16 }}
+                >
+                  <CartesianGrid stroke="var(--edge)" />
+                  <XAxis
+                    type="number"
+                    dataKey="unwrapSec"
+                    name="Time Taken"
+                    unit=" s"
+                    tick={{ fill: "var(--muted)", fontSize: 11 }}
+                    axisLine={{ stroke: "var(--edge)" }}
+                    domain={[0, 100]}
+                  />
+                  <YAxis
+                    width={52}
+                    type="number"
+                    dataKey="utmCorrelation"
+                    name="Map Match Score (r)"
+                    tick={{ fill: "var(--muted)", fontSize: 11 }}
+                    axisLine={false}
+                    domain={[0.995, 1.0005]}
+                  />
+                  <ZAxis
+                    type="number"
+                    dataKey="rssMb"
+                    range={[150, 360]}
+                    name="Peak Memory (MB)"
+                  />
+                  <Tooltip
+                    cursor={{ strokeDasharray: "3 3", stroke: "var(--edge)" }}
+                    contentStyle={TOOLTIP_STYLE}
+                  />
+                  <Scatter
+                    name="2-Date Unwrappers (2021-01-03 vs 2021-01-15)"
+                    data={tradeoffPoints}
+                    fill="var(--accent)"
+                    isAnimationActive={false}
+                  />
+                </ScatterChart>
+              </ResponsiveContainer>
+            </div>
           </div>
           <div className="overflow-hidden rounded-xl border border-ink/[0.08] bg-white p-2 lg:col-span-6">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img loading="lazy"
+            <img
+              loading="lazy"
               src="/previews/cost_quality_pareto.png"
               alt="Speed versus map quality comparison across Delhi NCR shortcut tests"
               className="h-full w-full object-contain"
@@ -263,7 +307,8 @@ export function ExperimentCharts({
         />
         <div className="mt-5 overflow-hidden rounded-xl border border-ink/[0.08] bg-white p-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img loading="lazy"
+          <img
+            loading="lazy"
             src="/previews/scaling_curve.png"
             alt="PH-07 Delhi NCR B0 empirical runtime and peak RSS scaling across N=15, 30, 45, 61 epochs"
             className="mx-auto max-h-[380px] w-full object-contain"

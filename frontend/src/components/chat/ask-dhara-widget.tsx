@@ -1,7 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import {Button,Dialog} from "@/components/ui/controls";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
+import { Button, Dialog } from "@/components/ui/controls";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -49,7 +55,7 @@ function renderFormattedText(text: string) {
                     </code>
                   ) : (
                     <span key={subIdx}>{sub}</span>
-                  )
+                  ),
                 )}
               </strong>
             );
@@ -131,7 +137,7 @@ function MessageBubble({
           "max-w-[94%] rounded-xl rounded-bl-sm border px-3.5 py-2.5",
           isError
             ? "border-danger/35 bg-danger/10 text-danger"
-            : "border-ink/[0.08] bg-panel text-ink"
+            : "border-ink/[0.08] bg-panel text-ink",
         )}
       >
         {isError && (
@@ -196,7 +202,7 @@ function MessageBubble({
                     >
                       {cit.title}
                     </span>
-                  )
+                  ),
                 )}
               </div>
             )}
@@ -219,7 +225,7 @@ export function AskDharaWidget() {
     clearMessages,
   } = useChatContext();
 
-  const [confirmClear,setConfirmClear]=useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [draft, setDraft] = useState("");
   const [showTopics, setShowTopics] = useState(false);
   const bodyRef = useRef<HTMLDivElement | null>(null);
@@ -240,7 +246,11 @@ export function AskDharaWidget() {
     if (container) {
       if (messages.length === 0 && !isLoading) {
         container.scrollTo({ top: 0, behavior: "smooth" });
-      } else if (!isLoading && messages.length > 0 && messages[messages.length - 1]?.role === "assistant") {
+      } else if (
+        !isLoading &&
+        messages.length > 0 &&
+        messages[messages.length - 1]?.role === "assistant"
+      ) {
         // Frame the top of the latest assistant reply cleanly so opening lines never clip above the fold.
         const targetEl = lastMsgElRef.current;
         if (targetEl) {
@@ -292,15 +302,36 @@ export function AskDharaWidget() {
 
   const activeContextLabel = pageContext.selectedArea
     ? `${pageContext.pageTitle} · ${pageContext.selectedArea.name}`
-    : pageContext.activeCityName && ["/deformation","/dashboard"].includes(pageContext.pathname)
-    ? `${pageContext.pageTitle} · ${pageContext.activeCityName}`
-    : pageContext.activePair
-    ? `${pageContext.pageTitle} · Pair ${pageContext.activePair.pairId}`
-    : `${pageContext.pageTitle} · ${pageContext.mode === "advanced" ? "Advanced" : "Basic"} view`;
+    : pageContext.activeCityName &&
+        ["/deformation", "/dashboard"].includes(pageContext.pathname)
+      ? `${pageContext.pageTitle} · ${pageContext.activeCityName}`
+      : pageContext.activePair
+        ? `${pageContext.pageTitle} · Pair ${pageContext.activePair.pairId}`
+        : `${pageContext.pageTitle} · ${pageContext.mode === "advanced" ? "Advanced" : "Basic"} view`;
 
   return (
     <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col items-end sm:bottom-5 sm:right-5">
-      {confirmClear && <Dialog title="Clear conversation?" close={()=>setConfirmClear(false)} className="pointer-events-auto"><p>This removes the messages in this conversation.</p><div className="flex gap-2 mt-6"><Button onClick={()=>setConfirmClear(false)}>Cancel</Button><Button className="text-danger" onClick={()=>{clearMessages();setConfirmClear(false)}}>Clear messages</Button></div></Dialog>}
+      {confirmClear && (
+        <Dialog
+          title="Clear conversation?"
+          close={() => setConfirmClear(false)}
+          className="pointer-events-auto"
+        >
+          <p>This removes the messages in this conversation.</p>
+          <div className="flex gap-2 mt-6">
+            <Button onClick={() => setConfirmClear(false)}>Cancel</Button>
+            <Button
+              className="text-danger"
+              onClick={() => {
+                clearMessages();
+                setConfirmClear(false);
+              }}
+            >
+              Clear messages
+            </Button>
+          </div>
+        </Dialog>
+      )}
       {isOpen ? (
         <section
           role="dialog"
@@ -342,7 +373,7 @@ export function AskDharaWidget() {
                       "flex h-7 w-7 items-center justify-center rounded-lg transition-colors",
                       showTopics
                         ? "bg-accent/15 text-accent"
-                        : "text-muted hover:bg-ink/[0.06] hover:text-ink"
+                        : "text-muted hover:bg-ink/[0.06] hover:text-ink",
                     )}
                   >
                     <ListChecks className="h-3.5 w-3.5" />
@@ -382,17 +413,23 @@ export function AskDharaWidget() {
 
           {/* Conversation History + Compact Starter Questions */}
           <div
-            ref={bodyRef} role="log" aria-live="polite" aria-label="Conversation"
+            ref={bodyRef}
+            role="log"
+            aria-live="polite"
+            aria-label="Conversation"
             className="relative flex-1 space-y-2.5 overflow-y-auto px-3.5 py-3"
           >
             {messages.length === 0 ? (
               <>
-                <div className="rounded-xl border border-ink/[0.08] bg-panel px-3 py-2.5 text-[11.5px] leading-relaxed text-[#cfd1c9]">
+                <div className="rounded-xl border border-ink/[0.08] bg-panel px-3 py-2.5 text-[11.5px] leading-relaxed text-soft">
                   <p className="font-medium text-ink">
-                    Ask me about Dhara-Drishti maps, measurements, experiments, or downloads.
+                    Ask me about Dhara-Drishti maps, measurements, experiments,
+                    or downloads.
                   </p>
                   <p className="mt-1 text-[11px] text-muted">
-                    Answers come directly from verified project data and clearly distinguish Line-of-Sight radar motion from vertical subsidence.
+                    Answers come directly from verified project data and clearly
+                    distinguish Line-of-Sight radar motion from vertical
+                    subsidence.
                   </p>
                 </div>
 
@@ -400,12 +437,16 @@ export function AskDharaWidget() {
                   <button
                     type="button"
                     disabled={isLoading}
-                    onClick={() => void handleQuickPrompt("Explain this selected area")}
+                    onClick={() =>
+                      void handleQuickPrompt("Explain this selected area")
+                    }
                     className="flex w-full items-center justify-between gap-2 rounded-xl border border-accent/35 bg-accent/10 px-3 py-2 text-left text-[11.5px] font-medium text-accent transition-colors hover:bg-accent/15"
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       <MapPin className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">Explain selected: {pageContext.selectedArea.name}</span>
+                      <span className="truncate">
+                        Explain selected: {pageContext.selectedArea.name}
+                      </span>
                     </span>
                     <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
                   </button>
@@ -422,7 +463,7 @@ export function AskDharaWidget() {
                         type="button"
                         disabled={isLoading}
                         onClick={() => void handleQuickPrompt(q)}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-ink/[0.09] bg-panel px-3 py-2 text-left text-[11.5px] text-ink transition-colors hover:border-accent/50 hover:bg-[#21221e] hover:text-ink disabled:opacity-50"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-ink/[0.09] bg-panel px-3 py-2 text-left text-[11.5px] text-ink transition-colors hover:border-accent/50 hover:bg-raised hover:text-ink disabled:opacity-50"
                       >
                         <span className="truncate">{q}</span>
                         <ArrowUpRight className="h-3 w-3 shrink-0 text-muted" />
@@ -444,7 +485,10 @@ export function AskDharaWidget() {
                       : undefined
                   }
                   onNavigateSource={() => {
-                    if (typeof window !== "undefined" && window.innerWidth < 640) {
+                    if (
+                      typeof window !== "undefined" &&
+                      window.innerWidth < 640
+                    ) {
                       setOpen(false);
                     }
                   }}
@@ -476,7 +520,10 @@ export function AskDharaWidget() {
 
             {/* Typing / Loading State */}
             {isLoading && (
-              <div className="flex justify-start" data-testid="ask-dhara-loading">
+              <div
+                className="flex justify-start"
+                data-testid="ask-dhara-loading"
+              >
                 <div className="inline-flex items-center gap-2 rounded-xl rounded-bl-sm border border-ink/[0.08] bg-panel px-3.5 py-2.5 text-xs text-soft">
                   <span className="flex gap-1">
                     <span className="h-1.5 w-1.5 animate-bounce rounded-lg bg-accent [animation-delay:-0.25s]" />
@@ -499,7 +546,9 @@ export function AskDharaWidget() {
                 <button
                   type="button"
                   disabled={isLoading}
-                  onClick={() => void handleQuickPrompt("Explain this selected area")}
+                  onClick={() =>
+                    void handleQuickPrompt("Explain this selected area")
+                  }
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-accent/35 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent transition-colors hover:bg-accent/20"
                 >
                   <MapPin className="h-3 w-3" />
@@ -528,7 +577,7 @@ export function AskDharaWidget() {
                 disabled={isLoading || draft.trim().length === 0}
                 aria-label="Send question"
                 data-testid="ask-dhara-send"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-canvas transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-ink/[0.08] disabled:text-[#6f7169]"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-canvas transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-ink/[0.08] disabled:text-muted"
               >
                 <Send className="h-3.5 w-3.5" />
               </button>

@@ -32,7 +32,7 @@ export function StatusIndicator({
       className={cn(
         "inline-flex items-center gap-2 text-xs font-medium",
         STATUS_TEXT[status],
-        className
+        className,
       )}
     >
       <span className={cn("h-1.5 w-1.5 rounded-full", STATUS_DOT[status])} />
@@ -52,7 +52,7 @@ export function Eyebrow({
     <div
       className={cn(
         "text-[11px] font-semibold uppercase tracking-[0.18em] text-accent",
-        className
+        className,
       )}
     >
       {children}
@@ -77,7 +77,7 @@ export function SectionHeader({
     <div
       className={cn(
         "flex flex-wrap items-end justify-between gap-4 border-b border-ink/[0.08] pb-4",
-        className
+        className,
       )}
     >
       <div className="min-w-0">
@@ -85,7 +85,9 @@ export function SectionHeader({
         <h2 className="font-display text-lg font-bold uppercase tracking-tight text-ink sm:text-xl">
           {title}
         </h2>
-        {subtitle && <p className="mt-1.5 max-w-2xl text-sm text-muted">{subtitle}</p>}
+        {subtitle && (
+          <p className="mt-1.5 max-w-2xl text-sm text-muted">{subtitle}</p>
+        )}
       </div>
       {action && <div className="flex items-center gap-2">{action}</div>}
     </div>
@@ -106,9 +108,9 @@ export function SubtleNote({
       className={cn(
         "rounded-xl border px-4 py-3 text-xs leading-relaxed",
         tone === "warning"
-          ? "border-accent/25 bg-[#292312]/70 text-amber"
+          ? "border-accent/25 bg-raised/70 text-amber"
           : "border-ink/[0.08] bg-panel text-soft",
-        className
+        className,
       )}
     >
       {children}

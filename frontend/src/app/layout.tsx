@@ -17,7 +17,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-    <head><script dangerouslySetInnerHTML={{__html: "try{document.documentElement.dataset.theme=localStorage.getItem('dhara-theme')==='light'?'light':'dark'}catch{}"}} /></head>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{document.documentElement.dataset.theme=localStorage.getItem('dhara-theme')==='light'?'light':'dark'}catch{}",
+          }}
+        />
+      </head>
       <body className="min-h-screen bg-canvas text-ink antialiased">
         <AppShell>{children}</AppShell>
       </body>
