@@ -93,12 +93,12 @@ export function ExperimentCharts({
           <SectionHeader
             eyebrow="Baseline Step Timings (Ubuntu Laptop CPU)"
             title="How Long Each Baseline Step Took (min)"
-            subtitle="All 18 steps finished in 7.69 h clock time. CPU work exceeds clock time when multiple worker cores run together; Phase Unwrapping was 47.58% of the wait."
+            subtitle="The full run took 7.69 hours. Multiple cores can accumulate more CPU time than elapsed time. Missing CPU bars indicate unavailable samples."
           />
           <div className="mt-5 h-[300px] w-full">
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={stageBars} margin={{ top: 8, right: 14, left: 16, bottom: 56 }}>
-                <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+                <CartesianGrid stroke="var(--edge)" vertical={false} />
                 <XAxis
                   dataKey="stage"
                   tick={{ fill: "var(--muted)", fontSize: 10 }}
@@ -149,7 +149,7 @@ export function ExperimentCharts({
           <div className="mt-5 h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={scalingSeries} margin={{ top: 8, right: 20, left: 4, bottom: 16 }}>
-                <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+                <CartesianGrid stroke="var(--edge)" vertical={false} />
                 <XAxis
                   dataKey="grid"
                   tick={{ fill: "var(--muted)", fontSize: 11 }}
@@ -211,7 +211,7 @@ export function ExperimentCharts({
           <div className="h-64 w-full lg:col-span-6">
           <ResponsiveContainer width="100%" height="100%">
             <ScatterChart margin={{ top: 12, right: 24, left: 8, bottom: 16 }}>
-              <CartesianGrid stroke="rgba(255,255,255,0.06)" />
+              <CartesianGrid stroke="var(--edge)" />
               <XAxis
                 type="number"
                 dataKey="unwrapSec"
@@ -244,9 +244,9 @@ export function ExperimentCharts({
             </ScatterChart>
           </ResponsiveContainer>
           </div>
-          <div className="overflow-hidden rounded-xl border border-ink/[0.08] bg-ink p-2 lg:col-span-6">
+          <div className="overflow-hidden rounded-xl border border-ink/[0.08] bg-white p-2 lg:col-span-6">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <img loading="lazy"
               src="/previews/cost_quality_pareto.png"
               alt="Speed versus map quality comparison across Delhi NCR shortcut tests"
               className="h-full w-full object-contain"
@@ -261,11 +261,11 @@ export function ExperimentCharts({
           title="How Processing Time &amp; Memory Grow With More Dates (N = 15, 30, 45, 61)"
           subtitle="Measured post-coregistration scaling across B0 subsets: T ~ N^0.7654 and T ~ E^0.6965 (50, 110, 169, 230 pairs), while peak RAM holds near 4.6–5.4 GB."
         />
-        <div className="mt-5 overflow-hidden rounded-xl border border-ink/[0.08] bg-ink p-2">
+        <div className="mt-5 overflow-hidden rounded-xl border border-ink/[0.08] bg-white p-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <img loading="lazy"
             src="/previews/scaling_curve.png"
-            alt="PH-07 Delhi NCR B0 empirical runtime and peak RSS scaling across N=15, 30, 61 epochs"
+            alt="PH-07 Delhi NCR B0 empirical runtime and peak RSS scaling across N=15, 30, 45, 61 epochs"
             className="mx-auto max-h-[380px] w-full object-contain"
           />
         </div>
