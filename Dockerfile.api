@@ -1,3 +1,11 @@
+FROM node:22-slim AS tiles
+WORKDIR /frontend
+COPY frontend/package*.json ./
+RUN npm ci --omit=dev --ignore-scripts
+COPY frontend/scripts/prepare-native.mjs scripts/
+COPY frontend/src/data/verified src/data/verified
+RUN node scripts/prepare-native.mjs
+
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -15,12 +23,13 @@ COPY scripts/run_pipeline.py ./scripts/run_pipeline.py
 COPY configs ./configs
 COPY docs/evidence ./docs/evidence
 COPY frontend/src/data/verified ./frontend/src/data/verified
+COPY --from=tiles /frontend/public/native-b0 ./frontend/public/native-b0
 COPY frontend/public/data ./frontend/public/data
 COPY frontend/public/api ./frontend/public/api
 COPY frontend/public/downloads ./frontend/public/downloads
 
 RUN pip install --no-cache-dir -r requirements-cpu.lock \
-    && pip install --no-cache-dir --no-deps -e ".[api]" \
+    && pip install --no-cache-dir -e ".[api,db]" \
     && chown -R dhara:dhara /app
 
 USER dhara

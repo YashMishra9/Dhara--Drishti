@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import statistics
@@ -94,7 +95,12 @@ class DharaDataService:
         self._native_index: dict[str, Any] | None = None
         native_idx_path = self.native_dir / "index.json"
         if native_idx_path.is_file():
-            self._native_index = self._load_json(native_idx_path)
+            raw = native_idx_path.read_bytes()
+            if hashlib.sha256(raw).hexdigest() != (
+                "c189d6cb6c2c4a0d48248376c1915c99c448b2a6ed3274002b4364539691b28c"
+            ):
+                raise ApiDataError("Native index checksum mismatch. Run prepare-native.mjs.")
+            self._native_index = json.loads(raw)
 
         self._tile_cache: dict[str, dict[int, tuple[float, float, float]]] = {}
 
@@ -112,10 +118,9 @@ class DharaDataService:
             self._tile_cache[key] = {}
             return {}
         tile_path = self.native_dir / f"{digest}.bin"
-        if not tile_path.is_file():
-            self._tile_cache[key] = {}
-            return {}
         raw = tile_path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != digest or len(raw) % 16:
+            raise OSError("Native tile integrity failure")
         pixels: dict[int, tuple[float, float, float]] = {}
         for local_idx, vel, unc, coh in struct.iter_unpack("<Ifff", raw):
             pixels[local_idx] = (vel, unc, coh)

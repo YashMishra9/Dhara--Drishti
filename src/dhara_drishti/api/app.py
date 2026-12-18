@@ -124,6 +124,8 @@ def create_app(
     def _raise_http(exc: Exception) -> None:
         if isinstance(exc, JobUnauthorizedError):
             raise HTTPException(status_code=403, detail={"code": "FORBIDDEN", "error": str(exc)})
+        if isinstance(exc, OSError):
+            raise HTTPException(503, detail={"code": "UNAVAILABLE", "error": "Data unavailable."})
         if isinstance(exc, (ApiNotFoundError, JobNotFoundError)):
             raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "error": str(exc)})
         if isinstance(exc, (GeoJsonValidationError, ConfigValidationError, ApiDataError)):
