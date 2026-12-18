@@ -260,6 +260,8 @@ python scripts/verify_int4_release.py --city-manifest /path/to/deformation_manif
 
 ### Frontend Dashboard (`frontend/`)
 
+Visit `/deformation` for the [advanced mapping workspace](docs/PROD03_MAPPING.md). The frontend prebuild and predev steps verify four published Delhi B0 GeoTIFFs and generate sparse tiles. The first build needs network access to GitHub Releases. Cached, verified inputs support subsequent offline builds. Generated products stay outside git.
+
 Visit `/` for the public introduction or `/dashboard` for the interactive map. See the [frontend guide](docs/FRONTEND_REDESIGN.md) for the routes, evidence limits, screenshots and browser test commands.
 
 ```sh
