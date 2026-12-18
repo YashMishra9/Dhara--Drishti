@@ -104,3 +104,9 @@ Measured against local production `next start` (`chromium_swiftshader_win32`, `2
 | `/data` | `714 ms` / `41 ms` | `890 ms` / `103 ms` |
 | `/settings` | `731 ms` / `56 ms` | `778 ms` / `108 ms` |
 | `/about` | `655 ms` / `28 ms` | `716 ms` / `138 ms` |
+
+## PROD-04 verification boundary
+
+The Docker build needs npm and GitHub Releases access to prepare the same native index as the frontend. The API verifies its pinned digest and checks individual tile hashes on first read. A configured remote native query fails visibly if the API returns only block aggregates or a listed tile is unavailable. The standalone viewer still uses the verified browser worker.
+
+PostGIS stores spatial audit records on cache misses. It does not replace the file-backed scientific catalogue or the jobs registry. A local PostgreSQL 16 / PostGIS 3.7 restart retained both test records (EPSG:4326). The deployed Vercel frontend alone does not expose the FastAPI service. Configure NEXT_PUBLIC_DHARA_API_URL at frontend build time only after verifying a separate API origin and allowing the viewer origin in DHARA_CORS_ORIGINS.

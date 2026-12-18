@@ -156,6 +156,12 @@ export function MapLab({
             geometry: Shape;
             status: Measurement["status"];
           };
+          if (
+            !("spatial_support" in res) ||
+            res.spatial_support !== "native_38_7m_pixels"
+          ) {
+            throw new Error("Native coverage unavailable");
+          }
           report({
             geometry: res.geometry ?? request.geometry,
             areaM2: res.areaM2 ?? res.area_m2 ?? 0,
@@ -174,7 +180,8 @@ export function MapLab({
         })
         .catch(() => {
           if (id !== seq.current) return;
-          dispatchWorker(id, request);
+          wait(false);
+          say("Native API measurement unavailable. Retry the selection.");
         });
       return;
     }

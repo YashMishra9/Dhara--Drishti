@@ -436,3 +436,16 @@ def test_optional_cache_and_postgis_audit_backends() -> None:
     assert svc_r.analyze_area(pt, city_id="delhi_ncr")["valid"] == first["valid"]
     assert fake_redis_store
     assert svc_r.analyze_area(pt, city_id="delhi_ncr")["valid"] == first["valid"]
+
+
+def test_native_tile_failure_is_not_masked_data(tmp_path: Path) -> None:
+    service = DharaDataService()
+    service.native_dir = tmp_path
+    digest = "a" * 64
+    service._native_index = {"tiles": {"0-0": digest}}
+    with pytest.raises(FileNotFoundError):
+        service._load_native_tile("0-0")
+    (tmp_path / f"{digest}.bin").write_bytes(bytes(16))
+    with pytest.raises(OSError, match="integrity"):
+        service._load_native_tile("0-0")
+    assert service._load_native_tile("1-1") == {}
