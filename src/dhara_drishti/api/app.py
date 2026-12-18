@@ -69,7 +69,7 @@ def create_app(
         area_id: str | None = Field(default=None, max_length=128)
         title: str | None = Field(default=None, max_length=160)
         language: str = Field(default="en", pattern="^(en|hi)$")
-        format: str = Field(default="json", pattern="^(json|markdown|html|csv)$")
+        format: str = Field(default="json", pattern="^(json|markdown|html|csv|pdf)$")
 
     class JobPreflightRequest(BaseModel):
         city_id: str = Field(default="delhi_ncr", min_length=1, max_length=64)
@@ -205,6 +205,14 @@ def create_app(
             )
             if req.format == "json":
                 return payload
+            if req.format == "pdf":
+                return Response(
+                    content=bytes(payload),
+                    media_type=media_type,
+                    headers={
+                        "Content-Disposition": f'attachment; filename="dhara-selection-brief-{req.city_id}.pdf"'
+                    },
+                )
             return Response(content=str(payload), media_type=media_type)
         except Exception as exc:
             _raise_http(exc)

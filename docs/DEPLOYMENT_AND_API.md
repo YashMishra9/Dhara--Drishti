@@ -12,19 +12,21 @@
    - Ask Dhara works out-of-the-box with zero LLM keys via `verified-kb`, or upgrades cleanly using server-side `GEMINI_API_KEY` / `OPENAI_API_KEY`.
    - `/processing` remains strictly read-only (`NEXT_PUBLIC_DHARA_API_URL` unset).
 
-2. **Optional Full Data & Guarded CPU Runner Stack (Workstation / VM / Docker):**
+2. **Optional Full Data & Guarded CPU Runner Stack (Workstation / VM / Docker + Optional PostGIS/Redis):**
    - Runs `scripts/run_api_server.py` (FastAPI + Uvicorn) over HTTP behind a TLS reverse proxy (Nginx/Caddy/Cloudflare) using `--proxy-headers`.
    - Install locally:
      ```sh
      pip install --no-deps -e ".[api]"
+     # Optional PostgreSQL/PostGIS audit persistence & Redis response cache:
+     pip install --no-deps -e ".[api,db]"
      DHARA_RUNNER_TOKEN="$(openssl rand -hex 32)" python scripts/run_api_server.py --host 127.0.0.1 --port 8000
      ```
    - Or run via container (`Dockerfile.api`, non-root UID `10001`):
      ```sh
      docker build -f Dockerfile.api -t dhara-drishti-api:latest .
      docker run -d --name dhara-api -p 127.0.0.1:8000:8000 -e DHARA_RUNNER_TOKEN="<token>" dhara-drishti-api:latest
-     # Or via Docker Compose (persists job workspace in named volume dhara_jobs):
-     DHARA_RUNNER_TOKEN="<token>" docker compose up -d
+     # Or via Docker Compose (adds persistent dhara_jobs volume; pass `--profile db` for PostGIS + Redis):
+     DHARA_RUNNER_TOKEN="<token>" docker compose --profile db up -d
      ```
 
 ---
@@ -52,7 +54,7 @@
 | `GET /api/v1/hotspots?city_id=delhi_ncr&sign=` | Derived 8-connected clusters (`\|v\| > 11.4707 mm/yr`, `>= 25 px`, 24 neg + 25 pos) | `200`, `422` |
 | `GET /api/v1/timeseries?city_id=delhi_ncr&area_id=` | Measured 61-epoch cumulative LOS curves (`mm`) + `bperp_m` + trend class | `200`, `404`, `422` |
 | `POST /api/v1/area-analysis` | Pixel-is-area UTM 43N Point/Polygon sampling (or explicit ~700 m fallback disclosure) | `200`, `422` |
-| `POST /api/v1/reports` | Area brief from `geometry` or `area_id` in `json`, `markdown`, `html`, or `csv` (`en`/`hi`) | `200`, `404`, `422` |
+| `POST /api/v1/reports` | Area brief from `geometry` or `area_id` in `json`, `markdown`, `html`, `csv`, or `pdf` (`en`/`hi`) | `200`, `404`, `422` |
 | `GET /api/v1/experiments?scope=&verdict=` | Baseline `B0`, `B0-N15/30/45`, and `D3-001..009` (`0/9 pass`) cost + quality table | `200` |
 | `POST /api/v1/jobs/preflight` | Bearer-gated `MOD-01` config validation, `config_hash`, RAM/disk check (read-only) | `200`, `403`, `422` |
 | `POST /api/v1/jobs` | Bearer-gated `MOD-07` CPU job launch with `idempotency_key` & active hash lock | `201`, `403`, `409`, `422` |
@@ -83,3 +85,22 @@
 | **geoBoundaries IND ADM2 (2021)** | ODbL-1.0 | Share-alike & attribution preserved in UI, `/data`, and exports. |
 | **DataMeet Delhi Municipal Wards** | CC BY-SA 2.5 IN | Share-alike & attribution preserved across maps & reports. |
 | **Basemaps (OpenFreeMap / EOX / AWS Terrain)** | ODbL (OSM) / CC BY 4.0 (EOX) / Joerd Attribution | Remote context tiles only; attribute properly; disable third-party tiles cleanly during static PNG grid export if offline. |
+
+---
+
+## 6. Measured Page & Map Performance Baseline (`frontend/scripts/benchmark_perf.mjs`)
+
+Measured against local production `next start` (`chromium_swiftshader_win32`, `2026-12-18T14:36:37Z`; `/` includes static hero, `/dashboard` & `/deformation` include full MapLibre `.lab-tools` initialization):
+
+| Route | Desktop `1440×900` (`1×` CPU) Wall / DCL | Mobile `390×844` (`4×` CPU throttle) Wall / DCL |
+|---|---|---|
+| `/` | `735 ms` / `34 ms` | `1,359 ms` / `402 ms` |
+| `/dashboard` | `2,765 ms` / `59 ms` | `3,592 ms` / `311 ms` |
+| `/deformation` | `2,462 ms` / `54 ms` | `2,187 ms` / `113 ms` |
+| `/compare` | `692 ms` / `51 ms` | `862 ms` / `100 ms` |
+| `/interferometry` | `821 ms` / `52 ms` | `1,301 ms` / `207 ms` |
+| `/experiments` | `885 ms` / `54 ms` | `1,304 ms` / `127 ms` |
+| `/processing` | `655 ms` / `41 ms` | `734 ms` / `145 ms` |
+| `/data` | `714 ms` / `41 ms` | `890 ms` / `103 ms` |
+| `/settings` | `731 ms` / `56 ms` | `778 ms` / `108 ms` |
+| `/about` | `655 ms` / `28 ms` | `716 ms` / `138 ms` |

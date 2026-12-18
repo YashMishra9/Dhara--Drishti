@@ -244,6 +244,31 @@ export function History({
                 (series[i] - series[compare]).toFixed(1) +
                 " mm vs left"}
           </output>
+          <details className="mt-1 text-[11px] text-soft">
+            <summary className="cursor-pointer text-ink">
+              View sampled epoch table
+            </summary>
+            <div className="scroll mt-1 max-h-36">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Shift (mm)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dates.map((d, idx) => (
+                    <tr key={d}>
+                      <td className="font-mono">{d}</td>
+                      <td className="font-mono">
+                        {series[idx]?.toFixed(1) ?? "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
         </>
       ) : (
         <p>No archive series for this selection. Pick a published area.</p>

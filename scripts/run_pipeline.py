@@ -10,6 +10,7 @@ from pathlib import Path
 from dhara_drishti.acquisition.burst_staging import load_burst_plan
 from dhara_drishti.config import RunConfig, load_run_config
 from dhara_drishti.config.loader import parse_pipeline_overrides
+from dhara_drishti.orchestrator.pruning import prune_completed_scratch
 from dhara_drishti.orchestrator.runner import run_single_experiment
 
 
@@ -60,6 +61,11 @@ def main() -> int:
         "--check-staged", action="store_true", help="Inspect staged B0 metadata only"
     )
     parser.add_argument(
+        "--prune-scratch",
+        action="store_true",
+        help="REC-3.6 opt-in cleanup of bulky transient ISCE2 scratch after COMPLETED verification",
+    )
+    parser.add_argument(
         "--set", dest="overrides", action="append", default=[], metavar="FIELD=VALUE"
     )
     args = parser.parse_args()
@@ -78,6 +84,14 @@ def main() -> int:
     except (OSError, KeyError, TypeError, ValueError) as exc:
         parser.error(str(exc))
     result = run_single_experiment(config, args.force_cold_cache)
+    if args.prune_scratch and result.status == "COMPLETED":
+        pruned = prune_completed_scratch(result.run_summary_path.parent)
+        logging.info(
+            "Pruned %d scratch subtrees (%.3f GB freed); retained %d artifacts",
+            len(pruned.removed_paths),
+            pruned.freed_bytes / 1e9,
+            len(pruned.retained_outputs),
+        )
     print(result.run_summary_path)
     return 0 if result.status == "COMPLETED" else 1
 

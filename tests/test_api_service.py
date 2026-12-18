@@ -11,9 +11,12 @@ from dhara_drishti.api import (
     ApiNotFoundError,
     DharaDataService,
     GeoJsonValidationError,
+    InMemoryAreaCache,
     JobConflictError,
     JobUnauthorizedError,
+    PostgresSpatialAuditStore,
     ProcessingJobManager,
+    RedisAreaCache,
     latlon_to_utm43n,
     polygon_area_m2,
     utm43n_to_latlon,
@@ -323,6 +326,16 @@ def test_fastapi_http_contract_routes(tmp_path: Path) -> None:
     assert "text/csv" in rep_csv.headers["content-type"]
     assert "Delhi NCR" in rep_csv.text or "delhi_ncr" in rep_csv.text
 
+    rep_pdf = client.post(
+        "/api/v1/reports",
+        json={"city_id": "delhi_ncr", "area_id": "NEG-01", "language": "en", "format": "pdf"},
+    )
+    assert rep_pdf.status_code == 200
+    assert rep_pdf.headers["content-type"] == "application/pdf"
+    assert rep_pdf.content.startswith(b"%PDF-1.4")
+    assert b"%%EOF" in rep_pdf.content[-32:]
+    assert b"NEG-01" in rep_pdf.content or b"Kapashera" in rep_pdf.content
+
     # Unauthorised caller must be blocked cleanly from job execution
     assert (
         client.post(
@@ -360,3 +373,66 @@ def test_fastapi_http_contract_routes(tmp_path: Path) -> None:
         ).status_code
         == 409
     )
+
+
+def test_optional_cache_and_postgis_audit_backends() -> None:
+    cache = InMemoryAreaCache(max_entries=16)
+    executed: list[tuple[str, tuple[Any, ...]]] = []
+
+    class _FakeCursor:
+        def __enter__(self) -> "_FakeCursor":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def execute(self, sql: str, params: tuple[Any, ...] = ()) -> None:
+            executed.append((sql, params))
+
+    class _FakeConn:
+        def __enter__(self) -> "_FakeConn":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def cursor(self) -> _FakeCursor:
+            return _FakeCursor()
+
+        def commit(self) -> None:
+            return None
+
+    store = PostgresSpatialAuditStore(
+        "postgresql://dhara:pw@localhost:5432/dhara_drishti",
+        connect_fn=lambda _url: _FakeConn(),
+    )
+    store.ensure_schema()
+    svc = DharaDataService(cache=cache, audit_store=store)
+    health = svc.get_health()
+    assert health["cache_backend"] == "memory"
+    assert health["audit_backend"] == "postgis"
+
+    pt = {"type": "Point", "coordinates": [77.07316832, 28.52309929]}
+    first = svc.analyze_area(pt, city_id="delhi_ncr")
+    assert cache.misses == 1
+    assert cache.hits == 0
+    assert len(executed) == 2  # ensure_schema + INSERT
+
+    second = svc.analyze_area(pt, city_id="delhi_ncr")
+    assert cache.hits == 1
+    assert second == first
+
+    fake_redis_store: dict[str, str] = {}
+
+    class _FakeRedis:
+        def get(self, k: str) -> str | None:
+            return fake_redis_store.get(k)
+
+        def setex(self, k: str, _ttl: int, v: str) -> None:
+            fake_redis_store[k] = v
+
+    rcache = RedisAreaCache("redis://localhost:6379/0", client=_FakeRedis())
+    svc_r = DharaDataService(cache=rcache)
+    assert svc_r.analyze_area(pt, city_id="delhi_ncr")["valid"] == first["valid"]
+    assert fake_redis_store
+    assert svc_r.analyze_area(pt, city_id="delhi_ncr")["valid"] == first["valid"]

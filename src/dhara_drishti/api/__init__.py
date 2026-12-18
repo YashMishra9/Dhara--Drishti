@@ -10,16 +10,26 @@ from .geometry import (
 )
 from .jobs import JobConflictError, JobNotFoundError, JobUnauthorizedError, ProcessingJobManager
 from .service import ApiDataError, ApiNotFoundError, DharaDataService
+from .storage import (
+    InMemoryAreaCache,
+    NullSpatialAuditStore,
+    PostgresSpatialAuditStore,
+    RedisAreaCache,
+)
 
 __all__ = [
     "ApiDataError",
     "ApiNotFoundError",
     "DharaDataService",
     "GeoJsonValidationError",
+    "InMemoryAreaCache",
     "JobConflictError",
     "JobNotFoundError",
     "JobUnauthorizedError",
+    "NullSpatialAuditStore",
+    "PostgresSpatialAuditStore",
     "ProcessingJobManager",
+    "RedisAreaCache",
     "latlon_to_utm43n",
     "polygon_area_m2",
     "polygon_perimeter_km",

@@ -52,6 +52,7 @@ import {
 } from "./spatial";
 import { useDates, History, firstFrame, type Frame } from "./history";
 import { Report, exportMap, fmt, save, provenance } from "./analysis-report";
+import { dharaClient } from "@/lib/data/client";
 
 const panels = {
   Map: MapPinned,
@@ -142,6 +143,47 @@ export function MapLab({
     request: { geometry: Shape } | { threshold: number; minimum: number },
   ) {
     const id = ++seq.current;
+    if ("geometry" in request && dharaClient.hasLiveApi()) {
+      say("");
+      wait(true);
+      void dharaClient
+        .analyzeAreaRemote("delhi_ncr", request.geometry)
+        .then((remote) => {
+          if (id !== seq.current || !remote) return;
+          const res = remote as Partial<Measurement> & {
+            area_m2?: number;
+            perimeter_km?: number;
+            geometry: Shape;
+            status: Measurement["status"];
+          };
+          report({
+            geometry: res.geometry ?? request.geometry,
+            areaM2: res.areaM2 ?? res.area_m2 ?? 0,
+            perimeterKm: res.perimeterKm ?? res.perimeter_km ?? 0,
+            valid: res.valid ?? 0,
+            inside: res.inside ?? res.valid ?? 0,
+            total: res.total ?? 0,
+            coverage: res.coverage ?? 0,
+            status: res.status ?? "measured",
+            velocity: res.velocity ?? null,
+            uncertainty: res.uncertainty ?? null,
+            coherence: res.coherence ?? null,
+          });
+          say("Computed via live FastAPI spatial index");
+          wait(false);
+        })
+        .catch(() => {
+          if (id !== seq.current) return;
+          dispatchWorker(id, request);
+        });
+      return;
+    }
+    dispatchWorker(id, request);
+  }
+  function dispatchWorker(
+    id: number,
+    request: { geometry: Shape } | { threshold: number; minimum: number },
+  ) {
     if (!worker.current) {
       const w = new Worker(new URL("./native.worker.ts", import.meta.url));
       worker.current = w;

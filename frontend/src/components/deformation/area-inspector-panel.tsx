@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Area,
   CartesianGrid,
@@ -15,6 +15,7 @@ import {
 import {
   Activity,
   AlertCircle,
+  Bookmark,
   Download,
   FileText,
   MapPin,
@@ -25,6 +26,8 @@ import {
 import { useReadingMode } from "@/lib/mode-context";
 import { cn } from "@/lib/utils";
 import { CaveatBlock } from "@/components/ui/caveat-block";
+import { saveLocationRecord } from "@/lib/saved-locations";
+import rasterMeta from "@/data/verified/delhi_b0_raster_meta.json";
 
 export interface SelectedAreaData {
   id: string;
@@ -125,6 +128,7 @@ export function AreaInspectorPanel({
   onClose: () => void;
 }) {
   const { isAdvanced } = useReadingMode();
+  const [savedNotice, setSavedNotice] = useState(false);
 
   const chartRows = useMemo(() => {
     if (!area?.dates?.length || !area?.seriesMeanMm?.length) return [];
@@ -278,7 +282,7 @@ export function AreaInspectorPanel({
         ) : (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Left Stats Column */}
-            <div className="space-y-4 rounded-xl border border-ink/[0.08] bg-panel p-5 lg:col-span-4">
+            <div className="min-w-0 space-y-4 rounded-xl border border-ink/[0.08] bg-panel p-5 lg:col-span-4">
               <div className="flex items-baseline justify-between border-b border-ink/[0.07] pb-3">
                 <div>
                   <div className="text-[11px] text-muted">
@@ -400,7 +404,7 @@ export function AreaInspectorPanel({
             </div>
 
             {/* Right 61-Epoch Chart Column */}
-            <div className="rounded-xl border border-ink/[0.08] bg-panel p-5 lg:col-span-8">
+            <div className="min-w-0 rounded-xl border border-ink/[0.08] bg-panel p-5 lg:col-span-8">
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                   <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-ink">
@@ -435,89 +439,146 @@ export function AreaInspectorPanel({
                   <FileText className="h-3 w-3" />
                   <span>Regional Brief (PDF)</span>
                 </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveLocationRecord({
+                      id: area.id,
+                      label: area.title,
+                      kind: area.kind,
+                      lat: area.lat,
+                      lon: area.lon,
+                      medianVelMmyr: area.medianVelMmyr,
+                      medianStdMmyr: area.medianStdMmyr,
+                      savedRunId: rasterMeta.run_id,
+                      savedAtIso: new Date().toISOString(),
+                    });
+                    setSavedNotice(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-ink/[0.12] bg-canvas px-3 py-1 text-[11px] font-medium text-soft transition-colors hover:border-accent hover:text-accent"
+                >
+                  <Bookmark className="h-3 w-3" />
+                  <span>
+                    {savedNotice ? "Saved to watch-list" : "Save location"}
+                  </span>
+                </button>
               </div>
 
               {chartRows.length > 0 ? (
-                <div className="h-[240px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart
-                      data={chartRows}
-                      margin={{ top: 8, right: 16, left: -12, bottom: 4 }}
-                    >
-                      <CartesianGrid
-                        stroke="var(--edge)"
-                        strokeDasharray="3 3"
-                      />
-                      <XAxis
-                        dataKey="shortDate"
-                        tick={{ fill: "var(--muted)", fontSize: 10 }}
-                        minTickGap={28}
-                        stroke="var(--edge)"
-                      />
-                      <YAxis
-                        tick={{ fill: "var(--muted)", fontSize: 10 }}
-                        stroke="var(--edge)"
-                        unit=" mm"
-                      />
-                      <ReferenceLine
-                        y={0}
-                        stroke="var(--edge)"
-                        strokeDasharray="4 4"
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: "var(--canvas)",
-                          border: "1px solid var(--edge)",
-                          borderRadius: "12px",
-                          fontSize: "11px",
-                          color: "var(--ink)",
-                        }}
-                        formatter={(value, name) => {
-                          if (name === "meanMm")
-                            return [`${value} mm`, "Mean LOS shift"];
-                          if (name === "p25Mm")
-                            return [`${value} mm`, "25th pct"];
-                          if (name === "p75Mm")
-                            return [`${value} mm`, "75th pct"];
-                          return [String(value), String(name)];
-                        }}
-                        labelFormatter={(_, payload) => {
-                          const row = payload?.[0]?.payload as
-                            { date?: string; bperp?: number } | undefined;
-                          if (!row) return "";
-                          return isAdvanced && row.bperp !== undefined
-                            ? `${row.date} · Bperp ${row.bperp} m`
-                            : String(row.date);
-                        }}
-                      />
-                      {isAdvanced && chartRows[0]?.p25Mm !== undefined && (
-                        <>
-                          <Area
-                            type="monotone"
-                            dataKey="p75Mm"
-                            stroke="none"
-                            fill={lineColor}
-                            fillOpacity={0.14}
-                          />
-                          <Area
-                            type="monotone"
-                            dataKey="p25Mm"
-                            stroke="none"
-                            fill="var(--panel)"
-                            fillOpacity={1}
-                          />
-                        </>
-                      )}
-                      <Line
-                        type="monotone"
-                        dataKey="meanMm"
-                        stroke={lineColor}
-                        strokeWidth={2.2}
-                        dot={isAdvanced ? { r: 2, fill: lineColor } : false}
-                        activeDot={{ r: 4, fill: "var(--accent)" }}
-                      />
-                    </ComposedChart>
-                  </ResponsiveContainer>
+                <div className="space-y-3 min-w-0 max-w-full">
+                  <div className="h-[240px] w-full overflow-hidden">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <ComposedChart
+                        data={chartRows}
+                        margin={{ top: 8, right: 16, left: -12, bottom: 4 }}
+                      >
+                        <CartesianGrid
+                          stroke="var(--edge)"
+                          strokeDasharray="3 3"
+                        />
+                        <XAxis
+                          dataKey="shortDate"
+                          tick={{ fill: "var(--muted)", fontSize: 10 }}
+                          minTickGap={28}
+                          stroke="var(--edge)"
+                        />
+                        <YAxis
+                          tick={{ fill: "var(--muted)", fontSize: 10 }}
+                          stroke="var(--edge)"
+                          unit=" mm"
+                        />
+                        <ReferenceLine
+                          y={0}
+                          stroke="var(--edge)"
+                          strokeDasharray="4 4"
+                        />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: "var(--canvas)",
+                            border: "1px solid var(--edge)",
+                            borderRadius: "12px",
+                            fontSize: "11px",
+                            color: "var(--ink)",
+                          }}
+                          formatter={(value, name) => {
+                            if (name === "meanMm")
+                              return [`${value} mm`, "Mean LOS shift"];
+                            if (name === "p25Mm")
+                              return [`${value} mm`, "25th pct"];
+                            if (name === "p75Mm")
+                              return [`${value} mm`, "75th pct"];
+                            return [String(value), String(name)];
+                          }}
+                          labelFormatter={(_, payload) => {
+                            const row = payload?.[0]?.payload as
+                              { date?: string; bperp?: number } | undefined;
+                            if (!row) return "";
+                            return isAdvanced && row.bperp !== undefined
+                              ? `${row.date} · Bperp ${row.bperp} m`
+                              : String(row.date);
+                          }}
+                        />
+                        {isAdvanced && chartRows[0]?.p25Mm !== undefined && (
+                          <>
+                            <Area
+                              type="monotone"
+                              dataKey="p75Mm"
+                              stroke="none"
+                              fill={lineColor}
+                              fillOpacity={0.14}
+                            />
+                            <Area
+                              type="monotone"
+                              dataKey="p25Mm"
+                              stroke="none"
+                              fill="var(--panel)"
+                              fillOpacity={1}
+                            />
+                          </>
+                        )}
+                        <Line
+                          type="monotone"
+                          dataKey="meanMm"
+                          stroke={lineColor}
+                          strokeWidth={2.2}
+                          dot={isAdvanced ? { r: 2, fill: lineColor } : false}
+                          activeDot={{ r: 4, fill: "var(--accent)" }}
+                        />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <details className="mt-2 text-xs text-soft">
+                    <summary className="cursor-pointer font-medium text-ink">
+                      View 61-epoch displacement table (text alternative)
+                    </summary>
+                    <div className="scroll mt-2 max-h-48">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Date</th>
+                            <th>Mean LOS (mm)</th>
+                            <th>P25..P75 (mm)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {chartRows.map((row) => (
+                            <tr key={row.date}>
+                              <td className="font-mono text-[11px]">
+                                {row.date}
+                              </td>
+                              <td className="font-mono">{row.meanMm ?? "—"}</td>
+                              <td className="font-mono text-muted">
+                                {row.p25Mm !== undefined &&
+                                row.p75Mm !== undefined
+                                  ? `${row.p25Mm} .. ${row.p75Mm}`
+                                  : "—"}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </details>
                 </div>
               ) : (
                 <div className="flex h-[240px] items-center justify-center text-xs text-muted">

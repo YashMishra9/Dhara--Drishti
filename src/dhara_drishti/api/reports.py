@@ -189,3 +189,143 @@ def render_report_html(report: dict[str, Any], language: str = "en") -> str:
         f"<h2>Attribution &amp; Reproducibility</h2><ul>{licenses}</ul>"
         "</body></html>"
     )
+
+
+def _pdf_safe(text: str) -> str:
+    """Normalize text for standard PDF Type1 WinAnsi fonts without failing on glyphs."""
+    replacements = {
+        "—": "-",
+        "–": "-",
+        "±": "+/-",
+        "σ": "sigma",
+        "²": "^2",
+        "·": "|",
+        "…": "...",
+    }
+    out = text
+    for src, dst in replacements.items():
+        out = out.replace(src, dst)
+    return out.encode("latin-1", "replace").decode("latin-1")
+
+
+def _pdf_escape(text: str) -> str:
+    clean = _pdf_safe(text)
+    return clean.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+
+def _wrap_lines(text: str, width: int = 86) -> list[str]:
+    words = _pdf_safe(text).split()
+    if not words:
+        return [""]
+    lines: list[str] = []
+    cur = words[0]
+    for w in words[1:]:
+        if len(cur) + 1 + len(w) <= width:
+            cur += " " + w
+        else:
+            lines.append(cur)
+            cur = w
+    lines.append(cur)
+    return lines
+
+
+def render_report_pdf(report: dict[str, Any], language: str = "en") -> bytes:
+    """Generate a deterministic dependency-free PDF 1.4 selection brief."""
+    s = report["summary"]
+    vel = s.get("velocity") or {}
+    prov = report["provenance"]
+    ts = report.get("timeseries")
+
+    rows: list[tuple[bool, str]] = [
+        (True, f"Dhara-Drishti Area Brief - {report['title']}"),
+        (
+            False,
+            f"City: {report['city_id']} | Run ID: {prov['run_id']} | Support: {s['spatial_support']}",
+        ),
+        (
+            False,
+            f"Observation Window: {prov['period'][0]} to {prov['period'][1]} ({prov['epoch_count']} Sentinel-1 dates)",
+        ),
+        (False, f"Viewing Geometry: {prov['geometry']}"),
+    ]
+    if language == "hi":
+        rows.append(
+            (
+                False,
+                "Hindi Summary Note: Built-in Type1 PDF renders verified values in ASCII/English; download HTML/Markdown for Devanagari script.",
+            )
+        )
+    rows.extend(
+        [
+            (True, "Measured Statistics (LOS Only)"),
+            (
+                False,
+                f"Status & Valid Support: {s['status']} | {_fmt(s.get('valid', 0))} valid / {_fmt(s.get('total'))} centres ({_fmt(s.get('coverage'), 1)}% valid)",
+            ),
+            (False, f"Selection Area: {_fmt((s.get('area_m2') or 0.0) / 1e6, 4)} km^2"),
+            (
+                False,
+                f"Mean / Median LOS Velocity: {_fmt(vel.get('mean'))} / {_fmt(vel.get('median'))} mm/yr",
+            ),
+            (
+                False,
+                f"LOS Range (Min..Max) & SD: {_fmt(vel.get('min'))} .. {_fmt(vel.get('max'))} mm/yr (SD {_fmt(vel.get('sd'))})",
+            ),
+            (
+                False,
+                f"1-sigma Uncertainty & Coherence: {_fmt(s.get('uncertainty'))} mm/yr | tcoh {_fmt(s.get('coherence'), 3)} | Noise floor +/-{prov['sigma_stable_mmyr']} mm/yr",
+            ),
+        ]
+    )
+    if ts and ts.get("series_mean_mm"):
+        rows.append(
+            (
+                False,
+                f"61-Epoch Cumulative Trajectory ({ts.get('label', report['title'])}): end shift {_fmt(ts['series_mean_mm'][-1], 1)} mm ({ts.get('trend_class', 'measured')})",
+            )
+        )
+
+    rows.append((True, "Scientific Caveats & Attribution"))
+    for line in _wrap_lines(prov["limits"], width=86):
+        rows.append((False, line))
+    for line in _wrap_lines(f"Validation: {prov['validation_note']}", width=86):
+        rows.append((False, line))
+    for lic in report.get("licenses", [])[:5]:
+        for line in _wrap_lines(f"- {lic}", width=84):
+            rows.append((False, line))
+
+    ops = ["BT"]
+    y = 752
+    for bold, line in rows:
+        if y < 52:
+            break
+        font = "F2" if bold else "F1"
+        size = 12 if bold else 9.5
+        ops.append(f"/{font} {size} Tf 1 0 0 1 48 {y} Tm ({_pdf_escape(line)}) Tj")
+        y -= 17 if bold else 13
+    ops.append("ET")
+    stream = "\n".join(ops).encode("latin-1")
+
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>",
+        f"<< /Length {len(stream)} >>\nstream\n".encode("latin-1") + stream + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
+    ]
+    out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    offsets: list[int] = [0]
+    for idx, obj in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out.extend(f"{idx} 0 obj\n".encode("latin-1") + obj + b"\nendobj\n")
+    xref_pos = len(out)
+    out.extend(f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode("latin-1"))
+    for off in offsets[1:]:
+        out.extend(f"{off:010d} 00000 n \n".encode("latin-1"))
+    out.extend(
+        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode(
+            "latin-1"
+        )
+    )
+    return bytes(out)

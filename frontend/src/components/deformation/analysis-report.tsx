@@ -3,6 +3,8 @@ import meta from "@/data/verified/delhi_b0_raster_meta.json";
 import type { Measurement } from "./spatial";
 import type { Frame } from "./history";
 import type { DeformationLayerState } from "./deformation-map";
+import { buildSelectionBriefPdfBlob } from "@/lib/export-pdf";
+import { dharaClient } from "@/lib/data/client";
 
 export const provenance = {
   source:
@@ -270,7 +272,48 @@ export function Report({
             )
           }
         >
-          Brief
+          HTML Brief
+        </button>
+        <button
+          onClick={async () => {
+            if (dharaClient.hasLiveApi()) {
+              try {
+                const res = await fetch(
+                  `${dharaClient.apiBaseUrl?.replace(/\/+$/, "")}/api/v1/reports`,
+                  {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      city_id: "delhi_ncr",
+                      geometry,
+                      format: "pdf",
+                      language: "en",
+                    }),
+                  },
+                );
+                if (res.ok) {
+                  save("selection-brief.pdf", await res.blob());
+                  return;
+                }
+              } catch {
+                // Fall back seamlessly to local deterministic PDF generation
+              }
+            }
+            save(
+              "selection-brief.pdf",
+              buildSelectionBriefPdfBlob(
+                rows,
+                provenance,
+                meta.sigma_stable_mmyr,
+                meta.validation_grade,
+                typeof window !== "undefined"
+                  ? window.location.href
+                  : undefined,
+              ),
+            );
+          }}
+        >
+          PDF Brief
         </button>
       </div>
       <details>

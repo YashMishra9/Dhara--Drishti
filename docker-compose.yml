@@ -8,9 +8,33 @@ services:
     environment:
       DHARA_RUNNER_TOKEN: ${DHARA_RUNNER_TOKEN:-}
       DHARA_CORS_ORIGINS: ${DHARA_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      DHARA_DATABASE_URL: ${DHARA_DATABASE_URL:-}
+      DHARA_REDIS_URL: ${DHARA_REDIS_URL:-}
     volumes:
       - dhara_jobs:/app/tmp/api_jobs
     restart: unless-stopped
 
+  postgis:
+    image: postgis/postgis:16-3.4-alpine
+    profiles: ["db"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dhara_drishti}
+      POSTGRES_USER: ${POSTGRES_USER:-dhara}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dhara_local_dev}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - dhara_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["db"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    restart: unless-stopped
+
 volumes:
   dhara_jobs:
+  dhara_pgdata:

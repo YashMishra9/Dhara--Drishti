@@ -129,7 +129,7 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
       <div className="overflow-hidden rounded-[28px] border border-ink/[0.08] bg-panel bg-olive-glow p-6 sm:p-10 md:pl-12">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
           {/* Left Narrative Column */}
-          <div className="space-y-5 lg:col-span-5">
+          <div className="min-w-0 space-y-5 lg:col-span-5">
             <div className="flex flex-wrap items-center gap-3">
               <Eyebrow>
                 FULL BASELINE RUN · EXPERIMENT {ph04.experimentId}
@@ -191,7 +191,7 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
           </div>
 
           {/* Right Chartreuse Telemetry Card */}
-          <div className="rounded-xl border border-ink/[0.08] bg-canvas/92 p-5 sm:p-6 lg:col-span-7">
+          <div className="min-w-0 overflow-hidden rounded-xl border border-ink/[0.08] bg-canvas/92 p-5 sm:p-6 lg:col-span-7">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="text-xs font-medium text-ink">
@@ -209,7 +209,7 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
             </div>
 
             {/* Chartreuse Area Curve */}
-            <div className="mt-4 h-44 w-full">
+            <div className="mt-4 h-44 w-full overflow-hidden">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={areaSeries}

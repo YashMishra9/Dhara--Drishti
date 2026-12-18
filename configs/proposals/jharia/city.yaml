@@ -1,0 +1,9 @@
+# REC-5.3 Jharia Coalfield (Dhanbad, Jharkhand) candidate config (PROPOSED — NOT EXECUTED).
+# Strictly requires SBAS (not PS-InSAR) and a mining-specific trough-edge quality gate variant before processing.
+city_id: jharia_coalfield
+aoi_bounds: [86.30, 23.68, 86.48, 23.82]
+utm_epsg: 32645
+relative_orbit: 12
+direction: ascending
+start_date: 2021-01-01
+end_date: 2022-12-31

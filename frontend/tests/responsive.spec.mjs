@@ -3,10 +3,12 @@ for (const route of [
   "",
   "dashboard",
   "deformation",
+  "compare",
   "interferometry",
   "experiments",
   "processing",
   "data",
+  "settings",
   "about",
 ])
   test("responsive " + (route || "home"), async ({ page }) => {

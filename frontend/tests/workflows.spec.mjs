@@ -215,9 +215,40 @@ test("processing centre CLI planner and selection brief HTML export", async ({
   await btn(p, "Locate").click();
   await expect(p.locator(".lab-panel")).toContainText("-83.92");
   const briefDl = p.waitForEvent("download");
-  await btn(p, "Brief").click();
+  await btn(p, "HTML Brief").click();
   const briefHtml = await readFile(await (await briefDl).path(), "utf8");
   expect(briefHtml).toContain("Dhara-Drishti Selection Brief");
   expect(briefHtml).toContain("-83.92");
   expect(briefHtml).toContain("3.8236");
+
+  const pdfDl = p.waitForEvent("download");
+  await btn(p, "PDF Brief").click();
+  const pdfBytes = await readFile(await (await pdfDl).path(), "latin1");
+  expect(pdfBytes.startsWith("%PDF-1.4")).toBe(true);
+  expect(pdfBytes).toContain("-83.92");
+
+  // Save location in Inspector watch-list and verify /compare & /settings routes
+  await btn(p, "Save location").click();
+  await expect(
+    p.getByRole("button", { name: /Saved to watch-list/ }),
+  ).toBeVisible();
+
+  await p.goto("/settings");
+  await expect(
+    p.getByRole("heading", { name: /Settings, Preferences/ }),
+  ).toBeVisible();
+  await expect(p.getByText(/Kapashera/)).toBeVisible();
+
+  await p.goto("/compare");
+  await expect(
+    p.getByRole("heading", { name: /City Readiness Matrix/ }),
+  ).toBeVisible();
+  await expect(p.getByText("External LiCSAR B2")).toBeVisible();
+  await expect(p.getByText("Screening Check Only")).toBeVisible();
+
+  // Chart text alternative accessibility check on /experiments
+  await p.goto("/experiments");
+  await expect(
+    p.getByText("View chart data table (text alternative)").first(),
+  ).toBeVisible();
 });

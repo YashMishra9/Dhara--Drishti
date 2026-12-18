@@ -1079,6 +1079,70 @@ export function DeformationMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeline, restoreArea, selectedCityId, archiveReady]);
 
+  const initialQueryHandledRef = useRef(false);
+  useEffect(() => {
+    if (
+      initialQueryHandledRef.current ||
+      !ready ||
+      !archiveReady ||
+      !timeline ||
+      !localities.length ||
+      selectedCityId !== "delhi_ncr"
+    ) {
+      return;
+    }
+    const qParam = new URLSearchParams(window.location.search).get("q")?.trim();
+    if (!qParam) {
+      initialQueryHandledRef.current = true;
+      return;
+    }
+    initialQueryHandledRef.current = true;
+    setSearchQuery(qParam);
+    const coord =
+      /^\s*([+-]?\d+(?:\.\d+)?)\s*[,\s]\s*([+-]?\d+(?:\.\d+)?)\s*$/.exec(
+        qParam,
+      );
+    if (coord) {
+      const lat = Number(coord[1]);
+      const lon = Number(coord[2]);
+      if (
+        Number.isFinite(lat) &&
+        Number.isFinite(lon) &&
+        Math.abs(lat) <= 85 &&
+        Math.abs(lon) <= 180
+      ) {
+        mapRef.current?.flyTo({
+          center: [lon, lat],
+          zoom: 13.5,
+          duration: 700,
+        });
+        selectBlock(lon, lat);
+        return;
+      }
+    }
+    const ql = qParam.toLowerCase();
+    const match =
+      localities.find((l) => l.id.toLowerCase() === ql) ??
+      localities.find((l) => l.name.toLowerCase().includes(ql));
+    if (match && match.timeseries_key) {
+      selectTimeseriesKey(
+        match.timeseries_key,
+        match.name,
+        match.subtitle,
+        match.center,
+        match.bbox,
+        match.kind === "district"
+          ? "district"
+          : match.kind === "ward"
+            ? "ward"
+            : match.kind === "hotspot"
+              ? "hotspot"
+              : "landmark",
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, archiveReady, timeline, localities, selectedCityId]);
+
   const parsedCoordinate = useMemo(() => {
     const m =
       /^\s*([+-]?\d+(?:\.\d+)?)\s*[,\s]\s*([+-]?\d+(?:\.\d+)?)\s*$/.exec(

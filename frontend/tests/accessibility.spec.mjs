@@ -5,11 +5,13 @@ for (const route of [
   "",
   "dashboard",
   "deformation",
+  "compare",
   "interferometry",
   "experiments",
   "processing",
   "about",
   "data",
+  "settings",
 ]) {
   test(
     "Advanced layout and accessibility " + (route || "home"),

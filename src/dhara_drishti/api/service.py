@@ -16,7 +16,18 @@ from .geometry import (
     polygon_perimeter_km,
     validate_geojson_geometry,
 )
-from .reports import render_report_csv, render_report_html, render_report_markdown
+from .reports import (
+    render_report_csv,
+    render_report_html,
+    render_report_markdown,
+    render_report_pdf,
+)
+from .storage import (
+    AreaCacheBackend,
+    SpatialAuditBackend,
+    build_area_cache_key,
+    resolve_optional_backends_from_env,
+)
 
 DEFAULT_REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -52,8 +63,17 @@ def _build_histogram(vals: list[float], bins: int = 12) -> list[int]:
 class DharaDataService:
     """Single-source-of-truth query and spatial inspection service."""
 
-    def __init__(self, repo_root: Path | None = None) -> None:
+    def __init__(
+        self,
+        repo_root: Path | None = None,
+        *,
+        cache: AreaCacheBackend | None = None,
+        audit_store: SpatialAuditBackend | None = None,
+    ) -> None:
         self.repo_root = Path(repo_root or DEFAULT_REPO_ROOT).resolve()
+        default_cache, default_audit = resolve_optional_backends_from_env()
+        self._cache: AreaCacheBackend = cache if cache is not None else default_cache
+        self._audit: SpatialAuditBackend = audit_store if audit_store is not None else default_audit
         self.frontend_dir = self.repo_root / "frontend"
         self.verified_dir = self.frontend_dir / "src" / "data" / "verified"
         self.public_data_dir = self.frontend_dir / "public" / "data"
@@ -206,6 +226,8 @@ class DharaDataService:
             ),
             "grid_blocks": len(self._grid_stats.get("cells", [])),
             "cities_indexed": list(self._city_records().keys()),
+            "cache_backend": self._cache.backend_name,
+            "audit_backend": self._audit.backend_name,
         }
 
     def list_cities(self) -> dict[str, Any]:
@@ -667,12 +689,17 @@ class DharaDataService:
                 f"{summary['availability']} only."
             )
         geom = validate_geojson_geometry(geometry_payload)
+        support_mode = "native" if self._native_index is not None else "grid"
+        cache_key = build_area_cache_key(city_id, self._raster_meta["run_id"], support_mode, geom)
+        cached = self._cache.get(cache_key)
+        if cached is not None:
+            return cached
         stats = (
             self._analyze_native(geom)
-            if self._native_index is not None
+            if support_mode == "native"
             else self._analyze_grid_fallback(geom)
         )
-        return {
+        result = {
             "city_id": city_id,
             "run_id": self._raster_meta["run_id"],
             "period": [self._raster_meta["epoch_start"], self._raster_meta["epoch_end"]],
@@ -684,6 +711,14 @@ class DharaDataService:
             "sigma_stable_mmyr": self._raster_meta["sigma_stable_mmyr"],
             **stats,
         }
+        self._cache.set(cache_key, result)
+        self._audit.record_area_query(
+            city_id=city_id,
+            run_id=self._raster_meta["run_id"],
+            geometry=geom,
+            summary=result,
+        )
+        return result
 
     def build_area_report(
         self,
@@ -698,8 +733,8 @@ class DharaDataService:
         """Generate a verified selection brief guaranteed to match /area-analysis."""
         if language not in ("en", "hi"):
             raise ApiDataError("language must be 'en' or 'hi'")
-        if report_format not in ("json", "markdown", "html", "csv"):
-            raise ApiDataError("format must be one of 'json', 'markdown', 'html', 'csv'")
+        if report_format not in ("json", "markdown", "html", "csv", "pdf"):
+            raise ApiDataError("format must be one of 'json', 'markdown', 'html', 'csv', 'pdf'")
 
         ts_entry = None
         if geometry_payload is not None:
@@ -803,4 +838,6 @@ class DharaDataService:
             return "text/html; charset=utf-8", render_report_html(report_payload, language)
         if report_format == "csv":
             return "text/csv; charset=utf-8", render_report_csv(report_payload)
+        if report_format == "pdf":
+            return "application/pdf", render_report_pdf(report_payload, language)
         return "application/json", report_payload

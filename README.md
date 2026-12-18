@@ -262,7 +262,7 @@ python scripts/verify_int4_release.py --city-manifest /path/to/deformation_manif
 
 Visit `/deformation` for the [advanced mapping workspace](docs/PROD03_MAPPING.md). The frontend prebuild and predev steps verify four published Delhi B0 GeoTIFFs and generate sparse tiles. The first build needs network access to GitHub Releases. Cached, verified inputs support subsequent offline builds. Generated products stay outside git.
 
-Visit `/` for the public introduction or `/dashboard` for the interactive map. See the [frontend guide](docs/FRONTEND_REDESIGN.md) for the routes, evidence limits, screenshots and browser test commands.
+Visit `/` for the public introduction (`Explore map` CTA, locality/coordinate quick search, legend, and study limits), `/dashboard` for the overview, `/deformation` for interactive map & PDF/HTML/CSV selection briefs, `/compare` for strict product-tier multi-city & locality comparisons, `/processing` for guarded `MOD-07` job planning, or `/settings` for preferences and device-local location watch-lists. See the [frontend guide](docs/FRONTEND_REDESIGN.md) for routes, evidence limits, and browser tests.
 
 ```sh
 cd frontend
@@ -282,13 +282,19 @@ The built-in **Ask Dhara** research assistant (`/api/chat`) works out of the box
 # OPENAI_API_KEY=your_openai_api_key_here
 ```
 
-### Optional Live Data & Guarded CPU Runner API (`src/dhara_drishti/api/`)
+### Optional Live Data, PostGIS/Redis & Guarded CPU Runner API (`src/dhara_drishti/api/`)
 
-While the frontend runs standalone on static verified artifacts, you can optionally run the FastAPI service for live spatial queries, bilingual selection briefs, and Bearer-token-guarded `/processing` CPU execution (`MOD-07`):
+While the frontend runs standalone on static verified artifacts, you can optionally run the FastAPI service for live spatial queries, bilingual `pdf`/`html`/`markdown`/`csv` selection briefs, optional PostGIS/Redis persistence (`[db]` extra + `docker compose --profile db up`), and Bearer-token-guarded `/processing` CPU execution (`MOD-07`):
 
 ```sh
 python -m pip install --no-deps -e ".[api]"
 DHARA_RUNNER_TOKEN=replace_with_random_secret python scripts/run_api_server.py --host 127.0.0.1 --port 8000
+```
+
+Opt-in `REC-3.6` completed scratch cleanup (after `run_summary.json` records `COMPLETED` verified outputs; leaves `B0` config hash invariant):
+
+```sh
+python scripts/prune_scratch.py /path/to/completed_run_dir --dry-run
 ```
 
 See [API, Security & Deployment Runbook](docs/DEPLOYMENT_AND_API.md) and [`Dockerfile.api`](Dockerfile.api) for endpoints, RBAC permissions, recovery drills, and third-party licence notices.

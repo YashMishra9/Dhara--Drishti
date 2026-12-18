@@ -99,7 +99,7 @@ export function ExperimentCharts({
             title="How Long Each Baseline Step Took (min)"
             subtitle="Stages of at least 10 seconds are shown. The full run took 7.69 hours. Multiple cores can accumulate more CPU time than elapsed time. Missing CPU bars indicate unavailable samples."
           />
-          <div className="mt-5 h-[300px] w-full">
+          <div className="mt-5 h-[300px] w-full overflow-hidden">
             <ResponsiveContainer width="100%" height={300}>
               <BarChart
                 data={stageBars}
@@ -149,6 +149,33 @@ export function ExperimentCharts({
               </BarChart>
             </ResponsiveContainer>
           </div>
+          <details className="mt-3 text-xs text-soft">
+            <summary className="cursor-pointer font-medium text-ink">
+              View chart data table (text alternative)
+            </summary>
+            <div className="scroll mt-2">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Stage</th>
+                    <th>Wall Wait (min)</th>
+                    <th>CPU Work (min)</th>
+                    <th>Peak RAM (GB)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stageBars.map((row) => (
+                    <tr key={row.stage}>
+                      <td className="font-mono text-[11px]">{row.stage}</td>
+                      <td className="font-mono">{row.wallMin}</td>
+                      <td className="font-mono">{row.cpuMin ?? "—"}</td>
+                      <td className="font-mono">{row.rssGb}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
         </section>
 
         <section className="rounded-[26px] border border-ink/[0.08] bg-panel p-6">
@@ -157,7 +184,7 @@ export function ExperimentCharts({
             title="How Image Size Affects Unwrapping Speed"
             subtitle="Time taken (seconds) across test images from 256×256 up to 1024×1024 pixels"
           />
-          <div className="mt-5 h-72 w-full">
+          <div className="mt-5 h-72 w-full overflow-hidden">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={scalingSeries}
@@ -216,6 +243,33 @@ export function ExperimentCharts({
               </LineChart>
             </ResponsiveContainer>
           </div>
+          <details className="mt-3 text-xs text-soft">
+            <summary className="cursor-pointer font-medium text-ink">
+              View chart data table (text alternative)
+            </summary>
+            <div className="scroll mt-2">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Grid Size</th>
+                    <th>SNAPHU (s)</th>
+                    <th>tophu + SNAPHU (s)</th>
+                    <th>tophu ICU (s)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {scalingSeries.map((row) => (
+                    <tr key={row.grid}>
+                      <td className="font-mono">{row.grid}</td>
+                      <td className="font-mono">{row.snaphu_py ?? "—"}</td>
+                      <td className="font-mono">{row.tophu_snaphu ?? "—"}</td>
+                      <td className="font-mono">{row.tophu_icu ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
         </section>
       </div>
 
@@ -227,7 +281,7 @@ export function ExperimentCharts({
         />
         <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div
-            className="h-64 w-full lg:col-span-6"
+            className="h-64 w-full overflow-hidden lg:col-span-6"
             role="img"
             aria-label={tradeoffPoints
               .map(
@@ -297,6 +351,33 @@ export function ExperimentCharts({
             />
           </div>
         </div>
+        <details className="mt-4 text-xs text-soft">
+          <summary className="cursor-pointer font-medium text-ink">
+            View 1-pair benchmark table (text alternative)
+          </summary>
+          <div className="scroll mt-2">
+            <table>
+              <thead>
+                <tr>
+                  <th>Backend</th>
+                  <th>Unwrap Time (s)</th>
+                  <th>Correlation r vs SNAPHU</th>
+                  <th>Peak RAM (MB)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tradeoffPoints.map((row) => (
+                  <tr key={row.name}>
+                    <td>{row.name}</td>
+                    <td className="font-mono">{row.unwrapSec}</td>
+                    <td className="font-mono">{row.utmCorrelation ?? "—"}</td>
+                    <td className="font-mono">{row.rssMb}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
       </section>
 
       <section className="rounded-xl border border-ink/[0.08] bg-panel p-6">

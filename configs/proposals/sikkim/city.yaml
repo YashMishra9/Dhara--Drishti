@@ -1,0 +1,9 @@
+# REC-5.4 Sikkim Landslide Exploratory Module candidate config (PROPOSED — SEPARATE MODULE).
+# MUST NOT be merged into urban subsidence maps or urban quality gates.
+city_id: sikkim_gangtok_corridor
+aoi_bounds: [88.55, 27.28, 88.68, 27.40]
+utm_epsg: 32645
+relative_orbit: 12
+direction: ascending
+start_date: 2021-01-01
+end_date: 2022-12-31
