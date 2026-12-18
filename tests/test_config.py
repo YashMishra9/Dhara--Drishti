@@ -214,8 +214,7 @@ def test_approved_delhi_city_and_baseline_b0_configs_load_cleanly():
     assert config.input_manifest.is_file()
     if repo.as_posix() == "/mnt/d/Dhara--Drishti":
         assert (
-            config.config_hash
-            == "22c362e2e9ebe4c21862fbe077f001bb31e54eb736a0402052645ba3f001c0ef"
+            config.config_hash == "22c362e2e9ebe4c21862fbe077f001bb31e54eb736a0402052645ba3f001c0ef"
         )
     explicit_default = load_run_config(
         repo / "configs" / "cities" / "delhi_ncr.yaml",
