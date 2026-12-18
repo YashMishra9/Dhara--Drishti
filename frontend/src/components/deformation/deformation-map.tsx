@@ -167,7 +167,7 @@ function syncMapLayers(
 export function DeformationMap({
   cities,
   selectedCityId,
-  onSelectCity,
+
   delhiB0Raster,
   layers,
   onBasemapStatusChange,
@@ -177,7 +177,7 @@ export function DeformationMap({
 }: {
   cities: CityProfile[];
   selectedCityId: CityProfile["cityId"];
-  onSelectCity: (id: CityProfile["cityId"]) => void;
+
   delhiB0Raster: DelhiB0RasterMeta;
   layers: DeformationLayerState;
   onBasemapStatusChange?: (fallbackActive: boolean) => void;
@@ -192,7 +192,14 @@ export function DeformationMap({
   latestStateRef.current = { layers, selectedCityId };
 
   const [cursorCoords, setCursorCoords] = useState<{ lat: number; lon: number } | null>(null);
-  const [fullscreen, setFullscreen] = useState(false);
+  const [lookupFailed,setLookupFailed]=useState(false)
+const [retry,setRetry]=useState(0)
+const [mapFailed,setMapFailed]=useState(false)
+const [fullscreen, setFullscreen] = useState(false);
+  useEffect(()=>{if(!fullscreen)return
+const escape=(event:KeyboardEvent)=>{if(event.key==='Escape')setFullscreen(false)}
+window.addEventListener('keydown',escape)
+return ()=>window.removeEventListener('keydown',escape)},[fullscreen])
   const [basemapFallback, setBasemapFallback] = useState(false);
 
   const [localities, setLocalities] = useState<LocalityEntry[]>([]);
@@ -221,7 +228,7 @@ export function DeformationMap({
           gridRes.ok ? (gridRes.json() as Promise<GridStatsDataset>) : Promise.resolve(null),
         ]);
         if (cancelled) return;
-        setLocalities(locJson);
+        setLookupFailed(!locRes.ok||!tsJson||!gridJson);setLocalities(locJson);
         tsRef.current = tsJson;
         gridRef.current = gridJson;
 
@@ -255,14 +262,14 @@ export function DeformationMap({
           });
         }
       } catch {
-        // Non-fatal: map rasters continue functioning without auxiliary area lookup.
+        if(!cancelled)setLookupFailed(true);
       }
     }
     loadPhase2SpatialData();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [retry]);
 
   useEffect(() => {
     const container = mapContainerRef.current;
@@ -337,9 +344,9 @@ export function DeformationMap({
     const labelTileUrl =
       "https://services.arcgisonline.com/arcgis/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
 
-    const map = new maplibregl.Map({
+    let map:maplibregl.Map;try{map = new maplibregl.Map({
       container,
-      canvasContextAttributes: { preserveDrawingBuffer: true },
+      
       style: {
         version: 8,
         sources: {
@@ -559,7 +566,7 @@ export function DeformationMap({
       center: [activeCity.centerLatLon[1], activeCity.centerLatLon[0]],
       zoom: activeCity.zoom,
       attributionControl: false,
-    });
+    });}catch{setMapFailed(true);return}
 
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: "metric" }), "bottom-left");
 
@@ -641,6 +648,7 @@ export function DeformationMap({
     });
 
     map.on("click", (e) => {
+      setCursorCoords({lat:e.lngLat.lat,lon:e.lngLat.lng});
       if (latestStateRef.current.selectedCityId !== "delhi_ncr") return;
       const hits = map.queryRenderedFeatures(e.point, {
         layers: ["hotspots-fill", "reference-point-layer", "literature-layer"].filter((lid) =>
@@ -957,7 +965,7 @@ export function DeformationMap({
       ref={wrapperRef}
       className={cn(
         "relative flex h-full w-full flex-col bg-canvas",
-        fullscreen && "fixed inset-0 z-50"
+        fullscreen && "map-expanded"
       )}
     >
       {selectedCityId !== "delhi_ncr" && (
@@ -965,52 +973,29 @@ export function DeformationMap({
           <Info className="h-3.5 w-3.5 shrink-0 text-accent" />
           <span>
             <strong>{activeCity.name}:</strong> Processed velocity GeoTIFFs are not generated yet
-            (queued under <span className="font-mono">PH-08</span>). Displaying configured boundary
-            extent and prior published context only.
+            (full B0 deferred). Showing the study extent and published context only.
           </span>
         </div>
       )}
 
       {/* Full-Viewport Map Canvas (explicit mobile height + absolute fill ensures WebGL canvas never collapses) */}
-      <div className="relative h-[460px] sm:h-[540px] w-full lg:h-auto lg:flex-1">
+      <div className="relative min-h-0 w-full flex-1">
         <div ref={mapContainerRef} className="absolute inset-0 h-full w-full" />
 
+{mapFailed&&<div role="alert" className="absolute inset-0 z-20 bg-panel flex flex-col items-center justify-center gap-4 p-4"><p>WebGL map unavailable. Enable hardware acceleration or use the catalogue.</p><a className="control" href="/data">Data catalogue</a></div>}
+{lookupFailed&&selectedCityId==='delhi_ncr'&&<div role="alert" className="absolute left-3 top-28 bg-panel z-10 p-2 text-xs rounded-md">Area data incomplete. <button className="text-accent" onClick={()=>setRetry(v=>v+1)}>Retry</button></div>}
+{basemapFallback&&<p className="absolute bottom-24 left-3 bg-panel px-2 rounded text-xs">Basemap unavailable · Coordinate grid</p>}
         {/* Top-left Study Region Pill Dock + Locality Search */}
         <div className="absolute left-4 top-4 z-10 flex flex-wrap items-start gap-2.5 pr-16">
-          <div className="inline-flex items-center gap-1 rounded-full border border-ink/[0.1] bg-panel/95 p-1 backdrop-blur-md">
-            {cities.map((c) => {
-              const active = c.cityId === selectedCityId;
-              return (
-                <button
-                  key={c.cityId}
-                  type="button"
-                  onClick={() => onSelectCity(c.cityId)}
-                  className={cn(
-                    "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
-                    active
-                      ? "bg-accent font-semibold text-canvas"
-                      : "text-muted hover:text-ink"
-                  )}
-                >
-                  {c.cityId === "delhi_ncr"
-                    ? "Delhi NCR"
-                    : c.cityId === "kolkata"
-                    ? "Kolkata"
-                    : "Ahmedabad"}
-                </button>
-              );
-            })}
-          </div>
-
           {selectedCityId === "delhi_ncr" && (
-            <div className="relative w-56 sm:w-72">
-              <div className="flex items-center rounded-full border border-ink/[0.14] bg-panel/95 px-3 py-1.5 backdrop-blur-md transition-colors focus-within:border-accent">
+            <div className="relative w-[min(290px,calc(100vw-120px))] z-20">
+              <div className="flex items-center rounded-lg border border-ink/[0.14] bg-panel/95 px-3 py-1.5 backdrop-blur-md transition-colors focus-within:border-accent">
                 <Search className="mr-2 h-3.5 w-3.5 shrink-0 text-muted" />
                 <input
                   type="text"
                   aria-label="Search Delhi NCR locality, ward, or district"
                   value={searchQuery}
-                  onFocus={() => setSearchOpen(true)}
+                  onBlur={(e)=>{if(!e.currentTarget.parentElement?.parentElement?.contains(e.relatedTarget))setSearchOpen(false)}} onFocus={() => setSearchOpen(true)}
                   onKeyDown={(e) => {
                     if (e.key === "Escape") setSearchOpen(false);
                   }}
@@ -1018,7 +1003,7 @@ export function DeformationMap({
                     setSearchQuery(e.target.value);
                     setSearchOpen(true);
                   }}
-                  placeholder="Search district, ward, or zone..."
+                  placeholder="Find a locality, ward or district"
                   className="w-full bg-transparent text-xs text-ink placeholder:text-muted focus:outline-none"
                 />
                 {searchQuery && (
@@ -1101,17 +1086,17 @@ export function DeformationMap({
         <div className="absolute right-4 top-4 z-10 flex flex-col gap-2">
           <button
             type="button"
-            onClick={() => mapRef.current?.zoomIn()}
+            title="Zoom in" onClick={() => mapRef.current?.zoomIn()}
             aria-label="Zoom in map"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/[0.12] bg-panel/95 text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-ink/[0.12] bg-panel/95 text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
           >
             <ZoomIn className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
-            onClick={() => mapRef.current?.zoomOut()}
+            title="Zoom out" onClick={() => mapRef.current?.zoomOut()}
             aria-label="Zoom out map"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/[0.12] bg-panel/95 text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-ink/[0.12] bg-panel/95 text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
           >
             <ZoomOut className="h-3.5 w-3.5" />
           </button>
@@ -1119,7 +1104,7 @@ export function DeformationMap({
             type="button"
             onClick={handleResetView}
             aria-label="Reset map center"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/[0.12] bg-panel/95 text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-ink/[0.12] bg-panel/95 text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
@@ -1127,7 +1112,7 @@ export function DeformationMap({
             type="button"
             onClick={handleToggleFullscreen}
             aria-label={fullscreen ? "Exit map fullscreen" : "Enter map fullscreen"}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/[0.12] bg-panel/95 text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-ink/[0.12] bg-panel/95 text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-accent"
           >
             {fullscreen ? (
               <Minimize2 className="h-3.5 w-3.5" />
@@ -1137,13 +1122,16 @@ export function DeformationMap({
           </button>
         </div>
 
+{selectedCityId==="delhi_ncr"&&<div className="map-key"><b>{layers.mask?'Quality mask':layers.temporalCoherence?'Temporal coherence':layers.uncertainty?'Uncertainty · mm/yr':'LOS velocity · mm/yr'}</b>
+{layers.mask||layers.temporalCoherence?<span>{layers.mask?'Valid pixels':'0 – 1'}</span>:<><div>{(layers.uncertainty?delhiB0Raster.uncertainty_bins:delhiB0Raster.velocity_bins).map(bin=><i key={bin.id} title={bin.label} style={{backgroundColor:bin.hex}}/>)}</div><span>{layers.uncertainty?'Lower':'Away'}<small>{layers.uncertainty?'':'0'}</small>{layers.uncertainty?'Higher':'Toward'}</span></>}</div>}
+<div className="absolute right-2 bottom-0 text-[10px] bg-canvas/90 px-1 text-soft">Esri · Copernicus Sentinel-1</div>
         {/* Bottom-left Action Trigger for Area & 61-Epoch Time Series */}
         {selectedCityId === "delhi_ncr" && selectedArea && (
           <a
             href="#area-inspector"
-            className="hidden sm:inline-flex items-center gap-2 absolute bottom-4 left-36 z-10 rounded-full border border-ink/[0.12] bg-panel/95 px-3.5 py-1.5 text-[11px] text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-ink"
+            onClick={()=>setFullscreen(false)} className="area-link inline-flex items-center gap-2 absolute z-10 rounded-lg border border-ink/[0.12] bg-panel/95 px-3.5 py-1.5 text-[11px] text-ink backdrop-blur-md transition-colors hover:border-accent hover:text-ink"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+            <span className="h-1.5 w-1.5 rounded-lg bg-accent" />
             <span className="max-w-[230px] truncate font-medium">{selectedArea.title}</span>
             {selectedArea.medianVelMmyr !== null && (
               <span className="font-mono text-accent">
@@ -1151,20 +1139,20 @@ export function DeformationMap({
                 {selectedArea.medianVelMmyr.toFixed(1)} mm/yr
               </span>
             )}
-            <span className="text-muted">· 61-date chart ↓</span>
+            <span className="text-muted">· Inspect ↓</span>
           </a>
         )}
 
         {/* Bottom-right Coordinate & Projection Telemetry */}
-        <div className="pointer-events-none absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 flex items-center gap-2 rounded-full border border-ink/[0.1] bg-panel/95 px-2.5 py-1 sm:px-3.5 sm:py-1.5 font-mono text-[11px] sm:text-[11px] text-ink backdrop-blur-md">
+        <div className="pointer-events-none absolute bottom-5 right-2 z-10 flex items-center gap-2 rounded-lg border border-ink/[0.1] bg-panel/95 px-2.5 py-1 sm:px-3.5 sm:py-1.5 font-mono text-[11px] sm:text-[11px] text-ink backdrop-blur-md">
           <Compass className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-accent" />
           <span className="tabular-nums">
             {cursorCoords
               ? `${cursorCoords.lat.toFixed(4)}°N, ${cursorCoords.lon.toFixed(4)}°E`
               : `${activeCity.centerLatLon[0].toFixed(4)}°N, ${activeCity.centerLatLon[1].toFixed(4)}°E`}
           </span>
-          <span className="hidden sm:inline text-muted">·</span>
-          <span className="hidden sm:inline text-muted">
+          <span className="hidden xl:inline text-muted">·</span>
+          <span className="hidden xl:inline text-muted">
             {basemapFallback ? "Coord Grid" : "Dark Basemap"}
           </span>
         </div>

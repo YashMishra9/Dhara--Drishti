@@ -112,7 +112,7 @@ export function AreaInspectorPanel({
   const chartRows = useMemo(() => {
     if (!area?.dates?.length || !area?.seriesMeanMm?.length) return [];
     return area.dates.map((d, i) => {
-      const mean = area.seriesMeanMm?.[i] ?? 0;
+      const mean = area.seriesMeanMm?.[i] ?? null;
       const p25 = area.seriesP25Mm?.[i];
       const p75 = area.seriesP75Mm?.[i];
       return {
@@ -127,7 +127,7 @@ export function AreaInspectorPanel({
     });
   }, [area]);
 
-  if (!area) return null;
+  if (!area) return <div className="surface p-5 text-sm text-muted">Select a locality or a valid grid cell to inspect measurements.</div>;
 
   const medVel = area.medianVelMmyr;
   const isNeg = medVel !== null && medVel <= -3.8236;

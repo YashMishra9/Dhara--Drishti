@@ -71,7 +71,7 @@ export function getPh04BaselineState(): Ph04BaselineState {
       stageName: s.stage_name,
       moduleId: s.module_id,
       wallSec: s.wall_sec,
-      cpuSec: s.wall_sec,
+      cpuSec: null, // No per-stage CPU samples in the consolidated ledger.
       peakRssGb: s.peak_rss_gb,
       peakDiskGb: s.peak_scratch_gb,
       status: s.status,
@@ -494,7 +494,7 @@ export function getExperimentRuns(): ExperimentRunSummary[] {
       unwrapWallSec: 2.84,
       peakRssGb: 1.458,
       validUtmPixels: 1380469,
-      qualityNote: "Single-pair unwrapper benchmark only (30.3x faster on 1 pair; full 230-pair stack speed/quality NOT YET VERIFIED).",
+      qualityNote: "Single-pair unwrapper benchmark only (30.3x faster on 1 pair; D3-009 later failed the 230-pair quality gate).",
       citationOrRef: "PH-02 Benchmark Evidence (real_pair_handoff.json)",
     },
     {

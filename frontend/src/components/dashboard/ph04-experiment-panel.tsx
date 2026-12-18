@@ -37,7 +37,7 @@ const FACETS: {
     id: "unwrap",
     label: "Step 2b · Phase Unwrapping",
     headline: "PHASE UNWRAPPING",
-    copy: "Phase Unwrapping converts wrapped radar cycles into a continuous map for measuring ground movement. Running SNAPHU across all 230 pairs took 13,178.27 s (47.58% of all CPU time)—making it our main target for speed improvements.",
+    copy: "Phase Unwrapping converts wrapped radar cycles into a continuous map for measuring ground movement. Running SNAPHU across all 230 pairs took 13,178.27 s (47.58% of processing wall time)—making it our main target for speed improvements.",
     icon: Activity,
   },
   {
@@ -192,7 +192,7 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
                   {ph04.experimentName}
                 </div>
                 <div className="mt-0.5 text-[11px] text-muted">
-                  Total running CPU time across processing steps (minutes, excluding downloads)
+                  Processing wall time across processing steps (minutes, excluding downloads)
                 </div>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-raised px-3 py-1 font-mono text-[11px] text-accent">
@@ -320,7 +320,7 @@ export function Ph04ExperimentPanel({ ph04 }: { ph04: Ph04BaselineState }) {
                       {formatDuration(row.wallSec)}
                     </td>
                     <td className="py-2.5 pr-4 text-right tabular-nums text-muted">
-                      {formatDuration(row.cpuSec)}
+                      {row.cpuSec===null?"Unavailable":formatDuration(row.cpuSec)}
                     </td>
                     <td className="py-2.5 pr-4 text-right tabular-nums text-ink">
                       {row.peakRssGb.toFixed(3)} GB

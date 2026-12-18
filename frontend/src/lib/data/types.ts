@@ -37,7 +37,7 @@ export interface StageTelemetryRow {
   stageName: string;
   moduleId: string;
   wallSec: number;
-  cpuSec: number;
+  cpuSec: number | null;
   peakRssGb: number;
   peakDiskGb: number;
   status: string;

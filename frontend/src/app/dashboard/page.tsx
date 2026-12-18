@@ -1,5 +1,7 @@
+import {Overview} from '@/components/dashboard/overview'
+import {DeformationWorkspace} from '@/components/deformation/deformation-workspace'
 import Link from "next/link";
-import { ArrowRight, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { dharaClient } from "@/lib/data/client";
 import { PLAIN_GLOSSARY } from "@/lib/glossary";
 import { PipelineFlow } from "@/components/dashboard/pipeline-flow";
@@ -11,198 +13,12 @@ import { CaveatBlock } from "@/components/ui/caveat-block";
 export default function DashboardPage() {
   const { ph04, stages, network } = dharaClient.getOverview();
 
-  const barPreview = ph04.stageMetrics
-    .filter((m) => m.wallSec >= 30)
-    .slice(0, 7)
-    .map((m, idx) => ({
-      label: `S${idx + 1}`,
-      hPct: Math.max(18, Math.min(100, Math.round((m.wallSec / 8400) * 100))),
-      highlight: idx === 4,
-    }));
-
-  return (
-    <div className="space-y-12">
-      {/* HERO SECTION: Clean workstation charcoal surface with subtle top elevation rule */}
-      <section className="relative overflow-hidden rounded-xl border border-ink/[0.09] bg-canvas px-6 pt-9 pb-8 sm:px-10 lg:px-12 lg:pt-11">
-        {/* Restrained Topographic Reference Contours */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 1200 420"
-          fill="none"
-          className="pointer-events-none absolute bottom-0 right-0 h-64 w-[720px] opacity-[0.08]"
-        >
-          <path
-            d="M360 410C480 280 610 180 740 165C880 150 940 245 1060 220C1130 205 1175 155 1210 135"
-            stroke="var(--accent)"
-            strokeWidth="1.5"
-          />
-          <path
-            d="M420 410C540 295 650 215 765 205C890 194 940 280 1075 255C1140 242 1175 198 1210 182"
-            stroke="var(--muted)"
-            strokeWidth="1.2"
-          />
-        </svg>
-
-        {/* Centered Editorial Headline + Action Bar */}
-        <div className="relative z-10 mx-auto max-w-3xl text-center">
-          <Eyebrow>SATELLITE GROUND MONITORING · PILOT: SOUTHWEST DELHI NCR</Eyebrow>
-          <h1 className="mt-3 font-display text-3xl font-semibold leading-[1.08] tracking-tight text-ink sm:text-[42px]">
-            LAND SUBSIDENCE FROM SPACE
-          </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-soft sm:text-[15px]">
-            Tracking where Indian cities are slowly sinking using{" "}
-            <strong className="font-medium text-ink">Sentinel-1</strong>{" "}
-            <strong className="font-medium text-ink">
-              InSAR (Interferometric Synthetic Aperture Radar)
-            </strong>{" "}
-            on ordinary laptop CPUs. Every step of our full baseline run (
-            <span className="font-mono text-ink">B0</span>) is timed before testing faster
-            settings across Delhi NCR, Kolkata, and Ahmedabad.
-          </p>
-
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
-            <Link
-              href="/deformation"
-              className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-canvas transition-colors hover:bg-accent"
-            >
-              <span>Explore Ground Movement Map</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-            <Link
-              href="/interferometry"
-              className="inline-flex items-center gap-2 rounded-full border border-ink/[0.14] bg-panel px-5 py-2.5 text-xs font-semibold text-ink transition-colors hover:border-accent/50"
-            >
-              <span>Inspect Radar Images</span>
-            </Link>
-            <a
-              href="/downloads/dhara_drishti_delhi_ncr_brief.pdf"
-              download
-              className="inline-flex items-center gap-2 rounded-full border border-ink/[0.12] bg-panel px-4 py-2.5 text-xs font-medium text-soft transition-colors hover:border-accent/50 hover:text-ink"
-            >
-              <span>Delhi Brief (PDF)</span>
-            </a>
-          </div>
-        </div>
-
-        {/* Unified Workstation Telemetry Strip + Center Pair Preview */}
-        <div className="relative z-10 mt-8 grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="flex flex-col justify-between rounded-xl border border-ink/[0.08] border-t-2 border-t-accent/80 bg-panel p-5 lg:col-span-3">
-            <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                Satellite Observation Dates
-              </div>
-              <div className="mt-2.5 font-mono text-3xl font-semibold tabular-nums text-ink">
-                {ph04.epochCount}
-                <span className="ml-1.5 text-sm font-normal text-muted">dates</span>
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-muted">
-                122 Sentinel-1 radar strips (18.73 GB) over 2021–2022 with zero gaps longer than 12
-                days.
-              </p>
-            </div>
-            <div className="mt-4">
-              <Link
-                href="/data"
-                className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
-              >
-                <span>Browse Dates &amp; Downloads</span>
-                <ArrowRight className="h-3 w-3" />
-              </Link>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-ink/[0.1] bg-panel p-5 lg:col-span-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.08] pb-3">
-              <span className="text-xs font-medium text-ink">
-                First Image Pair · 2021-01-03 vs 2021-01-15
-              </span>
-              <span
-                title={PLAIN_GLOSSARY.coherence.summary}
-                className="font-mono text-[11px] text-accent"
-              >
-                0.5064 signal consistency
-              </span>
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 items-center gap-5 sm:grid-cols-12">
-              <div className="overflow-hidden rounded-xl border border-ink/[0.08] bg-canvas sm:col-span-7">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/previews/cor_20210103_20210115.png"
-                  alt="Signal consistency (Coherence) preview across Southwest Delhi NCR"
-                  className="h-36 w-full object-contain"
-                />
-              </div>
-
-              <div className="space-y-3 sm:col-span-5">
-                <div>
-                  <div className="text-[11px] text-muted">Full Baseline CPU Runtime</div>
-                  <div className="mt-0.5 font-mono text-2xl font-semibold tabular-nums text-ink">
-                    7h 41.6m
-                  </div>
-                  <div className="text-[11px] text-muted">4.64 GB peak RAM · 934,462 px</div>
-                </div>
-
-                <div
-                  title="Relative time taken by the main processing steps (tallest bar = Phase Unwrapping)."
-                  className="flex h-12 items-end gap-1.5 pt-1"
-                >
-                  {barPreview.map((b) => (
-                    <div
-                      key={b.label}
-                      className="flex h-full flex-1 flex-col justify-end"
-                    >
-                      <div
-                        className={
-                          b.highlight
-                            ? "w-full rounded-sm bg-accent"
-                            : "w-full rounded-sm bg-raised"
-                        }
-                        style={{ height: `${b.hPct}%` }}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-1">
-            <div
-              title={PLAIN_GLOSSARY.sbas.summary}
-              className="rounded-xl border border-ink/[0.08] border-t-2 border-t-accent/70 bg-panel p-4"
-            >
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                SBAS Image Pairs
-              </div>
-              <div className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-ink">
-                {network.nPairs} <span className="text-xs font-normal text-muted">pairs</span>
-              </div>
-              <p className="mt-1 text-xs text-muted">
-                Links {network.matrixRank}/{network.requiredRank} dates with{" "}
-                {network.triangleCount} closure loops.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-ink/[0.08] border-t-2 border-t-sky-400/70 bg-panel p-4">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                1-Pair Unwrap Benchmark
-              </div>
-              <div className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-ink">
-                30.3× <span className="text-xs font-normal text-muted">on 1 pair only</span>
-              </div>
-              <p className="mt-1 text-xs text-muted">
-                <span className="font-mono text-ink">tophu ICU</span> vs{" "}
-                <span className="font-mono text-ink">SNAPHU</span> (
-                <span className="font-mono">r=0.9999</span>); full 230-pair speed untested.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CENTRAL PH-04 EXECUTION SECTION (Dribbble Slide 3 composition) */}
-      <Ph04ExperimentPanel ph04={ph04} />
+ const {cities,delhiB0Raster}=dharaClient.getDeformation()
+return (<div className="space-y-8">
+<Overview cities={cities} raster={delhiB0Raster} pairs={network.nPairs}/>
+<DeformationWorkspace cities={cities} delhiB0Raster={delhiB0Raster}/>
+<div className="border-t border-ink/10 pt-8"><p className="kicker mb-4">Delhi NCR · Processing record</p>
+      <Ph04ExperimentPanel ph04={ph04} /></div>
 
       {/* 8-STAGE INTERACTIVE WORKFLOW */}
       <PipelineFlow stages={stages} />
@@ -237,7 +53,7 @@ export default function DashboardPage() {
             className="group relative aspect-square overflow-hidden rounded-[28px] border border-ink/[0.1] bg-canvas transition-transform hover:-translate-y-1"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <img loading="lazy"
               src="/previews/int_20210103_20210115.png"
               alt="Interferogram comparing two Sentinel-1 radar observations"
               className="h-full w-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
@@ -261,7 +77,7 @@ export default function DashboardPage() {
             className="group relative aspect-square overflow-hidden rounded-[28px] border border-ink/[0.1] bg-canvas transition-transform hover:-translate-y-1"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <img loading="lazy"
               src="/previews/unw_20210103_20210115.png"
               alt="Unwrapped phase image showing continuous ground shift values"
               className="h-full w-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
@@ -308,7 +124,7 @@ export default function DashboardPage() {
               <SubtleNote>
                 <strong>Baseline Complete · Grade B Multi-Proxy · 0/9 D3 Pass Gate:</strong> The
                 61-date Delhi NCR baseline (<span className="font-mono">B0</span>) finished in
-                7.69 h CPU (<span className="font-mono">934,462</span> valid px, peak{" "}
+                7.69 h wall time (<span className="font-mono">934,462</span> valid px, peak{" "}
                 <span className="font-mono">-87.26 mm/yr LOS</span>, noise floor{" "}
                 <span className="font-mono">3.824 mm/yr</span>). All 9 tested shortcuts (
                 <span className="font-mono">D3-001..009</span>) <strong>FAIL</strong> the locked
@@ -342,7 +158,7 @@ export default function DashboardPage() {
               timing.
             </p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <img loading="lazy"
               src="/previews/delhi_ncr_B0_deformation.png"
               alt="Delhi NCR baseline ground movement rate along radar beam, uncertainty, and stage timing"
               className="w-full rounded-xl bg-ink"
@@ -357,7 +173,7 @@ export default function DashboardPage() {
               85% coverage rules).
             </p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <img loading="lazy"
               src="/previews/cost_quality_pareto.png"
               alt="Speed versus map accuracy trade-off across Delhi NCR experiment tests"
               className="w-full rounded-xl bg-ink"
@@ -372,7 +188,7 @@ export default function DashboardPage() {
               dropping.
             </p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <img loading="lazy"
               src="/previews/x2_cgwb_overlay.png"
               alt="Delhi NCR groundwater well level trends overlaid on satellite movement map"
               className="w-full rounded-xl bg-ink"

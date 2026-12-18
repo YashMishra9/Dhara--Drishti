@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/inter/latin.css";
+import "@fontsource-variable/inter/index.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import { AppShell } from "@/components/layout/app-shell";

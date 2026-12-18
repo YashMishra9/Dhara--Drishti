@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import {useWorkspace} from '@/components/layout/app-shell'
+import {usePathname} from 'next/navigation'
 import dynamic from "next/dynamic";
 import type { CityProfile, DelhiB0RasterMeta } from "@/lib/data/types";
 import type { DeformationLayerState } from "./deformation-map";
@@ -27,7 +29,8 @@ export function DeformationWorkspace({
   cities: CityProfile[];
   delhiB0Raster: DelhiB0RasterMeta;
 }) {
-  const [selectedCityId, setSelectedCityId] = useState<CityProfile["cityId"]>("delhi_ncr");
+  const {city:selectedCityId,setCity:setSelectedCityId}=useWorkspace()
+const path=usePathname()
   const [basemapFallback, setBasemapFallback] = useState(false);
   const [selectedArea, setSelectedArea] = useState<SelectedAreaData | null>(null);
   const [quickJumpRequest, setQuickJumpRequest] = useState<{ id: string; seq: number } | null>(
@@ -60,13 +63,13 @@ export function DeformationWorkspace({
     return enabled;
   }, [layers]);
 
-  usePublishPageContext("/deformation", {
+  usePublishPageContext(path, {
     pageTitle: "Ground Movement Map",
     summary: `Interactive MapLibre GIS workspace focused on ${activeCity.name}.`,
     activeCityId: activeCity.cityId,
     activeCityName: activeCity.name,
-    activeLayers: activeLayerNames,
-    selectedArea: selectedArea
+    activeLayers: selectedCityId==="delhi_ncr"?activeLayerNames:[],
+    selectedArea: selectedCityId==="delhi_ncr" && selectedArea
       ? {
           id: selectedArea.id,
           name: selectedArea.title,
@@ -93,12 +96,12 @@ export function DeformationWorkspace({
 
   return (
     <div className="flex flex-col">
-      <div className="flex flex-col lg:h-[calc(100vh-68px)] lg:flex-row lg:overflow-hidden">
-        <div className="flex min-w-0 flex-1 flex-col border-ink/[0.08] lg:border-r">
+      <div className="map-stage">
+        <div className="min-w-0 map-host">
           <DeformationMap
             cities={cities}
             selectedCityId={selectedCityId}
-            onSelectCity={setSelectedCityId}
+            
             delhiB0Raster={delhiB0Raster}
             layers={layers}
             onBasemapStatusChange={setBasemapFallback}
@@ -108,7 +111,7 @@ export function DeformationWorkspace({
           />
         </div>
 
-        <MapInfoDrawer
+        <MapInfoDrawer area={selectedArea}
           city={activeCity}
           rasterMeta={delhiB0Raster}
           layers={layers}
@@ -118,7 +121,7 @@ export function DeformationWorkspace({
       </div>
 
       {selectedCityId === "delhi_ncr" && (
-        <div id="area-inspector">
+        <div id="area-inspector" className="mt-6"><p className="kicker mb-3">Area inspector · Delhi NCR</p>
           <AreaInspectorPanel
             area={selectedArea}
             onSelectQuickId={handleQuickJump}

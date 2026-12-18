@@ -141,3 +141,73 @@ main :target{scroll-margin-top:80px}
 .ask{padding-inline:10px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:.001ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+
+
+.landing{width:min(90%,1440px);margin:auto}
+.intro{display:grid;grid-template-columns:45fr 55fr;align-items:center;gap:5%;padding:clamp(54px,7vw,114px) 0}
+.intro h1{font-size:clamp(44px,5.7vw,92px)!important;font-weight:600!important;line-height:1.01;letter-spacing:-.068em;margin:22px 0}
+.intro em{font-style:normal;color:var(--accent)}
+.intro p,.journey p{font-size:clamp(15px,1.15vw,18px);line-height:1.75;color:var(--soft);max-width:51ch}
+.intro .control{min-height:46px;padding-inline:18px;font-size:14px}
+.radar-plate{display:block;background:var(--panel);border:1px solid var(--edge);border-radius:14px;overflow:hidden}
+.radar-plate img{width:100%;height:clamp(320px,29vw,500px);object-fit:cover}
+.radar-plate:hover{border-color:var(--accent)}
+.proof,.metrics{display:grid;grid-template-columns:repeat(4,1fr)}
+.proof{border-block:1px solid var(--edge);padding-block:32px}
+.proof>div,.metrics>div{display:flex;flex-direction:column;gap:4px;border-left:1px solid var(--edge);padding:0 12%}
+.proof>div:first-child,.metrics>div:first-child{border:none}
+.proof b,.metrics b{font-size:clamp(21px,2vw,34px);font-weight:560;line-height:1.25;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.proof span,.metrics>div>span,.metrics small{color:var(--soft);font-size:13px;letter-spacing:0;font-weight:450}
+.journey{display:grid;grid-template-columns:repeat(3,1fr);gap:6%;padding:70px 0}
+.journey h2{display:flex;align-items:center;gap:12px;font-size:21px;font-weight:600;margin:22px 0 8px}
+.journey a:hover h2{color:var(--accent)}
+.metrics{margin-top:22px;padding:18px 0}
+.metrics>div{display:grid;align-items:center;grid-template-columns:20px 1fr;gap:5px 9px;padding:0 clamp(12px,1.7vw,26px)}
+.metrics>div>span{display:flex;align-items:center;gap:8px}
+.metrics b{grid-column:2}
+.map-stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(295px,24vw,360px);border:1px solid var(--edge);border-radius:12px;overflow:hidden;background:var(--panel);height:clamp(506px,60vh,740px)}
+.map-host{min-height:0}
+.overview+div{margin-top:20px!important}
+.layers-panel{border-left:1px solid var(--edge);display:flex;flex-direction:column;min-height:0}
+.layers-panel .segments{width:100%}
+.layers-panel .segments button{flex:1}
+.layers-panel button[aria-pressed]{min-height:32px}
+.map-details{overflow:auto;min-height:0;flex:1}
+.map-page .map-stage{border-radius:0;border:none;height:calc(100dvh - var(--bar));min-height:480px}
+.map-page #area-inspector{padding:8px 3vw 48px}
+.map-expanded{position:fixed!important;inset:0;z-index:70}
+body:has(.map-expanded){overflow:hidden}
+.map-key{position:absolute;bottom:46px;left:12px;padding:9px 12px;border:1px solid var(--edge);background:var(--panel);border-radius:8px;width:182px;font-size:11px;pointer-events:auto}
+.map-key b{font-weight:570}
+.map-key>div,.map-key>span{display:flex;justify-content:space-between}
+.map-key>div{margin:6px 0 2px;border-radius:2px;overflow:hidden}
+.map-key i{height:7px;flex:1}
+.map-key small{font:inherit}
+.map-key span{color:var(--soft)}
+.maplibregl-ctrl-scale{margin-left:14px!important;border-radius:2px}
+.area-link{top:68px;left:16px;max-width:calc(100% - 90px)}
+.area-link span{white-space:nowrap}
+@media(max-width:1260px){.metrics b{grid-column:1 / -1}.metrics .hint{display:none}.area-link span:last-child{display:none}}
+@media(max-width:960px){
+.map-stage,.map-page .map-stage{grid-template-columns:1fr;height:auto}
+.map-host{height:clamp(440px,58dvh,650px)}
+.layers-panel{border:0}
+.map-details{max-height:440px}
+.intro{grid-template-columns:1fr;gap:32px}
+.intro h1{font-size:clamp(48px,8vw,64px)!important}
+.intro p{max-width:65ch}
+}
+@media(max-width:767px){
+.proof,.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 0}
+.proof>div:nth-child(odd),.metrics>div:nth-child(odd){border:none}
+.proof>div{padding:0 8%}
+.metrics>div{padding:0 12px;gap:5px;grid-template-columns:1fr}
+.metrics>div>svg{display:none}
+.metrics>div>span,.metrics small,.proof span{font-size:12px}
+.journey{grid-template-columns:1fr;padding:40px 0;gap:36px}
+.journey h2{margin-top:10px}
+.radar-plate img{height:240px}
+.area-link{font-size:10px;top:64px;padding:6px 8px}
+.area-link span:first-child{display:none}
+.map-key{width:158px}
+}

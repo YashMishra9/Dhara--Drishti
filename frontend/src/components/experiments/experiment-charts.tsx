@@ -63,7 +63,7 @@ export function ExperimentCharts({
     .map((m) => ({
       stage: shortenStageName(m.stageName),
       wallMin: Number((m.wallSec / 60).toFixed(1)),
-      cpuMin: Number((m.cpuSec / 60).toFixed(1)),
+      cpuMin: m.cpuSec===null?null:Number((m.cpuSec / 60).toFixed(1)),
       rssGb: Number(m.peakRssGb.toFixed(2)),
     }));
 

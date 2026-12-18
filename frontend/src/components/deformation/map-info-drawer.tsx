@@ -1,5 +1,7 @@
 "use client";
 
+import {useState} from 'react'
+import {Segments} from '@/components/ui/controls'
 import { Eye, EyeOff, Layers } from "lucide-react";
 import type { CityProfile, DelhiB0RasterMeta } from "@/lib/data/types";
 import type { DeformationLayerState } from "@/components/deformation/deformation-map";
@@ -9,20 +11,22 @@ import { CaveatBlock } from "@/components/ui/caveat-block";
 import { useReadingMode } from "@/lib/mode-context";
 import { cn, formatNumber } from "@/lib/utils";
 
-export function MapInfoDrawer({
+import type {SelectedAreaData} from './area-inspector-panel'
+export function MapInfoDrawer({area,
   city,
   rasterMeta,
   layers,
   onChangeLayers,
   basemapFallback,
 }: {
-  city: CityProfile;
+  city: CityProfile;area:SelectedAreaData|null;
   rasterMeta: DelhiB0RasterMeta;
   layers: DeformationLayerState;
   onChangeLayers: (updater: (prev: DeformationLayerState) => DeformationLayerState) => void;
   basemapFallback: boolean;
 }) {
   const { isAdvanced } = useReadingMode();
+  const [tab,change]=useState<'Layers'|'Legend'|'Details'>('Layers')
   const isDelhi = city.cityId === "delhi_ncr";
 
   const basicBinLabels: Record<string, string> = {
@@ -36,13 +40,16 @@ export function MapInfoDrawer({
   };
 
   return (
-    <aside className="flex h-full w-full flex-col divide-y divide-ink/[0.08] bg-panel pb-24 text-xs lg:w-[404px] lg:overflow-y-auto">
+<aside className="layers-panel">
+<div className="p-3 border-b border-ink/10"><Segments label="Map information" value={isDelhi?tab:"Details"} options={isDelhi?["Layers","Legend","Details"] as const:["Details"] as const} change={change}/></div>
+<div className="map-details">
+<div hidden={isDelhi&&tab!=="Details"}>
       {/* 1. City & Verified Product Basis */}
-      <section className="px-6 py-5">
+      <section className="px-4 py-4">
         <div className="flex items-center justify-between gap-2">
-          <Eyebrow>{isDelhi ? "Active Pilot Site" : "Queued Transfer City"}</Eyebrow>
+          <Eyebrow>{isDelhi ? "Active Pilot Site" : "Cross-city study"}</Eyebrow>
           <span className="rounded-md border border-ink/[0.1] bg-ink/[0.03] px-2 py-0.5 font-mono text-[11px] text-soft">
-            {isDelhi ? `GRADE ${rasterMeta.validation_grade}` : "PH-08 QUEUED"}
+            {isDelhi ? `GRADE ${rasterMeta.validation_grade}` : "B0 DEFERRED"}
           </span>
         </div>
         <h2 className="mt-1.5 font-display text-lg font-bold tracking-tight text-ink">
@@ -58,13 +65,13 @@ export function MapInfoDrawer({
                 : "2021-01-01 → 2022-12-31"}
             </span>
             <span className="ml-1.5 font-mono text-[11px] text-muted">
-              {isDelhi ? `(${rasterMeta.epoch_count})` : "(Queued)"}
+              {isDelhi ? `(${rasterMeta.epoch_count})` : "(Planned)"}
             </span>
           </MetaRow>
           <MetaRow label="Source CRS / Posting">
             <CopyChip
               value={`EPSG:${city.utmEpsg}`}
-              display={`EPSG:${city.utmEpsg} · ${rasterMeta.posting_m.toFixed(1)} m`}
+              display={isDelhi?`EPSG:${city.utmEpsg} · ${rasterMeta.posting_m.toFixed(1)} m`:`EPSG:${city.utmEpsg}`}
             />
           </MetaRow>
           <MetaRow label="Satellite Pass">
@@ -92,9 +99,10 @@ export function MapInfoDrawer({
         </p>
       </section>
 
+{!isDelhi&&<div className="px-5 pb-4 text-sm"><p>{city.publishedLiterature.citation}</p><p className="text-muted mt-2">{city.publishedLiterature.reportedRate}</p></div>}</div>
       {/* 2. Authoritative Map Legend */}
-      {isDelhi && (
-        <section className="space-y-4 px-6 py-5">
+      {isDelhi && tab==="Legend" && (
+        <section className="space-y-4 px-4 py-4">
           <div>
             <h3 className="text-xs font-semibold text-ink">
               Ground Movement Rate along Radar Beam (LOS, mm/yr)
@@ -202,25 +210,26 @@ export function MapInfoDrawer({
         </section>
       )}
 
+<div hidden={isDelhi&&tab!=="Layers"}>
       {/* 3. Visual Hierarchy Layer Toggles */}
-      <section className="px-6 py-5">
+      <section className="px-4 py-4">
         <div className="flex items-center justify-between">
           <h3 className="flex items-center gap-1.5 text-xs font-semibold text-ink">
             <Layers className="h-3.5 w-3.5 text-accent" />
             Map Layers
           </h3>
           <span className="font-mono text-[11px] text-muted">
-            {basemapFallback ? "Grid fallback" : "Street & Terrain"}
+            {basemapFallback ? "Grid fallback" : "Basemap"}
           </span>
         </div>
 
         <div className="mt-3 space-y-1.5">
-          <div className="flex items-center justify-between rounded-full bg-ink/[0.07] px-3 py-1.5 text-xs text-ink">
+          <div className="flex items-center justify-between rounded-lg bg-ink/[0.07] px-3 py-1.5 text-xs text-ink">
             <span className="flex items-center gap-2">
               <Eye className="h-3.5 w-3.5 text-accent" />
               <span>{isAdvanced ? "B0 LOS Velocity (Base Layer)" : "Ground Movement Rate (Base)"}</span>
             </span>
-            <span className="font-mono text-[11px] text-accent">Primary</span>
+            <span className="font-mono text-[11px] text-accent">{isDelhi?"Primary":"Unavailable"}</span>
           </div>
           <LayerRow
             label={
@@ -308,7 +317,7 @@ export function MapInfoDrawer({
             </span>
           </div>
           <input
-            aria-label="Raster layer opacity"
+            disabled={!isDelhi} aria-label="Raster layer opacity"
             type="range"
             min={20}
             max={100}
@@ -322,8 +331,16 @@ export function MapInfoDrawer({
         </div>
       </section>
 
+{isDelhi&&<section className="border-t border-ink/10 p-4">
+<p className="kicker mb-2">Selected area</p>
+{area?<><p className="font-medium text-sm mb-2">{area.title}</p>
+{area.medianVelMmyr!==null?<><div className="text-lg font-semibold">{area.medianVelMmyr.toFixed(2)} <small className="text-muted text-xs font-normal">mm/yr · median LOS</small></div>
+<p className="my-2 text-muted">{area.validPx.toLocaleString('en-US')} valid pixels · {area.medianVelMmyr<0?'Away from satellite':area.medianVelMmyr>0?'Toward satellite':'Zero median rate'}</p></>:<p className="text-muted">No measurement available</p>}
+<a href="#area-inspector" className="text-accent inline-block mt-2">Inspect area ↓</a></>:<span>Select a location on the map.</span>}
+</section>}
+</div><div hidden={!isDelhi||tab!=="Details"}>
       {/* 4. Downloads, Attribution & Fixed Caveats */}
-      <section className="space-y-3 px-6 py-5">
+      <section className="space-y-3 px-4 py-4">
         <div className="space-y-2">
           <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink">
             Verified Downloads
@@ -332,14 +349,14 @@ export function MapInfoDrawer({
             <a
               href="/downloads/dhara_drishti_delhi_ncr_brief.pdf"
               download
-              className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-[11px] font-semibold text-canvas transition-colors hover:bg-accent"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-[11px] font-semibold text-canvas transition-colors hover:bg-accent"
             >
               Regional Brief (PDF)
             </a>
             <a
               href="/downloads/delhi_b0_hotspot_clusters.csv"
               download
-              className="inline-flex items-center gap-1.5 rounded-full border border-ink/[0.14] bg-canvas px-3 py-1.5 text-[11px] text-ink transition-colors hover:border-accent"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.14] bg-canvas px-3 py-1.5 text-[11px] text-ink transition-colors hover:border-accent"
             >
               Hotspots CSV
             </a>
@@ -348,7 +365,7 @@ export function MapInfoDrawer({
                 <a
                   href="/downloads/delhi_b0_grid_700m.csv"
                   download
-                  className="inline-flex items-center gap-1.5 rounded-full border border-ink/[0.14] bg-canvas px-3 py-1.5 text-[11px] text-ink transition-colors hover:border-accent"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.14] bg-canvas px-3 py-1.5 text-[11px] text-ink transition-colors hover:border-accent"
                 >
                   700m Grid CSV
                 </a>
@@ -356,7 +373,7 @@ export function MapInfoDrawer({
                   href={rasterMeta.release_assets[0]?.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-ink/[0.14] bg-canvas px-3 py-1.5 text-[11px] text-accent transition-colors hover:border-accent"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-ink/[0.14] bg-canvas px-3 py-1.5 text-[11px] text-accent transition-colors hover:border-accent"
                 >
                   Velocity GeoTIFF
                 </a>
@@ -373,7 +390,7 @@ export function MapInfoDrawer({
           <span className="font-mono">velocity_los_mmyr.tif</span>.
         </p>
       </section>
-    </aside>
+    </div></div></aside>
   );
 }
 
@@ -426,13 +443,13 @@ function LayerRow({
         {note && <span className="font-mono text-[11px] text-muted">{note}</span>}
         <span
           className={cn(
-            "inline-flex h-4 w-7 items-center rounded-full p-0.5 transition-colors",
+            "inline-flex h-4 w-7 items-center rounded-lg p-0.5 transition-colors",
             checked && !disabled ? "bg-accent" : "bg-ink/[0.12]"
           )}
         >
           <span
             className={cn(
-              "h-3 w-3 rounded-full bg-canvas transition-transform",
+              "h-3 w-3 rounded-lg bg-canvas transition-transform",
               checked && !disabled ? "translate-x-3" : "translate-x-0"
             )}
           />

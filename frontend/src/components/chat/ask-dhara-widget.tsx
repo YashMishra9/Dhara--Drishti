@@ -292,7 +292,7 @@ export function AskDharaWidget() {
 
   const activeContextLabel = pageContext.selectedArea
     ? `${pageContext.pageTitle} · ${pageContext.selectedArea.name}`
-    : pageContext.activeCityName && pageContext.pathname === "/deformation"
+    : pageContext.activeCityName && ["/deformation","/dashboard"].includes(pageContext.pathname)
     ? `${pageContext.pageTitle} · ${pageContext.activeCityName}`
     : pageContext.activePair
     ? `${pageContext.pageTitle} · Pair ${pageContext.activePair.pairId}`
