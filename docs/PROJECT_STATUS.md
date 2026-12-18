@@ -7,6 +7,8 @@
 
 ## 1. Project Overview
 
+**Frontend · PROD-03** — [PR #53](https://github.com/YashMishra9/Dhara--Drishti/pull/53) adds [native Delhi B0 analysis](PROD03_MAPPING.md), dated block comparisons, overlay inspection and shareable map views. Verified 934,462 valid pixels and reproduced the published 24 negative and 25 positive clusters. The change uses existing releases without new scientific runs. Ahmedabad and Kolkata remain context-only. No milestone or gate changes.
+
 | Field | Current State |
 |---|---|
 | **Challenge ID** | `EYICPS#50` (Sustainability / Urban — Environment) |

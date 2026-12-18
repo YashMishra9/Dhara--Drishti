@@ -45,6 +45,7 @@ export function DeformationWorkspace({
   } | null>(null);
   const { isAdvanced } = useReadingMode();
   const [settings, setLayers] = useState<DeformationLayerState>({
+    velocity: true,
     uncertainty: false,
     temporalCoherence: false,
     mask: false,
@@ -63,6 +64,8 @@ export function DeformationWorkspace({
         ? settings
         : {
             ...settings,
+            velocity:
+              settings.velocity || settings.temporalCoherence || settings.mask,
             mask: false,
             temporalCoherence: false,
             wards: false,
@@ -75,7 +78,7 @@ export function DeformationWorkspace({
     cities.find((c) => c.cityId === selectedCityId) ?? cities[0];
 
   const activeLayerNames = useMemo(() => {
-    const enabled = ["B0 LOS Velocity"];
+    const enabled = layers.velocity ? ["B0 LOS Velocity"] : [];
     if (layers.uncertainty) enabled.push("Velocity Uncertainty (1σ)");
     if (layers.temporalCoherence) enabled.push("Temporal Coherence");
     if (layers.mask) enabled.push("Valid Quality Mask");
@@ -122,6 +125,12 @@ export function DeformationWorkspace({
 
   return (
     <div className="flex flex-col">
+      <link
+        rel="preload"
+        as="fetch"
+        href="/data/delhi_b0_timeseries.json"
+        crossOrigin="anonymous"
+      />
       <div className="map-stage">
         <div className="min-w-0 map-host">
           <DeformationMap
@@ -129,6 +138,7 @@ export function DeformationWorkspace({
             selectedCityId={selectedCityId}
 
             delhiB0Raster={delhiB0Raster}
+            setLayers={setLayers}
             layers={layers}
             onBasemapStatusChange={setBasemapFallback}
             selectedArea={selectedArea}

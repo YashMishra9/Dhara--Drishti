@@ -66,3 +66,16 @@ test("served local catalogue links resolve, altered file is reported", async ({
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await expect(page.getByText("Mismatch", { exact: true })).toBeVisible();
 });
+
+test("archived area survives a missing grid and history stays unavailable", async ({
+  page,
+}) => {
+  await page.route("**/data/delhi_b0_grid_stats.json", (r) =>
+    r.fulfill({ status: 503 }),
+  );
+  await page.goto("/deformation");
+  await expect(page.locator(".area-link")).toContainText("NEG-01");
+  await page.locator(".lab-tools").getByText("History").click();
+  await expect(page.locator(".lab-panel")).toContainText("History unavailable");
+  await expect(page.locator(".historical-grid")).toHaveCount(0);
+});

@@ -1,0 +1,389 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.111111,
+          28.603333
+        ]
+      },
+      "properties": {
+        "station_id": "CVD Depot Cant (Dp)",
+        "trend_mbgl_per_yr": 1.475925,
+        "mean_depth_mbgl": 25.36,
+        "district": "SOUTH WEST",
+        "n_aggregated_epochs": 3,
+        "span_years": 0.999,
+        "observation_span": "2021-11-15..2022-11-15",
+        "source_mode": "manual_quarterly",
+        "city": "delhi_ncr",
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.111111,
+        "latitude": 28.603333
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.009444,
+          28.546389
+        ]
+      },
+      "properties": {
+        "station_id": "Chawla",
+        "trend_mbgl_per_yr": -2.430164,
+        "mean_depth_mbgl": 8.87,
+        "district": "SOUTH WEST",
+        "n_aggregated_epochs": 5,
+        "span_years": 1.832,
+        "observation_span": "2021-01-15..2022-11-15",
+        "source_mode": "manual_quarterly",
+        "city": "delhi_ncr",
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.009444,
+        "latitude": 28.546389
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.026111,
+          28.585556
+        ]
+      },
+      "properties": {
+        "station_id": "Dwarka Sec-16 (Tp)",
+        "trend_mbgl_per_yr": -3.48842,
+        "mean_depth_mbgl": 18.327,
+        "district": "SOUTH WEST",
+        "n_aggregated_epochs": 7,
+        "span_years": 1.832,
+        "observation_span": "2021-01-15..2022-11-15",
+        "source_mode": "manual_quarterly",
+        "city": "delhi_ncr",
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.026111,
+        "latitude": 28.585556
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.053889,
+          28.566667
+        ]
+      },
+      "properties": {
+        "station_id": "Dwarka Sect -23",
+        "trend_mbgl_per_yr": -1.770662,
+        "mean_depth_mbgl": 14.628,
+        "district": "SOUTH WEST",
+        "n_aggregated_epochs": 6,
+        "span_years": 1.832,
+        "observation_span": "2021-01-15..2022-11-15",
+        "source_mode": "manual_quarterly",
+        "city": "delhi_ncr",
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.053889,
+        "latitude": 28.566667
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.055,
+          28.600278
+        ]
+      },
+      "properties": {
+        "station_id": "Dwarka Sect-5",
+        "trend_mbgl_per_yr": -3.230631,
+        "mean_depth_mbgl": 16.273,
+        "district": "SOUTH WEST",
+        "n_aggregated_epochs": 6,
+        "span_years": 1.832,
+        "observation_span": "2021-01-15..2022-11-15",
+        "source_mode": "manual_quarterly",
+        "city": "delhi_ncr",
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.055,
+        "latitude": 28.600278
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.1275,
+          28.592222
+        ]
+      },
+      "properties": {
+        "station_id": "Kabul Line Pz",
+        "trend_mbgl_per_yr": -0.25336,
+        "mean_depth_mbgl": 32.2,
+        "district": "SOUTH WEST",
+        "n_aggregated_epochs": 7,
+        "span_years": 1.832,
+        "observation_span": "2021-01-15..2022-11-15",
+        "source_mode": "manual_quarterly",
+        "city": "delhi_ncr",
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.1275,
+        "latitude": 28.592222
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.111111,
+          28.618611
+        ]
+      },
+      "properties": {
+        "station_id": "Mayapuri Pz",
+        "trend_mbgl_per_yr": -1.021167,
+        "mean_depth_mbgl": 36.094,
+        "district": "WEST",
+        "n_aggregated_epochs": 7,
+        "span_years": 1.832,
+        "observation_span": "2021-01-15..2022-11-15",
+        "source_mode": "manual_quarterly",
+        "city": "delhi_ncr",
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.111111,
+        "latitude": 28.618611
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.000556,
+          28.614722
+        ]
+      },
+      "properties": {
+        "station_id": "Najafgarh Town",
+        "trend_mbgl_per_yr": -1.835071,
+        "mean_depth_mbgl": 17.17,
+        "district": "SOUTH WEST",
+        "n_aggregated_epochs": 6,
+        "span_years": 1.251,
+        "observation_span": "2021-08-15..2022-11-15",
+        "source_mode": "manual_quarterly",
+        "city": "delhi_ncr",
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.000556,
+        "latitude": 28.614722
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.107778,
+          28.578333
+        ]
+      },
+      "properties": {
+        "station_id": "Shekhawati Line Pz",
+        "trend_mbgl_per_yr": -2.390003,
+        "mean_depth_mbgl": 44.61,
+        "district": "SOUTH WEST",
+        "n_aggregated_epochs": 5,
+        "span_years": 1.832,
+        "observation_span": "2021-01-15..2022-11-15",
+        "source_mode": "manual_quarterly",
+        "city": "delhi_ncr",
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.107778,
+        "latitude": 28.578333
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.108056,
+          28.578611
+        ]
+      },
+      "properties": {
+        "station_id": "Tagore Garden Pz",
+        "trend_mbgl_per_yr": -0.692072,
+        "mean_depth_mbgl": 14.396,
+        "district": "SOUTH WEST",
+        "n_aggregated_epochs": 5,
+        "span_years": 1.832,
+        "observation_span": "2021-01-15..2022-11-15",
+        "source_mode": "manual_quarterly",
+        "city": "delhi_ncr",
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 77.108056,
+        "latitude": 28.578611
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.513611,
+          23.081111
+        ]
+      },
+      "properties": {
+        "station_id": "Sola(HC)_Pz_I",
+        "trend_mbgl_per_yr": -0.980184,
+        "mean_depth_mbgl": 68.102,
+        "district": "Ahmedabad",
+        "n_aggregated_epochs": 5,
+        "span_years": 1.251,
+        "observation_span": "2021-08-15..2022-11-15",
+        "source_mode": "manual_quarterly",
+        "city": "ahmedabad",
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 72.513611,
+        "latitude": 23.081111
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.616389,
+          22.953611
+        ]
+      },
+      "properties": {
+        "station_id": "Vatwa Pz-III",
+        "trend_mbgl_per_yr": 1.322265,
+        "mean_depth_mbgl": 26.718,
+        "district": "Ahmedabad",
+        "n_aggregated_epochs": 5,
+        "span_years": 1.328,
+        "observation_span": "2021-01-15..2022-05-15",
+        "source_mode": "manual_quarterly",
+        "city": "ahmedabad",
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 72.616389,
+        "latitude": 22.953611
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          88.316667,
+          22.491667
+        ]
+      },
+      "properties": {
+        "station_id": "Barisha",
+        "trend_mbgl_per_yr": 0.264447,
+        "mean_depth_mbgl": 0.4,
+        "district": "SOUTH 24 PARGANAS",
+        "n_aggregated_epochs": 7,
+        "span_years": 1.832,
+        "observation_span": "2021-01-15..2022-11-15",
+        "source_mode": "manual_quarterly",
+        "city": "kolkata",
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 88.316667,
+        "latitude": 22.491667
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          88.43,
+          22.6
+        ]
+      },
+      "properties": {
+        "station_id": "Habra",
+        "trend_mbgl_per_yr": 0.384261,
+        "mean_depth_mbgl": 3.61,
+        "district": "NORTH 24 PARGANAS",
+        "n_aggregated_epochs": 6,
+        "span_years": 1.832,
+        "observation_span": "2021-01-15..2022-11-15",
+        "source_mode": "manual_quarterly",
+        "city": "kolkata",
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 88.43,
+        "latitude": 22.6
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          88.333333,
+          22.591667
+        ]
+      },
+      "properties": {
+        "station_id": "Howrah Town",
+        "trend_mbgl_per_yr": -0.046783,
+        "mean_depth_mbgl": 0.495,
+        "district": "HOWRAH",
+        "n_aggregated_epochs": 6,
+        "span_years": 1.58,
+        "observation_span": "2021-01-15..2022-08-15",
+        "source_mode": "manual_quarterly",
+        "city": "kolkata",
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 88.333333,
+        "latitude": 22.591667
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          88.412778,
+          22.539167
+        ]
+      },
+      "properties": {
+        "station_id": "Naoabad B",
+        "trend_mbgl_per_yr": -4.396669,
+        "mean_depth_mbgl": 7.727,
+        "district": "SOUTH 24 PARGANAS",
+        "n_aggregated_epochs": 3,
+        "span_years": 0.999,
+        "observation_span": "2021-01-15..2022-01-15",
+        "source_mode": "manual_quarterly",
+        "city": "kolkata",
+        "source": "CGWB via NWIC NWDP",
+        "longitude": 88.412778,
+        "latitude": 22.539167
+      }
+    }
+  ]
+}
