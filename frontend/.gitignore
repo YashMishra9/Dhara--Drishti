@@ -9,3 +9,6 @@ tsconfig.tsbuildinfo
 
 /test-results/
 /playwright-report/
+
+/.prod03/
+/public/native-b0/
