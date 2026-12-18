@@ -3,7 +3,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { dharaClient } from "@/lib/data/client";
-import { PLAIN_GLOSSARY } from "@/lib/glossary";
 import { CopyChip } from "@/components/ui/copy-chip";
 import { Eyebrow, SubtleNote } from "@/components/ui/badge";
 import { useReadingMode } from "@/lib/mode-context";
@@ -35,7 +34,7 @@ export default function InterferometryPage() {
   const [inspectorView, setInspectorView] = useState<{
     activeLayer: string;
     compareMode: boolean;
-  }>({ activeLayer: "wrapped", compareMode: false });
+  }>({ activeLayer: "wrapped", compareMode: true });
 
   const handleInspectorChange = useCallback(
     (next: { activeLayer: string; compareMode: boolean }) => {
@@ -60,50 +59,19 @@ export default function InterferometryPage() {
     <div className="space-y-10">
       {/* Editorial Section Header */}
       <section className="max-w-3xl space-y-2">
-        <Eyebrow>RADAR PAIR IMAGES &amp; SATELLITE PAIR EXPLORER</Eyebrow>
+        <Eyebrow>Delhi NCR · Sentinel-1</Eyebrow>
         <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-          SENTINEL-1 INTERFEROMETRY
+          Radar interferometry
         </h1>
         <p className="text-sm leading-relaxed text-muted">
-          Inspect a real <strong className="font-medium text-ink" title={PLAIN_GLOSSARY.interferogram.summary}>Interferogram</strong> (an
-          image comparing two radar passes to spot ground changes),{" "}
-          <strong className="font-medium text-ink" title={PLAIN_GLOSSARY.coherence.summary}>Coherence</strong> (how reliably the radar
-          signal matched between dates), and{" "}
-          <strong className="font-medium text-ink" title={PLAIN_GLOSSARY.phaseUnwrapping.summary}>Phase Unwrapping</strong> (turning repeating
-          wave cycles into a smooth movement map) across all {network.nPairs} Delhi NCR pairs.
+          Explore the {network.nPairs}-pair network. The image viewer uses the archived 3–15 January 2021 pair. Other pairs have timing and orbit metadata only.
         </p>
-      </section>
-
-      {/* Open Editorial 3-Column Educational Band (No nested box clutter) */}
-      <section className="grid grid-cols-1 divide-y divide-ink/[0.08] border-y border-ink/[0.08] md:grid-cols-3 md:divide-x md:divide-y-0">
-        <div className="py-4 md:pr-6">
-          <div className="text-xs font-semibold text-ink">1. Interferogram (Wrapped Phase)</div>
-          <p className="mt-1 text-xs leading-relaxed text-muted">
-            Repeating phase bands between <span className="font-mono text-ink">2021-01-03</span>{" "}
-            and <span className="font-mono text-ink">2021-01-15</span>. Tighter color bands
-            mark stronger surface distance or height differences.
-          </p>
-        </div>
-        <div className="py-4 md:px-6">
-          <div className="text-xs font-semibold text-ink">2. Coherence (Signal Quality)</div>
-          <p className="mt-1 text-xs leading-relaxed text-muted">
-            Shows where the radar beam bounced back steadily. Bright green/yellow blocks mark
-            rooftops and roads; dark purple patches scatter over fields.
-          </p>
-        </div>
-        <div className="py-4 md:pl-6">
-          <div className="text-xs font-semibold text-ink">3. Unwrapped Phase</div>
-          <p className="mt-1 text-xs leading-relaxed text-muted">
-            Stitches repeating wave cycles into a smooth relative shift map before MintPy stacks all
-            230 pairs into multi-year speeds.
-          </p>
-        </div>
       </section>
 
       {/* Main Optical Gallery + Right Metadata & Pair Rail */}
       <section className="rounded-xl border border-ink/[0.08] bg-panel p-5 sm:p-7">
         <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
-          <div className="xl:col-span-8">
+          <div className="min-w-0 xl:col-span-8">
             <RasterInspector
               layers={previews.layers}
               pairId={previews.meta.pair_id}
@@ -114,7 +82,7 @@ export default function InterferometryPage() {
             />
           </div>
 
-          <aside className="space-y-6 border-t border-ink/[0.08] pt-6 xl:col-span-4 xl:border-l xl:border-t-0 xl:pl-8 xl:pt-0">
+          <aside className="min-w-0 space-y-6 border-t border-ink/[0.08] pt-6 xl:col-span-4 xl:border-l xl:border-t-0 xl:pl-8 xl:pt-0">
             <div>
               <div className="flex items-baseline justify-between gap-2 border-b border-ink/[0.08] pb-2.5">
                 <h2 className="text-sm font-semibold text-ink">Pair of Satellite Observations</h2>
@@ -180,7 +148,7 @@ export default function InterferometryPage() {
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-muted" />
                 <input
-                  id="pair-filter"
+                  aria-label="Search observation pairs" id="pair-filter"
                   name="pairFilter"
                   type="text"
                   value={search}
@@ -213,7 +181,7 @@ export default function InterferometryPage() {
                         return (
                           <tr
                             key={edge.pair_id}
-                            onClick={() => setSelectedPairId(edge.pair_id)}
+                            tabIndex={0} aria-selected={selected} onKeyDown={e=>{if(e.key==="Enter")setSelectedPairId(edge.pair_id)}} onClick={() => setSelectedPairId(edge.pair_id)}
                             className={
                               selected
                                 ? "cursor-pointer bg-ink/[0.07] text-ink"
@@ -245,6 +213,33 @@ export default function InterferometryPage() {
           </aside>
         </div>
       </section>
+      {/* Open Editorial 3-Column Educational Band (No nested box clutter) */}
+      <section className="grid grid-cols-1 divide-y divide-ink/[0.08] border-y border-ink/[0.08] md:grid-cols-3 md:divide-x md:divide-y-0">
+        <div className="py-4 md:pr-6">
+          <div className="text-xs font-semibold text-ink">1. Interferogram (Wrapped Phase)</div>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            Repeating phase bands between <span className="font-mono text-ink">2021-01-03</span>{" "}
+            and <span className="font-mono text-ink">2021-01-15</span>. Tighter color bands
+            mark stronger surface distance or height differences.
+          </p>
+        </div>
+        <div className="py-4 md:px-6">
+          <div className="text-xs font-semibold text-ink">2. Coherence (Signal Quality)</div>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            Shows where the radar beam bounced back steadily. Bright green/yellow blocks mark
+            rooftops and roads; dark purple patches scatter over fields.
+          </p>
+        </div>
+        <div className="py-4 md:pl-6">
+          <div className="text-xs font-semibold text-ink">3. Unwrapped Phase</div>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            Stitches repeating wave cycles into a smooth relative shift map before MintPy stacks all
+            230 pairs into multi-year speeds.
+          </p>
+        </div>
+      </section>
+
+<p className="text-sm text-muted">Phase differences can include atmosphere and terrain. Displacement is estimated across many pairs along the satellite line of sight. The uncertainty layer describes the fitted rate’s standard error, separate from coherence.</p>
 
       <UnwrapComparison
         realPair={benchmarks.realPair}

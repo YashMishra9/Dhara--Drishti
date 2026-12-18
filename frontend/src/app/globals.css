@@ -211,3 +211,11 @@ body:has(.map-expanded){overflow:hidden}
 .area-link span:first-child{display:none}
 .map-key{width:158px}
 }
+
+
+.phase-view button,.phase-view select{min-height:36px}
+.phase-view button[aria-pressed=true].control{color:var(--accent);border-color:var(--accent)}
+.phase-dialog.modal{width:96vw;max-height:96dvh}
+.phase-label{position:absolute;top:8px;text-transform:capitalize;background:#0b1017df;color:#fff;padding:4px 9px;border-radius:5px;pointer-events:none;font-size:12px}
+.divider{position:absolute;top:0;bottom:0;transform:translateX(-50%);width:36px;display:grid;place-items:center;cursor:ew-resize;touch-action:none;background:linear-gradient(to right,transparent 47%,white 47%,white 53%,transparent 53%)}
+.divider svg{width:32px;height:36px;padding:5px;color:var(--ink);border:1px solid var(--edge);background:var(--panel);border-radius:9px}
