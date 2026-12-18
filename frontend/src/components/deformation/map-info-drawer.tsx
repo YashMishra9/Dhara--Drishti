@@ -274,19 +274,20 @@ export function MapInfoDrawer({
             </div>
 
             <div className="mt-3 space-y-1.5">
-              <div className="flex items-center justify-between rounded-lg bg-ink/[0.07] px-3 py-1.5 text-xs text-ink">
-                <span className="flex items-center gap-2">
-                  <Eye className="h-3.5 w-3.5 text-accent" />
-                  <span>
-                    {isAdvanced
-                      ? "B0 LOS Velocity (Base Layer)"
-                      : "Ground Movement Rate (Base)"}
-                  </span>
-                </span>
-                <span className="font-mono text-[11px] text-accent">
-                  {isDelhi ? "Primary" : "Unavailable"}
-                </span>
-              </div>
+              <LayerRow
+                label={isAdvanced ? "B0 LOS Velocity" : "Ground Movement Rate"}
+                checked={layers.velocity}
+                disabled={!isDelhi}
+                onToggle={() =>
+                  onChangeLayers((p) => ({
+                    ...p,
+                    velocity: !p.velocity,
+                    uncertainty: false,
+                    temporalCoherence: false,
+                    mask: false,
+                  }))
+                }
+              />
               <LayerRow
                 label={
                   isAdvanced
@@ -296,19 +297,28 @@ export function MapInfoDrawer({
                 checked={layers.uncertainty}
                 disabled={!isDelhi}
                 onToggle={() =>
-                  onChangeLayers((p) => ({ ...p, uncertainty: !p.uncertainty }))
+                  onChangeLayers((p) => ({
+                    ...p,
+                    velocity: p.uncertainty,
+                    uncertainty: !p.uncertainty,
+                    temporalCoherence: false,
+                    mask: false,
+                  }))
                 }
               />
               {isAdvanced && (
                 <>
                   <LayerRow
-                    label="Temporal Coherence (≥ 0.70)"
+                    label="Temporal Coherence (0–1)"
                     checked={layers.temporalCoherence}
                     disabled={!isDelhi}
                     onToggle={() =>
                       onChangeLayers((p) => ({
                         ...p,
+                        velocity: p.temporalCoherence,
+                        uncertainty: false,
                         temporalCoherence: !p.temporalCoherence,
+                        mask: false,
                       }))
                     }
                   />
@@ -317,7 +327,13 @@ export function MapInfoDrawer({
                     checked={layers.mask}
                     disabled={!isDelhi}
                     onToggle={() =>
-                      onChangeLayers((p) => ({ ...p, mask: !p.mask }))
+                      onChangeLayers((p) => ({
+                        ...p,
+                        velocity: p.mask,
+                        uncertainty: false,
+                        temporalCoherence: false,
+                        mask: !p.mask,
+                      }))
                     }
                   />
                 </>
