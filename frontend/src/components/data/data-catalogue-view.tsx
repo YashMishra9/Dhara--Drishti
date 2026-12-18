@@ -681,8 +681,8 @@ export function DataCatalogueView({
                         key={cfg.id}
                         className="flex items-center justify-between gap-3 py-2.5"
                       >
-                        <div>
-                          <div className="font-mono font-medium text-ink">
+                        <div className="min-w-0 flex-1">
+                          <div className="break-all font-mono font-medium text-ink">
                             {cfg.title}
                           </div>
                           <div className="text-[11px] text-muted">
@@ -716,9 +716,9 @@ export function DataCatalogueView({
                         key={ep.path}
                         className="flex items-center justify-between gap-3 py-2.5"
                       >
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <div className="font-medium text-ink">{ep.title}</div>
-                          <div className="font-mono text-[11px] text-accent">
+                          <div className="break-all font-mono text-[11px] text-accent">
                             {ep.path}
                           </div>
                         </div>

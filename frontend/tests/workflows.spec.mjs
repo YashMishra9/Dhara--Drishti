@@ -88,7 +88,10 @@ test("phase divider, zoom, pan, fullscreen and keyboard pair inspection", async 
   page: p,
 }) => {
   await p.goto("/interferometry");
-  const split = p.getByLabel("Compare split divider slider");
+  await p.waitForLoadState("networkidle");
+  const split = p.getByRole("slider", { name: "Compare split divider slider" });
+  await expect(split).toBeVisible();
+  await split.focus();
   await split.press("ArrowRight");
   await expect(split).toHaveValue("51");
   await p.getByLabel("Primary radar layer").selectOption("coherence");

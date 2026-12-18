@@ -278,8 +278,8 @@ export function RasterInspector({
         )}
       </div>
       {compareMode && (
-        <label className="flex items-center gap-3 text-xs">
-          Split view
+        <div className="flex items-center gap-3 text-xs">
+          <span>Split view</span>
           <input
             aria-label="Compare split divider slider"
             type="range"
@@ -289,8 +289,8 @@ export function RasterInspector({
             onChange={(e) => setSplitPct(Number(e.target.value))}
             className="min-w-0 flex-1"
           />
-          {splitPct}%
-        </label>
+          <span className="tabular-nums">{splitPct}%</span>
+        </div>
       )}
       <div className="grid sm:grid-cols-2 gap-5">
         {visible.map((layer) => (
