@@ -1,0 +1,16 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DHARA_RUNNER_TOKEN: ${DHARA_RUNNER_TOKEN:-}
+      DHARA_CORS_ORIGINS: ${DHARA_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+    volumes:
+      - dhara_jobs:/app/tmp/api_jobs
+    restart: unless-stopped
+
+volumes:
+  dhara_jobs:

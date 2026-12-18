@@ -23,6 +23,8 @@
      ```sh
      docker build -f Dockerfile.api -t dhara-drishti-api:latest .
      docker run -d --name dhara-api -p 127.0.0.1:8000:8000 -e DHARA_RUNNER_TOKEN="<token>" dhara-drishti-api:latest
+     # Or via Docker Compose (persists job workspace in named volume dhara_jobs):
+     DHARA_RUNNER_TOKEN="<token>" docker compose up -d
      ```
 
 ---

@@ -122,8 +122,8 @@ export function History({
     <>
       <b>Cumulative relative LOS · mm</b>
       <p>
-        Each dot is a ~700 m block mean. Empty space has no sample. Annual
-        raster layers are paused.
+        61 dates at 12-day repeat (0 gaps &gt; 12 d). Each dot is a ~700 m block
+        mean; empty space has no sample and no temporal interpolation.
       </p>
       <div className="time-key" />
       <div className="flex justify-between">

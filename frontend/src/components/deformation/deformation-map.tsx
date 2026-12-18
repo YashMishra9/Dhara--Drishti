@@ -1079,6 +1079,25 @@ export function DeformationMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeline, restoreArea, selectedCityId, archiveReady]);
 
+  const parsedCoordinate = useMemo(() => {
+    const m =
+      /^\s*([+-]?\d+(?:\.\d+)?)\s*[,\s]\s*([+-]?\d+(?:\.\d+)?)\s*$/.exec(
+        searchQuery,
+      );
+    if (!m) return null;
+    const lat = Number(m[1]);
+    const lon = Number(m[2]);
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lon) ||
+      Math.abs(lat) > 85 ||
+      Math.abs(lon) > 180
+    ) {
+      return null;
+    }
+    return { lat, lon };
+  }, [searchQuery]);
+
   const filteredLocalities = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return localities.slice(0, 8);
@@ -1220,7 +1239,7 @@ export function DeformationMap({
                     setSearchQuery(e.target.value);
                     setSearchOpen(true);
                   }}
-                  placeholder="Find a locality, ward or district"
+                  placeholder="Locality, ward, landmark, or lat, lon"
                   className="w-full bg-transparent text-xs text-ink placeholder:text-muted focus:outline-none"
                 />
                 {searchQuery && (
@@ -1240,6 +1259,7 @@ export function DeformationMap({
 
               {searchOpen &&
                 searchQuery.trim() &&
+                !parsedCoordinate &&
                 filteredLocalities.length === 0 && (
                   <div
                     role="status"
@@ -1248,67 +1268,98 @@ export function DeformationMap({
                     No matching locality.
                   </div>
                 )}
-              {searchOpen && filteredLocalities.length > 0 && (
-                <div className="mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-ink/[0.16] bg-canvas p-1.5 shadow-2xl">
-                  {filteredLocalities.map((loc) => (
-                    <button
-                      key={loc.id}
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery(loc.name);
-                        setSearchOpen(false);
-                        if (loc.timeseries_key) {
-                          selectTimeseriesKey(
-                            loc.timeseries_key,
-                            loc.name,
-                            loc.subtitle,
-                            loc.center,
-                            loc.bbox,
-                            loc.kind,
-                          );
-                        } else {
-                          mapRef.current?.fitBounds(
-                            [
-                              [loc.bbox[0], loc.bbox[1]],
-                              [loc.bbox[2], loc.bbox[3]],
-                            ],
-                            { padding: 60, maxZoom: 12.8, duration: 700 },
-                          );
-                          onSelectAreaRef.current?.({
-                            id: loc.id,
-                            title: loc.name,
-                            subtitle: loc.subtitle,
-                            kind: "empty_nodata",
-                            lon: loc.center[0],
-                            lat: loc.center[1],
-                            validPx: loc.valid_px,
-                            medianVelMmyr: loc.median_vel_mmyr,
-                            meanVelMmyr: loc.median_vel_mmyr,
-                            medianStdMmyr: loc.median_std_mmyr,
-                            coverageNote:
-                              "District lies mostly outside the masked urban SAR swath; fewer than 50 reliable B0 pixels intersect it.",
+              {searchOpen &&
+                (parsedCoordinate !== null ||
+                  filteredLocalities.length > 0) && (
+                  <div className="mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-ink/[0.16] bg-canvas p-1.5 shadow-2xl">
+                    {parsedCoordinate && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const { lat, lon } = parsedCoordinate;
+                          setSearchOpen(false);
+                          mapRef.current?.flyTo({
+                            center: [lon, lat],
+                            zoom: 13.2,
+                            duration: 700,
                           });
-                        }
-                      }}
-                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs hover:bg-ink/[0.06]"
-                    >
-                      <div className="min-w-0 pr-2">
-                        <div className="truncate font-medium text-ink">
-                          {loc.name}
+                          selectBlock(lon, lat);
+                        }}
+                        className="flex w-full items-start justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-panel border-b border-ink/[0.08] mb-1"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate font-semibold text-accent">
+                            Jump to coordinate {parsedCoordinate.lat.toFixed(4)}
+                            °N, {parsedCoordinate.lon.toFixed(4)}°E
+                          </div>
+                          <div className="truncate text-[11px] text-muted">
+                            Inspect nearest verified grid summary (WGS84)
+                          </div>
                         </div>
-                        <div className="truncate text-[11px] text-muted">
-                          {loc.subtitle}
+                        <span className="shrink-0 font-mono text-[11px] text-soft">
+                          Coord
+                        </span>
+                      </button>
+                    )}
+                    {filteredLocalities.map((loc) => (
+                      <button
+                        key={loc.id}
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery(loc.name);
+                          setSearchOpen(false);
+                          if (loc.timeseries_key) {
+                            selectTimeseriesKey(
+                              loc.timeseries_key,
+                              loc.name,
+                              loc.subtitle,
+                              loc.center,
+                              loc.bbox,
+                              loc.kind,
+                            );
+                          } else {
+                            mapRef.current?.fitBounds(
+                              [
+                                [loc.bbox[0], loc.bbox[1]],
+                                [loc.bbox[2], loc.bbox[3]],
+                              ],
+                              { padding: 60, maxZoom: 12.8, duration: 700 },
+                            );
+                            onSelectAreaRef.current?.({
+                              id: loc.id,
+                              title: loc.name,
+                              subtitle: loc.subtitle,
+                              kind: "empty_nodata",
+                              lon: loc.center[0],
+                              lat: loc.center[1],
+                              validPx: loc.valid_px,
+                              medianVelMmyr: loc.median_vel_mmyr,
+                              meanVelMmyr: loc.median_vel_mmyr,
+                              medianStdMmyr: loc.median_std_mmyr,
+                              coverageNote:
+                                "District lies mostly outside the masked urban SAR swath; fewer than 50 reliable B0 pixels intersect it.",
+                            });
+                          }
+                        }}
+                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs hover:bg-ink/[0.06]"
+                      >
+                        <div className="min-w-0 pr-2">
+                          <div className="truncate font-medium text-ink">
+                            {loc.name}
+                          </div>
+                          <div className="truncate text-[11px] text-muted">
+                            {loc.subtitle}
+                          </div>
                         </div>
-                      </div>
-                      <span className="shrink-0 font-mono text-[11px] text-accent">
-                        {loc.median_vel_mmyr !== null
-                          ? `${loc.median_vel_mmyr > 0 ? "+" : ""}${loc.median_vel_mmyr}`
-                          : "—"}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
+                        <span className="shrink-0 font-mono text-[11px] text-accent">
+                          {loc.median_vel_mmyr !== null
+                            ? `${loc.median_vel_mmyr > 0 ? "+" : ""}${loc.median_vel_mmyr}`
+                            : "—"}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
             </div>
           )}
         </div>

@@ -66,6 +66,9 @@ test("map controls, location lookup, CSV and coverage", async ({ page: p }) => {
   const search = p.getByLabel(/Search Delhi NCR/);
   await search.fill("impossible-lookup");
   await expect(p.getByText("No matching locality.")).toBeVisible();
+  await search.fill("28.5231, 77.0732");
+  await p.getByRole("button", { name: /Jump to coordinate 28\.5231/ }).click();
+  await expect(p.locator(".area-link")).toBeVisible();
   await search.fill("Dwarka");
   await p
     .locator("button")
