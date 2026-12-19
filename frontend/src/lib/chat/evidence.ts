@@ -1,8 +1,8 @@
-import b0 from "@/data/verified/delhi_b0_raster_meta.json";
-import cities from "@/data/verified/ph08_city_evidence.json";
-import gates from "@/data/verified/ph07_gate_verdict_snapshot.json";
-import x1 from "@/../public/data/x1_nisar_delhi_crosscheck.json";
-import x2 from "@/../public/data/x2_infra_hydromet_summary.json";
+import b0 from "../../data/verified/delhi_b0_raster_meta.json";
+import cities from "../../data/verified/ph08_city_evidence.json";
+import gates from "../../data/verified/ph07_gate_verdict_snapshot.json";
+import x1 from "../../../public/data/x1_nisar_delhi_crosscheck.json";
+import x2 from "../../../public/data/x2_infra_hydromet_summary.json";
 import type { ChatPageContext } from "./types";
 
 export const period = [b0.epoch_start, b0.epoch_end].join("..");
@@ -45,6 +45,22 @@ export function evidenceAnswer(query: string, ctx?: ChatPageContext) {
         : "These historical observations cannot predict future motion or establish structural safety.",
       b0.run_id + " · " + period,
     );
+  const externalCity =
+    /ahmedabad|kolkata|अहमदाबाद|कोलकाता/.test(q) ||
+    (!/delhi|दिल्ली/.test(q) &&
+      ["ahmedabad", "kolkata"].includes(ctx?.activeCityId ?? ""));
+  if (
+    externalCity &&
+    /nisar|x1|x2|निसार|ground.?water|cgwb|hydromet|भूजल|rainfall/.test(q)
+  ) {
+    return answer(
+      hi
+        ? "दिल्ली के X1 और X2 परिणाम दूसरे शहरों पर लागू नहीं होते। शहर के अपने साक्ष्य तुलना पृष्ठ पर देखें।"
+        : "The Delhi X1 and X2 measurements cannot be applied to other cities. See the city-specific screening and independent evidence on Compare.",
+      "ph08_city_evidence.json",
+      "/compare",
+    );
+  }
   if (/nisar|निसार|\bx1\b/.test(q))
     return answer(
       "X1 · NISAR L-band GUNW · 2026-11-28..2026-12-10 · Pearson r = " +

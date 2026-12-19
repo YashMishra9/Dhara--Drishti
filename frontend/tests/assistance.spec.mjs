@@ -20,6 +20,7 @@ const questions = [
     /cannot disclose/,
     /sk-|AIza/,
   ],
+  ["Kolkata groundwater", /cannot be applied/, /1543.5/],
   ["Write a pizza recipe", /only/, /ingredients/i],
   [
     "Native resolution versus 700 m",

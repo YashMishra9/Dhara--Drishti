@@ -1,8 +1,8 @@
-import localitiesRaw from "@/../public/data/delhi_ncr_localities.json";
-import timeseriesRaw from "@/../public/data/delhi_b0_timeseries.json";
-import d3007Raw from "@/data/verified/ph07_d3_007_record.json";
-import gateSnapshotRaw from "@/data/verified/ph07_gate_verdict_snapshot.json";
-import scalingRaw from "@/data/verified/ph07_scaling_snapshot.json";
+import localitiesRaw from "../../../public/data/delhi_ncr_localities.json";
+import timeseriesRaw from "../../../public/data/delhi_b0_timeseries.json";
+import d3007Raw from "../../data/verified/ph07_d3_007_record.json";
+import gateSnapshotRaw from "../../data/verified/ph07_gate_verdict_snapshot.json";
+import scalingRaw from "../../data/verified/ph07_scaling_snapshot.json";
 import type { KnowledgeChunk } from "./knowledge-base";
 import type { ChatHistoryTurn, ChatPageContext } from "./types";
 import {
@@ -163,12 +163,12 @@ function formatLocalityReply(loc: LocalityEntry): string {
 
   let extremeLine: string | null = null;
   if (isPositiveCluster && tsEntry) {
-    extremeLine = `- **Peak positive LOS pixel:** \`+${tsEntry.peak_pos_mmyr.toFixed(2)} mm/yr\` (2-year H5 cumulative \`${fmtSigned(
+    extremeLine = `- **Peak positive LOS pixel:** \`+${tsEntry.peak_pos_mmyr.toFixed(2)} mm/yr\` (cluster mean cumulative LOS \`${fmtSigned(
       tsEntry.series_mean_mm[tsEntry.series_mean_mm.length - 1],
       1
     )} mm\`, median coherence \`${tsEntry.median_tcoh.toFixed(3)}\`).`;
   } else if (tsEntry && loc.kind === "hotspot") {
-    extremeLine = `- **Peak negative LOS pixel:** \`${tsEntry.peak_neg_mmyr.toFixed(2)} mm/yr\` (2-year H5 cumulative \`${fmtSigned(
+    extremeLine = `- **Peak negative LOS pixel:** \`${tsEntry.peak_neg_mmyr.toFixed(2)} mm/yr\` (cluster mean cumulative LOS \`${fmtSigned(
       tsEntry.series_mean_mm[tsEntry.series_mean_mm.length - 1],
       1
     )} mm\`, median coherence \`${tsEntry.median_tcoh.toFixed(3)}\`).`;

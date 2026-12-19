@@ -1,18 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { evidenceAnswer } from "@/lib/chat/evidence";
-import network from "@/data/verified/ph04_pair_network.json";
-import localities from "@/../public/data/delhi_ncr_localities.json";
-import { buildGroundedReply } from "@/lib/chat/grounded-responder";
+import { evidenceAnswer } from "../../../lib/chat/evidence";
+import network from "../../../data/verified/ph04_pair_network.json";
+import localities from "../../../../public/data/delhi_ncr_localities.json";
+import { buildGroundedReply } from "../../../lib/chat/grounded-responder";
 import {
   chunksToCitations,
   retrieveRelevantChunks,
-} from "@/lib/chat/knowledge-base";
+} from "../../../lib/chat/knowledge-base";
 import type {
   ChatHistoryTurn,
   ChatPageContext,
   ChatRequestBody,
   ChatStatusResponse,
-} from "@/lib/chat/types";
+} from "../../../lib/chat/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
