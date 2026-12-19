@@ -48,6 +48,7 @@
 | Method & Route | Purpose & Contract | Error Codes |
 |---|---|---|
 | `GET /api/v1/health` | Service status, dataset & tile readiness; leaks zero credentials/paths | `200`, `429` |
+| `GET /api/v1/ready` | Uncached native readiness and configured audit role, writer and spatial index checks | `200`, `503` |
 | `GET /api/v1/cities` | Monitored city catalog (`delhi_ncr`, `kolkata`, `ahmedabad`) & evidence tiers | `200` |
 | `GET /api/v1/cities/{city_id}/summary` | Coverage, observation window, validation grade, availability | `200`, `404` |
 | `GET /api/v1/deformation?city_id=delhi_ncr` | Release asset hashes, `EPSG:32643` specs, noise floor `±3.824 mm/yr`, LOS caveats | `200`, `404`, `422` |
@@ -116,3 +117,12 @@ PostGIS stores spatial audit records on cache misses. It does not replace the fi
 The [Linux recovery drill](../.github/workflows/api-recovery.yml) builds the PR and base API images in isolation, writes a real audit record, restarts PostGIS, restores a custom-format pg_dump into a separate database and runs the previous API image against that restore. Only the disposable CI project is torn down. For an operator restore, pause writes, take a jobs volume snapshot alongside the database dump, restrict access to both and compare the restored rows before changing any connection string. Verify the previous image with its matching viewer bundle and cache namespace. Keep the original database for rollback.
 
 Native map and API region summaries use Turf's 6,371,008.8 m mean radius for spherical area and distance and ten equal-width histogram bins (one for a constant field). The native UTM projection and scientific outputs are unchanged.
+
+
+## Persistent viewer deployment
+
+Follow the [staging, security and recovery runbook](../ops/README.md) and [environment template](../ops/.env.example). The existing optional full workstation topology remains separate. In the VM profile the root-only environment file supplies one viewer origin and two distinct secrets. The app verifies native SHA-256 digests before serving and uses the restricted audit login. The public service keeps processing locked. The disposable acceptance profile uses an ephemeral token exclusively for dry runs.
+
+Cache keys separate run, city, native/grid support, geometry and algorithm revision. The single-worker 256-entry cache expires results after one hour and clears on restart. Failed audit writes return a sanitized 503 before cache insertion. Cached results avoid repeat writes. Changes to a published run require a new run ID or cache namespace. Job registry corruption fails startup and preserves the file for recovery.
+
+On 2026-12-19 the local Windows Uvicorn test with PostgreSQL 16.16/PostGIS 3.7 recorded 34 audit rows for the first polygon, a point and 32 distinct point requests. The repeated polygon hit the cache in 2.72 ms. Four concurrent clients completed the 32 points in 1.059 s, p50 127.20 ms, p95 160.66 ms, with 0.50 CPU seconds and peak working set 97,021,952 bytes. Database size was 16,555,031 bytes and audit relation size 114,688 bytes. These are local samples. See [ARM64 acceptance](https://github.com/YashMishra9/Dhara--Drishti/actions/runs/50474129464) for isolated TLS, restore, resource sampling, outage detection, desktop and mobile verification. External uptime and production capacity still need measurements on the authorized host.
