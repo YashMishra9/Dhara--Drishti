@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 from dataclasses import asdict, replace
+from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
@@ -27,7 +28,13 @@ from dhara_drishti.telemetry.profiler import CostLedger, distinct_file_bytes, pr
 from .schemas import ExperimentRunResult
 
 
-def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> ExperimentRunResult:
+def run_single_experiment(
+    config: RunConfig,
+    force_cold_cache: bool = False,
+    *,
+    job_input_sha256: str | None = None,
+    resume_unwrap: Path | None = None,
+) -> ExperimentRunResult:
     """Execute in a fresh workspace and persist diagnostics for stage failures."""
     if not isinstance(config, RunConfig) or type(force_cold_cache) is not bool:
         raise TypeError("Expected a validated RunConfig and a boolean force_cold_cache")
@@ -36,7 +43,16 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
         raise ValueError("Config hash does not match the supplied configuration")
 
     city = config.city
-    raw = json.loads(config.input_manifest.read_text(encoding="utf-8"))
+    source = config.input_manifest.read_bytes()
+    if job_input_sha256 and sha256(source).hexdigest() != job_input_sha256:
+        raise ValueError("Input manifest changed after preflight")
+    raw = json.loads(source)
+    if job_input_sha256 and raw.get("mode") not in ("synthetic", "staged_coreg"):
+        raise ValueError("Job execution requires verified offline inputs")
+    if resume_unwrap and (
+        not job_input_sha256 or raw.get("mode") != "synthetic" or force_cold_cache
+    ):
+        raise ValueError("Only verified warm synthetic checkpoints can resume")
     mode = raw.get("mode")
     inputs = None
     if mode == "asf_tops_stack":
@@ -149,13 +165,26 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
             from dhara_drishti.interferometry.network import build_pair_network
 
             network = build_pair_network(stack.epochs, config.pipeline)
-        stage = "interferometry_and_unwrap"
-        with profile_stage(stage, work_dir, ledger, module_id="MOD-05"):
-            from dhara_drishti.interferometry.unwrap import run_interferometry_and_unwrap
+        if resume_unwrap:
+            from .unwrap_checkpoint import restore_stack
 
-            unwrapped = run_interferometry_and_unwrap(
-                stack, network, config, work_dir / "interferometry", ledger
-            )
+            stage = "restore_unwrap"
+            with profile_stage(stage, work_dir, ledger, module_id="MOD-05"):
+                unwrapped = restore_stack(resume_unwrap, config, network, job_input_sha256)
+        else:
+            stage = "interferometry_and_unwrap"
+            with profile_stage(stage, work_dir, ledger, module_id="MOD-05"):
+                from dhara_drishti.interferometry.unwrap import run_interferometry_and_unwrap
+
+                unwrapped = run_interferometry_and_unwrap(
+                    stack, network, config, work_dir / "interferometry", ledger
+                )
+            if job_input_sha256 and mode == "synthetic":
+                from .unwrap_checkpoint import checkpoint_stack
+
+                stage = "checkpoint_unwrap"
+                with profile_stage(stage, work_dir, ledger, module_id="MOD-07"):
+                    checkpoint_stack(work_dir, unwrapped, config_hash, job_input_sha256)
         stage = "estimate_deformation"
         with profile_stage(stage, work_dir, ledger, module_id="MOD-06"):
             from dhara_drishti.deformation.velocity import estimate_deformation
@@ -220,6 +249,8 @@ def run_single_experiment(config: RunConfig, force_cold_cache: bool = False) -> 
             "transfer_repackaging_separated": ledger.transfer_repackaging_separated,
             "force_cold_cache": force_cold_cache,
             "input_mode": mode,
+            "input_sha256": sha256(source).hexdigest(),
+            "resumed_checkpoint": resume_unwrap.name if resume_unwrap else None,
             "random_seed": None,
             "held_constant": held_constant,
             "failed_stage": failed_stage,

@@ -68,6 +68,9 @@ def main() -> int:
     parser.add_argument(
         "--set", dest="overrides", action="append", default=[], metavar="FIELD=VALUE"
     )
+    parser.add_argument("--job-input-sha256")
+    parser.add_argument("--job-config-hash")
+    parser.add_argument("--resume-unwrap", type=Path)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     try:
@@ -83,7 +86,14 @@ def main() -> int:
             return 0
     except (OSError, KeyError, TypeError, ValueError) as exc:
         parser.error(str(exc))
-    result = run_single_experiment(config, args.force_cold_cache)
+    if args.job_config_hash and args.job_config_hash != config.config_hash:
+        parser.error("Job configuration changed since preflight")
+    result = run_single_experiment(
+        config,
+        args.force_cold_cache,
+        job_input_sha256=args.job_input_sha256,
+        resume_unwrap=args.resume_unwrap,
+    )
     if args.prune_scratch and result.status == "COMPLETED":
         pruned = prune_completed_scratch(result.run_summary_path.parent)
         logging.info(

@@ -1,0 +1,11 @@
+# See tests/test_deformation.py and scripts/prepare_cpu_fixture.py
+experiment_id: CPU_FIXTURE
+input_manifest: ../../tmp/processing-inputs/bowl/inputs.json
+output_dir: ../../tmp/fixture-cli
+pipeline:
+  unwrapper: poisson_dct_synthetic
+  network_strategy: dense_sbas
+  max_temporal_days: 72
+  max_perp_baseline_m: 100
+  coherence_window: [3, 3]
+  pre_unwrap_coherence_min: 0.4
