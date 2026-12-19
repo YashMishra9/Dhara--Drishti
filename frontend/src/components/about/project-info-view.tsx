@@ -1,5 +1,6 @@
 "use client";
 
+import { contextNotes, contextSources } from "@/lib/scientific-context";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { PLAIN_GLOSSARY } from "@/lib/glossary";
@@ -177,6 +178,23 @@ export function ProjectInfoView() {
         <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
           How the measurements work
         </h1>
+        <details className="text-sm text-muted">
+          <summary className="cursor-pointer text-accent">
+            X1 NISAR and X2 groundwater evidence
+          </summary>
+          {contextNotes.map((note, i) => (
+            <p key={i} className="mt-2">
+              {note}{" "}
+              <a
+                className="underline"
+                download
+                href={"/data/" + contextSources[i]}
+              >
+                Download X{i + 1} evidence (JSON)
+              </a>
+            </p>
+          ))}
+        </details>
         <p className="text-muted text-sm leading-relaxed">
           Dhara-Drishti uses Sentinel-1 radar to measure movement along the
           satellite’s line of sight. A single CPU pipeline compares conventional

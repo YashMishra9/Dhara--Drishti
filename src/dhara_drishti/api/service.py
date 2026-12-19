@@ -773,6 +773,15 @@ class DharaDataService:
         if report_format not in ("json", "markdown", "html", "csv", "pdf"):
             raise ApiDataError("format must be one of 'json', 'markdown', 'html', 'csv', 'pdf'")
 
+        city_meta = self.get_city_summary(city_id)
+        if not city_meta["full_b0_ready"]:
+            raise ApiDataError("No released B0 area reports for this city.")
+        if geometry_payload is not None and area_id:
+            raise ApiDataError("Choose geometry or area_id, not both.")
+        if title:
+            title = " ".join(title.split())
+            if title.startswith(("=", "+", "-", "@")):
+                raise ApiDataError("Spreadsheet formula prefixes are not allowed in titles.")
         ts_entry = None
         if geometry_payload is not None:
             summary = self.analyze_area(geometry_payload, city_id=city_id)
@@ -780,28 +789,33 @@ class DharaDataService:
                 "Selected Point" if summary["geometry"]["type"] == "Point" else "Selected Polygon"
             )
             if summary["geometry"]["type"] == "Point" and summary["valid"] > 0:
-                try:
-                    # Only attach 61-epoch series if exact archived block within ~500m matches
-                    lon, lat = summary["geometry"]["coordinates"]
-                    scale = float(self._grid_stats.get("series_scale", 0.1))
-                    best = None
-                    best_d2 = math.inf
-                    for row in self._grid_stats.get("cells", []):
-                        d2 = ((row[0] - lon) * math.cos(math.radians(lat))) ** 2 + (
-                            row[1] - lat
-                        ) ** 2
-                        if d2 < best_d2:
-                            best_d2 = d2
-                            best = row
-                    if best is not None and math.sqrt(best_d2) <= 0.0045 and len(best) > 12:
-                        ts_entry = {
-                            "label": "Nearest ~700m Archived Grid Block",
-                            "trend_class": best[11],
-                            "dates": self._timeseries["dates"],
-                            "series_mean_mm": [round(float(v) * scale, 1) for v in best[12]],
-                        }
-                except Exception:
-                    ts_entry = None
+                lon, lat = summary["geometry"]["coordinates"]
+                grid = self._grid_stats
+
+                # Context only. A nearby block never replaces a pixel measurement.
+                def distance_m(row):
+                    return 111195 * math.hypot(
+                        (row[0] - lon) * math.cos(math.radians(lat)), row[1] - lat
+                    )
+
+                best = min(grid["cells"], key=distance_m, default=None)
+                if best and distance_m(best) <= 500 and len(best) > 12 and best[12]:
+                    if grid["dates"] != self._timeseries["dates"] or len(best[12]) != len(
+                        grid["dates"]
+                    ):
+                        raise ApiDataError("Inconsistent archived block dates")
+                    ts_entry = {
+                        "label": "Nearest ~700 m block mean (not a pixel history)",
+                        "source": "delhi_b0_grid_stats.json",
+                        "center_lon_lat": best[:2],
+                        "distance_m": distance_m(best),
+                        "trend_class": best[11],
+                        "dates": grid["dates"],
+                        "series_mean_mm": [
+                            None if v is None else round(v * grid["series_scale"], 1)
+                            for v in best[12]
+                        ],
+                    }
         elif area_id:
             loc = next(
                 (item for item in self._localities if item.get("id") == area_id),
@@ -816,10 +830,11 @@ class DharaDataService:
                 "status": "archived_summary",
                 "spatial_support": f"archived_{loc.get('kind', 'area')}_summary",
                 "geometry": None,
-                "area_m2": 0.0,
-                "perimeter_km": 0.0,
-                "valid": loc.get("valid_px", 0),
-                "total": loc.get("valid_px", 0),
+                "area_id": area_id,
+                "area_m2": None,
+                "perimeter_km": None,
+                "valid": loc.get("valid_px"),
+                "total": None,
                 "coverage": None,
                 "velocity": {
                     "mean": None,
@@ -839,7 +854,8 @@ class DharaDataService:
         else:
             raise ApiDataError("Provide either 'geometry' (GeoJSON) or 'area_id'.")
 
-        city_meta = self.get_city_summary(city_id)
+        x1 = self._load_json(self.public_data_dir / "x1_nisar_delhi_crosscheck.json")
+        x2 = self._load_json(self.public_data_dir / "x2_infra_hydromet_summary.json")
         licenses = [
             f"{s['title']} ({s['provider']} — {s['license']})"
             for s in self._licenses.get("sources", [])
@@ -852,6 +868,20 @@ class DharaDataService:
             "timeseries": ts_entry,
             "provenance": {
                 "run_id": self._raster_meta["run_id"],
+                "dataset": "ph04-b0-delhi-v1",
+                "method": "Sentinel-1 InSAR / MintPy",
+                "geometry_crs": "WGS84 longitude, latitude (EPSG:4326)",
+                "raster_crs": "EPSG:32643",
+                "posting_m": self._raster_meta["posting_m"],
+                "reference_latlon": self._raster_meta["reference_latlon"],
+                "assets": self._raster_meta["release_assets"],
+                "sampling": {
+                    "native_38_7m_pixels": "Containing pixel for points. Equal weight per valid centre for polygons.",
+                }.get(summary["spatial_support"], "Archived aggregate. No native pixel inference."),
+                "context": [
+                    f"X1 NISAR 2026-11-28..2026-12-10 r={x1['pearson_r']} (x1_nisar_delhi_crosscheck.json). One 12-day pair cannot confirm multi-year velocity.",
+                    f"X2 CGWB and transit proximity, 2021-2022 Open-Meteo rainfall {x2['hydromet_summary']['total_precip_mm']} mm (x2_infra_hydromet_summary.json). Regional context only. No causal inference.",
+                ],
                 "period": city_meta["observation_window"],
                 "epoch_count": city_meta["epoch_count"],
                 "geometry": city_meta["geometry"],

@@ -4,9 +4,16 @@ import type { Measurement } from "./spatial";
 import type { Frame } from "./history";
 import type { DeformationLayerState } from "./deformation-map";
 import { buildSelectionBriefPdfBlob } from "@/lib/export-pdf";
+import { contextNotes, contextSources } from "@/lib/scientific-context";
+import type { GridStatsDataset } from "./deformation-map";
 import { dharaClient } from "@/lib/data/client";
 
 export const provenance = {
+  cityId: meta.city_id,
+  dataset: "ph04-b0-delhi-v1",
+  postingM: meta.posting_m,
+  contextNotes,
+  contextSources,
   source:
     "Modified Copernicus Sentinel-1 • Delhi B0 InSAR / MintPy • " +
     meta.geometry,
@@ -30,7 +37,15 @@ export function save(name: string, data: unknown) {
       ? data
       : new Blob(
           [typeof data === "string" ? data : JSON.stringify(data, null, 2)],
-          { type: name.endsWith("csv") ? "text/csv" : "application/json" },
+          {
+            type: name.endsWith("csv")
+              ? "text/csv;charset=utf-8"
+              : name.endsWith(".md")
+                ? "text/markdown;charset=utf-8"
+                : name.endsWith(".geojson")
+                  ? "application/geo+json"
+                  : "application/json",
+          },
         ),
   );
   const a = document.createElement("a");
@@ -39,7 +54,41 @@ export function save(name: string, data: unknown) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
-export function buildSelectionBriefHtml(rows: Measurement[], pageUrl?: string) {
+function blockHistory(result: Measurement, grid?: GridStatsDataset | null) {
+  if (!grid || !result.valid || result.geometry.type !== "Point") return null;
+  const [lon, lat] = result.geometry.coordinates;
+  let nearest = Infinity;
+  let best: GridStatsDataset["cells"][number] | undefined;
+  for (const row of grid.cells) {
+    const d =
+      111195 *
+      Math.hypot(
+        (row[0] - lon) * Math.cos((lat * Math.PI) / 180),
+        row[1] - lat,
+      );
+    if (d < nearest) {
+      nearest = d;
+      best = row;
+    }
+  }
+  if (!best || nearest > 500 || best[12]?.length !== grid.dates.length)
+    return null;
+  return {
+    label: "Nearest ~700 m block mean (not a pixel history)",
+    source: "delhi_b0_grid_stats.json",
+    center_lon_lat: best.slice(0, 2),
+    distance_m: nearest,
+    dates: grid.dates,
+    series_mean_mm: best[12].map((v) =>
+      v == null ? null : Number((v * grid.series_scale).toFixed(1)),
+    ),
+  };
+}
+export function buildSelectionBriefHtml(
+  rows: Measurement[],
+  pageUrl?: string,
+  notes: string[] = [],
+) {
   const esc = (s: unknown) =>
     String(s ?? "")
       .replaceAll("&", "&amp;")
@@ -56,12 +105,13 @@ export function buildSelectionBriefHtml(rows: Measurement[], pageUrl?: string) {
   const pinBlock = pin
     ? `<tr><th>Pinned comparison</th><td>${esc(pin.status)} · ${fmt(pin.velocity?.mean)} mm/yr · Δ (current − pinned) = ${v && pin.velocity ? fmt(v.mean - pin.velocity.mean) + " mm/yr" : "—"}</td></tr>`
     : "";
-  const linkRow = pageUrl
-    ? `<tr><th>Reproducibility link</th><td><a href="${esc(pageUrl)}">${esc(pageUrl)}</a></td></tr>`
-    : "";
+  const linkRow =
+    pageUrl && /^https?:\/\//.test(pageUrl)
+      ? `<tr><th>Map workspace</th><td><a href="${esc(pageUrl)}">${esc(pageUrl)}</a></td></tr>`
+      : "";
   return (
     "<!doctype html><html lang='en'><head><meta charset='utf-8'/><title>Dhara-Drishti Selection Brief</title>" +
-    "<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:28px auto;padding:0 16px;color:#111;line-height:1.5}table{width:100%;border-collapse:collapse;margin:14px 0}th,td{border:1px solid #d4d4d8;padding:8px 10px;text-align:left;font-size:14px}th{background:#f4f4f5;width:34%}.warn{background:#fffbeb;border:1px solid #d97706;padding:12px 14px;border-radius:6px;margin-top:16px;font-size:13px}</style>" +
+    "<style>body{overflow-wrap:anywhere;font-family:system-ui,sans-serif;max-width:760px;margin:28px auto;padding:0 16px;color:#111;line-height:1.5}table{width:100%;border-collapse:collapse;margin:14px 0}th,td{border:1px solid #d4d4d8;padding:8px 10px;text-align:left;font-size:14px}th{background:#f4f4f5;width:34%}.warn{background:#fffbeb;border:1px solid #d97706;padding:12px 14px;border-radius:6px;margin-top:16px;font-size:13px}</style>" +
     "</head><body>" +
     `<h1>Dhara-Drishti Selection Brief (${esc(cur.geometry.type)})</h1>` +
     `<p><strong>Source:</strong> ${esc(provenance.source)} &middot; <strong>Run:</strong> <code>${esc(provenance.run)}</code> &middot; <strong>Period:</strong> ${esc(provenance.period[0])} – ${esc(provenance.period[1])}</p>` +
@@ -71,6 +121,9 @@ export function buildSelectionBriefHtml(rows: Measurement[], pageUrl?: string) {
     `<tr><th>Mean / Median LOS velocity</th><td>${v ? `${fmt(v.mean)} / ${fmt(v.median)} mm/yr` : "Unavailable (masked or outside coverage)"}</td></tr>` +
     `<tr><th>Range &amp; spread</th><td>${v ? `${fmt(v.min)} .. ${fmt(v.max)} mm/yr (SD ${fmt(v.sd)}, P05 ${fmt(v.p05)}, P95 ${fmt(v.p95)})` : "Unavailable"}</td></tr>` +
     `<tr><th>1σ uncertainty &amp; coherence</th><td>${fmt(cur.uncertainty)} mm/yr &middot; temporal coherence ${fmt(cur.coherence, 3)}</td></tr>` +
+    notes
+      .map((note) => "<tr><th>Provenance</th><td>" + esc(note) + "</td></tr>")
+      .join("") +
     pinBlock +
     linkRow +
     "</table>" +
@@ -83,10 +136,12 @@ export function fmt(x?: number | null, n = 2) {
   return x == null ? "—" : x.toFixed(n);
 }
 export function Report({
+  grid,
   result,
   pin,
   setPin,
 }: {
+  grid?: GridStatsDataset | null;
   result: Measurement;
   pin: Measurement | null;
   setPin: (m: Measurement | null) => void;
@@ -103,6 +158,66 @@ export function Report({
   } = result;
   const region = geometry.type === "Polygon";
   const rows = pin ? [pin, result] : [result];
+  const history = blockHistory(result, grid);
+  const notes = [
+    meta.city_id +
+      " · " +
+      provenance.dataset +
+      " · EPSG:32643 · " +
+      meta.posting_m +
+      " m · WGS84 longitude, latitude · reference lat/lon " +
+      provenance.referenceLatLon.join(", "),
+    ...(history
+      ? [
+          history.label +
+            " · " +
+            history.source +
+            " · " +
+            history.dates.at(-1) +
+            " cumulative LOS " +
+            (history.series_mean_mm.at(-1) ?? "Unavailable") +
+            " mm",
+        ]
+      : []),
+    ...contextNotes.map((n, i) => n + " " + contextSources[i]),
+  ];
+  const details = rows.map((r) => JSON.stringify(r.geometry));
+  const markdown = [
+    "# Dhara-Drishti Selection Brief",
+    provenance.source,
+    meta.run_id + " · " + provenance.period.join(" to "),
+    ...rows.map((r, i) =>
+      [
+        "## " + (i === rows.length - 1 ? "Current" : "Pinned"),
+        details[i],
+        r.status +
+          " · " +
+          r.valid +
+          "/" +
+          (r.total ?? "Unavailable") +
+          " px · " +
+          fmt(r.coverage, 3) +
+          "%",
+        r.velocity
+          ? "Mean / median LOS " +
+            r.velocity.mean +
+            " / " +
+            r.velocity.median +
+            " mm/yr · SD " +
+            r.velocity.sd +
+            " mm/yr"
+          : "LOS unavailable. Missing data is not zero.",
+        "1σ " +
+          fmt(r.uncertainty, 4) +
+          " mm/yr · coherence " +
+          fmt(r.coherence, 4),
+      ].join("\n\n"),
+    ),
+    ...notes,
+    provenance.sampling,
+    provenance.limits,
+  ].join("\n\n");
+
   return (
     <>
       <div className="report-title">
@@ -203,7 +318,37 @@ export function Report({
         >
           {pin ? "Unpin" : "Pin to compare"}
         </button>
-        <button onClick={() => save("summary.json", { provenance, rows })}>
+        <button onClick={() => save("selection-brief.md", markdown)}>
+          Markdown
+        </button>
+        {history && (
+          <button
+            onClick={() =>
+              save(
+                "block-history.csv",
+                [
+                  "city,run,date,block_lon,block_lat,mean_cumulative_los_mm,support,source",
+                  ...history.dates.map((d, i) =>
+                    [
+                      meta.city_id,
+                      meta.run_id,
+                      d,
+                      ...history.center_lon_lat,
+                      history.series_mean_mm[i],
+                      "~700 m block",
+                      history.source,
+                    ].join(","),
+                  ),
+                ].join("\n"),
+              )
+            }
+          >
+            Block history CSV
+          </button>
+        )}
+        <button
+          onClick={() => save("summary.json", { provenance, rows, history })}
+        >
           JSON
         </button>
         <button
@@ -222,7 +367,7 @@ export function Report({
             save(
               "velocity.csv",
               [
-                "run,start,end,ref_lat,ref_lon,selection,wgs84_geojson,area_m2,status,valid,total,coverage_pct,mean_los_mm_yr,median_los_mm_yr,min_mm_yr,max_mm_yr,sd_mm_yr,p05_mm_yr,p95_mm_yr,median_sigma_mm_yr,median_temporal_coherence",
+                "run,start,end,ref_lat,ref_lon,selection,wgs84_geojson,area_m2,status,valid,total,coverage_pct,mean_los_mm_yr,median_los_mm_yr,min_mm_yr,max_mm_yr,sd_mm_yr,p05_mm_yr,p95_mm_yr,median_sigma_mm_yr,median_temporal_coherence,city,dataset,crs,posting_m,context_sources",
                 ...rows.map((r, i) =>
                   [
                     provenance.run,
@@ -246,6 +391,11 @@ export function Report({
                     r.velocity?.p95,
                     r.uncertainty,
                     r.coherence,
+                    meta.city_id,
+                    provenance.dataset,
+                    provenance.nativeCRS,
+                    meta.posting_m,
+                    contextSources.join(" "),
                   ].join(","),
                 ),
               ].join("\n"),
@@ -262,9 +412,8 @@ export function Report({
                 [
                   buildSelectionBriefHtml(
                     rows,
-                    typeof window !== "undefined"
-                      ? window.location.href
-                      : undefined,
+                    window.location.origin + window.location.pathname,
+                    [...notes, ...details],
                   ),
                 ],
                 { type: "text/html;charset=utf-8" },
@@ -276,12 +425,13 @@ export function Report({
         </button>
         <button
           onClick={async () => {
-            if (dharaClient.hasLiveApi()) {
+            if (!pin && dharaClient.hasLiveApi()) {
               try {
                 const res = await fetch(
                   `${dharaClient.apiBaseUrl?.replace(/\/+$/, "")}/api/v1/reports`,
                   {
                     method: "POST",
+                    signal: AbortSignal.timeout(15000),
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                       city_id: "delhi_ncr",
@@ -291,7 +441,10 @@ export function Report({
                     }),
                   },
                 );
-                if (res.ok) {
+                if (
+                  res.ok &&
+                  res.headers.get("content-type")?.includes("application/pdf")
+                ) {
                   save("selection-brief.pdf", await res.blob());
                   return;
                 }
@@ -306,9 +459,8 @@ export function Report({
                 provenance,
                 meta.sigma_stable_mmyr,
                 meta.validation_grade,
-                typeof window !== "undefined"
-                  ? window.location.href
-                  : undefined,
+                window.location.origin + window.location.pathname,
+                [...notes, ...details],
               ),
             );
           }}

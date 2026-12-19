@@ -885,7 +885,14 @@ export function MapLab({
                     Retry measurement
                   </button>
                 )}
-                {result && <Report result={result} pin={pin} setPin={setPin} />}
+                {result && (
+                  <Report
+                    grid={grid}
+                    result={result}
+                    pin={pin}
+                    setPin={setPin}
+                  />
+                )}
                 {featureInfo}
                 <p>
                   {provenance.source} · {meta.epoch_start} – {meta.epoch_end} ·
