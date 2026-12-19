@@ -132,7 +132,16 @@ class ProcessingJobManager:
                 import msvcrt
 
                 lock.seek(0)
-                msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+                # LK_LOCK sleeps a whole second on contention, longer than a small job.
+                deadline = time.monotonic() + 10
+                while True:
+                    try:
+                        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                        break
+                    except PermissionError:
+                        if time.monotonic() >= deadline:
+                            raise
+                        time.sleep(0.01)
             else:
                 import fcntl
 
@@ -441,6 +450,7 @@ class ProcessingJobManager:
         expected_config_hash: str | None = None,
         _prior: str | None = None,
     ) -> dict[str, Any]:
+        requested_ns = time.time_ns()
         args = dict(
             city_id=city_id,
             experiment_id=experiment_id,
@@ -468,6 +478,14 @@ class ProcessingJobManager:
                     or existing.get("idempotency_key") == idempotency_key
                 ):
                     raise JobConflictError("Duplicate submission.")
+                # A competing submit may have finished while this one checked its inputs.
+                if (
+                    not dry_run
+                    and not existing.get("dry_run")
+                    and existing["config_hash"] == cfg.config_hash
+                    and requested_ns <= existing.get("claimed_ns", 0) <= time.time_ns()
+                ):
+                    raise JobConflictError("An overlapping request already claimed this job.")
                 if _prior and existing.get("resumed_from_job_id") == _prior:
                     raise JobConflictError("Already resumed. Inspect the successor job.")
                 if (
@@ -535,6 +553,7 @@ class ProcessingJobManager:
                 dry_run=dry_run,
                 status="COMPLETED" if dry_run else "QUEUED",
                 created_utc=_utc_now(),
+                claimed_ns=time.time_ns(),
                 finished_utc=_utc_now() if dry_run else None,
                 exit_code=0 if dry_run else None,
                 preflight=preflight,
