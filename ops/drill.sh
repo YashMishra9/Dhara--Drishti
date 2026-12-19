@@ -5,11 +5,15 @@ set -euo pipefail
 dc() { docker compose --env-file "$DHARA_ENV_FILE" -f ops/compose.yml -p "$DHARA_PROJECT" "$@"; }
 sql() { dc exec -T database psql -U owner -d "$1" -At -v ON_ERROR_STOP=1 -c "$2"; }
 check() { curl --max-time 15 -fsS "https://localhost/api/v1/$1"; }
-trap 'dc down -v' EXIT
+trap 'echo "Drill failed at line $LINENO" >&2' ERR
+trap 'cd "$repo"; dc down -v' EXIT
+repo=$PWD
 umask 077
 token=$(openssl rand -hex 32)
 printf 'PG_OWNER_PASSWORD=%s\nAUDIT_PASSWORD=%s\nDRILL_TOKEN=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$token" > "$DHARA_ENV_FILE"
 printf 'API_HOST=localhost\nVIEWER_ORIGIN=http://127.0.0.1:3000\nBIND_IP=127.0.0.1\n' >> "$DHARA_ENV_FILE"
+# Retry transient registry/build failures before creating persistent services.
+dc build || { sleep 15; dc build; }
 if ! bash ops/manage.sh deploy; then
   dc logs --tail 20 api proxy
   exit 1

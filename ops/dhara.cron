@@ -1,5 +1,5 @@
 # Install as /etc/cron.d/dhara on a UTC host.
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-15 2 * * * root bash /opt/dhara/ops/manage.sh backup 2>&1 | logger -t dhara-backup
+15 2 * * * root set -o pipefail; bash /opt/dhara/ops/manage.sh backup 2>&1 | logger -t dhara-backup || logger -p user.err -t dhara-alert "Backup failed"
 */5 * * * * root set -o pipefail; bash /opt/dhara/ops/manage.sh monitor 2>&1 | logger -t dhara-monitor || logger -p user.err -t dhara-alert "Check API, resources and backup freshness"
