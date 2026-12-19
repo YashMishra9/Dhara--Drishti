@@ -157,6 +157,8 @@ export function MapLab({
             status: Measurement["status"];
           };
           if (
+            !("run_id" in res) ||
+            res.run_id !== meta.run_id ||
             !("spatial_support" in res) ||
             res.spatial_support !== "native_38_7m_pixels"
           ) {

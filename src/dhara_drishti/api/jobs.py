@@ -264,6 +264,8 @@ class ProcessingJobManager:
         if not preflight["ready"] and not dry_run:
             raise JobConflictError("; ".join(preflight["errors"]))
 
+        if not dry_run and os.getenv("DHARA_DRY_RUN_ONLY") == "1":
+            raise JobUnauthorizedError("Live processing disabled on this host.")
         with self._lock:
             if idempotency_key:
                 for existing in self._jobs.values():

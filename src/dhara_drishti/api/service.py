@@ -222,6 +222,21 @@ class DharaDataService:
             },
         }
 
+    def verify_native(self) -> None:
+        """Check release bytes without inflating all sparse records into the query cache."""
+        if self._native_index is None:
+            raise OSError("No native index")
+        for digest in self._native_index["tiles"].values():
+            raw = (self.native_dir / f"{digest}.bin").read_bytes()
+            if hashlib.sha256(raw).hexdigest() != digest:
+                raise OSError("Bad native tile")
+
+    def check_ready(self) -> None:
+        if self._native_index is None:
+            raise OSError("Missing native index")
+        if self._audit.backend_name == "postgis":
+            self._audit.check_ready()
+
     def get_health(self) -> dict[str, Any]:
         return {
             "status": "ok",
@@ -481,6 +496,9 @@ class DharaDataService:
         x_hi = math.floor(max_x - 0.5)
         y_lo = math.ceil(min_y - 0.5)
         y_hi = math.floor(max_y - 0.5)
+        cells = max(0, x_hi - x_lo + 1) * max(0, y_hi - y_lo + 1)
+        if cells * sum(map(len, rings_px)) > 25_000_000:
+            raise ApiDataError("Region too expensive. Simplify or split the polygon.")
         outer = rings_px[0]
         holes = rings_px[1:]
 
@@ -725,13 +743,13 @@ class DharaDataService:
             "sigma_stable_mmyr": self._raster_meta["sigma_stable_mmyr"],
             **stats,
         }
-        self._cache.set(cache_key, result)
         self._audit.record_area_query(
             city_id=city_id,
             run_id=self._raster_meta["run_id"],
             geometry=geom,
             summary=result,
         )
+        self._cache.set(cache_key, result)
         return result
 
     def build_area_report(

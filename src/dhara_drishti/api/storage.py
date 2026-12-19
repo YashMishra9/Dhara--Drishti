@@ -145,7 +145,21 @@ class PostgresSpatialAuditStore:
                 "DHARA_DATABASE_URL is set but `psycopg` package is missing. "
                 "Install optional extra `pip install -e .[db]`."
             ) from exc
-        return psycopg.connect(self.database_url)
+        return psycopg.connect(
+            self.database_url, connect_timeout=4, options="-c statement_timeout=5000"
+        )
+
+    def check_ready(self) -> None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT has_table_privilege('dhara_area_queries','INSERT'), "
+                "has_sequence_privilege('dhara_area_queries_id_seq','USAGE'), "
+                "NOT pg_is_in_recovery(), NOT current_setting('transaction_read_only')::boolean, "
+                "EXISTS (SELECT 1 FROM pg_index WHERE indexrelid = "
+                "'dhara_area_queries_geom_idx'::regclass AND indisvalid)"
+            ).fetchone()
+            if not row or not all(row):
+                raise OSError("Audit sink unavailable")
 
     def ensure_schema(self) -> None:
         with self._connect() as conn:
