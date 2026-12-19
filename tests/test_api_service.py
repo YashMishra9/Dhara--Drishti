@@ -295,6 +295,10 @@ def test_fastapi_http_contract_routes(tmp_path: Path) -> None:
     client = TestClient(create_app(repo_root=repo, job_manager=mgr))
 
     assert client.get("/api/v1/health").status_code == 200
+    deformation = client.get("/api/v1/deformation")
+    assert deformation.status_code == 200
+    assert deformation.json()["nodata_value"] is None
+    assert deformation.json()["quality_mask"] == {"valid": 1, "excluded": 0, "nodata": 255}
     assert client.get("/api/v1/cities").json()["count"] == 3
     assert client.get("/api/v1/cities/unknown/summary").status_code == 404
     assert client.get("/api/v1/deformation?city_id=ahmedabad").status_code == 422

@@ -285,7 +285,10 @@ class DharaDataService:
             "units": self._raster_meta["units"],
             "source_crs_epsg": self._raster_meta["source_crs_epsg"],
             "posting_m": self._raster_meta["posting_m"],
-            "nodata_value": self._raster_meta["nodata_value"],
+            # The verified B0 float rasters use NaN, which is not valid JSON.
+            "nodata_value": None,
+            "nodata_encoding": "IEEE NaN in float rasters, null in JSON",
+            "quality_mask": {"valid": 1, "excluded": 0, "nodata": 255},
             "observation_window": [
                 self._raster_meta["epoch_start"],
                 self._raster_meta["epoch_end"],

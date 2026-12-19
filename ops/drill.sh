@@ -4,12 +4,12 @@ set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && "$DHARA_PROJECT" == "dhara-drill" ]]
 dc() { docker compose --env-file "$DHARA_ENV_FILE" -f ops/compose.yml -p "$DHARA_PROJECT" "$@"; }
 sql() { dc exec -T database psql -U owner -d "$1" -At -v ON_ERROR_STOP=1 -c "$2"; }
-check() { curl --max-time 15 -fsS "https://127.0.0.1/api/v1/$1"; }
+check() { curl --max-time 15 -fsS "https://localhost/api/v1/$1"; }
 trap 'dc down -v' EXIT
 umask 077
 token=$(openssl rand -hex 32)
 printf 'PG_OWNER_PASSWORD=%s\nAUDIT_PASSWORD=%s\nDRILL_TOKEN=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$token" > "$DHARA_ENV_FILE"
-printf 'API_HOST=127.0.0.1\nVIEWER_ORIGIN=http://127.0.0.1:3000\nBIND_IP=127.0.0.1\n' >> "$DHARA_ENV_FILE"
+printf 'API_HOST=localhost\nVIEWER_ORIGIN=http://127.0.0.1:3000\nBIND_IP=127.0.0.1\n' >> "$DHARA_ENV_FILE"
 if ! bash ops/manage.sh deploy; then
   dc logs --tail 20 api proxy
   exit 1
@@ -23,17 +23,23 @@ sudo update-ca-certificates
 mkdir -p "$HOME/.pki/nssdb"
 certutil -N -d "sql:$HOME/.pki/nssdb" --empty-password
 certutil -A -d "sql:$HOME/.pki/nssdb" -n dhara -t "C,," -i "$RUNNER_TEMP/drill.crt"
+mkdir -p "$HOME/.local/share/pki"
+if [[ ! -e "$HOME/.local/share/pki/nssdb" ]]; then
+  ln -s "$HOME/.pki/nssdb" "$HOME/.local/share/pki/nssdb"
+fi
+echo "Verify TLS and native readiness"
 check ready | jq -e '.status=="ready"'
 check health | jq -e '.native_valid_pixels==934462 and .audit_backend=="postgis"'
 check cities | jq -e '.count==3'
 for route in cities/delhi_ncr/summary deformation hotspots timeseries?area_id=NEG-01 experiments; do
   check "$route" >/dev/null
 done
-url=https://127.0.0.1/api/v1
+url=https://localhost/api/v1
 code() { curl --max-time 15 -s -o /dev/null -w "%{http_code}" "$@"; }
 test "$(code "$url/jobs")" = 403
 test "$(code "$url/deformation?city_id=kolkata")" = 422
 test "$(code -X OPTIONS "$url/health" -H 'Origin: https://invalid.example' -H 'Access-Control-Request-Method: GET')" = 400
+echo "Verify dry run registry"
 job=$(curl -fsS "$url/jobs" -H "Authorization: Bearer $token" --json '{"dry_run":true}' | jq -er '.job_id')
 dc restart api
 curl -fsS --retry 12 --retry-all-errors "$url/ready" >/dev/null
@@ -46,6 +52,7 @@ test "$(sql dhara 'select count(*) from dhara_area_queries')" = 1
 curl -fsS "$url/reports" --json "$body" | jq -e '.summary.velocity.mean == -83.9215087890625'
 curl -fsS "$url/area-analysis" --json '{"geometry":{"type":"Point","coordinates":[76.61473405,28.78085697]}}' | jq -e '.velocity==null and .status=="masked_out"'
 test "$(code "$url/area-analysis" --json '{"geometry":{"type":"Polygon","coordinates":[]}}')" = 422
+echo "Verify backup and monitoring"
 bash ops/manage.sh backup
 bash ops/manage.sh restore-check "$DHARA_BACKUPS"/snapshot-*
 target=$(basename "$DHARA_BACKUPS"/restore_*)
@@ -61,7 +68,7 @@ curl -fsS --retry 12 --retry-all-errors "$url/ready" >/dev/null
 test "$(sql dhara 'select count(*) from dhara_area_queries')" = 2
 dc logs api | grep 'dhara_api_error status=503'
 cd frontend
-export NEXT_PUBLIC_DHARA_API_URL=https://127.0.0.1
+export NEXT_PUBLIC_DHARA_API_URL=https://localhost
 export NODE_EXTRA_CA_CERTS="$RUNNER_TEMP/drill.crt"
 npm run build
 npm run start -- --hostname 127.0.0.1 --port 3000 &
