@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Cpu, Lock, Play, RefreshCw, ShieldCheck, Square } from "lucide-react";
 import { dharaClient } from "@/lib/data/client";
 import { formatDuration } from "@/lib/utils";
@@ -26,8 +26,24 @@ interface LiveJobRecord {
   created_utc: string;
   finished_utc?: string | null;
   dry_run?: boolean;
+  failure?: string;
+  successor?: string;
+  resumed_from_job_id?: string;
+  resume_stage?: string;
+  input_sha256?: string;
+  result?: {
+    run_id: string;
+    valid_pixels: number;
+    artifacts: Record<string, { sha256: string }>;
+  };
   telemetry?: {
     stages_completed?: string[];
+    events?: { stage: string; event: string }[];
+    worker_elapsed_sec?: number;
+    worker_rss_bytes?: number;
+    worker_cpu_sec?: number;
+    workspace_bytes?: number;
+    last_stage_status?: string;
     last_stage?: string | null;
     elapsed_wall_sec?: number;
     cpu_sec?: number | null;
@@ -41,6 +57,13 @@ interface LiveJobRecord {
 
 interface PreflightState {
   ready: boolean;
+  input_sha256?: string;
+  limits?: {
+    cpu_threads: number;
+    worker_rss_bytes: number;
+    workspace_bytes: number;
+    timeout_sec: number;
+  };
   city_id: string;
   experiment_id: string;
   config_hash: string;
@@ -79,6 +102,57 @@ export default function ProcessingPage() {
     activeCityId: cityId,
   });
 
+  const [manifest, setManifest] = useState("");
+  const active = jobs.some((j) =>
+    ["RUNNING", "CANCEL_REQUESTED", "QUEUED"].includes(j.status),
+  );
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    if (!active || !runnerToken || busy) return;
+    let closed = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      try {
+        const result = await dharaClient.listJobs(runnerToken);
+        if (!closed && result) {
+          setOffline(false);
+          setJobs(result.jobs);
+        }
+      } catch {
+        if (!closed) setOffline(true);
+      }
+      if (!closed) timer = setTimeout(poll, 1500);
+    }
+    timer = setTimeout(poll, 400);
+    return () => {
+      closed = true;
+      clearTimeout(timer);
+    };
+  }, [active, runnerToken, busy]);
+  function invalidate() {
+    setStatusMessage(null);
+    setErrorMessage(null);
+    setPreflight(null);
+  }
+  async function download(job: LiveJobRecord, arrays = false) {
+    try {
+      const data = arrays
+        ? await dharaClient.jobArrays(runnerToken, job.job_id)
+        : new Blob([JSON.stringify(job, null, 2)], {
+            type: "application/json",
+          });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(data);
+      a.download = job.job_id + (arrays ? "-los.npz" : "-receipt.json");
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Output unavailable.",
+      );
+    }
+  }
+
   const cityYaml = `configs/cities/${cityId}.yaml`;
   const expYaml = `configs/experiments/${experimentId}.yaml`;
   const cliCommand = [
@@ -94,6 +168,7 @@ export default function ProcessingPage() {
     .join(" ");
 
   async function handlePreflight() {
+    setPreflight(null);
     if (!liveApiEnabled) return;
     setBusy(true);
     setErrorMessage(null);
@@ -102,6 +177,7 @@ export default function ProcessingPage() {
       const res = await dharaClient.preflightJob(runnerToken, {
         city_id: cityId,
         experiment_id: experimentId,
+        input_manifest: manifest || undefined,
         overrides: { max_temporal_days: Number(maxTemporalDays) },
       });
       setPreflight(res);
@@ -123,12 +199,15 @@ export default function ProcessingPage() {
     setErrorMessage(null);
     setStatusMessage(null);
     try {
-      const idempotencyKey = `${cityId}-${experimentId}-${maxTemporalDays}-${dryRun ? "dry" : "run"}-${Math.floor(Date.now() / 5000)}`;
+      const idempotencyKey = crypto.randomUUID();
       const created = (await dharaClient.submitJob(runnerToken, {
         city_id: cityId,
         experiment_id: experimentId,
+        input_manifest: manifest || undefined,
         overrides: { max_temporal_days: Number(maxTemporalDays) },
         idempotency_key: idempotencyKey,
+        expected_config_hash: dryRun ? undefined : preflight?.config_hash,
+        expected_input_sha256: dryRun ? undefined : preflight?.input_sha256,
         force_cold_cache: forceCold,
         dry_run: dryRun,
       })) as LiveJobRecord | null;
@@ -137,7 +216,7 @@ export default function ProcessingPage() {
           created,
           ...prev.filter((j) => j.job_id !== created.job_id),
         ]);
-        setStatusMessage(`Submitted ${created.job_id} (${created.status}).`);
+        setStatusMessage(`Submitted ${created.job_id}.`);
       }
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Submit failed.");
@@ -152,7 +231,11 @@ export default function ProcessingPage() {
     setErrorMessage(null);
     try {
       const res = await dharaClient.listJobs(runnerToken);
-      if (res) setJobs(res.jobs);
+      if (res) {
+        setOffline(false);
+        setJobs(res.jobs);
+        setStatusMessage(res.count + " jobs in this registry.");
+      }
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Refresh failed.");
     } finally {
@@ -189,7 +272,12 @@ export default function ProcessingPage() {
         jobId,
       )) as LiveJobRecord | null;
       if (resumed) {
-        setJobs((prev) => [resumed, ...prev]);
+        setJobs((prev) => [
+          resumed,
+          ...prev.map((j) =>
+            j.job_id === jobId ? { ...j, successor: resumed.job_id } : j,
+          ),
+        ]);
         setStatusMessage(`Resumed ${jobId} -> ${resumed.job_id}`);
       }
     } catch (err) {
@@ -233,8 +321,19 @@ export default function ProcessingPage() {
             <Select
               label="City configuration"
               value={cityId}
-              onChange={(e) => setCityId(e.target.value)}
+              disabled={busy}
+              onChange={(e) => {
+                invalidate();
+                setManifest("");
+                setCityId(e.target.value);
+                const fixture = e.target.value === "synthetic";
+                setExperimentId(fixture ? "cpu_fixture" : "baseline_b0");
+                setMaxTemporalDays(fixture ? "72" : "48");
+              }}
             >
+              <option value="synthetic">
+                Synthetic bowl · offline CPU test
+              </option>
               <option value="delhi_ncr">delhi_ncr (61 epochs verified)</option>
               <option value="ahmedabad">ahmedabad (3-epoch screened)</option>
             </Select>
@@ -245,8 +344,15 @@ export default function ProcessingPage() {
             <Select
               label="Experiment configuration"
               value={experimentId}
-              onChange={(e) => setExperimentId(e.target.value)}
+              disabled={busy || cityId === "synthetic"}
+              onChange={(e) => {
+                invalidate();
+                setExperimentId(e.target.value);
+              }}
             >
+              {cityId === "synthetic" && (
+                <option value="cpu_fixture">CPU fixture · synthetic</option>
+              )}
               <option value="baseline_b0">
                 baseline_b0 (dense SBAS + SNAPHU)
               </option>
@@ -261,8 +367,13 @@ export default function ProcessingPage() {
             <Select
               label="Max temporal baseline days"
               value={maxTemporalDays}
-              onChange={(e) => setMaxTemporalDays(e.target.value)}
+              disabled={busy}
+              onChange={(e) => {
+                invalidate();
+                setMaxTemporalDays(e.target.value);
+              }}
             >
+              {cityId === "synthetic" && <option value="72">72 days</option>}
               <option value="48">48 days (B0 default)</option>
               <option value="36">36 days</option>
               <option value="24">24 days</option>
@@ -274,13 +385,18 @@ export default function ProcessingPage() {
               <input
                 type="checkbox"
                 checked={forceCold}
-                onChange={(e) => setForceCold(e.target.checked)}
+                disabled={busy}
+                onChange={(e) => {
+                  invalidate();
+                  setForceCold(e.target.checked);
+                }}
               />
               <span>Force cold cache (re-run coregistration)</span>
             </label>
             <label className="inline-flex items-center gap-2">
               <input
                 type="checkbox"
+                disabled={busy}
                 checked={dryRun}
                 onChange={(e) => setDryRun(e.target.checked)}
               />
@@ -294,38 +410,76 @@ export default function ProcessingPage() {
             Reproducible MOD-07 CLI invocation (Linux / WSL2 CPU stack)
           </div>
           <pre className="overflow-x-auto font-mono text-xs text-accent">
-            {cliCommand}
+            {manifest
+              ? "Custom manifest selected. Use authenticated submission."
+              : cliCommand}
           </pre>
         </div>
 
         {liveApiEnabled ? (
           <div className="space-y-3 border-t border-ink/[0.08] pt-4">
+            <p className="text-xs text-soft">
+              Only verified offline inputs can run. No acquisition. A dry run
+              records validation only. To test the synthetic bowl, prepare the
+              host with <code>python scripts/prepare_cpu_fixture.py</code>.
+            </p>
+            <Field
+              label="Offline manifest path"
+              placeholder="Optional · tmp/processing-inputs/.../inputs.json"
+              value={manifest}
+              disabled={busy}
+              onChange={(e) => {
+                invalidate();
+                setManifest(e.target.value);
+              }}
+            />
             <div className="flex flex-wrap items-center gap-2">
               <Field
                 label="Authorised runner Bearer token"
                 type="password"
                 placeholder="Enter DHARA_RUNNER_TOKEN (session memory only)"
                 value={runnerToken}
-                onChange={(e) => setRunnerToken(e.target.value)}
+                disabled={busy}
+                autoComplete="off"
+                onChange={(e) => {
+                  invalidate();
+                  setJobs([]);
+                  setOffline(false);
+                  setRunnerToken(e.target.value);
+                }}
               />
-              <Button disabled={busy} onClick={() => void handlePreflight()}>
+              <Button
+                disabled={busy || !runnerToken.trim()}
+                onClick={() => void handlePreflight()}
+              >
                 <ShieldCheck size={15} />
                 Preflight check
               </Button>
               <Button
                 className="primary"
-                disabled={busy}
+                disabled={
+                  busy ||
+                  !runnerToken.trim() ||
+                  (!dryRun && (!preflight?.ready || active))
+                }
                 onClick={() => void handleSubmit()}
               >
                 <Play size={15} />
                 {dryRun ? "Submit dry run" : "Submit CPU job"}
               </Button>
-              <Button disabled={busy} onClick={() => void handleRefreshJobs()}>
+              <Button
+                disabled={busy || !runnerToken.trim()}
+                onClick={() => void handleRefreshJobs()}
+              >
                 <RefreshCw size={15} />
                 Refresh jobs
               </Button>
             </div>
-            {statusMessage && <Notice>{statusMessage}</Notice>}
+            {statusMessage && (
+              <div role="status" className="break-all">
+                <Notice>{statusMessage}</Notice>
+              </div>
+            )}
             {errorMessage && (
               <p role="alert" className="text-sm text-danger">
                 {errorMessage}
@@ -335,11 +489,24 @@ export default function ProcessingPage() {
               <div className="rounded-lg border border-ink/[0.1] bg-canvas p-3 text-xs text-soft space-y-1">
                 <div>
                   Config hash:{" "}
-                  <code className="text-ink">{preflight.config_hash}</code> ·
-                  CPU threads: {preflight.cpu_logical ?? "—"} · RAM free:{" "}
+                  <code className="text-ink break-all">
+                    {preflight.config_hash}
+                  </code>{" "}
+                  · CPU threads: {preflight.cpu_logical ?? "—"} · RAM free:{" "}
                   {preflight.ram_available_gb} / {preflight.ram_total_gb} GB ·
                   Disk free: {preflight.disk_free_gb} GB
                 </div>
+                <div className="break-all">
+                  Input SHA-256 {preflight.input_sha256 ?? "unverified"}{" "}
+                </div>
+                {preflight.limits && (
+                  <div>
+                    Limit {preflight.limits.cpu_threads} compute thread ·{" "}
+                    {preflight.limits.worker_rss_bytes / 2 ** 20} MiB RAM ·{" "}
+                    {preflight.limits.workspace_bytes / 2 ** 20} MiB workspace ·{" "}
+                    {preflight.limits.timeout_sec} s
+                  </div>
+                )}
                 {preflight.errors.length > 0 && (
                   <div className="text-danger">
                     Errors: {preflight.errors.join("; ")}
@@ -369,53 +536,123 @@ export default function ProcessingPage() {
           <h2 className="text-base font-semibold text-ink">
             Active &amp; Recent Processing Jobs
           </h2>
-          <ScrollTable label="Processing jobs">
-            <thead>
-              <tr className="border-b border-ink/[0.1] text-muted">
-                <th className="py-2 pr-3">Job ID</th>
-                <th className="py-2 pr-3">City / Experiment</th>
-                <th className="py-2 pr-3">Status</th>
-                <th className="py-2 pr-3">Stages</th>
-                <th className="py-2 pr-3">Wall / RSS</th>
-                <th className="py-2">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {jobs.map((job) => (
-                <tr key={job.job_id} className="border-b border-ink/[0.06]">
-                  <td className="py-2 pr-3 font-mono text-ink">{job.job_id}</td>
-                  <td className="py-2 pr-3 text-soft">
-                    {job.city_id} · {job.experiment_id}
-                  </td>
-                  <td className="py-2 pr-3 font-mono">{job.status}</td>
-                  <td className="py-2 pr-3 text-soft">
-                    {job.telemetry?.last_stage ?? "preflight"}
-                  </td>
-                  <td className="py-2 pr-3 font-mono text-soft">
-                    {job.telemetry?.elapsed_wall_sec ?? 0} s ·{" "}
-                    {job.telemetry?.peak_rss_gb ?? "—"} GB
-                  </td>
-                  <td className="py-2">
-                    <div className="flex gap-1.5">
-                      {job.status === "RUNNING" && (
-                        <Button onClick={() => void handleCancel(job.job_id)}>
-                          <Square size={13} />
-                          Cancel
-                        </Button>
-                      )}
-                      {(job.status === "FAILED" ||
-                        job.status === "CANCELLED") && (
-                        <Button onClick={() => void handleResume(job.job_id)}>
-                          <RefreshCw size={13} />
-                          Resume
-                        </Button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </ScrollTable>
+
+          {offline && (
+            <p role="alert">
+              Connection lost. Showing the last known status while reconnecting.
+            </p>
+          )}
+          {jobs.map((job) => {
+            const t = job.telemetry;
+            const running = job.status === "RUNNING";
+            const secs = (n?: number | null) =>
+              n == null ? "—" : n.toFixed(3) + " s";
+            const mb = (n?: number | null) =>
+              n == null ? "—" : (n / 1e6).toFixed(3) + " MB";
+            return (
+              <article
+                key={job.job_id}
+                aria-label={job.job_id}
+                className="space-y-2 border-t border-ink/10 py-3 text-sm break-words"
+              >
+                <div className="flex flex-wrap gap-2">
+                  <strong
+                    aria-live="polite"
+                    className={
+                      job.status === "FAILED" ? "text-danger" : "text-ink"
+                    }
+                  >
+                    {job.status}
+                  </strong>
+                  <span>
+                    {job.city_id} · {job.experiment_id}{" "}
+                    {job.dry_run ? "· Dry run only" : ""}
+                  </span>
+                  <time className="text-xs text-muted">{job.created_utc}</time>
+                </div>
+                <code className="block text-xs break-all">{job.job_id}</code>
+                {job.resumed_from_job_id && (
+                  <p className="break-all text-xs">
+                    Resumed from {job.resumed_from_job_id}
+                  </p>
+                )}
+                {!job.dry_run && (
+                  <div className="text-xs text-soft space-y-1">
+                    <p>
+                      Stage{" "}
+                      {t?.last_stage ?? (running ? "starting" : "unavailable")}{" "}
+                      {t?.last_stage_status}
+                    </p>
+                    <p>
+                      {running ? "Worker" : "Recorded stages"} · Wall{" "}
+                      {secs(
+                        running ? t?.worker_elapsed_sec : t?.elapsed_wall_sec,
+                      )}{" "}
+                      · CPU {secs(running ? t?.worker_cpu_sec : t?.cpu_sec)} ·{" "}
+                      {running ? "RSS" : "Peak RSS"}{" "}
+                      {mb(
+                        running
+                          ? t?.worker_rss_bytes
+                          : t?.peak_rss_gb == null
+                            ? null
+                            : t.peak_rss_gb * 1e9,
+                      )}{" "}
+                      · Workspace {mb(t?.workspace_bytes)}
+                    </p>
+                  </div>
+                )}
+                {job.failure && <p className="text-danger">{job.failure}</p>}
+                {job.result && (
+                  <p className="break-all text-xs">
+                    Verified {job.result.valid_pixels} valid LOS pixels · mm/yr
+                    · {job.result.run_id}
+                  </p>
+                )}
+                <details className="text-xs break-all">
+                  <summary className="cursor-pointer">
+                    Stage log and provenance
+                  </summary>
+                  <p>Config SHA-256 {job.config_hash}</p>
+                  <p>Input SHA-256 {job.input_sha256 ?? "unverified"}</p>
+                  {t?.events?.map((e, i) => (
+                    <p key={i}>
+                      {e.stage} · {e.event}
+                    </p>
+                  ))}
+                </details>
+                <div className="flex flex-wrap gap-2">
+                  {running && (
+                    <Button
+                      disabled={busy}
+                      onClick={() => void handleCancel(job.job_id)}
+                    >
+                      <Square size={13} />
+                      Cancel
+                    </Button>
+                  )}
+                  {job.resume_stage && !job.successor && (
+                    <Button
+                      disabled={busy || active}
+                      onClick={() => void handleResume(job.job_id)}
+                    >
+                      Resume ·{" "}
+                      {job.resume_stage === "verify_inputs"
+                        ? "verify inputs"
+                        : "restore unwrap"}
+                    </Button>
+                  )}
+                  {job.result && (
+                    <Button onClick={() => void download(job, true)}>
+                      Download LOS arrays
+                    </Button>
+                  )}
+                  <Button onClick={() => void download(job)}>
+                    Export receipt
+                  </Button>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 

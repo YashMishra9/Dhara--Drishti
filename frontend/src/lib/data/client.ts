@@ -119,6 +119,22 @@ export const dharaClient = {
       body: JSON.stringify(body),
     });
   },
+  async jobArrays(token: string, id: string) {
+    const base = process.env.NEXT_PUBLIC_DHARA_API_URL?.replace(/\/+$/, "");
+    if (!base) throw new Error("Processing is unavailable.");
+    const response = await fetch(
+      base + "/api/v1/jobs/" + encodeURIComponent(id) + "/artifacts/arrays_npz",
+      {
+        headers: { Authorization: "Bearer " + token },
+        cache: "no-store",
+        signal: AbortSignal.timeout(20000),
+        redirect: "error",
+      },
+    );
+    if (!response.ok)
+      throw new Error("Could not verify or retrieve this output.");
+    return response.blob();
+  },
   async listJobs(token: string) {
     return apiFetchJson<{
       count: number;
@@ -156,6 +172,8 @@ export const dharaClient = {
       overrides?: Record<string, unknown>;
       input_manifest?: string;
       idempotency_key?: string;
+      expected_config_hash?: string;
+      expected_input_sha256?: string;
       force_cold_cache?: boolean;
       dry_run?: boolean;
     },
