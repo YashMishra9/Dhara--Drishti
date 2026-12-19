@@ -28,9 +28,11 @@ COPY frontend/public/data ./frontend/public/data
 COPY frontend/public/api ./frontend/public/api
 COPY frontend/public/downloads ./frontend/public/downloads
 
-RUN pip install --no-cache-dir -r requirements-cpu.lock \
+RUN pip install --no-cache-dir --upgrade pip setuptools \
+    && pip install --no-cache-dir -r requirements-cpu.lock \
     && pip install --no-cache-dir -e ".[api,db]" \
-    && chown -R dhara:dhara /app
+    && pip check \
+    && mkdir -p /app/tmp/api_jobs && chown -R dhara:dhara /app/tmp
 
 USER dhara
 EXPOSE 8000

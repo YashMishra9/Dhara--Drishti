@@ -295,6 +295,10 @@ def test_fastapi_http_contract_routes(tmp_path: Path) -> None:
     client = TestClient(create_app(repo_root=repo, job_manager=mgr))
 
     assert client.get("/api/v1/health").status_code == 200
+    deformation = client.get("/api/v1/deformation")
+    assert deformation.status_code == 200
+    assert deformation.json()["nodata_value"] is None
+    assert deformation.json()["quality_mask"] == {"valid": 1, "excluded": 0, "nodata": 255}
     assert client.get("/api/v1/cities").json()["count"] == 3
     assert client.get("/api/v1/cities/unknown/summary").status_code == 404
     assert client.get("/api/v1/deformation?city_id=ahmedabad").status_code == 422
@@ -457,3 +461,70 @@ def test_native_region_map_parity() -> None:
     ring = [[77.061, 28.515], [77.081, 28.526], [77.064, 28.53], [77.061, 28.515]]
     assert polygon_area_m2([ring]) == pytest.approx(1450298.018, abs=0.01)
     assert _build_histogram([0.0, 0.0], 10) == [2]
+
+
+def test_unavailable_database_prevents_readiness_and_cache(monkeypatch):
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+
+    from dhara_drishti.api.app import create_app
+
+    attempts = []
+
+    def fail(*args, **kwargs):
+        attempts.append(True)
+        raise OSError("private connection data")
+
+    audit = PostgresSpatialAuditStore("unused", connect_fn=fail)
+    service = DharaDataService(audit_store=audit)
+    client = TestClient(create_app(data_service=service))
+    assert client.get("/api/v1/ready").status_code == 503
+    attempts.clear()
+    for _ in range(2):
+        res = client.post(
+            "/api/v1/area-analysis",
+            json={"geometry": {"type": "Point", "coordinates": [77.07316832, 28.52309929]}},
+        )
+        assert res.status_code == 503 and "private" not in res.text
+    assert len(attempts) == 2
+    monkeypatch.setenv("DHARA_CORS_ORIGINS", "*")
+    with pytest.raises(ValueError, match="origins"):
+        create_app()
+
+
+def test_crossing_and_nested_holes_rejected():
+    square = [[77, 28], [78, 28], [78, 29], [77, 29], [77, 28]]
+    hole = [[77.1, 28.1], [77.8, 28.1], [77.8, 28.8], [77.1, 28.1]]
+    for holes in [
+        [[[77.1, 28.1], [78.1, 28.1], [77.5, 28.5], [77.1, 28.1]]],
+        [hole, [[77.5, 28.2], [77.6, 28.2], [77.6, 28.3], [77.5, 28.2]]],
+    ]:
+        with pytest.raises(GeoJsonValidationError):
+            validate_geojson_geometry({"type": "Polygon", "coordinates": [square, *holes]})
+
+
+def test_area_cache_expiry_and_release_isolation(monkeypatch):
+    from dhara_drishti.api import storage
+
+    cache = InMemoryAreaCache()
+    geometry = {"type": "Point", "coordinates": [77, 28]}
+    key = storage.build_area_cache_key("city", "run", "native", geometry)
+    assert key != storage.build_area_cache_key("city", "next", "native", geometry)
+    assert key != storage.build_area_cache_key("city", "run", "grid", geometry)
+    monkeypatch.setattr(storage.time, "monotonic", lambda: 100)
+    cache.set(key, {"valid": 1}, ttl_sec=2)
+    copy = cache.get(key)
+    assert copy is not None
+    copy["valid"] = 0
+    assert cache.get(key) == {"valid": 1}
+    monkeypatch.setattr(storage.time, "monotonic", lambda: 102)
+    assert cache.get(key) is None
+
+
+@pytest.mark.parametrize("contents", ["{", "[]", '{"key":{"job_id":"different"}}'])
+def test_corrupt_registry_is_preserved(tmp_path, contents):
+    registry = tmp_path / "jobs_registry.json"
+    registry.write_text(contents, encoding="utf-8")
+    with pytest.raises(OSError, match="job registry"):
+        ProcessingJobManager(tmp_path, jobs_root=tmp_path)
+    assert registry.read_text(encoding="utf-8") == contents

@@ -25,6 +25,7 @@ async function apiFetchJson<T>(
   const base = process.env.NEXT_PUBLIC_DHARA_API_URL?.replace(/\/+$/, "");
   if (!base) return null;
   const res = await fetch(`${base}${path}`, {
+    signal: AbortSignal.timeout(20000),
     ...init,
     headers: {
       "Content-Type": "application/json",

@@ -26,7 +26,9 @@ def main() -> int:
     from dhara_drishti.api.app import create_app
 
     app = create_app()
-    uvicorn.run(app, host=args.host, port=args.port, proxy_headers=args.proxy_headers)
+    uvicorn.run(
+        app, host=args.host, port=args.port, proxy_headers=args.proxy_headers, access_log=False
+    )
     return 0
 
 

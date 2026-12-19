@@ -295,6 +295,16 @@ def validate_geojson_geometry(raw: Any) -> dict[str, Any]:
                 raise GeoJsonValidationError(
                     "Polygon interior holes must lie within the outer ring."
                 )
+        for i, ring in enumerate(rings):
+            for j, previous in enumerate(rings[:i]):
+                if j and (point_in_ring(*ring[0], previous) or point_in_ring(*previous[0], ring)):
+                    raise GeoJsonValidationError("Polygon holes must not be nested.")
+                if any(
+                    _segments_intersect(a, b, c, d)
+                    for a, b in zip(ring, ring[1:])
+                    for c, d in zip(previous, previous[1:])
+                ):
+                    raise GeoJsonValidationError("Polygon rings cannot cross or touch.")
         return {"type": "Polygon", "coordinates": rings}
 
     raise GeoJsonValidationError("Unsupported geometry type; expected WGS84 Point or Polygon.")

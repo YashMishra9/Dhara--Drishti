@@ -1,0 +1,22 @@
+name: Hosted viewer health
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  uptime:
+    if: vars.DHARA_API_ORIGIN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: ops
+      - name: Verify TLS, dependencies, viewer CORS and read-only boundary
+        env:
+          ORIGIN: ${{ vars.DHARA_API_ORIGIN }}
+          VIEWER: ${{ vars.DHARA_VIEWER_ORIGIN }}
+        run: bash ops/probe.sh

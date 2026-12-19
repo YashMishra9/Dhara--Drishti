@@ -222,6 +222,20 @@ class DharaDataService:
             },
         }
 
+    def verify_native(self) -> None:
+        """Check release bytes without inflating all sparse records into the query cache."""
+        if self._native_index is None:
+            raise OSError("No native index")
+        for digest in self._native_index["tiles"].values():
+            raw = (self.native_dir / f"{digest}.bin").read_bytes()
+            if hashlib.sha256(raw).hexdigest() != digest:
+                raise OSError("Bad native tile")
+
+    def check_ready(self) -> None:
+        if self._native_index is None:
+            raise OSError("Missing native index")
+        self._audit.check_ready()
+
     def get_health(self) -> dict[str, Any]:
         return {
             "status": "ok",
@@ -270,7 +284,10 @@ class DharaDataService:
             "units": self._raster_meta["units"],
             "source_crs_epsg": self._raster_meta["source_crs_epsg"],
             "posting_m": self._raster_meta["posting_m"],
-            "nodata_value": self._raster_meta["nodata_value"],
+            # The verified B0 float rasters use NaN, which is not valid JSON.
+            "nodata_value": None,
+            "nodata_encoding": "IEEE NaN in float rasters, null in JSON",
+            "quality_mask": {"valid": 1, "excluded": 0, "nodata": 255},
             "observation_window": [
                 self._raster_meta["epoch_start"],
                 self._raster_meta["epoch_end"],
@@ -481,6 +498,9 @@ class DharaDataService:
         x_hi = math.floor(max_x - 0.5)
         y_lo = math.ceil(min_y - 0.5)
         y_hi = math.floor(max_y - 0.5)
+        cells = max(0, x_hi - x_lo + 1) * max(0, y_hi - y_lo + 1)
+        if cells * sum(map(len, rings_px)) > 25_000_000:
+            raise ApiDataError("Region too expensive. Simplify or split the polygon.")
         outer = rings_px[0]
         holes = rings_px[1:]
 
@@ -725,13 +745,16 @@ class DharaDataService:
             "sigma_stable_mmyr": self._raster_meta["sigma_stable_mmyr"],
             **stats,
         }
+        try:
+            self._audit.record_area_query(
+                city_id=city_id,
+                run_id=self._raster_meta["run_id"],
+                geometry=geom,
+                summary=result,
+            )
+        except Exception as exc:
+            raise OSError("Spatial audit unavailable") from exc
         self._cache.set(cache_key, result)
-        self._audit.record_area_query(
-            city_id=city_id,
-            run_id=self._raster_meta["run_id"],
-            geometry=geom,
-            summary=result,
-        )
         return result
 
     def build_area_report(

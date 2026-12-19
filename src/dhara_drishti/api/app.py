@@ -1,5 +1,6 @@
 """Optional FastAPI HTTP transport exposing verified EO data and guarded MOD-07 jobs."""
 
+import logging
 import os
 import time
 from collections import defaultdict
@@ -24,6 +25,12 @@ class _IpRateLimiter:
     def check(self, key: str) -> tuple[bool, int]:
         now = time.monotonic()
         cutoff = now - self.window_sec
+        if len(self._hits) >= 8192 and key not in self._hits:
+            self._hits = defaultdict(
+                list, {k: v for k, v in self._hits.items() if v and v[-1] > cutoff}
+            )
+            if len(self._hits) >= 8192:
+                return False, 60
         recent = [ts for ts in self._hits[key] if ts > cutoff]
         if len(recent) >= self.max_requests:
             self._hits[key] = recent
@@ -54,6 +61,8 @@ def create_app(
         ) from exc
 
     service = data_service or DharaDataService(repo_root=repo_root)
+    if os.getenv("DHARA_REQUIRE_NATIVE") == "1":
+        service.verify_native()
     jobs = job_manager or ProcessingJobManager(
         repo_root=service.repo_root, runner_token=runner_token
     )
@@ -98,6 +107,8 @@ def create_app(
         "http://localhost:3000,http://127.0.0.1:3000,https://dhara-drishti-taupe.vercel.app",
     )
     cors_origins = [o.strip() for o in cors_raw.split(",") if o.strip()]
+    if "*" in cors_origins:
+        raise ValueError("Explicit viewer origins required")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cors_origins,
@@ -115,7 +126,18 @@ def create_app(
                 content={"code": "RATE_LIMITED", "error": f"Retry in {retry}s."},
                 headers={"Retry-After": str(retry)},
             )
-        response = await call_next(request)
+        started = time.monotonic()
+        try:
+            response = await call_next(request)
+        except Exception:
+            response = JSONResponse(status_code=500, content={"code": "INTERNAL_ERROR"})
+        if response.status_code >= 500:
+            logging.getLogger("uvicorn.error").error(
+                "dhara_api_error status=%d route=%s duration_ms=%d",
+                response.status_code,
+                getattr(request.scope.get("route"), "path", "unknown"),
+                1000 * (time.monotonic() - started),
+            )
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -141,6 +163,16 @@ def create_app(
     @app.get("/api/v1/health")
     def health() -> dict[str, Any]:
         return service.get_health()
+
+    @app.get("/api/v1/ready")
+    def ready(response: Response) -> dict[str, str]:
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            service.check_ready()
+        except Exception:
+            response.status_code = 503
+            return {"status": "unavailable"}
+        return {"status": "ready"}
 
     @app.get("/api/v1/cities")
     def cities() -> dict[str, Any]:
@@ -283,6 +315,8 @@ def create_app(
     def resume_job(job_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
         try:
             jobs.authorize(authorization)
+            if os.getenv("DHARA_DRY_RUN_ONLY") == "1":
+                raise JobUnauthorizedError("Resume disabled on this host.")
             return jobs.resume_job(job_id)
         except Exception as exc:
             _raise_http(exc)

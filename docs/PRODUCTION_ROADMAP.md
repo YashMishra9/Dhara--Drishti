@@ -56,6 +56,9 @@ Implemented the Python backend service (`src/dhara_drishti/api/`: [`service.py`]
 | `GET /experiments` | Return measured cost, quality metrics, scope and gate outcome together (`0/9` D3 pass). |
 | `POST /jobs`, `GET /jobs/{id}` | Bearer-gated `MOD-07` preflight/execution/cancel/resume (`403` when unauthenticated/unconfigured), duplicate-submission locks (`409`) and `stage_events.jsonl` telemetry. |
 | `GET /health` | Report service availability, tile index readiness and indexed cities without credentials or private host paths. |
+| `GET /ready` | Return 200 when the native index and configured spatial audit sink are ready, or 503 when unavailable. |
+
+**PROD-04 verification** — [Isolated HTTPS deployment](https://github.com/YashMishra9/Dhara--Drishti/actions/runs/50474129464) passed API, live map and export parity plus persistent audit and job checks. Standalone Chromium tests passed. Public API integration requires host and Preview access.
 
 See [API, Security & Deployment Runbook](DEPLOYMENT_AND_API.md) for schemas, examples, error codes and operations.
 
@@ -89,6 +92,13 @@ Implemented across [`grounded-responder.ts`](../frontend/src/lib/chat/grounded-r
 - [x] Measured production route load & interactive map initialization timings across all 10 routes under desktop (`1440×900`) and `4×` CPU-throttled mobile (`390×844`) Chromium emulation via [`benchmark_perf.mjs`](../frontend/scripts/benchmark_perf.mjs) (recorded in [DEPLOYMENT_AND_API.md](DEPLOYMENT_AND_API.md#6-measured-page--map-performance-baseline-frontendscriptsbenchmark_perfmjs); separate physical cellular handset lab trace remains optional post-release).
 - [x] Documented service/resource monitoring, container deployment ([Dockerfile.api](../Dockerfile.api)), backup/restore, rollback and native/deliverable cache invalidation procedures in [DEPLOYMENT_AND_API.md](DEPLOYMENT_AND_API.md); staged live team recovery drill when VM/Postgres is deployed.
 - [x] Published setup, API reference, deployment and recovery instructions alongside the third-party attribution & licence audit (including Stanford `SNAPHU` non-commercial restriction) in [DEPLOYMENT_AND_API.md](DEPLOYMENT_AND_API.md).
+
+**PROD-09 acceptance** — [Operations and hosting requirements](../ops/README.md)
+
+- [x] Clean ARM64 installation with TLS, locked public processing, limited PostGIS login, desktop/mobile live API checks, dependency checks and a monitored dependency outage.
+- [x] Restore the audit and registry snapshots in isolation and [exercise the base API image](https://github.com/YashMishra9/Dhara--Drishti/actions/runs/50474129466) against recovered data.
+- [ ] Provision authorized persistent hosting and DNS. Verify Preview, off-host backup access, scheduled alerts and recovery on that host.
+- [ ] After owner approval, verify production connectivity and deploy/rollback on the authorized infrastructure.
 
 ## Suggested coordination
 
