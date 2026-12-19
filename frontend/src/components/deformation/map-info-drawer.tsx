@@ -439,7 +439,7 @@ export function MapInfoDrawer({
                 disabled={!isDelhi}
                 aria-label="Raster layer opacity"
                 type="range"
-                min={20}
+                min={0}
                 max={100}
                 value={Math.round(layers.opacity * 100)}
                 onChange={(e) => {

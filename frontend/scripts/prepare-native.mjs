@@ -1,4 +1,5 @@
 // Build only from the published, masked B0 release. Never fetch raw SAR.
+import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { fromArrayBuffer } from "geotiff";
@@ -105,3 +106,79 @@ console.log(
   Object.keys(tiles).length,
   "sparse tiles",
 );
+
+// Display-only texture bytes. The native measurement index and floats above
+// remain the sole input to scientific queries. Pad transparent east/south
+// edges to keep 2x2 mip footprints aligned through seven overview levels.
+const width = Math.ceil(g.width / 128) * 128;
+const height = Math.ceil(g.height / 128) * 128;
+const display = {
+  ...g,
+  texture: [width, height],
+  release: index.hashes,
+  bands: {},
+};
+function palette(bins, alpha) {
+  return bins.map(({ hex }, i) => [
+    ...Buffer.from(hex.slice(1), "hex"),
+    alpha[i],
+  ]);
+}
+const velocity = palette(
+  meta.velocity_bins,
+  [232, 224, 206, 145, 190, 218, 228],
+);
+const sigma = palette(meta.uncertainty_bins, [200, 205, 215, 225, 235]);
+const validMask = [110, 212, 145, 165];
+const stops = [
+  [0, 68, 1, 84],
+  [0.33, 49, 104, 142],
+  [0.66, 53, 183, 121],
+  [1, 253, 231, 37],
+];
+function coherence(value) {
+  const t = Math.max(0, Math.min(1, (value - 0.7) / 0.3));
+  const i = t < 0.33 ? 0 : t < 0.66 ? 1 : 2;
+  const a = stops[i],
+    b = stops[i + 1],
+    f = (t - a[0]) / (b[0] - a[0]);
+  return [...[1, 2, 3].map((j) => Math.floor(a[j] + (b[j] - a[j]) * f)), 215];
+}
+async function render(name, source, color) {
+  const data = Buffer.alloc(width * height * 4);
+  for (let y = 0; y < g.height; y++)
+    for (let x = 0; x < g.width; x++) {
+      const j = y * g.width + x;
+      if (!m.values[j] || !Number.isFinite(source.values[j])) continue;
+      const rgba = color(source.values[j]);
+      const offset = (y * width + x) * 4;
+      for (let i = 0; i < 3; i++)
+        data[offset + i] = Math.round((rgba[i] * rgba[3]) / 255);
+      data[offset + 3] = rgba[3];
+    }
+  const hash = sha(data);
+  await writeFile(out + "/" + hash + ".rgba", gzipSync(data));
+  display.bands[name] = hash;
+}
+// Match the published inclusive noise floor and signed thresholds.
+await render(
+  "velocity",
+  v,
+  (value) =>
+    velocity[
+      meta.velocity_bins.findIndex(
+        ({ max }) => max === null || (max < 0 ? value < max : value <= max),
+      )
+    ],
+);
+await render(
+  "uncertainty",
+  s,
+  (value) =>
+    sigma[
+      meta.uncertainty_bins.findIndex(({ max }) => max === null || value < max)
+    ],
+);
+await render("temporalCoherence", c, coherence);
+await render("mask", m, () => validMask);
+await writeFile(out + "/display.json", JSON.stringify(display));
