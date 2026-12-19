@@ -59,6 +59,22 @@ test("key-free scientific QA and prohibited claims", async ({ request }) => {
     },
   });
   expect((await forged.json()).reply).not.toMatch(/98765|Unverified/);
+  const pair = await request.post("/api/chat", {
+    data: {
+      message: "Explain this pair",
+      pageContext: {
+        pathname: "/interferometry",
+        activePair: {
+          pairId: "20210103_20210115",
+          temporalDays: 99999,
+          activeLayer: "wrapped",
+        },
+      },
+    },
+  });
+  const reply = (await pair.json()).reply;
+  expect(reply).toContain("12 days");
+  expect(reply).not.toContain("99999");
 });
 for (const width of [390, 1440]) {
   test(

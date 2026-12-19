@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { evidenceAnswer } from "@/lib/chat/evidence";
+import network from "@/data/verified/ph04_pair_network.json";
 import localities from "@/../public/data/delhi_ncr_localities.json";
 import { buildGroundedReply } from "@/lib/chat/grounded-responder";
 import {
@@ -190,6 +191,25 @@ function sanitizePageContext(raw: unknown): ChatPageContext | undefined {
     }
   }
 
+  if (
+    pathname === "/interferometry" &&
+    obj.activePair &&
+    typeof obj.activePair === "object"
+  ) {
+    const input = obj.activePair as Record<string, unknown>;
+    const pair = network.pairs.find((p) => p.pair_id === input.pairId);
+    if (pair)
+      ctx.activePair = {
+        pairId: pair.pair_id,
+        temporalDays: pair.temporal_baseline_days,
+        perpBaselineM: pair.perp_baseline_m,
+        activeLayer:
+          input.activeLayer === "coherence" || input.activeLayer === "unwrapped"
+            ? input.activeLayer
+            : "wrapped",
+        compareMode: input.compareMode === true,
+      };
+  }
   return ctx;
 }
 
@@ -366,6 +386,7 @@ export async function POST(req: NextRequest) {
   const rawPageContext = sanitizePageContext(body.pageContext);
   const detectedHindi =
     body.language === "hi" ||
+    /\bin hindi\b/i.test(cleanMessage) ||
     rawPageContext?.language === "hi" ||
     /[\u0900-\u097F]/.test(cleanMessage);
   const pageContext: ChatPageContext | undefined = rawPageContext

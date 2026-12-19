@@ -66,7 +66,12 @@ export function evidenceAnswer(query: string, ctx?: ChatPageContext) {
     return answer(
       "X2 · Delhi NCR · " +
         period +
-        " · CGWB (n=15, r = -0.150). Open-Meteo 2021-01-01..2022-12-31 · " +
+        " · CGWB " +
+        x2.hydromet_summary.reference_well_summary.well_count +
+        (hi
+          ? " संदर्भ कुएँ। अलग B0 सहसंबंध नमूना"
+          : " reference wells. Separate B0 correlation sample") +
+        " (n=15, r = -0.150). Open-Meteo 2021-01-01..2022-12-31 · " +
         x2.hydromet_summary.total_precip_mm +
         " mm " +
         (hi

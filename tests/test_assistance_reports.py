@@ -100,3 +100,12 @@ def test_selection_support():
                 assert actual["uncertainty"] == pytest.approx(1.27594053745)
                 assert actual["coherence"] == pytest.approx(0.7385549545)
                 assert report["timeseries"] is None
+
+
+def test_grid_cannot_supply_native_denominators():
+    service = DharaDataService()
+    service._native_index = None
+    result = service.analyze_area(POINT)
+    assert result["spatial_support"] == "grid_700m_fallback"
+    assert result["valid"] > 0
+    assert result["total"] is None and result["coverage"] is None
