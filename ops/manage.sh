@@ -10,7 +10,23 @@ db() { dc exec -T database "$@"; }
 sql() { db psql -v ON_ERROR_STOP=1 -U owner -d "$1" -Atc "$2"; }
 case "${1:-}" in
   deploy)
-    dc config --quiet
+    # Refuse world-readable files, weak/duplicate passwords and unsafe origins.
+    test "$(stat -c %a "$envfile")" = 600 || { echo "Expected mode 600 on $envfile" >&2; exit 1; }
+    dc config --format json | python3 -c '
+import json, re, sys
+services = json.load(sys.stdin)["services"]
+db = services["database"]["environment"]
+host = services["proxy"]["environment"]["API_HOST"]
+api = services["api"]["environment"]
+passwords = {db["POSTGRES_PASSWORD"], db["AUDIT_PASSWORD"]}
+if len(passwords) != 2 or not all(re.fullmatch("[a-fA-F0-9]{64}", p) for p in passwords):
+    sys.exit("Generate distinct hex passwords as documented")
+if host != "localhost":
+    if not re.fullmatch("[a-zA-Z0-9.-]+", host) or not re.fullmatch("https://[a-zA-Z0-9.-]+", api["DHARA_CORS_ORIGINS"]):
+        sys.exit("Expected a DNS hostname and one HTTPS viewer origin")
+    if api.get("DHARA_RUNNER_TOKEN"):
+        sys.exit("Keep jobs locked on the public viewer")
+'
     dc up --build -d --wait --wait-timeout 180
     ;;
   backup)

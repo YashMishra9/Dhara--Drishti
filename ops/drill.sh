@@ -41,6 +41,8 @@ done
 url=https://localhost/api/v1
 code() { curl --max-time 15 -s -o /dev/null -w "%{http_code}" "$@"; }
 test "$(code "$url/jobs")" = 403
+test "$(code "$url/jobs" --json '{"dry_run":true}')" = 403
+test "$(sql dhara "select has_table_privilege('audit','dhara_area_queries','INSERT') and not has_table_privilege('audit','dhara_area_queries','SELECT,UPDATE,DELETE,TRUNCATE')")" = t
 test "$(code "$url/deformation?city_id=kolkata")" = 422
 test "$(code -X OPTIONS "$url/health" -H 'Origin: https://invalid.example' -H 'Access-Control-Request-Method: GET')" = 400
 echo "Verify dry run registry"
@@ -58,7 +60,15 @@ curl -fsS "$url/area-analysis" --json '{"geometry":{"type":"Point","coordinates"
 test "$(code "$url/area-analysis" --json '{"geometry":{"type":"Polygon","coordinates":[]}}')" = 422
 echo "Verify backup and monitoring"
 bash ops/manage.sh backup
-bash ops/manage.sh restore-check "$DHARA_BACKUPS"/snapshot-*
+old="$DHARA_BACKUPS/snapshot-20000101T000000Z"
+cp -r "$DHARA_BACKUPS"/snapshot-* "$old"
+touch -d "16 days ago" "$old"
+sleep 1
+bash ops/manage.sh backup
+test ! -d "$old"
+snapshots=("$DHARA_BACKUPS"/snapshot-*)
+test "${#snapshots[@]}" = 2
+bash ops/manage.sh restore-check "${snapshots[1]}"
 target=$(basename "$DHARA_BACKUPS"/restore_*)
 grep -q "$job" "$DHARA_BACKUPS/$target/jobs_registry.json"
 query='select md5(row_to_json(q)::text) from dhara_area_queries q order by id'
@@ -66,6 +76,7 @@ test "$(sql dhara "$query")" = "$(sql "$target" "$query")"
 bash ops/manage.sh monitor
 dc stop database
 test "$(code "$url/ready")" = 503
+test "$(code "$url/area-analysis" --json '{"geometry":{"type":"Point","coordinates":[77.07,28.52]}}')" = 503
 if bash ops/manage.sh monitor; then exit 1; fi
 dc start database
 curl -fsS --retry 12 --retry-all-errors "$url/ready" >/dev/null
@@ -77,4 +88,5 @@ export NODE_EXTRA_CA_CERTS="$RUNNER_TEMP/drill.crt"
 npm run build
 npm run start -- --hostname 127.0.0.1 --port 3000 &
 curl --retry 15 --retry-connrefused -fsS http://127.0.0.1:3000/deformation >/dev/null
+ORIGIN=https://localhost VIEWER=http://127.0.0.1:3000 bash ../ops/probe.sh
 node scripts/check-staging.mjs

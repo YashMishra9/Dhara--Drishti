@@ -3,22 +3,20 @@ on:
   schedule:
     - cron: "17,47 * * * *"
   workflow_dispatch:
-permissions: {}
+permissions:
+  contents: read
 jobs:
   uptime:
     if: vars.DHARA_API_ORIGIN != ''
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: ops
       - name: Verify TLS, dependencies, viewer CORS and read-only boundary
         env:
           ORIGIN: ${{ vars.DHARA_API_ORIGIN }}
           VIEWER: ${{ vars.DHARA_VIEWER_ORIGIN }}
-        run: |
-          set -euo pipefail
-          [[ "$ORIGIN" =~ ^https://[a-zA-Z0-9.-]+$ ]]
-          [[ "$VIEWER" =~ ^https://[a-zA-Z0-9.-]+$ ]]
-          curl --max-time 20 --fail --silent --show-error -D headers -H "Origin: $VIEWER" "$ORIGIN/api/v1/ready" | jq -e '.status=="ready"'
-          tr -d '\r' < headers | grep -Fix "access-control-allow-origin: $VIEWER"
-          test "$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' "$ORIGIN/api/v1/jobs")" = 403
-          curl -fsS --max-time 15 "$VIEWER/deformation" -o /dev/null
+        run: bash ops/probe.sh
