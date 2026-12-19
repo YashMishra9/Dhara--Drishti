@@ -1,0 +1,9 @@
+# Synthetic test grid only. No city observations.
+city_id: synthetic
+aoi_bounds: [74.9, 28.0, 75.1, 29.0]
+utm_epsg: 32643
+relative_orbit: 1
+direction: ascending
+start_date: 2024-01-01
+end_date: 2024-12-26
+reference_rc: [0, 0]

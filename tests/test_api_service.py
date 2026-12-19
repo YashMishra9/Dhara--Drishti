@@ -213,8 +213,14 @@ def test_processing_job_manager_auth_preflight_conflict_cancel_resume(tmp_path: 
         spawned.append(cmd)
         return _FakeProc()
 
+    import shutil
+
+    from scripts.prepare_cpu_fixture import prepare
+
+    shutil.copytree(Path(__file__).resolve().parents[1] / "configs", tmp_path / "configs")
+    prepare(tmp_path / "tmp/processing-inputs/bowl")
     mgr = ProcessingJobManager(
-        repo_root=Path(__file__).resolve().parents[1],
+        repo_root=tmp_path,
         jobs_root=tmp_path / "jobs",
         runner_token="secret-test-token",
         spawn_fn=fake_spawn,
@@ -246,9 +252,9 @@ def test_processing_job_manager_auth_preflight_conflict_cancel_resume(tmp_path: 
 
     # Real non-dry-run submission uses MOD-07 script via fake_spawn and supports cancel + resume
     running = mgr.submit_job(
-        city_id="delhi_ncr",
-        experiment_id="baseline_b0",
-        overrides={"max_temporal_days": 36},
+        city_id="synthetic",
+        experiment_id="cpu_fixture",
+        overrides={"max_temporal_days": 72},
         idempotency_key="req-002",
         dry_run=False,
     )
@@ -259,9 +265,9 @@ def test_processing_job_manager_auth_preflight_conflict_cancel_resume(tmp_path: 
     # Active identical config_hash must conflict
     with pytest.raises(JobConflictError, match="already running"):
         mgr.submit_job(
-            city_id="delhi_ncr",
-            experiment_id="baseline_b0",
-            overrides={"max_temporal_days": 36},
+            city_id="synthetic",
+            experiment_id="cpu_fixture",
+            overrides={"max_temporal_days": 72},
             idempotency_key="req-003",
             dry_run=False,
         )

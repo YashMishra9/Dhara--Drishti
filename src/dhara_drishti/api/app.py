@@ -53,7 +53,7 @@ def create_app(
     try:
         from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
         from fastapi.middleware.cors import CORSMiddleware
-        from fastapi.responses import JSONResponse
+        from fastapi.responses import FileResponse, JSONResponse
         from pydantic import BaseModel, Field
     except ImportError as exc:  # pragma: no cover - guarded optional extra [api]
         raise RuntimeError(
@@ -64,7 +64,9 @@ def create_app(
     if os.getenv("DHARA_REQUIRE_NATIVE") == "1":
         service.verify_native()
     jobs = job_manager or ProcessingJobManager(
-        repo_root=service.repo_root, runner_token=runner_token
+        repo_root=service.repo_root,
+        runner_token=runner_token,
+        jobs_root=os.getenv("DHARA_JOBS_ROOT"),
     )
     limiter = _IpRateLimiter(max_requests=rate_limit_per_min, window_sec=60.0)
 
@@ -81,12 +83,15 @@ def create_app(
         format: str = Field(default="json", pattern="^(json|markdown|html|csv|pdf)$")
 
     class JobPreflightRequest(BaseModel):
+        model_config = {"extra": "forbid", "strict": True}
         city_id: str = Field(default="delhi_ncr", min_length=1, max_length=64)
         experiment_id: str = Field(default="baseline_b0", min_length=1, max_length=64)
         overrides: dict[str, Any] | None = None
         input_manifest: str | None = Field(default=None, max_length=256)
 
     class JobSubmitRequest(JobPreflightRequest):
+        expected_config_hash: str | None = Field(default=None, pattern="^[a-f0-9]{64}$")
+        expected_input_sha256: str | None = Field(default=None, pattern="^[a-f0-9]{64}$")
         idempotency_key: str | None = Field(default=None, max_length=128)
         force_cold_cache: bool = False
         dry_run: bool = False
@@ -289,6 +294,8 @@ def create_app(
                 overrides=req.overrides,
                 input_manifest=req.input_manifest,
                 idempotency_key=req.idempotency_key,
+                expected_config_hash=req.expected_config_hash,
+                expected_input_sha256=req.expected_input_sha256,
                 force_cold_cache=req.force_cold_cache,
                 dry_run=req.dry_run,
             )
@@ -300,6 +307,20 @@ def create_app(
         try:
             jobs.authorize(authorization)
             return jobs.get_job(job_id)
+        except Exception as exc:
+            _raise_http(exc)
+
+    @app.get("/api/v1/jobs/{job_id}/artifacts/{key}")
+    def download_job_artifact(
+        job_id: str, key: str, authorization: str | None = Header(default=None)
+    ):
+        try:
+            jobs.authorize(authorization)
+            return FileResponse(
+                jobs.artifact(job_id, key),
+                filename=f"{job_id}-los.npz",
+                headers={"Cache-Control": "no-store"},
+            )
         except Exception as exc:
             _raise_http(exc)
 

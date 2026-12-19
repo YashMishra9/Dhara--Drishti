@@ -71,12 +71,14 @@ See [API, Security & Deployment Runbook](DEPLOYMENT_AND_API.md) for schemas, exa
 
 ### 5. Give researchers a processing centre
 
+**PROD-06** · [Bounded synthetic CPU acceptance](PROCESSING_ACCEPTANCE.md) covers local execution and recovery. A real satellite stack and a permanently hosted worker remain unverified. Public deployments retain the dry-only or locked boundary.
+
 Implemented [`/processing`](../frontend/src/app/processing/page.tsx) and token-guarded [`ProcessingJobManager`](../src/dhara_drishti/api/jobs.py) delegating exclusively through the shared `MOD-01`/`MOD-07` [`run_pipeline.py`](../scripts/run_pipeline.py) contract:
 
 1. Pre-flight validates city, experiment, overrides, `config_hash`, input manifest, CPU/RAM and disk floor without mutating disk (`POST /api/v1/jobs/preflight`).
 2. Authorised Bearer callers can run dry-runs or background CPU jobs with `idempotency_key` and active-hash conflict checks (`409`); public viewers stay strictly read-only (`403`).
 3. Polls `stage_events.jsonl` and `run_summary.json` for completed stages, elapsed wall time, CPU seconds, peak RSS/disk, cache state (`cold` vs `warm_coreg`) and `transfer_repackaging_separated`.
-4. Supports safe subprocess cancellation (`POST /api/v1/jobs/{id}/cancel`) and hash-verified resumption (`POST /api/v1/jobs/{id}/resume`), retaining failures cleanly while keeping credentials and raw satellite files out of Git.
+4. Supports safe subprocess cancellation (`POST /api/v1/jobs/{id}/cancel`) and verified synthetic unwrap or pre-compute resumption (`POST /api/v1/jobs/{id}/resume`), retaining failures cleanly while keeping credentials and raw satellite files out of Git.
 
 ### 6. Connect Ask Dhara and reports to the selected area
 

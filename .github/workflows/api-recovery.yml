@@ -25,6 +25,31 @@ jobs:
           git archive HEAD^1 | tar -x -C "$RUNNER_TEMP/base"
           cd "$RUNNER_TEMP/base"
           docker build -f Dockerfile.api -t previous .
+      - name: Run isolated MOD-07 synthetic processing without network access
+        run: |
+          docker run --rm --network none -i candidate python - <<'PY'
+          import secrets, time
+          from pathlib import Path
+          from fastapi.testclient import TestClient
+          from scripts.prepare_cpu_fixture import prepare
+          from dhara_drishti.api.app import create_app
+
+          prepare(Path("tmp/processing-inputs/bowl"))
+          key = secrets.token_hex()
+          client = TestClient(create_app(runner_token=key))
+          client.headers["Authorization"] = "Bearer " + key
+          url = "/api/v1/jobs"
+          data = {"city_id":"synthetic","experiment_id":"cpu_fixture"}
+          assert client.post(url + "/preflight", json=data).json()["ready"]
+          job = client.post(url, json=data).json()
+          for _ in range(90):
+              if job["status"] != "RUNNING":
+                  break
+              time.sleep(0.5)
+              job = client.get(url + "/" + job["job_id"]).json()
+          print(job["status"], job["telemetry"])
+          assert job["status"] == "COMPLETED" and job["result"]["valid_pixels"] > 0
+          PY
       - name: Exercise API, restart, logical restore and image rollback
         shell: bash
         run: |

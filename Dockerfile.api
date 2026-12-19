@@ -19,7 +19,7 @@ RUN useradd --create-home --uid 10001 dhara
 COPY pyproject.toml requirements-cpu.lock ./
 COPY src ./src
 COPY scripts/run_api_server.py ./scripts/run_api_server.py
-COPY scripts/run_pipeline.py ./scripts/run_pipeline.py
+COPY scripts/run_pipeline.py scripts/prepare_cpu_fixture.py ./scripts/
 COPY configs ./configs
 COPY docs/evidence ./docs/evidence
 COPY frontend/src/data/verified ./frontend/src/data/verified
