@@ -57,6 +57,25 @@ test("native sample records match four source bands and published hotspot rule",
   expect(neg.center[0]).toBeCloseTo(77.073168318, 6);
   expect(neg.center[1]).toBeCloseTo(28.523099295, 6);
 });
+test("standalone native results match the API and report acceptance geometries", async () => {
+  const peak = await analyze(g, point([77.07316832, 28.52309929]), tile);
+  expect(peak.velocity?.mean).toBe(-83.9215087890625);
+  const region = await analyze(
+    g,
+    polygon([
+      [77.061, 28.515],
+      [77.081, 28.526],
+      [77.064, 28.53],
+    ]),
+    tile,
+  );
+  expect(region).toMatchObject({
+    valid: 217,
+    inside: 969,
+    velocity: { mean: -43.24241941865139, median: -58.73765563964844 },
+  });
+});
+
 test("synthetic equal weighting, masking, holes, zero, outside and distribution", async () => {
   const local = {
     ...g,

@@ -75,7 +75,7 @@ export function mesh(grid: DisplayGrid) {
   const cols = Math.ceil(grid.width / stride),
     rows = Math.ceil(grid.height / stride);
   const vertices = new Float32Array((rows + 1) * (cols + 1) * 6);
-  const indices = new Uint16Array(cols * rows * 6);
+
   if (vertices.length / 6 > 65535) throw Error("Display mesh too large");
   for (let y = 0; y <= rows; y++)
     for (let x = 0; x <= cols; x++) {
@@ -89,12 +89,30 @@ export function mesh(grid: DisplayGrid) {
         [Math.floor(u), Math.floor(v), u % 1, v % 1, col, row],
         6 * i,
       );
-      if (x < cols && y < rows) {
-        const j = i + cols + 1;
-        indices.set([i, j, i + 1, i + 1, j, j + 1], 6 * (y * cols + x));
-      }
     }
-  return { vertices, indices };
+  // All detail levels address the same vertices and texture, without tile
+  // swaps or per-frame uploads. Only projection tessellation changes.
+  function elements(skip: number) {
+    const indices = new Uint16Array(
+      Math.ceil(cols / skip) * Math.ceil(rows / skip) * 6,
+    );
+    let k = 0;
+    for (let y = 0; y < rows; y += skip)
+      for (let x = 0; x < cols; x += skip) {
+        const a = y * (cols + 1) + x,
+          b = Math.min(y + skip, rows) * (cols + 1) + x,
+          dx = Math.min(skip, cols - x);
+        indices.set([a, b, a + dx, a + dx, b, b + dx], k);
+        k += 6;
+      }
+    return indices;
+  }
+  return {
+    vertices,
+    indices: elements(1),
+    medium: elements(3),
+    overview: elements(8),
+  };
 }
 const vertex = `#version 300 es
 layout(location=0) in vec4 mercator;
@@ -158,7 +176,7 @@ function resources(gl: WebGL2RenderingContext, grid: DisplayGrid) {
     vbo = gl.createBuffer(),
     ibo = gl.createBuffer();
   const texture = gl.createTexture();
-  const { vertices, indices } = mesh(grid);
+  const { vertices, indices, medium, overview } = mesh(grid);
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
   gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
@@ -167,12 +185,23 @@ function resources(gl: WebGL2RenderingContext, grid: DisplayGrid) {
   gl.enableVertexAttribArray(1);
   gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 16);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+  const mid = indices.byteLength,
+    far = mid + medium.byteLength;
+  gl.bufferData(
+    gl.ELEMENT_ARRAY_BUFFER,
+    far + overview.byteLength,
+    gl.STATIC_DRAW,
+  );
+  gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, indices);
+  gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, mid, medium);
+  gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, far, overview);
   gl.bindVertexArray(null);
   const camera = gl.getUniformLocation(program, "camera");
   const origin = gl.getUniformLocation(program, "origin");
   const alpha = gl.getUniformLocation(program, "opacity");
-  const count = indices.length;
+  const fineCount = indices.length,
+    midCount = medium.length,
+    farCount = overview.length;
   return {
     draw(
       map: MapView,
@@ -220,7 +249,10 @@ function resources(gl: WebGL2RenderingContext, grid: DisplayGrid) {
         gl.generateMipmap(t);
       }
       gl.bindVertexArray(vao);
-      gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
+      const zoom = map.getZoom();
+      const count = zoom <= 14 ? farCount : zoom <= 18 ? midCount : fineCount;
+      const offset = zoom <= 14 ? far : zoom <= 18 ? mid : 0;
+      gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, offset);
       gl.bindVertexArray(null);
       gl.bindTexture(gl.TEXTURE_2D, null);
     },
