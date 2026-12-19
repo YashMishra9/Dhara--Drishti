@@ -58,10 +58,11 @@
 | `POST /api/v1/reports` | Area brief from `geometry` or `area_id` in `json`, `markdown`, `html`, `csv`, or `pdf` (`en`/`hi`) | `200`, `404`, `422` |
 | `GET /api/v1/experiments?scope=&verdict=` | Baseline `B0`, `B0-N15/30/45`, and `D3-001..009` (`0/9 pass`) cost + quality table | `200` |
 | `POST /api/v1/jobs/preflight` | Bearer-gated `MOD-01` config validation, `config_hash`, RAM/disk check (read-only) | `200`, `403`, `422` |
-| `POST /api/v1/jobs` | Bearer-gated `MOD-07` CPU job launch with `idempotency_key` & active hash lock | `201`, `403`, `409`, `422` |
+| `POST /api/v1/jobs` | Bearer-gated `MOD-07` CPU job launch with `idempotency_key` and one active worker per jobs root | `201`, `403`, `409`, `422` |
 | `GET /api/v1/jobs/{job_id}` | Poll live `stage_events.jsonl` progress, elapsed wall/CPU, peak RSS/disk | `200`, `403`, `404` |
+| `GET /api/v1/jobs/{job_id}/artifacts/arrays_npz` | Authenticated, digest-checked LOS arrays from a completed run | `200`, `403`, `404`, `409` |
 | `POST /api/v1/jobs/{job_id}/cancel` | Terminate subprocess safely while preserving telemetry & failure context | `200`, `403`, `404` |
-| `POST /api/v1/jobs/{job_id}/resume` | Resume `FAILED`/`CANCELLED` run **only** after verifying unchanged `config_hash` | `201`, `403`, `409` |
+| `POST /api/v1/jobs/{job_id}/resume` | Resume an eligible offline job once after checking configuration, input inventory and checkpoint integrity | `201`, `403`, `409` |
 
 ---
 
@@ -70,7 +71,7 @@
 1. **Native Tile Cache Invalidation:** Run `node scripts/prepare-native.mjs` inside `frontend/`. The script deletes stale `public/native-b0/index.json` first and re-verifies all four GeoTIFFs from GitHub Release `ph04-b0-delhi-v1` against `src/data/verified/delhi_b0_raster_meta.json` SHA-256 checksums before emitting content-addressed `.bin` tiles.
 2. **Deliverables Parity Check:** Run `(cd frontend/public/downloads && sha256sum -c SHA256SUMS_deliverables.txt)` (or `pytest tests/test_deliverables_integrity.py`) after any release edit; reject mismatches immediately.
 3. **Deployment Rollback:** Redeploy the previous tagged Git revision (`git checkout <tag>`) on Vercel or re-tag the immutable Docker digest (`docker run ... dhara-drishti-api:<prev_sha>`). Static frontend artifacts and JSON API payloads carry explicit `run_id` and SHA-256 digests so client caches self-separate across builds.
-4. **Processing Job Recovery / Restore:** Jobs isolate telemetry under `<jobs_root>/<job_id>/` (`run_config.json`, `input_manifest.json`, `stage_events.jsonl`, `hardware_env.json`, `run_summary.json`). Preserve `<jobs_root>` on periodic snapshots; `POST /api/v1/jobs/{id}/resume` checks `config_hash` parity before relaunch.
+4. **Processing Job Recovery / Restore:** Jobs isolate telemetry under `<jobs_root>/<job_id>/` (`run_config.json`, `input_manifest.json`, `stage_events.jsonl`, `hardware_env.json`, `run_summary.json`). Preserve `<jobs_root>` on periodic snapshots; `POST /api/v1/jobs/{id}/resume` requires verified local inputs and a compatible saved state. See the [worker runbook and test records](PROCESSING_ACCEPTANCE.md).
 
 ---
 

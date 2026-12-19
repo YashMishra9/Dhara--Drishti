@@ -5,6 +5,8 @@
 
 ---
 
+**PROD-06 · local synthetic execution verified** — [Processing acceptance](PROCESSING_ACCEPTANCE.md) records an authorised MOD-07 run, checkpoint recovery and an isolated FastAPI restart with eight unchanged browser receipts. Public hosting remains read-only. No new satellite or city result is claimed.
+
 ## 1. Project Overview
 
 **PROD-07 / PROD-08** — [Ask Dhara and scientific exports](ASSISTANCE_AND_REPORTS.md) now share the active map measurement and distinguish regional X1/X2 context from native Delhi observations. Standalone and local report checks passed. No external model verification or production API deployment is claimed. Ahmedabad burst staging reported on [issue #1](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7866125408) does not establish a released full B0 product.

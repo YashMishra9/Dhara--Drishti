@@ -284,6 +284,8 @@ The built-in **Ask Dhara** research assistant (`/api/chat`) works out of the box
 
 ### Optional Live Data, PostGIS/Redis & Guarded CPU Runner API (`src/dhara_drishti/api/`)
 
+See the [Processing Centre runbook](docs/PROCESSING_ACCEPTANCE.md) to run the bounded synthetic example, verify LOS output or restore job history.
+
 While the frontend runs standalone on static verified artifacts, you can optionally run the FastAPI service for live spatial queries, bilingual `pdf`/`html`/`markdown`/`csv` selection briefs, optional PostGIS/Redis persistence (`[db]` extra + `docker compose --profile db up`), and Bearer-token-guarded `/processing` CPU execution (`MOD-07`):
 
 ```sh
