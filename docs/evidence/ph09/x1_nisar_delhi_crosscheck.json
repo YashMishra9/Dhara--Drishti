@@ -1,0 +1,24 @@
+{
+  "overlay_type": "X1_NISAR",
+  "city_id": "delhi_ncr",
+  "insar_product": "ph04-b0-delhi-v1/velocity_los_mmyr.tif",
+  "nisar_granule": "NISAR_L2_PR_GUNW_036_156_A_016_037_4000_SH_20261128T001237_20261128T001311_20261210T001238_20261210T001312_P05036_N_F_J_001",
+  "nisar_filename": "NISAR_L2_PR_GUNW_036_156_A_016_037_4000_SH_20261128T001237_20261128T001311_20261210T001238_20261210T001312_P05036_N_F_J_001.h5",
+  "nisar_track": "Path 156 Ascending (2026-11-28 .. 2026-12-10, 12-day L-band GUNW, frequencyA/HH/unwrappedPhase)",
+  "nisar_bytes": 2357198848,
+  "crs": "EPSG:32643",
+  "resampling": "bilinear",
+  "common_valid_pixels": 934462,
+  "overlap_pct_of_insar": 100.0,
+  "pearson_r": -0.015541,
+  "spearman_rho": 0.026413,
+  "hh_coherence_summary": {
+    "frame_coverage_pct": 100.0,
+    "median_coherence_all": 0.5679,
+    "median_coherence_b0_urban_mask": 0.6987,
+    "median_coherence_vegetated_exterior": 0.5272,
+    "vegetated_pixels_coh_ge_0_70_pct": 12.72
+  },
+  "caveat": "X1 NISAR spatial pattern cross-check only (post-21 Oct 2026 L-band GUNW); does NOT represent multi-year subsidence velocity (DEC-05).",
+  "scientific_interpretation": "100.0% spatial footprint overlap confirmed on EPSG:32643 over all 934,462 B0 urban pixels. As expected from DEC-05, a single 12-day L-band pair (~24 cm wavelength) carries ~2-3 mm (~0.1 rad) true ground motion versus -3.71..+15.11 rad unreferenced atmospheric/ionospheric phase variations, yielding near-zero direct correlation (r=-0.0155) and empirically verifying that multi-year SBAS stacking is required before estimating velocity trends from NISAR."
+}

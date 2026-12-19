@@ -146,6 +146,18 @@ def _select_nisar_subdataset(subdatasets: Sequence[str]) -> str:
     return ranked[0]
 
 
+def _to_netcdf_nisar_uri(hdf5_uri: str) -> str | None:
+    """Convert GDAL `HDF5:<file>://<group>` URI into CF-aware `NETCDF:"<file>":/<group>`."""
+    if not hdf5_uri.startswith("HDF5:") or "://" not in hdf5_uri:
+        return None
+    prefix, group_path = hdf5_uri.rsplit("://", 1)
+    file_part = prefix[len("HDF5:") :].strip().strip('"')
+    clean_group = "/" + group_path.lstrip("/")
+    if not file_part or clean_group == "/":
+        return None
+    return f'NETCDF:"{file_part}":{clean_group}'
+
+
 @contextmanager
 def _open_nisar_dataset(nisar_raster_path: Path | str) -> Iterator[Any]:
     """Open either a GeoTIFF/GDAL URI or a multi-subdataset NISAR L2 GUNW HDF5 file."""
@@ -161,10 +173,32 @@ def _open_nisar_dataset(nisar_raster_path: Path | str) -> Iterator[Any]:
 
     with rasterio.open(open_target) as src:
         if src.count >= 1:
-            yield src
+            if src.crs is not None or not str(open_target).startswith("HDF5:"):
+                yield src
+                return
+            nc_direct = _to_netcdf_nisar_uri(str(open_target))
+            if nc_direct is None:
+                yield src
+                return
+        else:
+            nc_direct = None
+            subdatasets = list(getattr(src, "subdatasets", ()) or ())
+
+    if nc_direct is not None:
+        with rasterio.open(nc_direct) as nc_src:
+            yield nc_src
             return
-        subdatasets = list(getattr(src, "subdatasets", ()) or ())
+
     sub_uri = _select_nisar_subdataset(subdatasets)
+    with rasterio.open(sub_uri) as sub_src:
+        if sub_src.crs is not None or not sub_uri.startswith("HDF5:"):
+            yield sub_src
+            return
+    nc_uri = _to_netcdf_nisar_uri(sub_uri)
+    if nc_uri is not None:
+        with rasterio.open(nc_uri) as nc_src:
+            yield nc_src
+            return
     with rasterio.open(sub_uri) as sub_src:
         yield sub_src
 

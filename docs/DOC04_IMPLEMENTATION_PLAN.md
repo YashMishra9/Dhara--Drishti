@@ -257,5 +257,5 @@ flowchart TD
 | `DEL-04` | `B0` stage cost profile, `B1` sanity check, bottleneck diagnosis & frozen gate | `PH-05`–`PH-06` | `MOD-02`, `MOD-08` | Profiler logs + committed gate config | `VERIFIED` (`docs/evidence/ph05/`–`ph06/`, `DEC-12`) |
 | `DEL-05` | Controlled pilot sweep dataset (`D3-001`–`009`), Pareto cost-quality curves & scaling curve | `PH-07` | `MOD-05`, `MOD-07`, `MOD-08` | Gate evaluator outputs + paired tables | `COMPLETED` (`docs/evidence/ph07/`) |
 | `DEL-06` | `B0` GeoTIFFs, uncertainty masks, Ahmedabad 3-ep config screening & `B2` LiCSAR cross-checks | `PH-08`–`PH-09` | `MOD-07`–`MOD-09` | Config-only run test + GIS tag checks | `COMPLETED (Bounded: full 58/61-ep ASF deferred)` |
-| `DEL-07` | Optional `X1` NISAR cross-check & `X2` CGWB overlay + well-depth audit (post-core only) | `PH-09` | `MOD-03`, `MOD-09` | CRS alignment + caveat labeling | `IMPLEMENTED` (`X2` + depth audit done; `X1` deferred) |
+| `DEL-07` | Optional `X1` NISAR cross-check & `X2` CGWB/OSM/hydromet overlay + well-depth audit (post-core only) | `PH-09` | `MOD-03`, `MOD-09` | CRS alignment + caveat labeling | `COMPLETED` (`X1` + `X2` + depth audit done) |
 | `DEL-08` | Final automated test suite, synced docs, frontend deliverables & `INT-4` package | `PH-10` | All modules | Clean CPU `pytest` + `INT-4` + doc audit | `COMPLETED` |

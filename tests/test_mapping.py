@@ -571,3 +571,15 @@ def test_aggregate_hydromet_context_and_validation() -> None:
 
     with pytest.raises(MappingError, match="Invalid precipitation"):
         aggregate_hydromet_context(["2021-01-03"], [-1.0], ["2021-01-03"])
+
+
+def test_to_netcdf_nisar_uri_conversion() -> None:
+    from dhara_drishti.mapping.overlays import _to_netcdf_nisar_uri
+
+    quoted = 'HDF5:"/tmp/NISAR_L2.h5"://science/LSAR/GUNW/grids/frequencyA/unwrappedInterferogram/HH/unwrappedPhase'
+    unquoted = "HDF5:/tmp/NISAR_L2.h5://science/LSAR/GUNW/grids/frequencyA/unwrappedInterferogram/HH/unwrappedPhase"
+    expected = 'NETCDF:"/tmp/NISAR_L2.h5":/science/LSAR/GUNW/grids/frequencyA/unwrappedInterferogram/HH/unwrappedPhase'
+
+    assert _to_netcdf_nisar_uri(quoted) == expected
+    assert _to_netcdf_nisar_uri(unquoted) == expected
+    assert _to_netcdf_nisar_uri("velocity.tif") is None
