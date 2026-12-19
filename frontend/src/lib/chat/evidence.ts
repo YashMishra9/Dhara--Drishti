@@ -147,11 +147,12 @@ export function evidenceAnswer(query: string, ctx?: ChatPageContext) {
         g.min_spatial_r +
         ", F1 ≥ " +
         g.min_hotspot_f1 +
+        " · stable SD ≤ 5.7353 mm/yr (ratio ≤ 1.5) · B1 non-fail" +
         ". " +
         (hi
           ? "किसी भी प्रयोग ने सभी शर्तें पूरी नहीं कीं। तुलना B0 से है।"
           : "No configuration met all requirements against B0. Faster processing alone cannot qualify."),
-      "ph07_gate_verdict_snapshot.json",
+      "ph07_gate_verdict_snapshot.json · quality_gate.yaml",
       "/experiments",
     );
   }

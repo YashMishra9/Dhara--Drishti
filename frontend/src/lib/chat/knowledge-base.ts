@@ -70,7 +70,7 @@ export const KNOWLEDGE_CHUNKS: readonly KnowledgeChunk[] = [
     content: [
       "Sentinel-1 carries C-band Synthetic Aperture Radar (SAR, wavelength ~5.55 cm), allowing ground monitoring day/night and through clouds.",
       "InSAR (Interferometric SAR) compares phase between two aligned radar passes over the same swath. Wrapped Phase shows repeating wave cycles (-pi to +pi radians) whose fringes highlight relative surface phase change or elevation error.",
-      "Coherence (0 to 1) measures radar signal consistency across two passes (5x5 window in our pipeline; temporal coherence >= 0.70 for final valid pixels). Urban concrete/rooftops stay high; vegetation/water scatter and lose coherence. High coherence means consistent phase, NOT automatically zero displacement error.",
+      "Coherence (0 to 1) measures radar signal consistency across two passes (5x5 window in our pipeline; the archived quality mask determines validity). Urban concrete/rooftops stay high; vegetation/water scatter and lose coherence. High coherence means consistent phase, NOT automatically zero displacement error.",
       "Phase Unwrapping (via SNAPHU v2.0.7 in B0) stitches repeating wave cycles into continuous relative phase radians. Unwrapping took 13,178.27 s (47.58% of B0 runtime) across 230 pairs.",
       "SBAS (Small Baseline Subset, via MintPy) inverts a redundant network of 230 short-gap pairs (<= 48 days, perpendicular baseline -101.2 to +170.4 m, 330 closure triangles) to suppress random noise and estimate LOS velocity.",
       "Satellite cadence accuracy: Our 2021-2022 Delhi study window used 12-day single-satellite spacing after Sentinel-1B ended operations; later, ESA Sentinel-1C/1D achieved final orbital configuration on 24 June 2026, restoring nominal 6-day interferometric repeat globally.",
@@ -135,7 +135,7 @@ export const KNOWLEDGE_CHUNKS: readonly KnowledgeChunk[] = [
     content: [
       "The /deformation interactive map renders the verified 61-epoch Delhi NCR B0 LOS velocity raster (EPSG:32643 reprojected via nearest-neighbor onto WGS84 PNG without interpolating missing pixels).",
       "Legend guide: Red/dark red = negative LOS moving away from satellite (deep red < -30 mm/yr; orange-red -30.0 to -11.47 mm/yr exceeds 3x background noise; light coral -11.47 to -3.82 mm/yr). Near-neutral white-grey (-3.82 to +3.82 mm/yr) lies inside the measured quiet-area noise floor (sigma_stable = 3.824 mm/yr) — treat movement smaller than ~4 mm/yr as background noise, not reliable deformation. Pale blue/deep teal = positive LOS moving toward satellite (> +3.82 / > +11.47 mm/yr).",
-      "Transparent gaps (75.68% of bounding box) are areas excluded by the quality mask (temporal coherence < 0.70, water, farms, vegetation) so noisy phase never pretends to be measured ground motion.",
+      "Transparent gaps (75.68% of bounding box) are areas excluded by the quality mask so noisy phase never pretends to be measured ground motion.",
       "White ring marker: Stable Reference Point [28.61864281 N, 77.03276062 E] (temporal coherence 0.986), anchored near Dwarka Sector 14/Uttam Nagar as zero-motion baseline — all map rates are relative to this point.",
       "Secondary layers: Uncertainty (1-sigma velocity_std_mmyr, dimming unreliable pixels when active), Hollow Hotspot Outlines (thin borders so underlying velocity pixels remain clear), District Boundaries (24 NCR districts, GeoBoundaries ODbL-1.0), Delhi Wards (270 wards, DataMeet CC-BY-SA-2.5-IN), and optional Published Studies markers (off by default).",
     ].join(" "),
@@ -177,8 +177,8 @@ export const KNOWLEDGE_CHUNKS: readonly KnowledgeChunk[] = [
     ].join(" "),
   },
   {
-    id: "accuracy-limitations-grade-c",
-    title: "Accuracy, Uncertainty & Grade C Validation Limitations",
+    id: "accuracy-limitations-grade-b",
+    title: "Accuracy, Uncertainty & Grade B Validation Limitations",
     source: "ph05_baseline_eval.json · DATA_AND_RESEARCH.md",
     routes: ["/dashboard", "/deformation", "/experiments", "/about"],
     keywords: [
@@ -334,7 +334,7 @@ export const KNOWLEDGE_CHUNKS: readonly KnowledgeChunk[] = [
     content: [
       "Only Delhi NCR has completed full 61-epoch B0 processing and mapped deformation data today. Cross-city portability and multi-proxy checks completed with clear network-rate boundaries:",
       "Step 1 (PH-07 Complete): All 9 D3 sweeps evaluated (D3-001..007 & D3-009 tophu_icu FAIL locked gate; D3-008 0.0% conncomp overlap), plus Delhi B2 COMET-LiCSAR 027A check achieving Pearson r = 0.9748 across 526 500m blocks (RMSE 2.551 mm/yr).",
-      "Step 2 (Kolkata B2 Checked / Full Stack Deferred): COMET-LiCSAR 012A external B2 check processed 94 pairs <=24d across 61 epochs (20,039 valid 100m pixels, median temporal coherence 0.9986, p5=-0.96 mm/yr to mean=+2.72 mm/yr inside Thakur et al. 2026 box). Full local 61-epoch ASF SLC burst download stalled at ~5-20 KB/s.",
+      "Step 2 (Kolkata B2 Checked / Full Stack Deferred): COMET-LiCSAR 012A external B2 check processed 94 pairs <=24d across 61 epochs (20,039 valid 100m pixels, median temporal coherence 0.9986, p5=-0.96 mm/yr to mean=+2.72 mm/yr inside Thakur et al. 2026 box). No local full B0 is released.",
       "Step 3 (Ahmedabad 3-Epoch Screened / Jharia Planned): Zero-code-change config execution ran 3 staged Track 34 IW3 scenes through ISCE2+SNAPHU+MintPy (2,001,228 valid px, median coherence 0.9383, AMD-REF-01 [23.055, 72.585] PASS at tcoh 0.9941). Full 58-epoch ASF staging is deferred on external throttled link; Jharia coalfield mining SBAS stays planned.",
       "Step 4 (Sikkim Landslide Exploratory Module): Explicitly separated from urban subsidence — requires dual ascending+descending geometry, coherence as primary product, road-corridor restriction, and GSI Bhukosh inventory checks.",
     ].join(" "),
