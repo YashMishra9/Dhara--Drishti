@@ -7,7 +7,13 @@ import {
   mesh,
 } from "../src/components/deformation/native-display";
 import { pixel, lngLat } from "../src/components/deformation/spatial";
-import meta from "../src/data/verified/delhi_b0_raster_meta.json";
+import type { DelhiB0RasterMeta } from "../src/lib/data/types";
+
+// Load the fixture as data. CI discovers both ESM and CommonJS suites, and
+// Playwright walks the filename of each module in the CommonJS require graph.
+const meta: DelhiB0RasterMeta = JSON.parse(
+  readFileSync("src/data/verified/delhi_b0_raster_meta.json", "utf8"),
+);
 
 const load = (path: string) => readFileSync("public/native-b0/" + path);
 const grid = JSON.parse(load("display.json").toString());
