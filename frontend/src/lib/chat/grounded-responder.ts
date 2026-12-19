@@ -182,7 +182,7 @@ function formatLocalityReply(loc: LocalityEntry): string {
 
   return [
     `**${loc.name}** (*${loc.subtitle}* — Verified 2021–2022 B0 Result):`,
-    `- **Median LOS velocity:** \`${fmtSigned(vel)} mm/yr\` (${loc.valid_px.toLocaleString("en-US")} valid masked UTM pixels, formal 1σ fit uncertainty \`±${(loc.median_std_mmyr ?? 0).toFixed(2)} mm/yr\`)`,
+    `- **Median LOS velocity:** \`${fmtSigned(vel)} mm/yr\` (${loc.valid_px.toLocaleString("en-US")} valid masked UTM pixels, formal 1σ fit uncertainty \`±${loc.median_std_mmyr?.toFixed(2) ?? "unavailable"} mm/yr\`)`,
     extremeLine,
     `- **Interpretation & Caveat:** ${directionNote} Single-geometry LOS rates are never automatically confirmed pure vertical subsidence without descending-track decomposition.`,
   ]
@@ -322,7 +322,7 @@ function buildPendingCityHonesty(cityName: string): string {
   }
   return [
     `**Ahmedabad Status (3-Epoch Config Screening Complete; 58-Epoch B0 Deferred):**`,
-    `- **No 58-epoch velocity map exists for Ahmedabad yet** (deferred by throttled Earthdata ASF bandwidth), so multi-year rates from *Pandit et al. (2025)* (\`-15 to -35 mm/yr\`) remain external literature only.`,
+    `- **No 58-epoch velocity map exists for Ahmedabad yet**, so multi-year rates from *Pandit et al. (2025)* (\`-15 to -35 mm/yr\`) remain external literature only.`,
     `- **What IS verified:** Config-only **3-epoch Track 34 IW3** pipeline execution succeeded cleanly with zero \`src/\` edits (\`2,001,228\` valid px, median coherence \`0.9383\`), locking \`AMD-REF-01 [23.055, 72.585]\` (\`tcoh = 0.9941\`, \`PASS\`) in \`configs/cities/ahmedabad.yaml\`.`,
   ].join("\n");
 }
@@ -756,7 +756,7 @@ function _buildEnglishGroundedReply(
       [
         `**Measurement Accuracy, Validation Grade \`B\` (Multi-Proxy) & Literature Checks:**`,
         `- **Noise Floor & Uncertainty:** Scatter over stable urban reference ground is \`sigma_stable = 3.824 mm/yr\` (changes smaller than ~\`4 mm/yr\` lie in noise). Median \`1σ\` velocity uncertainty is \`±1.625 mm/yr\` (\`P95 = ±2.155 mm/yr\`); median temporal coherence is \`0.7976\`.`,
-        `- **Validation Grade B (Multi-Proxy; Still Zero Overlapping GNSS):** No continuous GPS station overlaps \`2021–2022\` (\`DELH\` began Sept 2023). Our \`B1\` literature check **PASSES** (*Garg et al. 2022*), and our independent \`B2\` cross-check against COMET-LiCSAR (\`027A_06190_131313\`, \`111\` pairs) achieves Pearson \`r = 0.9748\` (\`rho = 0.921\`, \`RMSE = 2.551 mm/yr\`) across \`526\` 500 m blocks — ruling out systemic local pipeline bugs while remaining an InSAR cross-comparison, not ground truth. \`CGWB\` wells show weak correlation (\`r = 0.276\` / \`-0.150\`) due to mixed borehole depths.`,
+        `- **Validation Grade B (Multi-Proxy; Still Zero Overlapping GNSS):** No continuous GPS station overlaps \`2021–2022\` (\`DELH\` began Sept 2023). Our \`B1\` literature check **PASSES** (*Garg et al. 2022*), and our independent \`B2\` cross-check against COMET-LiCSAR (\`027A_06190_131313\`, \`111\` pairs) achieves Pearson \`r = 0.9748\` (\`rho = 0.921\`, \`RMSE = 2.551 mm/yr\`) across \`526\` 500 m blocks — an InSAR cross-comparison, not ground truth. \`CGWB\` wells show weak correlation (\`r = 0.276\` / \`-0.150\`) with mixed borehole depths.`,
       ].join("\n")
     );
   }

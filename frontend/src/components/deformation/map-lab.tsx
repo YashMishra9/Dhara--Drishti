@@ -51,6 +51,7 @@ import {
   type Measurement,
 } from "./spatial";
 import { useDates, History, firstFrame, type Frame } from "./history";
+import { useChatContext } from "@/lib/chat/chat-context";
 import { Report, exportMap, fmt, save, provenance } from "./analysis-report";
 import { dharaClient } from "@/lib/data/client";
 
@@ -110,6 +111,11 @@ export function MapLab({
   const [shape, select] = useState<Shape | null>(null);
   const [result, report] = useState<Measurement | null>(null);
   const [pin, setPin] = useState<Measurement | null>(null);
+  const { setMeasurements } = useChatContext();
+  useEffect(() => {
+    setMeasurements(delhi && result ? (pin ? [pin, result] : [result]) : []);
+    return () => setMeasurements([]);
+  }, [delhi, result, pin, setMeasurements]);
   const [message, say] = useState("");
   const [problem, warn] = useState("");
   const [frame, setFrame] = useState<Frame>(firstFrame);
@@ -143,6 +149,7 @@ export function MapLab({
     request: { geometry: Shape } | { threshold: number; minimum: number },
   ) {
     const id = ++seq.current;
+    if ("geometry" in request) report(null);
     if ("geometry" in request && dharaClient.hasLiveApi()) {
       say("");
       wait(true);
@@ -170,7 +177,7 @@ export function MapLab({
             perimeterKm: res.perimeterKm ?? res.perimeter_km ?? 0,
             valid: res.valid ?? 0,
             inside: res.inside ?? res.valid ?? 0,
-            total: res.total ?? 0,
+            total: res.total ?? null,
             coverage: res.coverage ?? null,
             status: res.status ?? "measured",
             velocity: res.velocity ?? null,

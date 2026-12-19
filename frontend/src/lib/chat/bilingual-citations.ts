@@ -116,7 +116,7 @@ export function buildHindiReply(
     return [
       `**चयनित क्षेत्र — ${a.name}:**`,
       `- **LOS गति:** माध्यिका \`${fmtSigned(a.medianVelocityMmYr)} mm/yr\`, माध्य \`${fmtSigned(a.velocityMmYr)} mm/yr\` (${a.validPixels?.toLocaleString("en-US") ?? "—"} मान्य पिक्सल)`,
-      `- **अनिश्चितता एवं समय-श्रृंखला:** 1σ \`±${(a.uncertaintyMmYr ?? 0).toFixed(2)} mm/yr\`, संचयी बदलाव \`${fmtSigned(a.cumulativeDispMm, 1)} mm\` (${a.measurementPeriod ?? "2021-01-03..2022-12-24"})`,
+      `- **अनिश्चितता एवं समय-श्रृंखला:** 1σ \`±${a.uncertaintyMmYr?.toFixed(2) ?? "—"} mm/yr\`, संचयी बदलाव \`${fmtSigned(a.cumulativeDispMm, 1)} mm\` (${a.measurementPeriod ?? "2021-01-03..2022-12-24"})`,
       `- **सावधानी:** धनात्मक मान उपग्रह की ओर और ऋणात्मक मान दूर (LOS) गति दर्शाते हैं; यह सीधे ऊर्ध्वाधर धंसाव नहीं है और शहर का स्थिर शोर स्तर \`±3.824 mm/yr\` है।`,
     ].join("\n");
   }
@@ -249,7 +249,11 @@ export function appendNumericalCitation(
         ? "Connected 38.71 m pixel clusters (min 25 px, |v| > 11.47 mm/yr)"
         : "Delhi NCR 38.71 m masked UTM grid (934,462 px)";
 
-  const srcTitle = chunks[0]?.source ?? "delhi_b0_raster_meta.json";
+  const srcTitle = pageContext?.selectedArea
+    ? "delhi_ncr_localities.json"
+    : /D3-|gate/i.test(reply)
+      ? "ph07_gate_verdict_snapshot.json"
+      : "delhi_b0_raster_meta.json · delhi_b0_timeseries.json";
   const line = isHindi
     ? `\n\n_स्रोत (Citation): \`${srcTitle}\` · अवधि: \`2021-01-03..2022-12-24\` (\`61\` Sentinel-1 तिथियाँ) · स्तर: ${aggregation}_`
     : `\n\n_Citation (Dataset · Dates · Aggregation): \`${srcTitle}\` · \`2021-01-03..2022-12-24\` (\`61\` dates) · ${aggregation}_`;
