@@ -1,5 +1,6 @@
 "use client";
 
+import { contextNotes, contextSources } from "@/lib/scientific-context";
 import { useMemo, useState } from "react";
 import { Button, ScrollTable, Empty } from "@/components/ui/controls";
 import {
@@ -215,8 +216,33 @@ export function DataCatalogueView({
         <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
           Data catalogue
         </h1>
+        <details className="text-sm text-muted">
+          <summary className="cursor-pointer text-accent">
+            X1 NISAR and X2 groundwater evidence
+          </summary>
+          {contextNotes.map((note, i) => (
+            <p key={i} className="mt-2">
+              {note}{" "}
+              <a
+                className="underline"
+                download
+                href={"/data/" + contextSources[i]}
+              >
+                Download X{i + 1} evidence (JSON)
+              </a>
+            </p>
+          ))}
+          <p>
+            Archive SHA-256 values use the original file bytes. The rainfall
+            JSON uses CRLF in the source archive. Its LF distribution SHA-256 is{" "}
+            <code className="break-all">
+              24a0550cfa41fc98f7b476616f5e74f0c8e8f5ded357cada5129e91887edfbc6
+            </code>
+            .
+          </p>
+        </details>
         <p className="text-sm leading-relaxed text-muted">
-          All radar imagery comes from public European{" "}
+          Baseline radar imagery comes from public European{" "}
           <strong className="font-medium text-ink">Sentinel-1</strong> archives
           (Alaska Satellite Facility and Copernicus). Administrative boundaries
           use{" "}

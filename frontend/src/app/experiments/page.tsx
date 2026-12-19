@@ -1,5 +1,6 @@
 "use client";
 
+import rasterMetadata from "@/data/verified/delhi_b0_raster_meta.json";
 import { useMemo, useState } from "react";
 import {
   Button,
@@ -113,7 +114,15 @@ export default function ExperimentsPage() {
       new Blob(
         [
           JSON.stringify(
-            { study: "Delhi NCR", baseline: cold, results: visibleRuns },
+            {
+              study: "Delhi NCR",
+              city_id: rasterMetadata.city_id,
+              period: [rasterMetadata.epoch_start, rasterMetadata.epoch_end],
+              qualityReference: "B0 relative LOS (mm/yr), not ground truth",
+              source: "/api/v1/experiments.json",
+              baseline: cold,
+              results: visibleRuns,
+            },
             null,
             2,
           ),

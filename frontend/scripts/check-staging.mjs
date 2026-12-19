@@ -49,13 +49,11 @@ try {
         ],
       ],
     };
-    await p
-      .getByLabel("Import GeoJSON")
-      .setInputFiles({
-        name: "region.geojson",
-        mimeType: "application/json",
-        buffer: Buffer.from(JSON.stringify(geometry)),
-      });
+    await p.getByLabel("Import GeoJSON").setInputFiles({
+      name: "region.geojson",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(geometry)),
+    });
     await p.locator(".bins").waitFor();
     const download = p.waitForEvent("download");
     await panel.getByRole("button", { name: "JSON", exact: true }).click();
@@ -65,6 +63,35 @@ try {
     assert.equal(result.rows[0].valid, 217);
     assert.equal(result.rows[0].inside, 969);
     assert.equal(result.rows[0].velocity.mean, -43.24241941865139);
+    const response = await p.request.post(
+      process.env.NEXT_PUBLIC_DHARA_API_URL + "/api/v1/reports",
+      { data: { geometry } },
+    );
+    assert.equal(response.status(), 200);
+    const report = await response.json();
+    assert.equal(report.provenance.run_id, result.provenance.run);
+    assert.deepEqual(report.provenance.period, result.provenance.period);
+    for (const key of [
+      "velocity",
+      "valid",
+      "inside",
+      "total",
+      "uncertainty",
+      "coherence",
+      "coverage",
+      "geometry",
+    ])
+      assert.deepEqual(report.summary[key], result.rows[0][key]);
+    await p.getByRole("button", { name: "Ask Dhara", exact: true }).click();
+    const query = p.getByTestId("ask-dhara-input");
+    await query.fill("Explain this selected polygon");
+    await query.press("Enter");
+    await p
+      .getByRole("log")
+      .getByText(/-43.2424/)
+      .first()
+      .waitFor();
+    await p.keyboard.press("Escape");
     await p.route("**/area-analysis", (route) => route.abort());
     await field.fill("28.52,77.07");
     await field.press("Enter");

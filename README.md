@@ -273,7 +273,7 @@ npm run build
 npm run dev
 ```
 
-The built-in **Ask Dhara** research assistant (`/api/chat`) works out of the box with zero API keys using a server-side deterministic verified knowledge engine (`verified-kb`). To optionally upgrade responses with an external conversational LLM, set a server-side key in `frontend/.env.local` (or Vercel project environment variables; never use `NEXT_PUBLIC_`):
+The built-in **Ask Dhara** research assistant (`/api/chat`) works out of the box with zero API keys using a server-side deterministic verified knowledge engine (`verified-kb`). Optional Gemini or OpenAI can rank approved citations. The verified engine still writes the answer. To enable ranking, set a server-side key in `frontend/.env.local` (or Vercel project environment variables; never use `NEXT_PUBLIC_`):
 
 ```sh
 # Optional external LLM provider (otherwise verified-kb runs automatically)

@@ -1,8 +1,8 @@
-import localitiesRaw from "@/../public/data/delhi_ncr_localities.json";
-import timeseriesRaw from "@/../public/data/delhi_b0_timeseries.json";
-import d3007Raw from "@/data/verified/ph07_d3_007_record.json";
-import gateSnapshotRaw from "@/data/verified/ph07_gate_verdict_snapshot.json";
-import scalingRaw from "@/data/verified/ph07_scaling_snapshot.json";
+import localitiesRaw from "../../../public/data/delhi_ncr_localities.json";
+import timeseriesRaw from "../../../public/data/delhi_b0_timeseries.json";
+import d3007Raw from "../../data/verified/ph07_d3_007_record.json";
+import gateSnapshotRaw from "../../data/verified/ph07_gate_verdict_snapshot.json";
+import scalingRaw from "../../data/verified/ph07_scaling_snapshot.json";
 import type { KnowledgeChunk } from "./knowledge-base";
 import type { ChatHistoryTurn, ChatPageContext } from "./types";
 import {
@@ -90,13 +90,16 @@ function normalizePlaceName(name: string): string {
 }
 
 function findMatchingLocalities(q: string): LocalityEntry[] {
-  const normQNoDash = ` ${q.toLowerCase().replace(/[^a-z0-9]+/g, " ")} `;
+  const normQNoDash = ` ${q.replace(/कापसहेड़ा|कापसहेडा/g," kapashera ").replace(/द्वारका/g," dwarka ").toLowerCase().replace(/[^a-z0-9]+/g, " ")} `;
   const matches: Array<{ item: LocalityEntry; score: number }> = [];
 
   for (const [alias, id] of Object.entries(LOCALITY_ALIASES)) {
     if (normQNoDash.includes(` ${alias} `)) {
       const found = LOCALITIES.find((l) => l.id === id);
-      if (found) matches.push({ item: found, score: alias.length + 12 });
+      if (found) {
+ const name = id==="NEG-01"?"Kapashera–Bijwasan (NEG-01)":id==="POS-01"?"Dwarka (POS-01)":found.name;
+ matches.push({item:{...found,name},score:alias.length+12});
+}
     }
   }
 
@@ -143,7 +146,7 @@ function formatLocalityReply(loc: LocalityEntry): string {
     return [
       `**${loc.name}** (*${loc.subtitle}*):`,
       `- **0 valid masked pixels** intersect this area in our 61-epoch Delhi NCR B0 radar coverage.`,
-      `- Either it lies outside our Southwest-centered Pass 27 IW2 bounding corridor or vegetation/water reduced temporal coherence below \`0.70\`. No interpolated values are shown.`,
+        "- No valid measurement is available here. Check the raster extent and quality mask. No interpolation is applied.",
     ].join("\n");
   }
 
@@ -160,12 +163,12 @@ function formatLocalityReply(loc: LocalityEntry): string {
 
   let extremeLine: string | null = null;
   if (isPositiveCluster && tsEntry) {
-    extremeLine = `- **Peak positive LOS pixel:** \`+${tsEntry.peak_pos_mmyr.toFixed(2)} mm/yr\` (2-year H5 cumulative \`${fmtSigned(
+    extremeLine = `- **Peak positive LOS pixel:** \`+${tsEntry.peak_pos_mmyr.toFixed(2)} mm/yr\` (cluster mean cumulative LOS \`${fmtSigned(
       tsEntry.series_mean_mm[tsEntry.series_mean_mm.length - 1],
       1
     )} mm\`, median coherence \`${tsEntry.median_tcoh.toFixed(3)}\`).`;
   } else if (tsEntry && loc.kind === "hotspot") {
-    extremeLine = `- **Peak negative LOS pixel:** \`${tsEntry.peak_neg_mmyr.toFixed(2)} mm/yr\` (2-year H5 cumulative \`${fmtSigned(
+    extremeLine = `- **Peak negative LOS pixel:** \`${tsEntry.peak_neg_mmyr.toFixed(2)} mm/yr\` (cluster mean cumulative LOS \`${fmtSigned(
       tsEntry.series_mean_mm[tsEntry.series_mean_mm.length - 1],
       1
     )} mm\`, median coherence \`${tsEntry.median_tcoh.toFixed(3)}\`).`;
@@ -182,7 +185,7 @@ function formatLocalityReply(loc: LocalityEntry): string {
 
   return [
     `**${loc.name}** (*${loc.subtitle}* — Verified 2021–2022 B0 Result):`,
-    `- **Median LOS velocity:** \`${fmtSigned(vel)} mm/yr\` (${loc.valid_px.toLocaleString("en-US")} valid masked UTM pixels, formal 1σ fit uncertainty \`±${(loc.median_std_mmyr ?? 0).toFixed(2)} mm/yr\`)`,
+    `- **Median LOS velocity:** \`${fmtSigned(vel)} mm/yr\` (${loc.valid_px.toLocaleString("en-US")} valid masked UTM pixels, formal 1σ fit uncertainty \`±${loc.median_std_mmyr?.toFixed(2) ?? "unavailable"} mm/yr\`)`,
     extremeLine,
     `- **Interpretation & Caveat:** ${directionNote} Single-geometry LOS rates are never automatically confirmed pure vertical subsidence without descending-track decomposition.`,
   ]
@@ -197,7 +200,7 @@ function formatSelectedAreaSection(pageContext: ChatPageContext): string | null 
   if (area.validPixels === 0 || area.kind === "empty_nodata") {
     return [
       `**Currently Selected Area — ${area.name}:**`,
-      `- **0 valid masked pixels:** Surface coherence over this selection dropped below \`0.70\` (e.g., water, crops, or trees), so B0 masks it out rather than inventing measurements.`,
+        "- No valid observation. An excluded or off-raster location does not establish zero motion.",
     ].join("\n");
   }
 
@@ -227,7 +230,7 @@ function formatSelectedAreaSection(pageContext: ChatPageContext): string | null 
           area.temporalCoherence !== null && area.temporalCoherence !== undefined
             ? ` · Temporal coherence \`${area.temporalCoherence.toFixed(3)}\``
             : ""
-        } · \`${(area.validPixels ?? 0).toLocaleString("en-US")}\` valid px`
+        } · \`${area.validPixels?.toLocaleString("en-US") ?? "unavailable"}\` valid px`
       : null,
     `- **How to read it:** ${directionNote}`,
   ]
@@ -316,13 +319,13 @@ function buildPendingCityHonesty(cityName: string): string {
   if (cityName.toLowerCase().includes("kolkata")) {
     return [
       `**Kolkata Status (External B2 Checked; Full 61-Epoch B0 Deferred):**`,
-      `- **No local ISCE2 B0 velocity map exists for Kolkata yet** — external Earthdata ASF burst download throttled at \`~5–20 KB/s\`, deferring full 61-epoch staging.`,
-      `- However, our **independent COMET-LiCSAR \`012A_06687_181919\` \`B2\` check** processed \`94\` pairs (\`<=24d\`, \`61\` epochs, \`20,039\` valid \`100 m\` px, median temporal coherence \`0.9986\`; *Thakur et al. 2026* box \`[88.32..88.44, 22.48..22.61]\` shows \`P5 = -0.96\` to \`mean = +2.72 mm/yr\` relative to \`[22.5145, 88.3185]\` without GACOS).`,
+        "- Kolkata has no released local full B0 velocity map.",
+        "- The independent B2 COMET-LiCSAR frame 012A_06687_181919 uses 94 pairs, 61 dates and 20,039 valid 100 m pixels.",
     ].join("\n");
   }
   return [
     `**Ahmedabad Status (3-Epoch Config Screening Complete; 58-Epoch B0 Deferred):**`,
-    `- **No 58-epoch velocity map exists for Ahmedabad yet** (deferred by throttled Earthdata ASF bandwidth), so multi-year rates from *Pandit et al. (2025)* (\`-15 to -35 mm/yr\`) remain external literature only.`,
+    `- **No 58-epoch velocity map exists for Ahmedabad yet**, so multi-year rates from *Pandit et al. (2025)* (\`-15 to -35 mm/yr\`) remain external literature only.`,
     `- **What IS verified:** Config-only **3-epoch Track 34 IW3** pipeline execution succeeded cleanly with zero \`src/\` edits (\`2,001,228\` valid px, median coherence \`0.9383\`), locking \`AMD-REF-01 [23.055, 72.585]\` (\`tcoh = 0.9941\`, \`PASS\`) in \`configs/cities/ahmedabad.yaml\`.`,
   ].join("\n");
 }
@@ -549,7 +552,7 @@ function _buildEnglishGroundedReply(
     sections.push(
       [
         `**How Derived Hotspot Polygons Are Defined (\`quality_gate.yaml\` Rule):**`,
-        `- A valid quality-masked pixel (\`tcoh >= 0.70\`) must exceed **\`|v| > 11.4707 mm/yr\`** — i.e., \`3 × sigma_stable\` (\`3 × 3.8236 mm/yr\`, the quiet-area noise floor).`,
+        "- A valid pixel must exceed |LOS velocity| > 11.4707 mm/yr under the archived hotspot rule.",
         `- Qualifying pixels are grouped using **\`8-connected\` (\`3×3\`) adjacency** on the \`38.71 m\` UTM grid with minimum size **\`25\` pixels (\`>= 0.0375 km²\`)**, yielding \`24\` negative-LOS clusters and \`25\` positive-LOS clusters (\`49\` total).`,
       ].join("\n")
     );
@@ -617,7 +620,7 @@ function _buildEnglishGroundedReply(
     sections.push(
       [
         `**Why Parts of the Map Are Transparent / Uncolored (\`75.68%\` Masked):**`,
-        `- Pixels whose temporal radar coherence falls below **\`0.70\`** (farmland, floodplains, vegetated parks, trees, water bodies) are excluded by \`quality_mask.tif\`.`,
+        "- The released quality mask defines valid pixels. Temporal coherence alone cannot identify why an observation is missing.",
         `- Masking out noisy pixels instead of interpolating over them guarantees that uncolored ground never displays false movement values.`,
       ].join("\n")
     );
@@ -673,7 +676,7 @@ function _buildEnglishGroundedReply(
         `**What LOS Velocity Means (and Why It Differs From Vertical Subsidence):**`,
         `**LOS (Line-of-Sight) velocity** measures movement in \`mm/yr\` directly along Sentinel-1's slanted radar beam (Pass 27 Ascending, South-to-North).`,
         `- **Negative LOS** = ground moved **away** from the satellite (\`-87.26 mm/yr\` is the sharpest negative pixel in Delhi B0); **Positive LOS** = ground moved **toward** the satellite.`,
-        `- **Critical Limitation:** A single ascending track mixes **vertical settling/uplift** with **~east-west horizontal shift**. Negative LOS never automatically proves pure vertical subsidence until paired with a descending track.`,
+        `- **Critical Limitation:** A single ascending track mixes **vertical settling/uplift** with **~east-west horizontal shift**. Negative LOS alone cannot establish vertical subsidence. Decomposition requires additional viewing geometry and assumptions.`,
       ].join("\n")
     );
   }
@@ -714,7 +717,7 @@ function _buildEnglishGroundedReply(
     sections.push(
       [
         `**Why All 9 Tested D3 Optimisation Experiments Failed:**`,
-        `Our locked \`DEC-12\` gate requires \`>= 85%\` pixel retention, \`RMSE <= 6.69 mm/yr\`, \`|bias| <= 2.29 mm/yr\`, spatial \`r >= 0.90\`, \`hotspot_f1 >= 0.85\`, stable noise \`<= 5.74 mm/yr\`, and \`B1 PASS\`. **0 of 9 tested D3 sweeps pass**:`,
+        `Our locked \`DEC-12\` gate requires \`>= 85%\` pixel retention, \`RMSE <= 6.69 mm/yr\`, \`|bias| <= 2.29 mm/yr\`, spatial \`r >= 0.90\`, \`hotspot_f1 >= 0.85\`, stable noise \`<= 5.74 mm/yr\`, and \`B1 non-fail\`. **0 of 9 tested D3 sweeps pass**:`,
         `- **Temporal pruning (\`D3-001\`, \`D3-002\`, \`D3-005\`):** Inflated background noise (\`7.00–12.48 mm/yr\`) and cut hotspot \`F1\` to \`0.226–0.518\`.`,
         `- **Coarse multilooking (\`D3-003\`, \`D3-004\`):** \`D3-004\` ran fastest post-coreg (\`1,519.5 s\`, \`90.7%\` faster), but smeared compact sinking zones (\`F1 = 0.495\` vs \`0.85\` needed, \`-2.46 mm/yr\` bias).`,
         `- **Sparse baseline (\`D3-006\`):** Aborted at \`55 s\` network connectivity check.`,
@@ -756,7 +759,7 @@ function _buildEnglishGroundedReply(
       [
         `**Measurement Accuracy, Validation Grade \`B\` (Multi-Proxy) & Literature Checks:**`,
         `- **Noise Floor & Uncertainty:** Scatter over stable urban reference ground is \`sigma_stable = 3.824 mm/yr\` (changes smaller than ~\`4 mm/yr\` lie in noise). Median \`1σ\` velocity uncertainty is \`±1.625 mm/yr\` (\`P95 = ±2.155 mm/yr\`); median temporal coherence is \`0.7976\`.`,
-        `- **Validation Grade B (Multi-Proxy; Still Zero Overlapping GNSS):** No continuous GPS station overlaps \`2021–2022\` (\`DELH\` began Sept 2023). Our \`B1\` literature check **PASSES** (*Garg et al. 2022*), and our independent \`B2\` cross-check against COMET-LiCSAR (\`027A_06190_131313\`, \`111\` pairs) achieves Pearson \`r = 0.9748\` (\`rho = 0.921\`, \`RMSE = 2.551 mm/yr\`) across \`526\` 500 m blocks — ruling out systemic local pipeline bugs while remaining an InSAR cross-comparison, not ground truth. \`CGWB\` wells show weak correlation (\`r = 0.276\` / \`-0.150\`) due to mixed borehole depths.`,
+        `- **Validation Grade B (Multi-Proxy; Still Zero Overlapping GNSS):** No continuous GPS station overlaps \`2021–2022\` (\`DELH\` began Sept 2023). Our \`B1\` literature check **PASSES** (*Garg et al. 2022*), and our independent \`B2\` cross-check against COMET-LiCSAR (\`027A_06190_131313\`, \`111\` pairs) achieves Pearson \`r = 0.9748\` (\`rho = 0.921\`, \`RMSE = 2.551 mm/yr\`) across \`526\` 500 m blocks — an InSAR cross-comparison, not ground truth. \`CGWB\` wells show weak correlation (\`r = 0.276\` / \`-0.150\`) with mixed borehole depths.`,
       ].join("\n")
     );
   }
@@ -801,7 +804,7 @@ function _buildEnglishGroundedReply(
       [
         `**Coherence (Signal Consistency):**`,
         `- Measures on a \`0–1\` scale how stably radar waves scattered back from the same surface across two passes (\`5×5\` window per pair). Concrete/rooftops stay high; crops and water scatter low.`,
-        `- Final B0 retains only **temporal coherence \`>= 0.70\`** (\`934,462\` pixels, median \`0.7976\`). High coherence means consistent phase, *not* automatically zero displacement error.`,
+        "- The archived mask retains 934,462 pixels. Temporal coherence measures phase consistency. It does not measure displacement accuracy.",
       ].join("\n")
     );
   } else if (hasPhrase(q, ["interferogram", "wrapped phase", "wrapped"])) {
@@ -838,7 +841,7 @@ function _buildEnglishGroundedReply(
       [
         `**Sentinel-1 SAR Cadence & InSAR Method:**`,
         `- Processes ESA Sentinel-1 C-band (\`5.55 cm\`) radar imagery via **InSAR** to measure ground movement day/night and through clouds.`,
-        `- Our \`2021–2022\` Delhi stack has \`12-day\` single-satellite spacing; on **24 June 2026**, Sentinel-1C and 1D restored nominal **6-day** global interferometric coverage.`,
+        "- The archived Sentinel-1 acquisitions span 2021-01-03 to 2022-12-24 with 12-day spacing.",
       ].join("\n")
     );
   }
@@ -910,7 +913,7 @@ function _buildEnglishGroundedReply(
         `**City Coverage & Staged Roadmap:**`,
         `Today, only **Delhi NCR** has completed \`B0\` velocity maps. Expansion proceeds strictly city-by-city as compute finishes:`,
         `1. **Delhi NCR (\`PH-07\` Complete):** All \`9\` D3 runs evaluated (\`0/9 pass\` locked gate, incl. \`D3-009 tophu_icu\` & \`D3-008\` mask collapse); \`B2\` COMET-LiCSAR cross-check achieved \`r = 0.9748\` across \`526\` blocks (\`Grade B\`).`,
-        `2. **Ahmedabad & Kolkata (\`PH-08\` Screened):** Ahmedabad config-only 3-epoch Track 34 screening passed (\`2.00M\` px, \`tcoh 0.9383\`); Kolkata \`012A\` COMET-LiCSAR \`B2\` checked (\`94\` pairs); full 58/61-epoch ASF downloads deferred by throttled \`~5–20 KB/s\` bandwidth.`,
+        "2. Ahmedabad has three-epoch screening. Kolkata has an independent B2 LiCSAR comparison. Neither has a released full local B0 product.",
         `3. **Jharia Mining & Sikkim Landslides (Future):** Steep-gradient mining gate for Jharia; dual-geometry + coherence-first module strictly separate for Sikkim landslides. Cities outside our config (\`Mumbai\`, \`Chennai\`, \`Guwahati\`) are deferred Stage 5 targets with zero data today.`,
       ].join("\n")
     );
@@ -922,7 +925,7 @@ function _buildEnglishGroundedReply(
         `**Basic vs Advanced Reading Modes:**`,
         `Toggle **Basic / Advanced** anytime in the top header (\`?mode=basic|advanced\`) without losing your map position.`,
         `- **Basic Mode (default):** Plain-English labels, core movement map, noise floor, and visible caveats.`,
-        `- **Advanced Mode:** Adds temporal coherence/mask overlays, 61-date point charts, \`DEC-12\` gate thresholds, and direct GeoTIFF specs.`,
+        `- **Advanced Mode:** Adds temporal coherence/mask overlays, 61-date aggregate histories, \`DEC-12\` gate thresholds, and direct GeoTIFF specs.`,
       ].join("\n")
     );
   }
@@ -943,7 +946,7 @@ function _buildEnglishGroundedReply(
 
   const bestChunk = chunks[0];
   return [
-    `I could not match **"${rawQuery.trim()}"** cleanly to a specific locality, experiment, or measurement in Dhara-Drishti's verified records.${contextLine}`,
+    `I could not match this question to a specific locality, experiment, or measurement in Dhara-Drishti's verified records.${contextLine}`,
     bestChunk
       ? `- Closest documentation topic: **${bestChunk.title}** (*${bestChunk.source}*).`
       : null,

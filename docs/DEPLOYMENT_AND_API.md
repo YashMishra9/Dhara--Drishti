@@ -9,7 +9,7 @@
 1. **Public Static + Serverless UI (Vercel / standalone Next.js):**
    - Requires **zero external database** and **zero Python API server**.
    - Reads strictly versioned verified artifacts (`frontend/src/data/verified/`, `frontend/public/data/`, `frontend/public/api/v1/`, `frontend/public/downloads/`), plus SHA-256 verified sparse `EPSG:32643` tiles prepared from GitHub Release `ph04-b0-delhi-v1` via `frontend/scripts/prepare-native.mjs`.
-   - Ask Dhara works out-of-the-box with zero LLM keys via `verified-kb`, or upgrades cleanly using server-side `GEMINI_API_KEY` / `OPENAI_API_KEY`.
+   - Ask Dhara works out-of-the-box with zero LLM keys via `verified-kb`, with optional citation ranking using server-side `GEMINI_API_KEY` / `OPENAI_API_KEY`.
    - `/processing` remains strictly read-only (`NEXT_PUBLIC_DHARA_API_URL` unset).
 
 2. **Optional Full Data & Guarded CPU Runner Stack (Workstation / VM / Docker + Optional PostGIS/Redis):**
@@ -126,3 +126,9 @@ Follow the [staging, security and recovery runbook](../ops/README.md) and [envir
 Cache keys separate run, city, native/grid support, geometry and algorithm revision. The single-worker 256-entry cache expires results after one hour and clears on restart. Failed audit writes return a sanitized 503 before cache insertion. Cached results avoid repeat writes. Changes to a published run require a new run ID or cache namespace. Job registry corruption fails startup and preserves the file for recovery.
 
 On 2026-12-19 the local Windows Uvicorn test with PostgreSQL 16.16/PostGIS 3.7 recorded 34 audit rows for the first polygon, a point and 32 distinct point requests. The repeated polygon hit the cache in 2.72 ms. Four concurrent clients completed the 32 points in 1.059 s, p50 127.20 ms, p95 160.66 ms, with 0.50 CPU seconds and peak working set 97,021,952 bytes. Database size was 16,555,031 bytes and audit relation size 114,688 bytes. These are local samples. See [ARM64 acceptance](https://github.com/YashMishra9/Dhara--Drishti/actions/runs/50474129464) for isolated TLS, restore, resource sampling, outage detection, desktop and mobile verification. External uptime and production capacity still need measurements on the authorized host.
+
+## Assistance and export boundaries
+
+The [report verification notes](ASSISTANCE_AND_REPORTS.md) describe native versus block statistics and downloadable formats. The chat route can use a six-second optional provider call to order citations. Only approved citation IDs can influence the result. Set keys only on the server. Leaving both unset keeps retrieval local. User questions for optional ranking may be sent to that provider. Selected measurement answers use the map state locally. In standalone self-hosting the chat route uses one shared local limit. Vercel uses forwarded client IPs.
+
+`POST /api/v1/reports` accepts one Delhi geometry or one archived locality ID. Unsupported cities and ambiguous requests return 422. Missing denominators and coverage for aggregates are null. The turf-v3 cache namespace separates the new coverage semantics from older Redis entries. The default memory cache clears on restart.

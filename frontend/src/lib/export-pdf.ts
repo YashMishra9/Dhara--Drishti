@@ -59,6 +59,7 @@ export function buildSelectionBriefPdfBlob(
   sigmaStableMmYr: number,
   validationGrade: string,
   pageUrl?: string,
+  notes: string[] = [],
 ): Blob {
   const cur = rows[rows.length - 1];
   const pin = rows.length === 2 ? rows[0] : null;
@@ -82,7 +83,7 @@ export function buildSelectionBriefPdfBlob(
     { bold: true, text: "Measured Line-of-Sight (LOS) Summary" },
     {
       bold: false,
-      text: `Status & Valid Support: ${cur.status} | ${cur.valid.toLocaleString("en-US")} / ${(cur.total ?? 0).toLocaleString("en-US")} centres (${fmtNum(cur.coverage, 1)}% valid)`,
+      text: `Status & Valid Support: ${cur.status} | ${cur.valid.toLocaleString("en-US")} / ${cur.total?.toLocaleString("en-US") ?? "Unavailable"} centres (${fmtNum(cur.coverage, 1)}% valid)`,
     },
     {
       bold: false,
@@ -134,27 +135,55 @@ export function buildSelectionBriefPdfBlob(
     text: "Attribution: Copernicus Sentinel-1 (ESA/ASF) | geoBoundaries IND ADM2 2021 (ODbL-1.0) | DataMeet Delhi (CC BY-SA 2.5 IN) | CGWB/NWDP.",
   });
 
-  const ops = ["BT"];
-  let y = 754;
-  for (const line of contentLines) {
-    if (y < 48) break;
-    ops.push(
-      `/${line.bold ? "F2" : "F1"} ${line.bold ? 12 : 9.5} Tf 1 0 0 1 46 ${y} Tm (${pdfEsc(line.text)}) Tj`,
-    );
-    y -= line.bold ? 17 : 13;
+  for (const text of notes) contentLines.push({ bold: false, text });
+  const pages: string[][] = [[]];
+  let y = 752;
+  for (const { bold, text } of contentLines) {
+    const width = bold ? 68 : 90;
+    for (const line of wrapText(text, width)) {
+      for (let pos = 0; pos < line.length; pos += width) {
+        if (y < 52) {
+          pages.push([]);
+          y = 752;
+        }
+        pages[pages.length - 1].push(
+          "/" +
+            (bold ? "F2 12" : "F1 9.5") +
+            " Tf 1 0 0 1 48 " +
+            y +
+            " Tm (" +
+            pdfEsc(line.slice(pos, pos + width)) +
+            ") Tj",
+        );
+        y -= bold ? 17 : 13;
+      }
+    }
   }
-  ops.push("ET");
-  const stream = ops.join("\n");
-
+  const kids = pages.map((_, i) => 5 + i * 2 + " 0 R").join(" ");
   const objs = [
     "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>",
-    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
+    "<< /Type /Pages /Kids [" + kids + "] /Count " + pages.length + " >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>",
   ];
-
+  pages.forEach((lines, i) => {
+    const stream = [
+      "BT",
+      ...lines,
+      "/F1 9 Tf 1 0 0 1 48 28 Tm (Dhara-Drishti   " +
+        (i + 1) +
+        " / " +
+        pages.length +
+        ") Tj",
+      "ET",
+    ].join("\n");
+    objs.push(
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents " +
+        (6 + i * 2) +
+        " 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>",
+      "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream",
+    );
+  });
   const chunks = ["%PDF-1.4\n%DHARA\n"];
   const offsets: number[] = [0];
   let byteLen = chunks[0].length;

@@ -80,6 +80,9 @@ Implemented [`/processing`](../frontend/src/app/processing/page.tsx) and token-g
 
 ### 6. Connect Ask Dhara and reports to the selected area
 
+**PROD-07 / PROD-08** — [Verification record](ASSISTANCE_AND_REPORTS.md). Local and standalone checks cover evidence-based English/Hindi assistance, context-only X1/X2 evidence, native versus historical sampling, downloadable selection briefs and missing observations. External provider tests use mocks. Production API connectivity depends on the separate hosted deployment.
+
+
 Implemented across [`grounded-responder.ts`](../frontend/src/lib/chat/grounded-responder.ts), [`bilingual-citations.ts`](../frontend/src/lib/chat/bilingual-citations.ts), [`ask-dhara-widget.tsx`](../frontend/src/components/chat/ask-dhara-widget.tsx), and [`analysis-report.tsx`](../frontend/src/components/deformation/analysis-report.tsx):
 
 - [x] Added an interactive **EN | हिं** language toggle and key-free Hindi responder (`verified-kb` + optional Gemini/OpenAI prompts), multi-area side-by-side comparison summaries, read-only workflow navigation help, and automatic **Dataset · Dates · Aggregation** citations on numerical answers.

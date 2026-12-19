@@ -7,6 +7,9 @@
 
 ## 1. Project Overview
 
+**PROD-07 / PROD-08** — [Ask Dhara and scientific exports](ASSISTANCE_AND_REPORTS.md) now share the active map measurement and distinguish regional X1/X2 context from native Delhi observations. Standalone and local report checks passed. No external model verification or production API deployment is claimed. Ahmedabad burst staging reported on [issue #1](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7866125408) does not establish a released full B0 product.
+
+
 **PROD-04 · isolated acceptance passed, hosted integration pending** — [PR #56](https://github.com/YashMishra9/Dhara--Drishti/pull/56) retains the file-backed scientific catalogue and uses a spatially indexed PostGIS audit table plus a persistent jobs volume. The [ARM64 drill](https://github.com/YashMishra9/Dhara--Drishti/actions/runs/50474129464) verified native point, polygon export, masked data, protected dry runs and outage behaviour on a production Next build. Standalone operation remains available without an API origin.
 
 **PROD-09 · partial** — The same isolated deployment validated Caddy TLS, readiness failure detection, restart persistence, database and registry backup/restore. A separate [rollback drill](https://github.com/YashMishra9/Dhara--Drishti/actions/runs/50474129466) served the previous image against the restored database. Permanent hosting, DNS, Vercel Preview wiring, production authorization, off-host recovery and live alert delivery remain outstanding. See the [operator runbook](../ops/README.md). No production resources were changed.

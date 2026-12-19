@@ -42,8 +42,8 @@ export function buildComparisonSummary(
   if (isHindi) {
     return [
       `**तुलना: ${a.name} बनाम ${b.name}**`,
-      `- **${a.name}:** माध्यिका LOS \`${fmtSigned(a.median_vel_mmyr)} mm/yr\`, न्यूनतम/चरम \`${fmtSigned(a.peak_neg_mmyr)} mm/yr\`, 1σ \`±${(a.median_std_mmyr ?? 0).toFixed(2)} mm/yr\` (${a.valid_px.toLocaleString("en-US")} मान्य पिक्सल)`,
-      `- **${b.name}:** माध्यिका LOS \`${fmtSigned(b.median_vel_mmyr)} mm/yr\`, न्यूनतम/चरम \`${fmtSigned(b.peak_neg_mmyr)} mm/yr\`, 1σ \`±${(b.median_std_mmyr ?? 0).toFixed(2)} mm/yr\` (${b.valid_px.toLocaleString("en-US")} मान्य पिक्सल)`,
+      `- **${a.name}:** माध्यिका LOS \`${fmtSigned(a.median_vel_mmyr)} mm/yr\`, न्यूनतम \`${fmtSigned(a.peak_neg_mmyr)} mm/yr\`, 1σ \`±${a.median_std_mmyr?.toFixed(2) ?? "—"} mm/yr\` (${a.valid_px.toLocaleString("en-US")} मान्य पिक्सल)`,
+      `- **${b.name}:** माध्यिका LOS \`${fmtSigned(b.median_vel_mmyr)} mm/yr\`, न्यूनतम \`${fmtSigned(b.peak_neg_mmyr)} mm/yr\`, 1σ \`±${b.median_std_mmyr?.toFixed(2) ?? "—"} mm/yr\` (${b.valid_px.toLocaleString("en-US")} मान्य पिक्सल)`,
       delta !== null
         ? `- **माध्यिका अंतर:** \`${fmtSigned(delta)} mm/yr\` (दोनों मान एकल-ट्रैक Pass 27 Ascending LOS दिशा में हैं, सीधे ऊर्ध्वाधर नहीं)।`
         : null,
@@ -54,8 +54,8 @@ export function buildComparisonSummary(
 
   return [
     `**Side-by-Side Comparison: ${a.name} vs ${b.name}**`,
-    `- **${a.name}:** median LOS \`${fmtSigned(a.median_vel_mmyr)} mm/yr\`, extreme pixel \`${fmtSigned(a.peak_neg_mmyr)} mm/yr\`, 1σ \`±${(a.median_std_mmyr ?? 0).toFixed(2)} mm/yr\` (${a.valid_px.toLocaleString("en-US")} valid UTM pixels)`,
-    `- **${b.name}:** median LOS \`${fmtSigned(b.median_vel_mmyr)} mm/yr\`, extreme pixel \`${fmtSigned(b.peak_neg_mmyr)} mm/yr\`, 1σ \`±${(b.median_std_mmyr ?? 0).toFixed(2)} mm/yr\` (${b.valid_px.toLocaleString("en-US")} valid UTM pixels)`,
+    `- **${a.name}:** median LOS \`${fmtSigned(a.median_vel_mmyr)} mm/yr\`, minimum pixel \`${fmtSigned(a.peak_neg_mmyr)} mm/yr\`, 1σ \`±${a.median_std_mmyr?.toFixed(2) ?? "—"} mm/yr\` (${a.valid_px.toLocaleString("en-US")} valid UTM pixels)`,
+    `- **${b.name}:** median LOS \`${fmtSigned(b.median_vel_mmyr)} mm/yr\`, minimum pixel \`${fmtSigned(b.peak_neg_mmyr)} mm/yr\`, 1σ \`±${b.median_std_mmyr?.toFixed(2) ?? "—"} mm/yr\` (${b.valid_px.toLocaleString("en-US")} valid UTM pixels)`,
     delta !== null
       ? `- **Median difference:** \`${fmtSigned(delta)} mm/yr\` LOS (single-track ascending comparison; not vertical ground truth).`
       : null,
@@ -94,7 +94,7 @@ export function buildReadOnlyWorkflowHelp(
     `**Map Layers, Time Series & Selection Briefs (Read-Only Guide):**`,
     `As a read-only assistant I cannot modify active layers or trigger jobs, but on \`/deformation\` you can inspect any supported feature directly:`,
     `- **Plot 61-Epoch Time Series:** Select an indexed locality or cluster (or click near a block) and open **History** to inspect 2021–2022 cumulative LOS displacement.`,
-    `- **Switch Layers:** Open the map layer selector to toggle *1σ Uncertainty*, *Temporal Coherence (≥0.70)*, *Quality Mask*, *Hotspots*, or *District/Ward* boundaries.`,
+    `- **Switch Layers:** Open the map layer selector to toggle *1σ Uncertainty*, *Temporal Coherence*, *Quality Mask*, *Hotspots*, or *District/Ward* boundaries.`,
     `- **Download Selection Brief:** In **Measure**, sample any Point or Polygon and click **Brief** (alongside **CSV**, **GeoJSON**, and **JSON**) to export a self-contained selection report.`,
   ].join("\n");
 }
@@ -111,12 +111,12 @@ export function buildHindiReply(
   ) {
     const a = pageContext.selectedArea;
     if (a.validPixels === 0 || a.kind === "empty_nodata") {
-      return `**चयनित क्षेत्र — ${a.name}:**\n- यहाँ **0 मान्य पिक्सल** हैं क्योंकि Coherence \`0.70\` से कम होने से इसे मास्क्ड रखा गया है; हम खाली जगह पर अनुमानित (शून्य/कृत्रिम) मान नहीं दिखाते।`;
+      return `**चयनित क्षेत्र — ${a.name}:** मान्य माप उपलब्ध नहीं है। इसे शून्य गति नहीं मान सकते।`;
     }
     return [
       `**चयनित क्षेत्र — ${a.name}:**`,
       `- **LOS गति:** माध्यिका \`${fmtSigned(a.medianVelocityMmYr)} mm/yr\`, माध्य \`${fmtSigned(a.velocityMmYr)} mm/yr\` (${a.validPixels?.toLocaleString("en-US") ?? "—"} मान्य पिक्सल)`,
-      `- **अनिश्चितता एवं समय-श्रृंखला:** 1σ \`±${(a.uncertaintyMmYr ?? 0).toFixed(2)} mm/yr\`, संचयी बदलाव \`${fmtSigned(a.cumulativeDispMm, 1)} mm\` (${a.measurementPeriod ?? "2021-01-03..2022-12-24"})`,
+      `- **अनिश्चितता एवं समय-श्रृंखला:** 1σ \`±${a.uncertaintyMmYr?.toFixed(2) ?? "—"} mm/yr\`, संचयी बदलाव \`${fmtSigned(a.cumulativeDispMm, 1)} mm\` (${a.measurementPeriod ?? "2021-01-03..2022-12-24"})`,
       `- **सावधानी:** धनात्मक मान उपग्रह की ओर और ऋणात्मक मान दूर (LOS) गति दर्शाते हैं; यह सीधे ऊर्ध्वाधर धंसाव नहीं है और शहर का स्थिर शोर स्तर \`±3.824 mm/yr\` है।`,
     ].join("\n");
   }
@@ -135,9 +135,9 @@ export function buildHindiReply(
       .map((loc) =>
         [
           `**${loc.name}** (*${loc.subtitle}* — सत्यापित 2021–2022 B0 परिणाम):`,
-          `- **माध्यिका LOS वेग:** \`${fmtSigned(loc.median_vel_mmyr)} mm/yr\` (${loc.valid_px.toLocaleString("en-US")} मान्य UTM पिक्सल, 1σ अनिश्चितता \`±${(loc.median_std_mmyr ?? 0).toFixed(2)} mm/yr\`)`,
+          `- **माध्यिका LOS वेग:** \`${fmtSigned(loc.median_vel_mmyr)} mm/yr\` (${loc.valid_px.toLocaleString("en-US")} मान्य UTM पिक्सल, 1σ अनिश्चितता \`±${loc.median_std_mmyr?.toFixed(2) ?? "—"} mm/yr\`)`,
           loc.peak_neg_mmyr !== null
-            ? `- **सबसे तेज ऋणात्मक/चरम पिक्सल:** \`${fmtSigned(loc.peak_neg_mmyr)} mm/yr\` (LOS)`
+            ? `- **न्यूनतम LOS पिक्सल:** \`${fmtSigned(loc.peak_neg_mmyr)} mm/yr\` (LOS)`
             : null,
           `- **व्याख्या:** ऋणात्मक मान Pass 27 Ascending रडार बीम से दूर की गति दिखाते हैं (सीधे ऊर्ध्वाधर धंसाव नहीं); स्थिर-क्षेत्र शोर स्तर \`±3.824 mm/yr\` है।`,
         ]
@@ -219,7 +219,7 @@ export function buildHindiReply(
   }
 
   return [
-    `मैं **"${rawQuery.trim()}"** को किसी विशिष्ट सत्यापित स्थान या प्रयोग से सीधे नहीं जोड़ सका।`,
+    `मैं इस प्रश्न को किसी विशिष्ट सत्यापित स्थान या प्रयोग से सीधे नहीं जोड़ सका।`,
     `- आप **दिल्ली NCR**, **Kapashera (NEG-01)**, **Dwarka (POS-01)**, **D3-001..009**, **LOS गति**, **सटीकता (Grade B)**, या **रिपोर्ट डाउनलोड** के बारे में पूछ सकते हैं।`,
   ].join("\n");
 }
@@ -249,7 +249,11 @@ export function appendNumericalCitation(
         ? "Connected 38.71 m pixel clusters (min 25 px, |v| > 11.47 mm/yr)"
         : "Delhi NCR 38.71 m masked UTM grid (934,462 px)";
 
-  const srcTitle = chunks[0]?.source ?? "delhi_b0_raster_meta.json";
+  const srcTitle = pageContext?.selectedArea
+    ? "delhi_ncr_localities.json"
+    : /D3-|gate/i.test(reply)
+      ? "ph07_gate_verdict_snapshot.json"
+      : "delhi_b0_raster_meta.json · delhi_b0_timeseries.json";
   const line = isHindi
     ? `\n\n_स्रोत (Citation): \`${srcTitle}\` · अवधि: \`2021-01-03..2022-12-24\` (\`61\` Sentinel-1 तिथियाँ) · स्तर: ${aggregation}_`
     : `\n\n_Citation (Dataset · Dates · Aggregation): \`${srcTitle}\` · \`2021-01-03..2022-12-24\` (\`61\` dates) · ${aggregation}_`;

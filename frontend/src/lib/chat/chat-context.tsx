@@ -10,6 +10,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import type { Measurement } from "@/components/deformation/spatial";
+import { selectionQuery, restricted, forecast, period } from "./evidence";
+import meta from "@/data/verified/delhi_b0_raster_meta.json";
 import { usePathname } from "next/navigation";
 import { useReadingMode } from "@/lib/mode-context";
 import type {
@@ -74,6 +77,7 @@ interface ChatContextValue {
   lastError: string | null;
   language: ChatLanguage;
   setLanguage: (lang: ChatLanguage) => void;
+  setMeasurements: (rows: Measurement[]) => void;
   pageContext: ChatPageContext;
   setOpen: (open: boolean) => void;
   toggleOpen: () => void;
@@ -104,6 +108,7 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
   const normalizedPath = rawPathname === "/" ? "/dashboard" : rawPathname;
   const { mode } = useReadingMode();
 
+  const [measurements, setMeasurements] = useState<Measurement[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -196,14 +201,21 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
       summary: activeOverride?.summary ?? defaults.summary,
       activeCityId: activeOverride?.activeCityId,
       activeCityName: activeOverride?.activeCityName,
-      selectedArea: activeOverride?.selectedArea ?? null,
+      selectedArea: measurements.length
+        ? {
+            id: "native",
+            kind: "native",
+            name: measurements[measurements.length - 1].geometry.type,
+            velocityMmYr: null,
+          }
+        : (activeOverride?.selectedArea ?? null),
       activeLayers: activeOverride?.activeLayers,
       activePair: activeOverride?.activePair ?? null,
       experimentScope: activeOverride?.experimentScope,
       catalogueTab: activeOverride?.catalogueTab,
       catalogueSearch: activeOverride?.catalogueSearch,
     };
-  }, [normalizedPath, mode, language, override]);
+  }, [normalizedPath, mode, language, override, measurements]);
 
   const sendMessage = useCallback(
     async (rawText: string) => {
@@ -230,6 +242,156 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
       setMessages((prev) => [...prev, userMsg]);
 
       try {
+        // Use the same in-memory result as the map export. No coordinates leave the device.
+        if (
+          measurements.length &&
+          !restricted.test(trimmed) &&
+          !forecast.test(trimmed) &&
+          (selectionQuery.test(trimmed) ||
+            /pinned|compare these|चुने/.test(trimmed)) &&
+          !/kolkata|ahmedabad|nisar|groundwater|कोलकाता|अहमदाबाद|निसार|भूजल/i.test(
+            trimmed,
+          )
+        ) {
+          const hi = language === "hi" || /[\u0900-\u097f]/.test(trimmed);
+          const lines = measurements.map((r, i) => {
+            const label =
+              measurements.length === 2 && !i
+                ? hi
+                  ? "पहला"
+                  : "Pinned"
+                : hi
+                  ? "चयनित"
+                  : "Selected";
+            const location =
+              r.geometry.type === "Point"
+                ? r.geometry.coordinates.join(", ")
+                : r.areaM2.toFixed(1) + " m²";
+            const support =
+              label +
+              " " +
+              r.geometry.type +
+              " (" +
+              location +
+              ") · " +
+              r.status +
+              " · " +
+              r.valid +
+              "/" +
+              (r.total ?? "—") +
+              " px · " +
+              (r.coverage?.toFixed(2) ?? "—") +
+              "%";
+            if (!r.velocity)
+              return (
+                support +
+                " · " +
+                (hi
+                  ? "मान्य माप उपलब्ध नहीं है। यह शून्य नहीं है।"
+                  : "No valid velocity. Missing does not mean zero.")
+              );
+            return (
+              support +
+              " · LOS " +
+              (hi ? "माध्य / माध्यिका" : "mean / median") +
+              " " +
+              r.velocity.mean.toFixed(4) +
+              " / " +
+              r.velocity.median.toFixed(4) +
+              " mm/yr · 1σ " +
+              (r.uncertainty ?? "—") +
+              " mm/yr · " +
+              (hi ? "सुसंगतता" : "coherence") +
+              " " +
+              (r.coherence ?? "—")
+            );
+          });
+          const source =
+            meta.run_id +
+            " · Sentinel-1 · " +
+            period +
+            " · " +
+            meta.posting_m +
+            " m · EPSG:32643";
+          lines.push(
+            hi
+              ? "LOS गति को सीधे ऊर्ध्वाधर धंसाव नहीं मान सकते। सुसंगतता सटीकता नहीं है।"
+              : "Positive LOS is toward the satellite. LOS alone cannot establish vertical motion. Coherence measures consistency, not accuracy.",
+            (hi ? "स्रोत · " : "Source · ") + source,
+          );
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: makeId("a"),
+              role: "assistant",
+              content: lines.join("\n\n"),
+              timestamp: new Date().toISOString(),
+              provider: "verified-kb",
+              citations: [
+                { id: "native", source, title: "Delhi B0", href: "/data" },
+              ],
+            },
+          ]);
+          return;
+        }
+        const area = pageContext.selectedArea;
+        if (
+          area &&
+          selectionQuery.test(trimmed) &&
+          !forecast.test(trimmed) &&
+          !restricted.test(trimmed) &&
+          !/kolkata|ahmedabad|nisar|groundwater|कोलकाता|अहमदाबाद|निसार|भूजल/i.test(
+            trimmed,
+          )
+        ) {
+          const hi = language === "hi" || /[\u0900-\u097f]/.test(trimmed);
+          const src =
+            area.kind === "grid_cell"
+              ? "delhi_b0_grid_stats.json (~700 m block)"
+              : "delhi_ncr_localities.json · delhi_b0_timeseries.json";
+          const source = meta.run_id + " · " + period + " · " + src;
+          const description =
+            area.validPixels && area.medianVelocityMmYr != null
+              ? (hi ? "LOS माध्यिका" : "Median LOS") +
+                " " +
+                area.medianVelocityMmYr +
+                " mm/yr · " +
+                area.validPixels +
+                " px · 1σ " +
+                (area.uncertaintyMmYr ?? "—") +
+                " mm/yr · coherence " +
+                (area.temporalCoherence ?? "—") +
+                (area.cumulativeDispMm != null
+                  ? " · " +
+                    (hi ? "संचयी माध्य" : "Cumulative mean") +
+                    " " +
+                    area.cumulativeDispMm +
+                    " mm"
+                  : "")
+              : hi
+                ? "मान्य माप उपलब्ध नहीं है।"
+                : "No valid measurement. Missing data is not zero motion.";
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: makeId("a"),
+              role: "assistant",
+              content:
+                area.name +
+                " · " +
+                description +
+                "\n\n" +
+                (hi ? "स्रोत · " : "Source · ") +
+                source,
+              timestamp: new Date().toISOString(),
+              provider: "verified-kb",
+              citations: [
+                { id: "area", title: "Delhi B0", source, href: "/data" },
+              ],
+            },
+          ]);
+          return;
+        }
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -296,7 +458,7 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
         setIsLoading(false);
       }
     },
-    [messages, pageContext, status, language],
+    [messages, pageContext, status, language, measurements],
   );
 
   const clearMessages = useCallback(() => {
@@ -319,6 +481,7 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
       language,
       setLanguage,
       pageContext,
+      setMeasurements,
       setOpen: setIsOpen,
       toggleOpen,
       sendMessage,

@@ -6,6 +6,8 @@ import csv
 import html
 import io
 import json
+import re
+import textwrap
 from typing import Any
 
 
@@ -15,6 +17,30 @@ def _fmt(val: float | int | None, digits: int = 2) -> str:
     if isinstance(val, int):
         return f"{val:,}"
     return f"{val:.{digits}f}"
+
+
+def _area(summary):
+    return summary["area_m2"] / 1e6 if summary.get("area_m2") is not None else None
+
+
+def _details(report):
+    prov, s = report["provenance"], report["summary"]
+    geom = s.get("geometry")
+    selection = s.get("area_id") or json.dumps(geom, separators=(",", ":"))
+    lines = [
+        f"{report['city_id']} | {prov['dataset']} | {prov['method']}",
+        f"{prov['geometry_crs']} | Raster {prov['raster_crs']} at {prov['posting_m']} m",
+        f"Reference lat/lon {prov['reference_latlon']} | {prov['sampling']}",
+        f"Selection {selection}",
+    ]
+    if (s.get("velocity") or {}).get("median") is None:
+        lines.append("No valid LOS estimate for this support. Missing observations are not zero.")
+    ts = report.get("timeseries")
+    if ts:
+        lines.append(
+            f"History support: {ts['label']} | {ts.get('source', 'delhi_b0_timeseries.json')}"
+        )
+    return [*lines, *prov["context"]]
 
 
 def render_report_csv(report: dict[str, Any]) -> str:
@@ -54,6 +80,16 @@ def render_report_csv(report: dict[str, Any]) -> str:
             "median_sigma_mmyr",
             "median_tcoh",
             "geometry_json",
+            "run_id",
+            "dataset",
+            "start",
+            "end",
+            "geometry_crs",
+            "raster_crs",
+            "context",
+            "history_support",
+            "history_mm",
+            "history_dates",
         ]
     )
     writer.writerow(
@@ -62,10 +98,10 @@ def render_report_csv(report: dict[str, Any]) -> str:
             report["title"],
             summary["status"],
             summary["spatial_support"],
-            round(float(summary.get("area_m2", 0.0)) / 1e6, 6),
+            _area(summary),
             summary.get("valid", 0),
             summary.get("total", ""),
-            round(float(summary["coverage"]), 3) if summary.get("coverage") is not None else "",
+            summary.get("coverage"),
             vel.get("mean", ""),
             vel.get("median", ""),
             vel.get("sd", ""),
@@ -78,6 +114,15 @@ def render_report_csv(report: dict[str, Any]) -> str:
             summary.get("uncertainty", ""),
             summary.get("coherence", ""),
             json.dumps(summary.get("geometry")) if summary.get("geometry") else "",
+            prov["run_id"],
+            prov["dataset"],
+            *prov["period"],
+            prov["geometry_crs"],
+            prov["raster_crs"],
+            " ".join(prov["context"]),
+            (report.get("timeseries") or {}).get("label"),
+            json.dumps((report.get("timeseries") or {}).get("series_mean_mm", [])),
+            json.dumps((report.get("timeseries") or {}).get("dates", [])),
         ]
     )
     return buf.getvalue()
@@ -85,6 +130,7 @@ def render_report_csv(report: dict[str, Any]) -> str:
 
 def render_report_markdown(report: dict[str, Any], language: str = "en") -> str:
     """Render concise verifiable Markdown brief in English or Hindi."""
+    safe_title = re.sub(r"([\\`*_{\[\]()#!|])", r"\\\1", html.escape(report["title"]))
     s = report["summary"]
     vel = s.get("velocity") or {}
     prov = report["provenance"]
@@ -92,7 +138,7 @@ def render_report_markdown(report: dict[str, Any], language: str = "en") -> str:
 
     if language == "hi":
         lines = [
-            f"# धरा-दृष्टि क्षेत्र विश्लेषण रिपोर्ट — {report['title']}",
+            f"# धरा-दृष्टि क्षेत्र विश्लेषण रिपोर्ट — {safe_title}",
             "",
             f"- **शहर / Run ID:** `{report['city_id']}` / `{prov['run_id']}`",
             f"- **मापन अवधि:** `{prov['period'][0]}` से `{prov['period'][1]}` ({prov['epoch_count']} Sentinel-1 तिथियाँ)",
@@ -114,10 +160,10 @@ def render_report_markdown(report: dict[str, Any], language: str = "en") -> str:
                 f"- **स्रोत व लाइसेंस:** {', '.join(report['licenses'])}",
             ]
         )
-        return "\n".join(lines) + "\n"
+        return "\n".join([*lines, "", *_details(report)]) + "\n"
 
     lines = [
-        f"# Dhara-Drishti Area Brief — {report['title']}",
+        f"# Dhara-Drishti Area Brief — {safe_title}",
         "",
         f"- **City / Run ID:** `{report['city_id']}` / `{prov['run_id']}`",
         f"- **Observation Window:** `{prov['period'][0]}` to `{prov['period'][1]}` ({prov['epoch_count']} Sentinel-1 dates)",
@@ -139,7 +185,7 @@ def render_report_markdown(report: dict[str, Any], language: str = "en") -> str:
             f"- **Data Attribution:** {', '.join(report['licenses'])}",
         ]
     )
-    return "\n".join(lines) + "\n"
+    return "\n".join([*lines, "", *_details(report)]) + "\n"
 
 
 def render_report_html(report: dict[str, Any], language: str = "en") -> str:
@@ -155,10 +201,14 @@ def render_report_html(report: dict[str, Any], language: str = "en") -> str:
         else f"Dhara-Drishti Area Brief — {title}"
     )
     caveat_text = html.escape(prov["limits_hi"] if language == "hi" else prov["limits"])
+
+    def label(en, hi):
+        return hi if language == "hi" else en
+
     ts_row = ""
     if ts and ts.get("series_mean_mm"):
         ts_row = (
-            f"<tr><th>61-Epoch End Shift</th><td>{_fmt(ts['series_mean_mm'][-1], 1)} mm "
+            f"<tr><th>{label('Cumulative LOS displacement', 'संचयी LOS विस्थापन')}</th><td>{html.escape(ts['label'])} · {_fmt(ts['series_mean_mm'][-1], 1)} mm "
             f"({html.escape(str(ts.get('trend_class', 'measured')))})</td></tr>"
         )
     licenses = "".join(f"<li>{html.escape(item)}</li>" for item in report["licenses"])
@@ -167,7 +217,7 @@ def render_report_html(report: dict[str, Any], language: str = "en") -> str:
         + ('"hi"' if language == "hi" else '"en"')
         + "><head><meta charset='utf-8'/><title>"
         + title
-        + "</title><style>body{font-family:system-ui,sans-serif;max-width:780px;margin:28px auto;padding:0 16px;color:#111;line-height:1.5}"
+        + "</title><style>body{overflow-wrap:anywhere;font-family:system-ui,sans-serif;max-width:780px;margin:28px auto;padding:0 16px;color:#111;line-height:1.5}"
         "table{width:100%;border-collapse:collapse;margin:16px 0}th,td{border:1px solid #d4d4d8;padding:8px 10px;text-align:left;font-size:14px}"
         "th{background:#f4f4f5;width:36%}.warn{background:#fffbeb;border:1px solid #d97706;padding:12px 14px;border-radius:6px;margin-top:18px;font-size:13px}"
         "code{background:#f4f4f5;padding:1px 5px;border-radius:4px}</style></head><body>"
@@ -176,18 +226,22 @@ def render_report_html(report: dict[str, Any], language: str = "en") -> str:
         f"<strong>Period:</strong> {html.escape(prov['period'][0])} to {html.escape(prov['period'][1])} &middot; "
         f"<strong>Support:</strong> <code>{html.escape(s['spatial_support'])}</code></p>"
         "<table>"
-        f"<tr><th>Status</th><td>{html.escape(s['status'])}</td></tr>"
-        f"<tr><th>Valid Support</th><td>{_fmt(s.get('valid', 0))} / {_fmt(s.get('total'))} centres ({_fmt(s.get('coverage'), 1)}% valid)</td></tr>"
-        f"<tr><th>Area</th><td>{_fmt((s.get('area_m2') or 0.0) / 1e6, 4)} km&sup2;</td></tr>"
-        f"<tr><th>Mean / Median LOS Velocity</th><td>{_fmt(vel.get('mean'))} / {_fmt(vel.get('median'))} mm/yr</td></tr>"
-        f"<tr><th>LOS Range (Min .. Max) / SD</th><td>{_fmt(vel.get('min'))} .. {_fmt(vel.get('max'))} mm/yr (SD {_fmt(vel.get('sd'))})</td></tr>"
-        f"<tr><th>Uncertainty (1&sigma;) / Coherence</th><td>{_fmt(s.get('uncertainty'))} mm/yr &middot; {_fmt(s.get('coherence'), 3)}</td></tr>"
+        f"<tr><th>{label('Status', 'स्थिति')}</th><td>{html.escape(s['status'])}</td></tr>"
+        f"<tr><th>{label('Valid Support', 'मान्य अवलोकन')}</th><td>{_fmt(s.get('valid', 0))} / {_fmt(s.get('total'))} centres ({_fmt(s.get('coverage'), 1)}% valid)</td></tr>"
+        f"<tr><th>{label('Area', 'क्षेत्रफल')}</th><td>{_fmt(_area(s), 4)} km&sup2;</td></tr>"
+        f"<tr><th>{label('Mean / Median LOS Velocity', 'माध्य / माध्यिका LOS वेग')}</th><td>{_fmt(vel.get('mean'))} / {_fmt(vel.get('median'))} mm/yr</td></tr>"
+        f"<tr><th>{label('LOS Range (Min .. Max) / SD', 'LOS सीमा / मानक विचलन')}</th><td>{_fmt(vel.get('min'))} .. {_fmt(vel.get('max'))} mm/yr (SD {_fmt(vel.get('sd'))})</td></tr>"
+        f"<tr><th>{label('Uncertainty (1&sigma;) / Coherence', 'अनिश्चितता (1σ) / सुसंगतता')}</th><td>{_fmt(s.get('uncertainty'))} mm/yr &middot; {_fmt(s.get('coherence'), 3)}</td></tr>"
         f"{ts_row}"
         "</table>"
         f"<div class='warn'><strong>Mandatory Caveats:</strong> {caveat_text}<br/>"
         f"<strong>Validation:</strong> {html.escape(prov['validation_note'])}</div>"
         f"<h2>Attribution &amp; Reproducibility</h2><ul>{licenses}</ul>"
-        "</body></html>"
+        + "".join(
+            f'<p style="overflow-wrap:anywhere">{html.escape(line)}</p>'
+            for line in _details(report)
+        )
+        + "</body></html>"
     )
 
 
@@ -205,7 +259,7 @@ def _pdf_safe(text: str) -> str:
     out = text
     for src, dst in replacements.items():
         out = out.replace(src, dst)
-    return out.encode("latin-1", "replace").decode("latin-1")
+    return out.encode("ascii", "replace").decode("ascii")
 
 
 def _pdf_escape(text: str) -> str:
@@ -262,7 +316,7 @@ def render_report_pdf(report: dict[str, Any], language: str = "en") -> bytes:
                 False,
                 f"Status & Valid Support: {s['status']} | {_fmt(s.get('valid', 0))} valid / {_fmt(s.get('total'))} centres ({_fmt(s.get('coverage'), 1)}% valid)",
             ),
-            (False, f"Selection Area: {_fmt((s.get('area_m2') or 0.0) / 1e6, 4)} km^2"),
+            (False, f"Selection Area: {_fmt(_area(s), 4)} km^2"),
             (
                 False,
                 f"Mean / Median LOS Velocity: {_fmt(vel.get('mean'))} / {_fmt(vel.get('median'))} mm/yr",
@@ -294,26 +348,36 @@ def render_report_pdf(report: dict[str, Any], language: str = "en") -> bytes:
         for line in _wrap_lines(f"- {lic}", width=84):
             rows.append((False, line))
 
-    ops = ["BT"]
+    rows.extend((False, line) for line in _details(report))
+    pages: list[list[str]] = [[]]
     y = 752
-    for bold, line in rows:
-        if y < 52:
-            break
-        font = "F2" if bold else "F1"
-        size = 12 if bold else 9.5
-        ops.append(f"/{font} {size} Tf 1 0 0 1 48 {y} Tm ({_pdf_escape(line)}) Tj")
-        y -= 17 if bold else 13
-    ops.append("ET")
-    stream = "\n".join(ops).encode("latin-1")
+    for bold, text in rows:
+        # Fixed-width text gives even long unbroken geometry a known right margin.
+        for line in textwrap.wrap(_pdf_safe(text), width=68 if bold else 90):
+            if y < 52:
+                pages.append([])
+                y = 752
+            font = "F2" if bold else "F1"
+            size = 12 if bold else 9.5
+            pages[-1].append(f"/{font} {size} Tf 1 0 0 1 48 {y} Tm ({_pdf_escape(line)}) Tj")
+            y -= 17 if bold else 13
 
+    kids = " ".join(f"{5 + 2 * i} 0 R" for i in range(len(pages)))
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
-        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>",
-        f"<< /Length {len(stream)} >>\nstream\n".encode("latin-1") + stream + b"\nendstream",
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
+        f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>".encode(),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>",
     ]
+    for i, page in enumerate(pages):
+        page.append(f"/F1 9 Tf 1 0 0 1 48 28 Tm (Dhara-Drishti   {i + 1} / {len(pages)}) Tj")
+        stream = "\n".join(["BT", *page, "ET"]).encode("ascii")
+        objects.extend(
+            [
+                f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {6 + 2 * i} 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>".encode(),
+                f"<< /Length {len(stream)} >>\nstream\n".encode() + stream + b"\nendstream",
+            ]
+        )
     out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
     offsets: list[int] = [0]
     for idx, obj in enumerate(objects, start=1):

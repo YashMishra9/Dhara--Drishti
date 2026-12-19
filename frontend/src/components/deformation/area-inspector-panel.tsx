@@ -239,7 +239,7 @@ export function AreaInspectorPanel({
       `# Coordinates (WGS84): lat=${area.lat.toFixed(5)}, lon=${area.lon.toFixed(5)} | Valid Pixels=${area.validPx}`,
       `# Velocity Summary (LOS mm/yr): median=${area.medianVelMmyr ?? ""}, mean=${area.meanVelMmyr ?? ""}, uncertainty_1sigma=+/-${area.medianStdMmyr ?? ""} mm/yr`,
       `# Noise Floor (sigma_stable): +/-3.8236 mm/yr | Geometry: Sentinel-1 Track 27 Ascending (LOS only, not pure vertical)`,
-      `# Validation Grade: C (2021-01-03..2022-12-24; no overlapping 2021-2022 GNSS)`,
+      `# Validation Grade: ${rasterMeta.validation_grade} | ${rasterMeta.city_id} / ${rasterMeta.run_id} | ${area.kind === "grid_cell" ? "~700 m block mean" : "archived area mean"} (2021-01-03..2022-12-24; no overlapping 2021-2022 GNSS)`,
       `# License: Copernicus Sentinel-1 (ESA/ASF) | Exports: MIT License`,
       `epoch_index,date_utc,cumulative_mean_los_mm,p25_los_mm,p75_los_mm,bperp_m`,
     ];

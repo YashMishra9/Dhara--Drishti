@@ -107,6 +107,21 @@ test("history playback, swipe, reference series and clusters", async ({
     49,
     { timeout: 15000 },
   );
+  const boundary = p.waitForEvent("download");
+  await button(p, "Export boundary").click();
+  const exported = JSON.parse(
+    await readFile(await (await boundary).path(), "utf8"),
+  );
+  expect(exported.geometry.type).toBe("MultiLineString");
+  expect(exported.geometry.coordinates.length).toBeGreaterThan(0);
+  expect(exported.properties.count).toBeGreaterThanOrEqual(25);
+  expect(exported.properties.run).toBe("delhi_ncr_B0_stage3");
+  for (const line of exported.geometry.coordinates) {
+    expect(line.length).toBeGreaterThanOrEqual(2);
+    for (const [lon, lat] of line) {
+      expect(lon > 76 && lon < 78 && lat > 28 && lat < 30).toBe(true);
+    }
+  }
   await button(p, "Zoom to peak").click();
   await shot(p, "clusters");
   await p.getByLabel("Threshold · mm/yr").fill("95");
