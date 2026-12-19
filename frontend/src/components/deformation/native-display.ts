@@ -1,5 +1,4 @@
 import type { CustomLayerInterface, Map as MapView } from "maplibre-gl";
-import { MercatorCoordinate } from "maplibre-gl";
 import type { FeatureCollection, Polygon } from "geojson";
 import { pixel, lngLat, type Grid } from "./spatial";
 
@@ -69,6 +68,18 @@ export function displayOutlines(
 // Use pixel edges (not centres) and one continuous mesh across all sparse tiles.
 // Split Mercator coordinates before conversion to floats. Subtract the camera
 // origin first so a float32 world coordinate cannot snap at high zoom.
+// Normalized Web Mercator for the flat map. Keep the grid transform usable
+// without loading MapLibre's browser bundle in Node test discovery.
+function mercator([lon, lat]: number[]) {
+  return {
+    x: (180 + lon) / 360,
+    y:
+      (180 -
+        (180 / Math.PI) *
+          Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))) /
+      360,
+  };
+}
 const split = 65536;
 const stride = 12;
 export function mesh(grid: DisplayGrid) {
@@ -81,7 +92,7 @@ export function mesh(grid: DisplayGrid) {
     for (let x = 0; x <= cols; x++) {
       const col = Math.min(x * stride, grid.width),
         row = Math.min(y * stride, grid.height);
-      const p = MercatorCoordinate.fromLngLat(lngLat(grid, col, row));
+      const p = mercator(lngLat(grid, col, row));
       const u = p.x * split,
         v = p.y * split;
       const i = y * (cols + 1) + x;
@@ -209,7 +220,7 @@ function resources(gl: WebGL2RenderingContext, grid: DisplayGrid) {
       opacity: number,
       bytes?: Uint8Array<ArrayBuffer>,
     ) {
-      const center = MercatorCoordinate.fromLngLat(map.getCenter());
+      const center = mercator(map.getCenter().toArray());
       const x = center.x * split,
         y = center.y * split;
       gl.useProgram(program);
