@@ -116,9 +116,13 @@ class ProcessingJobManager:
             return {}
         try:
             data = json.loads(self.registry_path.read_text(encoding="utf-8"))
-            return data if isinstance(data, dict) else {}
-        except (OSError, json.JSONDecodeError):
-            return {}
+        except (OSError, ValueError) as exc:
+            raise OSError("Cannot read job registry. Check the jobs volume and backup.") from exc
+        if not isinstance(data, dict) or any(
+            not isinstance(job, dict) or job.get("job_id") != key for key, job in data.items()
+        ):
+            raise OSError("Invalid job registry. Restore a verified backup before starting.")
+        return data
 
     def _save_registry(self) -> None:
         tmp = self.registry_path.with_suffix(".tmp")

@@ -234,8 +234,7 @@ class DharaDataService:
     def check_ready(self) -> None:
         if self._native_index is None:
             raise OSError("Missing native index")
-        if self._audit.backend_name == "postgis":
-            self._audit.check_ready()
+        self._audit.check_ready()
 
     def get_health(self) -> dict[str, Any]:
         return {
@@ -746,12 +745,15 @@ class DharaDataService:
             "sigma_stable_mmyr": self._raster_meta["sigma_stable_mmyr"],
             **stats,
         }
-        self._audit.record_area_query(
-            city_id=city_id,
-            run_id=self._raster_meta["run_id"],
-            geometry=geom,
-            summary=result,
-        )
+        try:
+            self._audit.record_area_query(
+                city_id=city_id,
+                run_id=self._raster_meta["run_id"],
+                geometry=geom,
+                summary=result,
+            )
+        except Exception as exc:
+            raise OSError("Spatial audit unavailable") from exc
         self._cache.set(cache_key, result)
         return result
 

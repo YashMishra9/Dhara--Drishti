@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import threading
+import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Protocol
@@ -24,6 +26,8 @@ class SpatialAuditBackend(Protocol):
     """Protocol for optional persistent PostGIS audit records."""
 
     backend_name: str
+
+    def check_ready(self) -> None: ...
 
     def record_area_query(
         self, *, city_id: str, run_id: str, geometry: dict[str, Any], summary: dict[str, Any]
@@ -47,23 +51,27 @@ class InMemoryAreaCache:
 
     def __init__(self, max_entries: int = 256) -> None:
         self._max_entries = max(16, max_entries)
-        self._store: dict[str, dict[str, Any]] = {}
+        self._store: dict[str, tuple[float, str]] = {}
+        self._lock = threading.Lock()
         self.hits = 0
         self.misses = 0
 
     def get(self, key: str) -> dict[str, Any] | None:
-        item = self._store.get(key)
-        if item is None:
-            self.misses += 1
-            return None
-        self.hits += 1
-        return json.loads(json.dumps(item))
+        with self._lock:
+            entry = self._store.get(key)
+            if entry is None or entry[0] <= time.monotonic():
+                self._store.pop(key, None)
+                self.misses += 1
+                return None
+            self.hits += 1
+        return json.loads(entry[1])
 
     def set(self, key: str, value: dict[str, Any], ttl_sec: int = 3600) -> None:
-        if len(self._store) >= self._max_entries and key not in self._store:
-            oldest = next(iter(self._store))
-            self._store.pop(oldest, None)
-        self._store[key] = json.loads(json.dumps(value))
+        encoded = json.dumps(value, separators=(",", ":"))
+        with self._lock:
+            if len(self._store) >= self._max_entries and key not in self._store:
+                self._store.pop(next(iter(self._store)))
+            self._store[key] = (time.monotonic() + ttl_sec, encoded)
 
 
 class RedisAreaCache:
@@ -99,6 +107,9 @@ class NullSpatialAuditStore:
     """Default zero-database no-op store preserving standalone static/local operation."""
 
     backend_name = "disabled"
+
+    def check_ready(self) -> None:
+        return None
 
     def record_area_query(
         self, *, city_id: str, run_id: str, geometry: dict[str, Any], summary: dict[str, Any]

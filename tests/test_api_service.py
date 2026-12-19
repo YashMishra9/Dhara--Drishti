@@ -501,3 +501,30 @@ def test_crossing_and_nested_holes_rejected():
     ]:
         with pytest.raises(GeoJsonValidationError):
             validate_geojson_geometry({"type": "Polygon", "coordinates": [square, *holes]})
+
+
+def test_area_cache_expiry_and_release_isolation(monkeypatch):
+    from dhara_drishti.api import storage
+
+    cache = InMemoryAreaCache()
+    geometry = {"type": "Point", "coordinates": [77, 28]}
+    key = storage.build_area_cache_key("city", "run", "native", geometry)
+    assert key != storage.build_area_cache_key("city", "next", "native", geometry)
+    assert key != storage.build_area_cache_key("city", "run", "grid", geometry)
+    monkeypatch.setattr(storage.time, "monotonic", lambda: 100)
+    cache.set(key, {"valid": 1}, ttl_sec=2)
+    copy = cache.get(key)
+    assert copy is not None
+    copy["valid"] = 0
+    assert cache.get(key) == {"valid": 1}
+    monkeypatch.setattr(storage.time, "monotonic", lambda: 102)
+    assert cache.get(key) is None
+
+
+@pytest.mark.parametrize("contents", ["{", "[]", '{"key":{"job_id":"different"}}'])
+def test_corrupt_registry_is_preserved(tmp_path, contents):
+    registry = tmp_path / "jobs_registry.json"
+    registry.write_text(contents, encoding="utf-8")
+    with pytest.raises(OSError, match="job registry"):
+        ProcessingJobManager(tmp_path, jobs_root=tmp_path)
+    assert registry.read_text(encoding="utf-8") == contents
