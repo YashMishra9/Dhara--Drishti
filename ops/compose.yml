@@ -1,0 +1,89 @@
+# Standalone API VM. Keep secrets outside the build context.
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: local
+    options:
+      max-size: 10m
+      max-file: "3"
+services:
+  database:
+    <<: *service
+    build:
+      context: .
+      dockerfile: Dockerfile.postgis
+    environment:
+      POSTGRES_DB: dhara
+      POSTGRES_USER: owner
+      POSTGRES_PASSWORD: ${PG_OWNER_PASSWORD:?required}
+      AUDIT_PASSWORD: ${AUDIT_PASSWORD:?required}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ../docker/postgres/init.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+      - ./role.sql:/docker-entrypoint-initdb.d/20-role.sql:ro
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U owner -d dhara"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    mem_limit: 1g
+  api:
+    <<: *service
+    image: ${API_IMAGE:-dhara-api:staging}
+    build:
+      context: ..
+      dockerfile: Dockerfile.api
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      DHARA_REQUIRE_NATIVE: "1"
+      DHARA_DRY_RUN_ONLY: "1"
+      DHARA_RUNNER_TOKEN: ${DRILL_TOKEN:-}
+      DHARA_CORS_ORIGINS: ${VIEWER_ORIGIN:?required}
+      DHARA_DATABASE_URL: postgresql://audit:${AUDIT_PASSWORD:?required}@database/dhara
+      FORWARDED_ALLOW_IPS: 172.29.44.2
+      OPENBLAS_NUM_THREADS: "1"
+    networks: [private, edge]
+    volumes:
+      - jobs:/app/tmp/api_jobs
+    mem_limit: 2g
+    cpus: 1.5
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ready',timeout=6)"]
+      interval: 20s
+      timeout: 8s
+      retries: 3
+  proxy:
+    <<: *service
+    image: caddy:2-alpine
+    environment:
+      API_HOST: ${API_HOST:?required}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - config:/config
+    ports:
+      - "${BIND_IP:-0.0.0.0}:80:80"
+      - "${BIND_IP:-0.0.0.0}:443:443"
+    networks:
+      edge:
+        ipv4_address: 172.29.44.2
+    mem_limit: 256m
+networks:
+  private:
+    internal: true
+  edge:
+    ipam:
+      config:
+        - subnet: 172.29.44.0/28
+volumes:
+  database:
+  jobs:
+  certificates:
+  config:

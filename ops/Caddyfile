@@ -1,0 +1,12 @@
+{$API_HOST} {
+    header Strict-Transport-Security "max-age=86400"
+    request_body {
+        max_size 1MB
+    }
+    reverse_proxy api:8000 {
+        transport http {
+            dial_timeout 4s
+            response_header_timeout 25s
+        }
+    }
+}

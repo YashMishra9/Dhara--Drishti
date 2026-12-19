@@ -1,0 +1,39 @@
+name: Hosted profile acceptance
+on:
+  pull_request:
+    paths:
+      - 'ops/**'
+      - '.github/workflows/host-smoke.yml'
+      - 'frontend/scripts/check-staging.mjs'
+      - 'Dockerfile.api'
+      - 'src/dhara_drishti/api/**'
+permissions:
+  contents: read
+jobs:
+  arm-staging:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: df -h / && test "$(df -Pk / | awk 'END {print $4}')" -gt 6291456
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/cache@v4
+        with:
+          path: frontend/.prod03
+          key: prod03-${{ hashFiles('frontend/src/data/verified/delhi_b0_raster_meta.json') }}
+      - name: Prepare ephemeral test environment
+        working-directory: frontend
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnss3-tools
+          npm ci
+          npm audit --omit=dev --audit-level=high
+          npx playwright install chromium --only-shell --with-deps
+      - name: Test TLS, PostGIS, recovery, monitoring and live browser
+        run: |
+          export DHARA_ENV_FILE="$RUNNER_TEMP/drill.env" DHARA_BACKUPS="$RUNNER_TEMP/backups" DHARA_PROJECT=dhara-drill
+          bash ops/drill.sh
