@@ -278,9 +278,11 @@ test("X2 transit proximity toggle, hydromet screening context, and data attribut
 
   await p.goto("/data?mode=advanced");
   await expect(
-    p.getByText(/Delhi NCR Rail & Metro Proximity Screening/),
+    p.getByRole("link", { name: /Delhi NCR Rail & Metro Proximity Screening/ }),
   ).toBeVisible();
   await expect(
-    p.getByText(/Delhi NCR 2021-2022 Rainfall & CGWB Context/),
+    p.getByRole("link", {
+      name: /Delhi NCR 2021-2022 Rainfall & CGWB Context/,
+    }),
   ).toBeVisible();
 });
