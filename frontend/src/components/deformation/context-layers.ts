@@ -31,7 +31,8 @@ export function geo(map: MapView, name: string, features: Feature[]) {
   const data: FeatureCollection = { type: "FeatureCollection", features };
   const src = map.getSource<GeoJSONSource>(name);
   if (src) src.setData(data);
-  else map.addSource(name, { type: "geojson", data });
+  else
+    map.addSource(name, { type: "geojson", data, tolerance: 0, maxzoom: 22 });
 }
 export function context(
   map: MapView,
@@ -124,11 +125,12 @@ export function context(
       "source-layer": "transportation",
       type: "line",
       paint: {
-        "line-color": "#8595a8",
+        "line-color": "#bccadb",
+        "line-opacity": 0.63,
         "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.6, 16, 2.5],
       },
     },
-    under,
+    "dark-labels",
   );
   layer(street, {
     ...osm,

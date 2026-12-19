@@ -23,11 +23,18 @@ const utm = proj4(
   "EPSG:4326",
   "+proj=utm +zone=43 +datum=WGS84 +units=m +no_defs",
 );
-export function pixel(g: Grid, location: number[]): XY {
+export function pixel(
+  g: Pick<Grid, "x" | "y" | "step">,
+  location: number[],
+): XY {
   const [x, y] = utm.forward(location.slice());
   return [(x - g.x) / g.step, (g.y - y) / g.step];
 }
-export function lngLat(g: Grid, x: number, y: number): XY {
+export function lngLat(
+  g: Pick<Grid, "x" | "y" | "step">,
+  x: number,
+  y: number,
+): XY {
   return utm.inverse([g.x + x * g.step, g.y - y * g.step]) as XY;
 }
 export function point(c: XY): Point {

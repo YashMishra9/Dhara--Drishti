@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { displayLayer } from "./native-display";
 import { MapLab } from "./map-lab";
 import maplibregl from "maplibre-gl";
 import {
@@ -144,10 +145,6 @@ function syncMapLayers(
   };
 
   const isDelhi = selectedCityId === "delhi_ncr";
-  setVis("b0-velocity-layer", isDelhi && layers.velocity);
-  setVis("b0-uncertainty-layer", layers.uncertainty && isDelhi);
-  setVis("b0-tcoh-layer", layers.temporalCoherence && isDelhi);
-  setVis("b0-mask-layer", layers.mask && isDelhi);
   setVis("districts-outline", layers.districts && isDelhi);
   setVis("wards-outline", layers.wards && isDelhi);
   setVis("infra-corridors-layer", layers.transitCorridors && isDelhi);
@@ -157,22 +154,6 @@ function syncMapLayers(
   setVis("selection-pin-layer", isDelhi);
   setVis("literature-layer", layers.literatureAnchors);
   setVis("aoi-outline", layers.aoi);
-
-  if (map.getLayer("b0-velocity-layer")) {
-    const velOpacity = layers.uncertainty
-      ? Math.min(0.28, layers.opacity * 0.35)
-      : layers.opacity;
-    map.setPaintProperty("b0-velocity-layer", "raster-opacity", velOpacity);
-  }
-  for (const rasterId of [
-    "b0-uncertainty-layer",
-    "b0-tcoh-layer",
-    "b0-mask-layer",
-  ]) {
-    if (map.getLayer(rasterId)) {
-      map.setPaintProperty(rasterId, "raster-opacity", layers.opacity);
-    }
-  }
 }
 
 export function DeformationMap({
@@ -215,9 +196,11 @@ export function DeformationMap({
   const [archiveReady, setArchiveReady] = useState(false);
   const [restoreArea, setRestoreArea] = useState<string | null>(null);
   const [timeline, setTimeline] = useState<GridStatsDataset | null>(null);
+  const [overview, setOverview] = useState(true);
   const [legend, setLegend] = useState("");
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const display = useRef<ReturnType<typeof displayLayer> | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const latestStateRef = useRef({ layers, selectedCityId });
   latestStateRef.current = { layers, selectedCityId };
@@ -496,41 +479,25 @@ export function DeformationMap({
             "dark-basemap-src": {
               type: "raster",
               tiles: [tileUrl],
+              maxzoom: process.env.NEXT_PUBLIC_BASEMAP_TILE_URL ? 22 : 16,
               tileSize: 256,
               attribution: "&copy; Esri, HERE, Garmin, OpenStreetMap",
             },
             "dark-labels-src": {
               type: "raster",
               tiles: [labelTileUrl],
+              maxzoom: 16,
               tileSize: 256,
             },
             graticule: {
               type: "geojson",
               data: buildGraticuleGeoJson(),
             },
-            "b0-velocity": {
-              type: "image",
-              url: delhiB0Raster.overlay_urls.velocity,
-              coordinates: delhiB0Raster.wgs84_coordinates_quad,
-            },
-            "b0-uncertainty": {
-              type: "image",
-              url: delhiB0Raster.overlay_urls.uncertainty,
-              coordinates: delhiB0Raster.wgs84_coordinates_quad,
-            },
-            "b0-tcoh": {
-              type: "image",
-              url: delhiB0Raster.overlay_urls.temporalCoherence,
-              coordinates: delhiB0Raster.wgs84_coordinates_quad,
-            },
-            "b0-mask": {
-              type: "image",
-              url: delhiB0Raster.overlay_urls.validMask,
-              coordinates: delhiB0Raster.wgs84_coordinates_quad,
-            },
             "b0-hotspots": {
               type: "geojson",
-              data: delhiB0Raster.overlay_urls.hotspotsGeojson,
+              data: { type: "FeatureCollection", features: [] },
+              tolerance: 0,
+              maxzoom: 22,
             },
             "districts-src": {
               type: "geojson",
@@ -584,37 +551,10 @@ export function DeformationMap({
               },
             },
             {
-              id: "b0-velocity-layer",
-              type: "raster",
-              source: "b0-velocity",
-              paint: { "raster-opacity": 0.82, "raster-resampling": "nearest" },
-            },
-            {
-              id: "b0-uncertainty-layer",
-              type: "raster",
-              source: "b0-uncertainty",
-              layout: { visibility: "none" },
-              paint: { "raster-opacity": 0.85, "raster-resampling": "nearest" },
-            },
-            {
-              id: "b0-tcoh-layer",
-              type: "raster",
-              source: "b0-tcoh",
-              layout: { visibility: "none" },
-              paint: { "raster-opacity": 0.78, "raster-resampling": "nearest" },
-            },
-            {
-              id: "b0-mask-layer",
-              type: "raster",
-              source: "b0-mask",
-              layout: { visibility: "none" },
-              paint: { "raster-opacity": 0.65, "raster-resampling": "nearest" },
-            },
-            {
               id: "dark-labels",
               type: "raster",
               source: "dark-labels-src",
-              paint: { "raster-opacity": 0.78 },
+              paint: { "raster-opacity": 1 },
             },
             {
               id: "aoi-outline",
@@ -744,6 +684,9 @@ export function DeformationMap({
     );
 
     map.once("style.load", () => {
+      display.current = displayLayer(map, () => setLayerError(true));
+      map.addLayer(display.current.layer, "dark-labels");
+      void display.current.outlines(delhiB0Raster.overlay_urls.hotspotsGeojson);
       loaded(map);
       syncMapLayers(
         map,
@@ -760,6 +703,19 @@ export function DeformationMap({
       } else if (id && !id.startsWith("context-")) setLayerError(true);
     });
 
+    function updateScale() {
+      const centre = maplibregl.MercatorCoordinate.fromLngLat(map.getCenter());
+      const width =
+        centre.meterInMercatorCoordinateUnits() *
+        delhiB0Raster.posting_m *
+        512 *
+        2 ** map.getZoom() *
+        map.getPixelRatio();
+      setOverview(width < 1);
+    }
+    updateScale();
+    map.on("zoom", updateScale);
+    map.on("resize", updateScale);
     map.on("moveend", () => showCoords(map.getCenter()));
     map.on("mousemove", (e) => {
       showCoords(e.lngLat);
@@ -927,6 +883,7 @@ export function DeformationMap({
 
     return () => {
       ro.disconnect();
+      display.current = null;
       map.remove();
       mapRef.current = null;
     };
@@ -946,6 +903,19 @@ export function DeformationMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    const band =
+      selectedCityId !== "delhi_ncr" || (historyOn && timeline)
+        ? null
+        : layers.mask
+          ? "mask"
+          : layers.temporalCoherence
+            ? "temporalCoherence"
+            : layers.uncertainty
+              ? "uncertainty"
+              : layers.velocity
+                ? "velocity"
+                : null;
+    void display.current?.select(band, layers.opacity);
     try {
       syncMapLayers(
         map,
@@ -1529,6 +1499,13 @@ export function DeformationMap({
             layers.mask ||
             layers.temporalCoherence) && (
             <div className="map-key">
+              <small
+                className="block text-muted"
+                title="Overview colours show subpixel coverage. Queries use native measurements."
+              >
+                {overview ? "Overview blend" : "Native cells"} ·{" "}
+                {delhiB0Raster.posting_m.toFixed(1)} m
+              </small>
               <b>
                 {layers.mask
                   ? "Quality mask"
