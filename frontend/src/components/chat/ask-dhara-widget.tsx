@@ -243,8 +243,8 @@ export function AskDharaWidget() {
   const statusBadge =
     status?.mode === "llm"
       ? status.provider === "openai"
-        ? "OpenAI"
-        : "Gemini AI"
+        ? "OpenAI · source ranking"
+        : "Gemini · source ranking"
       : "Verified KB";
 
   useEffect(() => {

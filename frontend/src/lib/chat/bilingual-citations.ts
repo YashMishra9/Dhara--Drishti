@@ -137,7 +137,7 @@ export function buildHindiReply(
           `**${loc.name}** (*${loc.subtitle}* — सत्यापित 2021–2022 B0 परिणाम):`,
           `- **माध्यिका LOS वेग:** \`${fmtSigned(loc.median_vel_mmyr)} mm/yr\` (${loc.valid_px.toLocaleString("en-US")} मान्य UTM पिक्सल, 1σ अनिश्चितता \`±${loc.median_std_mmyr?.toFixed(2) ?? "—"} mm/yr\`)`,
           loc.peak_neg_mmyr !== null
-            ? `- **सबसे तेज ऋणात्मक/चरम पिक्सल:** \`${fmtSigned(loc.peak_neg_mmyr)} mm/yr\` (LOS)`
+            ? `- **न्यूनतम LOS पिक्सल:** \`${fmtSigned(loc.peak_neg_mmyr)} mm/yr\` (LOS)`
             : null,
           `- **व्याख्या:** ऋणात्मक मान Pass 27 Ascending रडार बीम से दूर की गति दिखाते हैं (सीधे ऊर्ध्वाधर धंसाव नहीं); स्थिर-क्षेत्र शोर स्तर \`±3.824 mm/yr\` है।`,
         ]
@@ -219,7 +219,7 @@ export function buildHindiReply(
   }
 
   return [
-    `मैं **"${rawQuery.trim()}"** को किसी विशिष्ट सत्यापित स्थान या प्रयोग से सीधे नहीं जोड़ सका।`,
+    `मैं इस प्रश्न को किसी विशिष्ट सत्यापित स्थान या प्रयोग से सीधे नहीं जोड़ सका।`,
     `- आप **दिल्ली NCR**, **Kapashera (NEG-01)**, **Dwarka (POS-01)**, **D3-001..009**, **LOS गति**, **सटीकता (Grade B)**, या **रिपोर्ट डाउनलोड** के बारे में पूछ सकते हैं।`,
   ].join("\n");
 }
