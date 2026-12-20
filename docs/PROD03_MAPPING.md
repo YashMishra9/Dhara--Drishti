@@ -1,5 +1,7 @@
 # PROD-03 · Advanced interactive mapping
 
+[PROD-05 release registration](PROD05_MULTICITY.md) extends this renderer to independent northern UTM grids. The measurements, dates and figures below refer to the pinned Delhi pilot.
+
 ## Acceptance checklist
 
 - [x] Source alignment, checksum validation and native measurements

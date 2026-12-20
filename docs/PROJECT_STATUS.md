@@ -1,7 +1,9 @@
 # Project Status
 
 **Project:** Dhara-Drishti (`EYICPS#50` — Land Subsidence Mapping)  
-**Document Version:** 0.8 | **Current Phase:** `PH-07` Complete (`0/9` Pass) · `PH-08` Bounded Cross-City Screening & `B2` Complete (Full 58/61-Ep ASF Deferred on Bandwidth) · `PH-09`–`PH-10` Verified (`X1` + `X2` Complete) | **Last Updated:** 2026-12-19
+**Document Version:** 0.8 | **Current Phase:** `PH-07` Complete (`0/9` Pass) · `PH-08` Bounded Cross-City Screening & `B2` Complete (58/61-Epoch Staging Reported, Native Releases Pending) · `PH-09`–`PH-10` Verified (`X1` + `X2` Complete) | **Last Updated:** 2026-12-20
+
+**PROD-05 · multi-city integration** — [Release workflow](PROD05_MULTICITY.md) connects verified city manifests to the existing API, map, historical controls, reports and Ask Dhara. Synthetic 30 m and 60 m fixtures exercise EPSG:32643 and EPSG:32645. Delhi remains the only published native B0. [WS-B reported](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7884751022) 58/58 Ahmedabad and 61/61 Kolkata input epochs staged. Scientific processing, independent validation and release checks remain pending.
 
 ---
 

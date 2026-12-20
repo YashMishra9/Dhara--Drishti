@@ -133,3 +133,7 @@ On 2026-12-19 the local Windows Uvicorn test with PostgreSQL 16.16/PostGIS 3.7 r
 The [report verification notes](ASSISTANCE_AND_REPORTS.md) describe native versus block statistics and downloadable formats. The chat route can use a six-second optional provider call to order citations. Only approved citation IDs can influence the result. Set keys only on the server. Leaving both unset keeps retrieval local. User questions for optional ranking may be sent to that provider. Selected measurement answers use the map state locally. In standalone self-hosting the chat route uses one shared local limit. Vercel uses forwarded client IPs.
 
 `POST /api/v1/reports` accepts one Delhi geometry or one archived locality ID. Unsupported cities and ambiguous requests return 422. Missing denominators and coverage for aggregates are null. The turf-v3 cache namespace separates the new coverage semantics from older Redis entries. The default memory cache clears on restart.
+
+## Multi-city release deployment
+
+Follow the [verified release procedure](PROD05_MULTICITY.md). Use the same Git revision for the API image and frontend. The image prepares the registered native indexes and offline tile trees. The original Delhi paths and HTTP defaults remain compatible. Always specify city_id for city-specific clients. A release mismatch or missing index must be investigated before rollout. Revert the release registry and rebuild both services to roll back.
