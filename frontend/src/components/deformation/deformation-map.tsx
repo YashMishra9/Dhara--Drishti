@@ -1,4 +1,10 @@
 "use client";
+import {
+  releaseFor,
+  checkedJson,
+  supplement,
+  nativeRoot,
+} from "@/lib/data/releases";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { displayLayer } from "./native-display";
@@ -96,6 +102,7 @@ type GridCellTuple = [
 ];
 
 export interface GridStatsDataset {
+  cell_size_approx_m: number;
   radius_hint_m: number;
   dates: string[];
   series_scale: number;
@@ -144,14 +151,15 @@ function syncMapLayers(
     }
   };
 
+  const published = !!releaseFor(selectedCityId);
   const isDelhi = selectedCityId === "delhi_ncr";
   setVis("districts-outline", layers.districts && isDelhi);
   setVis("wards-outline", layers.wards && isDelhi);
   setVis("infra-corridors-layer", layers.transitCorridors && isDelhi);
-  setVis("hotspots-fill", layers.hotspots && isDelhi);
-  setVis("hotspots-outline", layers.hotspots && isDelhi);
-  setVis("reference-point-layer", layers.referencePoint && isDelhi);
-  setVis("selection-pin-layer", isDelhi);
+  setVis("hotspots-fill", layers.hotspots && published);
+  setVis("hotspots-outline", layers.hotspots && published);
+  setVis("reference-point-layer", layers.referencePoint && published);
+  setVis("selection-pin-layer", published);
   setVis("literature-layer", layers.literatureAnchors);
   setVis("aoi-outline", layers.aoi);
 }
@@ -199,6 +207,7 @@ export function DeformationMap({
   const [overview, setOverview] = useState(true);
   const [legend, setLegend] = useState("");
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const release = releaseFor(selectedCityId);
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const display = useRef<ReturnType<typeof displayLayer> | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -289,8 +298,8 @@ export function DeformationMap({
     ] = bestCell;
     onSelectAreaRef.current({
       id: `CELL_${lat.toFixed(4)}_${lon.toFixed(4)}`,
-      title: `Nearest grid summary (~700 m block · ${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E)`,
-      subtitle: `Spatial average over ${valid_px} valid B0 pixels (~700 m × 700 m window) — avoids single-pixel radar noise.`,
+      title: `Nearest grid summary (~${grid.cell_size_approx_m} m block · ${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E)`,
+      subtitle: `Spatial average over ${valid_px} valid B0 pixels (~${grid.cell_size_approx_m} m window) — avoids single-pixel radar noise.`,
       kind: "grid_cell",
       lon,
       lat,
@@ -307,7 +316,7 @@ export function DeformationMap({
       dates: grid.dates,
       bperp: ts?.bperp_m,
       seriesMeanMm: seriesTenths.map((x) =>
-        Number((x * grid.series_scale).toFixed(1)),
+        x == null ? NaN : Number((x * grid.series_scale).toFixed(1)),
       ),
     });
   }
@@ -320,76 +329,94 @@ export function DeformationMap({
     // Independent reads keep area inspection usable if a different archive stalls.
     async function load<T>(path: string, apply: (value: T) => void) {
       try {
-        const res = await fetch("/data/" + path + ".json", {
-          signal: controller.signal,
-        });
+        const asset = supplement(release, path);
+        const res = await fetch(
+          asset && release
+            ? nativeRoot(release) + path
+            : "/data/" + path + ".json",
+          {
+            signal: controller.signal,
+          },
+        );
         if (!res.ok) throw Error(path);
-        const value: T = await res.json();
+        const value: T = await checkedJson(res, asset?.sha256);
         if (!controller.signal.aborted) apply(value);
       } catch {
         if (!controller.signal.aborted) setLookupFailed(true);
       }
     }
-    void load<TimeseriesDataset>("delhi_b0_timeseries", (tsJson) => {
-      if (!tsJson?.hotspots?.["NEG-01"]) throw Error("Incomplete time series");
-      tsRef.current = tsJson;
-      setArchiveReady(true);
-      if (retry && selectedAreaRef.current) return;
-      if (tsJson?.hotspots?.["NEG-01"] && onSelectAreaRef.current) {
-        const hs = tsJson.hotspots["NEG-01"];
-        onSelectAreaRef.current({
-          id: "NEG-01",
-          title: "Kapashera–Bijwasan Corridor (Hotspot NEG-01)",
-          subtitle: `Derived 8-connected negative-LOS cluster · ${hs.valid_px.toLocaleString("en-US")} masked pixels`,
-          kind: "hotspot",
-          lon: hs.centroid?.[0] ?? 77.068,
-          lat: hs.centroid?.[1] ?? 28.526,
-          validPx: hs.valid_px,
-          medianVelMmyr: hs.median_vel_mmyr,
-          meanVelMmyr: hs.mean_vel_mmyr,
-          p10VelMmyr: hs.p10_vel_mmyr,
-          p90VelMmyr: hs.p90_vel_mmyr,
-          peakNegMmyr: hs.peak_neg_mmyr,
-          peakPosMmyr: hs.peak_pos_mmyr,
-          medianStdMmyr: hs.median_std_mmyr,
-          medianTcoh: hs.median_tcoh,
-          trendClass: hs.trend_class,
-          slope2021: hs.slope_2021_mmyr,
-          slope2022: hs.slope_2022_mmyr,
-          r2Linear: hs.r2_linear,
-          dates: tsJson.dates,
-          bperp: tsJson.bperp_m,
-          seriesMeanMm: hs.series_mean_mm,
-          seriesP25Mm: hs.series_p25_mm,
-          seriesP75Mm: hs.series_p75_mm,
-        });
-      }
-    });
-    void load<LocalityEntry[]>("delhi_ncr_localities", setLocalities);
-    void load<GridStatsDataset>("delhi_b0_grid_stats", (rawGrid) => {
-      const gridJson =
-        rawGrid?.dates?.length === 61 &&
-        rawGrid.series_scale === 0.1 &&
-        rawGrid.dates.every(
-          (v, i) => Date.parse(v) === Date.UTC(2021, 0, 3) + i * 12 * 86400000,
-        ) &&
-        rawGrid.cells?.length &&
-        rawGrid.cells.every(
-          (c) =>
-            Number.isFinite(c[0]) &&
-            Number.isFinite(c[1]) &&
-            c[12]?.length === 61 &&
-            c[12].every(Number.isFinite),
-        )
-          ? rawGrid
-          : null;
+    if (selectedCityId === "delhi_ncr") {
+      void load<TimeseriesDataset>("delhi_b0_timeseries", (tsJson) => {
+        if (!tsJson?.hotspots?.["NEG-01"])
+          throw Error("Incomplete time series");
+        tsRef.current = tsJson;
+        setArchiveReady(true);
+        if (retry && selectedAreaRef.current) return;
+        if (tsJson?.hotspots?.["NEG-01"] && onSelectAreaRef.current) {
+          const hs = tsJson.hotspots["NEG-01"];
+          onSelectAreaRef.current({
+            id: "NEG-01",
+            title: "Kapashera–Bijwasan Corridor (Hotspot NEG-01)",
+            subtitle: `Derived 8-connected negative-LOS cluster · ${hs.valid_px.toLocaleString("en-US")} masked pixels`,
+            kind: "hotspot",
+            lon: hs.centroid?.[0] ?? 77.068,
+            lat: hs.centroid?.[1] ?? 28.526,
+            validPx: hs.valid_px,
+            medianVelMmyr: hs.median_vel_mmyr,
+            meanVelMmyr: hs.mean_vel_mmyr,
+            p10VelMmyr: hs.p10_vel_mmyr,
+            p90VelMmyr: hs.p90_vel_mmyr,
+            peakNegMmyr: hs.peak_neg_mmyr,
+            peakPosMmyr: hs.peak_pos_mmyr,
+            medianStdMmyr: hs.median_std_mmyr,
+            medianTcoh: hs.median_tcoh,
+            trendClass: hs.trend_class,
+            slope2021: hs.slope_2021_mmyr,
+            slope2022: hs.slope_2022_mmyr,
+            r2Linear: hs.r2_linear,
+            dates: tsJson.dates,
+            bperp: tsJson.bperp_m,
+            seriesMeanMm: hs.series_mean_mm,
+            seriesP25Mm: hs.series_p25_mm,
+            seriesP75Mm: hs.series_p75_mm,
+          });
+        }
+      });
+      void load<LocalityEntry[]>("delhi_ncr_localities", setLocalities);
+    }
+    if (
+      release &&
+      (selectedCityId === "delhi_ncr" || supplement(release, "grid.json"))
+    )
+      void load<GridStatsDataset>(
+        selectedCityId === "delhi_ncr" ? "delhi_b0_grid_stats" : "grid.json",
+        (rawGrid) => {
+          const gridJson =
+            rawGrid?.dates?.length === release.meta.epoch_count &&
+            rawGrid.series_scale === 0.1 &&
+            rawGrid.dates.every((v, i) =>
+              release.dates
+                ? v === release.dates[i]
+                : Date.parse(v) === Date.UTC(2021, 0, 3) + i * 12 * 86400000,
+            ) &&
+            rawGrid.cells?.length &&
+            rawGrid.cells.every(
+              (c) =>
+                Number.isFinite(c[0]) &&
+                Number.isFinite(c[1]) &&
+                c[12]?.length === release.meta.epoch_count &&
+                c[12].every((v) => Number.isFinite(v) || v === null),
+            )
+              ? rawGrid
+              : null;
 
-      if (!gridJson) throw Error("Incomplete history");
-      gridRef.current = gridJson;
-      setTimeline(gridJson);
-    });
+          if (!gridJson) throw Error("Incomplete history");
+          gridRef.current = gridJson;
+          setTimeline(gridJson);
+        },
+      );
     return () => controller.abort();
-  }, [retry]);
+  }, [retry, selectedCityId, release]);
 
   useEffect(() => {
     const container = mapContainerRef.current;
@@ -420,24 +447,34 @@ export function DeformationMap({
 
     const refGeoJson = {
       type: "FeatureCollection" as const,
-      features: [
-        {
-          type: "Feature" as const,
-          properties: {
-            name: "Locked Reference Point (Stable Scatterer)",
-            vel: "-0.24 mm/yr",
-            tcoh: "0.986",
-            note: "All Delhi B0 LOS velocities are relative to this 230/230 connected urban scatterer at [28.61864°N, 77.03276°E].",
-          },
-          geometry: {
-            type: "Point" as const,
-            coordinates: [
-              delhiB0Raster.reference_latlon[1],
-              delhiB0Raster.reference_latlon[0],
-            ],
-          },
-        },
-      ],
+      features: !release
+        ? []
+        : [
+            {
+              type: "Feature" as const,
+              properties:
+                selectedCityId !== "delhi_ncr"
+                  ? {
+                      name: "Reference point",
+                      vel: "Relative LOS",
+                      tcoh: "See native measurement",
+                      note: release.meta.reference_latlon.join(", "),
+                    }
+                  : {
+                      name: "Locked Reference Point (Stable Scatterer)",
+                      vel: "-0.24 mm/yr",
+                      tcoh: "0.986",
+                      note: "All Delhi B0 LOS velocities are relative to this 230/230 connected urban scatterer at [28.61864°N, 77.03276°E].",
+                    },
+              geometry: {
+                type: "Point" as const,
+                coordinates: [
+                  delhiB0Raster.reference_latlon[1],
+                  delhiB0Raster.reference_latlon[0],
+                ],
+              },
+            },
+          ],
     };
 
     const literatureGeoJson = {
@@ -684,9 +721,14 @@ export function DeformationMap({
     );
 
     map.once("style.load", () => {
-      display.current = displayLayer(map, () => setLayerError(true));
-      map.addLayer(display.current.layer, "dark-labels");
-      void display.current.outlines(delhiB0Raster.overlay_urls.hotspotsGeojson);
+      if (release) {
+        display.current = displayLayer(map, () => setLayerError(true), release);
+        map.addLayer(display.current.layer, "dark-labels");
+        if (delhiB0Raster.overlay_urls.hotspotsGeojson)
+          void display.current.outlines(
+            delhiB0Raster.overlay_urls.hotspotsGeojson,
+          );
+      }
       loaded(map);
       syncMapLayers(
         map,
@@ -787,7 +829,7 @@ export function DeformationMap({
     map.on("click", (e) => {
       if (map.getCanvas().dataset.tool) return;
       showCoords(e.lngLat);
-      if (latestStateRef.current.selectedCityId !== "delhi_ncr") return;
+      if (!releaseFor(latestStateRef.current.selectedCityId)) return;
       const hits = map.queryRenderedFeatures(e.point, {
         layers: [
           "hotspots-fill",
@@ -904,7 +946,7 @@ export function DeformationMap({
     const map = mapRef.current;
     if (!map) return;
     const band =
-      selectedCityId !== "delhi_ncr" || (historyOn && timeline)
+      !release || (historyOn && timeline)
         ? null
         : layers.mask
           ? "mask"
@@ -934,7 +976,7 @@ export function DeformationMap({
     } catch {
       // Ignore pre-style readiness updates; map.on('load') applies latestStateRef.
     }
-  }, [layers, selectedCityId, historyOn, timeline, ready]);
+  }, [release, layers, selectedCityId, historyOn, timeline, ready]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -942,7 +984,7 @@ export function DeformationMap({
     const src = map.getSource("selection-pin") as
       maplibregl.GeoJSONSource | undefined;
     if (!src) return;
-    if (!selectedArea || selectedCityId !== "delhi_ncr") {
+    if (!selectedArea || !release) {
       src.setData({ type: "FeatureCollection", features: [] });
       return;
     }
@@ -959,7 +1001,7 @@ export function DeformationMap({
         },
       ],
     });
-  }, [selectedArea, selectedCityId, ready]);
+  }, [selectedArea, selectedCityId, ready, release]);
 
   const selectTimeseriesKey = (
     tsKey: string,
@@ -1221,7 +1263,7 @@ export function DeformationMap({
         fullscreen && "map-expanded",
       )}
     >
-      {selectedCityId !== "delhi_ncr" && (
+      {!release && (
         <div className="city-note flex items-center gap-2 border-b border-ink/[0.08] bg-panel px-5 py-2 text-xs text-soft">
           <Info className="h-3.5 w-3.5 shrink-0 text-accent" />
           <span>
@@ -1278,7 +1320,7 @@ export function DeformationMap({
             </a>
           </div>
         )}
-        {lookupFailed && selectedCityId === "delhi_ncr" && (
+        {lookupFailed && release && (
           <div
             role="alert"
             className="absolute left-3 top-28 bg-panel z-10 p-2 text-xs rounded-md"
@@ -1492,7 +1534,7 @@ export function DeformationMap({
           </button>
         </div>
 
-        {selectedCityId === "delhi_ncr" &&
+        {release &&
           !(historyOn && timeline) &&
           (layers.velocity ||
             layers.uncertainty ||

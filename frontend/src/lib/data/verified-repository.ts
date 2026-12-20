@@ -1,3 +1,4 @@
+import { additions } from "./releases";
 import stage1aRaw from "@/data/verified/ph04_stage1a_metrics.json";
 import stage1bcRaw from "@/data/verified/ph04_stage1bc_metrics.json";
 import stage2aRaw from "@/data/verified/ph04_stage2a_metrics.json";
@@ -758,7 +759,7 @@ export function getDelhiB0RasterMeta(): DelhiB0RasterMeta {
 }
 
 export function getCityProfiles(): CityProfile[] {
-  return [
+  const profiles: CityProfile[] = [
     {
       cityId: "delhi_ncr",
       name: "Delhi NCR (SW Corridor)",
@@ -861,6 +862,20 @@ export function getCityProfiles(): CityProfile[] {
       },
     },
   ];
+  return profiles.map((p) => {
+    const release = additions[p.cityId];
+    if (!release) return p;
+    const { meta } = release,
+      [w, s, e, n] = meta.wgs84_bounds;
+    return {
+      ...p,
+      role: "Released Sentinel-1 B0",
+      status: meta.validation_disclaimer,
+      trackLabel: meta.geometry,
+      utmEpsg: meta.source_crs_epsg,
+      centerLatLon: [(n + s) / 2, (e + w) / 2],
+    };
+  });
 }
 
 export function getResidualOffsets(): ResidualOffsetWindow[] {

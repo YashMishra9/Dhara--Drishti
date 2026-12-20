@@ -1,4 +1,5 @@
 "use client";
+import { additions } from "@/lib/data/releases";
 
 import { contextNotes, contextSources } from "@/lib/scientific-context";
 import { useMemo, useState } from "react";
@@ -165,6 +166,21 @@ export function DataCatalogueView({
       size: d.bytes,
       hash: d.sha256,
     })),
+    ...Object.values(additions).flatMap(({ meta, dataset, supplements }) =>
+      [...meta.release_assets, ...(supplements ?? [])].map((d) => ({
+        title: [
+          meta.city_id,
+          dataset,
+          meta.run_id,
+          meta.epoch_start,
+          meta.epoch_end,
+          d.label ?? d.filename,
+        ].join(" · "),
+        path: d.url,
+        size: d.size_bytes,
+        hash: d.sha256,
+      })),
+    ),
     ...delhiB0Raster.release_assets.map((d) => ({
       title: d.label,
       path: d.url,
@@ -411,7 +427,8 @@ export function DataCatalogueView({
           <>
             <div className="surface p-4 text-xs text-soft">
               <strong>
-                Published {deliverables.generated_utc.slice(0, 10)} · Delhi B0
+                Pilot published {deliverables.generated_utc.slice(0, 10)} ·
+                Delhi B0
               </strong>
               <p className="my-2">
                 Compare the received file with its published SHA-256. CSV and

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useReadingMode } from "@/lib/mode-context";
+import { releaseFor } from "@/lib/data/releases";
 import { useWorkspace } from "@/components/layout/app-shell";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -26,7 +27,14 @@ const DeformationMap = dynamic(
   },
 );
 
-export function DeformationWorkspace({
+export function DeformationWorkspace(props: {
+  cities: CityProfile[];
+  delhiB0Raster: DelhiB0RasterMeta;
+}) {
+  const { city } = useWorkspace();
+  return <CityWorkspace key={city} {...props} />;
+}
+function CityWorkspace({
   cities,
   delhiB0Raster,
 }: {
@@ -34,6 +42,7 @@ export function DeformationWorkspace({
   delhiB0Raster: DelhiB0RasterMeta;
 }) {
   const { city: selectedCityId, setCity: setSelectedCityId } = useWorkspace();
+  const product = releaseFor(selectedCityId);
   const path = usePathname();
   const [basemapFallback, setBasemapFallback] = useState(false);
   const [selectedArea, setSelectedArea] = useState<SelectedAreaData | null>(
@@ -49,10 +58,10 @@ export function DeformationWorkspace({
     uncertainty: false,
     temporalCoherence: false,
     mask: false,
-    districts: true,
+    districts: selectedCityId === "delhi_ncr",
     wards: false,
     transitCorridors: false,
-    hotspots: true,
+    hotspots: !!product?.meta.overlay_urls.hotspotsGeojson,
     referencePoint: true,
     aoi: true,
     literatureAnchors: false,
@@ -96,9 +105,9 @@ export function DeformationWorkspace({
     summary: `Interactive MapLibre GIS workspace focused on ${activeCity.name}.`,
     activeCityId: activeCity.cityId,
     activeCityName: activeCity.name,
-    activeLayers: selectedCityId === "delhi_ncr" ? activeLayerNames : [],
+    activeLayers: product ? activeLayerNames : [],
     selectedArea:
-      selectedCityId === "delhi_ncr" && selectedArea
+      product && selectedArea
         ? {
             id: selectedArea.id,
             name: selectedArea.title,
@@ -108,13 +117,14 @@ export function DeformationWorkspace({
             uncertaintyMmYr: selectedArea.medianStdMmyr,
             temporalCoherence: selectedArea.medianTcoh ?? null,
             cumulativeDispMm:
-              selectedArea.seriesMeanMm && selectedArea.seriesMeanMm.length > 0
+              selectedArea.seriesMeanMm &&
+              Number.isFinite(selectedArea.seriesMeanMm.at(-1))
                 ? selectedArea.seriesMeanMm[
                     selectedArea.seriesMeanMm.length - 1
                   ]
                 : null,
             validPixels: selectedArea.validPx,
-            measurementPeriod: "2021-01-03 to 2022-12-24 (61 epochs)",
+            measurementPeriod: `${product.meta.epoch_start} to ${product.meta.epoch_end} (${product.meta.epoch_count} epochs)`,
             provenance: selectedArea.subtitle,
           }
         : null,
@@ -127,19 +137,21 @@ export function DeformationWorkspace({
 
   return (
     <div className="flex flex-col">
-      <link
-        rel="preload"
-        as="fetch"
-        href="/data/delhi_b0_timeseries.json"
-        crossOrigin="anonymous"
-      />
+      {selectedCityId === "delhi_ncr" && (
+        <link
+          rel="preload"
+          as="fetch"
+          href="/data/delhi_b0_timeseries.json"
+          crossOrigin="anonymous"
+        />
+      )}
       <div className="map-stage">
         <div className="min-w-0 map-host">
           <DeformationMap
             cities={cities}
             selectedCityId={selectedCityId}
 
-            delhiB0Raster={delhiB0Raster}
+            delhiB0Raster={product?.meta ?? delhiB0Raster}
             setLayers={setLayers}
             layers={layers}
             onBasemapStatusChange={setBasemapFallback}
@@ -152,7 +164,7 @@ export function DeformationWorkspace({
         <MapInfoDrawer
           area={selectedArea}
           city={activeCity}
-          rasterMeta={delhiB0Raster}
+          rasterMeta={product?.meta ?? delhiB0Raster}
           layers={layers}
           onChangeLayers={setLayers}
           basemapFallback={basemapFallback}

@@ -19,7 +19,7 @@ import type { Feature } from "geojson";
 import { useWorkspace } from "@/components/layout/app-shell";
 import { useReadingMode } from "@/lib/mode-context";
 import type { CityProfile } from "@/lib/data/types";
-import meta from "@/data/verified/delhi_b0_raster_meta.json";
+import { releaseFor, delhiRelease } from "@/lib/data/releases";
 import type {
   DeformationLayerState,
   GridStatsDataset,
@@ -52,7 +52,7 @@ import {
 } from "./spatial";
 import { useDates, History, firstFrame, type Frame } from "./history";
 import { useChatContext } from "@/lib/chat/chat-context";
-import { Report, exportMap, fmt, save, provenance } from "./analysis-report";
+import { Report, exportMap, fmt, save, provenanceFor } from "./analysis-report";
 import { dharaClient } from "@/lib/data/client";
 
 const panels = {
@@ -73,7 +73,7 @@ function coordinates(s: Shape) {
     s.type === "Point" ? [s.coordinates] : s.coordinates[0].slice(0, -1)
   ) as XY[];
 }
-const study = meta.wgs84_bounds as [number, number, number, number];
+
 const overlays = Object.keys(options) as Overlay[];
 type Props = {
   map: MapView;
@@ -101,7 +101,11 @@ export function MapLab({
 }: Props) {
   const { city, setCity } = useWorkspace(),
     { mode } = useReadingMode();
-  const delhi = city === "delhi_ncr";
+  const release = releaseFor(city);
+  const available = !!release;
+  const meta = release?.meta ?? delhiRelease.meta;
+  const study = meta.wgs84_bounds;
+  const provenance = provenanceFor(release ?? delhiRelease);
   const [panel, open] = useState<Panel | null>(null);
   const [base, change] = useState<Base>("Graphite");
   const [flags, toggle] = useState<Overlay[]>(["extent"]);
@@ -113,15 +117,22 @@ export function MapLab({
   const [pin, setPin] = useState<Measurement | null>(null);
   const { setMeasurements } = useChatContext();
   useEffect(() => {
-    setMeasurements(delhi && result ? (pin ? [pin, result] : [result]) : []);
+    setMeasurements(
+      available && result ? (pin ? [pin, result] : [result]) : [],
+    );
     return () => setMeasurements([]);
-  }, [delhi, result, pin, setMeasurements]);
+  }, [available, result, pin, setMeasurements]);
   const [message, say] = useState("");
   const [problem, warn] = useState("");
-  const [frame, setFrame] = useState<Frame>(firstFrame);
+  const [frame, setFrame] = useState<Frame>({
+    ...firstFrame,
+    index: meta.epoch_count - 1,
+  });
   const [feature, inspect] = useState<Feature | null>(null);
   const [threshold, limit] = useState(String(meta.hotspot_rule.threshold_mmyr));
-  const [minimum, count] = useState("25");
+  const [minimum, count] = useState(
+    String(meta.hotspot_rule.min_cluster_pixels),
+  );
   const [groups, list] = useState<Cluster[]>([]);
   const [group, focus] = useState<Cluster | null>(null);
   const [busy, wait] = useState(false);
@@ -132,7 +143,7 @@ export function MapLab({
   const [vertex, setVertex] = useState<number | null>(null);
   const [place, search] = useState("");
   const noTiles = base === "Grid" && !usesOSM(base, flags);
-  const frameOn = delhi && historyOn && !!grid;
+  const frameOn = available && historyOn && !!grid;
   useDates(map, grid, frameOn ? frame : null, layers.opacity);
   function clear() {
     seq.current++;
@@ -154,7 +165,7 @@ export function MapLab({
       say("");
       wait(true);
       void dharaClient
-        .analyzeAreaRemote("delhi_ncr", request.geometry)
+        .analyzeAreaRemote(city, request.geometry)
         .then((remote) => {
           if (id !== seq.current || !remote) return;
           const res = remote as Partial<Measurement> & {
@@ -166,8 +177,11 @@ export function MapLab({
           if (
             !("run_id" in res) ||
             res.run_id !== meta.run_id ||
+            !("city_id" in res) ||
+            res.city_id !== city ||
             !("spatial_support" in res) ||
-            res.spatial_support !== "native_38_7m_pixels"
+            res.spatial_support !==
+              (city === "delhi_ncr" ? "native_38_7m_pixels" : "native_pixels")
           ) {
             throw new Error("Native coverage unavailable");
           }
@@ -225,7 +239,7 @@ export function MapLab({
     }
     say("");
     wait(true);
-    worker.current.postMessage({ id, ...request });
+    worker.current.postMessage({ city, id, ...request });
   }
   function measure(raw: unknown, zoom = false) {
     try {
@@ -290,12 +304,12 @@ export function MapLab({
     };
   }, [map]);
   useEffect(() => {
-    context(map, base, flags, delhi);
+    context(map, base, flags, release);
     setGraphite(base === "Graphite");
-  }, [map, base, flags, delhi, layers.wards, layers.districts, setGraphite]);
+  }, [map, base, flags, release, layers.wards, layers.districts, setGraphite]);
   useEffect(() => {
     const shapes: Feature[] = [];
-    if (delhi) {
+    if (available) {
       if (pin)
         shapes.push({
           type: "Feature",
@@ -314,12 +328,12 @@ export function MapLab({
         shapes.push({ type: "Feature", geometry: point(c), properties: {} });
     }
     geo(map, "draw", shapes);
-  }, [map, delhi, pin, shape, nodes]);
+  }, [map, available, pin, shape, nodes]);
   useEffect(() => {
     geo(
       map,
       "clusters",
-      delhi && !frameOn
+      available && !frameOn
         ? groups.map((c) => ({
             type: "Feature",
             geometry: c.geometry,
@@ -331,9 +345,9 @@ export function MapLab({
           }))
         : [],
     );
-  }, [map, delhi, groups, group, frameOn]);
+  }, [map, available, groups, group, frameOn]);
   useEffect(() => {
-    if (!delhi) {
+    if (!available) {
       clear();
       list([]);
       focus(null);
@@ -341,7 +355,7 @@ export function MapLab({
       setHistory(false);
       open(null);
     }
-  }, [delhi, setHistory]);
+  }, [available, setHistory]);
   const click = useRef<(e: MapMouseEvent) => void>(() => {});
   click.current = (e) => {
     const coords = e.lngLat.wrap().toArray() as XY;
@@ -377,7 +391,7 @@ export function MapLab({
     if (frameOn) return;
     const hit = hits[0];
     if (
-      delhi &&
+      available &&
       (panel === "Measure" ||
         !hits.some((f) =>
           [
@@ -413,7 +427,7 @@ export function MapLab({
                   : "OpenFreeMap / OpenMapTiles / © OpenStreetMap contributors ODbL",
         },
       });
-      if (!delhi) open("Map");
+      if (!available) open("Map");
     } else inspect(null);
   };
   useEffect(() => {
@@ -435,6 +449,7 @@ export function MapLab({
       "view",
       JSON.stringify({
         city,
+        dataset: release?.dataset,
         center: map.getCenter().wrap().toArray(),
         zoom: map.getZoom(),
         bearing: map.getBearing(),
@@ -443,7 +458,7 @@ export function MapLab({
         flags,
         layers,
         shape,
-        areaId: delhi ? area?.id : undefined,
+        areaId: available ? area?.id : undefined,
         frame: frameOn ? frame : null,
       }),
     );
@@ -463,9 +478,11 @@ export function MapLab({
       if (raw.length > 7900) throw Error();
       const v = JSON.parse(raw),
         f = v.frame;
+      const target = releaseFor(v.city);
       const valid = cities.find((c) => c.cityId === v.city);
       if (
         !valid ||
+        (v.dataset && target?.dataset !== v.dataset) ||
         !validCoords(v.center) ||
         ![v.zoom, v.bearing, v.pitch, v.layers.opacity].every(
           Number.isFinite,
@@ -504,19 +521,25 @@ export function MapLab({
         f &&
         (![f.index, f.compare, f.split].every(Number.isInteger) ||
           f.index < 0 ||
-          f.index >= meta.epoch_count ||
+          f.index >= (target?.meta.epoch_count ?? 0) ||
           f.compare < -1 ||
-          f.compare >= meta.epoch_count ||
+          f.compare >= (target?.meta.epoch_count ?? 0) ||
           f.split < 1 ||
           f.split > 99)
       )
         throw Error();
       const geometry = v.shape ? readGeometry(v.shape) : null;
-      setCity(valid.cityId);
+      if (valid.cityId !== city) {
+        setCity(valid.cityId);
+        return;
+      }
+      const cleanUrl = new URL(location.href);
+      cleanUrl.searchParams.delete("view");
+      window.history.replaceState(window.history.state, "", cleanUrl);
       setLayers(settings);
       change(v.base);
       toggle(v.flags);
-      if (valid.cityId === "delhi_ncr") {
+      if (target) {
         if (typeof v.areaId === "string") restoreArea(v.areaId);
         if (geometry) {
           measure(geometry);
@@ -529,7 +552,7 @@ export function MapLab({
         }
       }
       const id = requestAnimationFrame(() => {
-        if (f && valid.cityId === "delhi_ncr") setHistory(true);
+        if (f && target) setHistory(true);
         map.stop();
         map.jumpTo({
           center: v.center,
@@ -590,7 +613,7 @@ export function MapLab({
             <button
               key={name}
               aria-pressed={panel === name}
-              disabled={!delhi && !["Map", "Share"].includes(name)}
+              disabled={!available && !["Map", "Share"].includes(name)}
               onClick={() => tab(panel === name ? null : name)}
             >
               <Icon size={15} />
@@ -684,7 +707,7 @@ export function MapLab({
                   ) && <p>No matching study city.</p>}
                 <div className="tool-row">
                   <button
-                    disabled={!delhi}
+                    disabled={!available}
                     onClick={() =>
                       map.fitBounds(study, {
                         padding: mapPadding(map),
@@ -713,7 +736,7 @@ export function MapLab({
                   {overlays.map((id) => (
                     <button
                       key={id}
-                      disabled={id === "extent" && !delhi}
+                      disabled={id === "extent" && !available}
                       aria-pressed={flags.includes(id)}
                       onClick={() =>
                         toggle(
@@ -887,6 +910,7 @@ export function MapLab({
                 )}
                 {result && (
                   <Report
+                    release={release!}
                     grid={grid}
                     result={result}
                     pin={pin}
@@ -913,6 +937,7 @@ export function MapLab({
                 )}
                 {(frameOn || !grid) && (
                   <History
+                    run={meta.run_id}
                     grid={grid}
                     frame={frame}
                     setFrame={setFrame}
@@ -924,9 +949,10 @@ export function MapLab({
             {panel === "Clusters" && (
               <>
                 <p>
-                  Delhi B0 · 8-connected valid pixels of one sign with |LOS|
-                  above the threshold. Default 3× stable noise. Exploratory
-                  clusters do not establish risk or vertical motion.
+                  {meta.city_id} B0 · 8-connected valid pixels of one sign with
+                  |LOS| above the threshold. Default{" "}
+                  {meta.hotspot_rule.threshold_basis}. Exploratory clusters do
+                  not establish risk or vertical motion.
                 </p>
                 <form
                   onSubmit={(e) => {
@@ -952,7 +978,7 @@ export function MapLab({
                     Minimum pixels
                     <input
                       type="number"
-                      min="25"
+                      min={meta.hotspot_rule.min_cluster_pixels}
                       required
                       value={minimum}
                       onChange={(e) => count(e.target.value)}
@@ -967,7 +993,7 @@ export function MapLab({
                         focus(null);
                         say("");
                         limit(String(meta.hotspot_rule.threshold_mmyr));
-                        count("25");
+                        count(String(meta.hotspot_rule.min_cluster_pixels));
                       }}
                     >
                       Reset
@@ -1106,9 +1132,10 @@ export function MapLab({
                   </button>
                 ) : (
                   <button
-                    disabled={!delhi}
+                    disabled={!available}
                     onClick={() =>
                       exportMap(
+                        release!,
                         map,
                         layers,
                         frameOn ? frame : null,

@@ -1,4 +1,5 @@
 "use client";
+import { additions } from "@/lib/data/releases";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -155,6 +156,30 @@ export function CityComparisonView({
               </tr>
             </thead>
             <tbody>
+              {Object.values(additions).map(({ meta, dataset, pair_count }) => (
+                <tr key={meta.city_id}>
+                  <td>{cities.find((c) => c.cityId === meta.city_id)?.name}</td>
+                  <td>
+                    Released B0 · {dataset}
+                    <div>{meta.run_id}</div>
+                  </td>
+                  <td>
+                    {meta.geometry} · {meta.epoch_start} – {meta.epoch_end} ·{" "}
+                    {meta.epoch_count} dates · {pair_count} pairs
+                  </td>
+                  <td>
+                    {meta.summary_stats.valid_pixel_count} px (
+                    {meta.summary_stats.coverage_pct.toFixed(2)}%) ·{" "}
+                    {meta.posting_m} m · EPSG:{meta.source_crs_epsg}
+                  </td>
+                  <td>
+                    {meta.reference_latlon.join(", ")} ·{" "}
+                    {meta.validation_disclaimer}
+                  </td>
+                  <td>Independent context only</td>
+                </tr>
+              ))}
+
               <tr>
                 <td>
                   <div className="font-semibold text-ink">{delhi.name}</div>
@@ -218,142 +243,153 @@ export function CityComparisonView({
                 </td>
               </tr>
 
-              <tr>
-                <td>
-                  <div className="font-semibold text-ink">{kolkata.name}</div>
-                  <div className="text-[11px] text-amber">
-                    External B2 Product Only
-                  </div>
-                </td>
-                <td className="text-xs">
-                  <span className="rounded-full bg-amber/15 px-2 py-0.5 font-medium text-amber">
-                    External LiCSAR B2
-                  </span>
-                  <div className="mt-1 text-[11px] text-muted">
-                    COMET-LiCSAR {ph08Evidence.kolkata_b2.licsar_frame} (~100
-                    m); local 61-epoch ASF B0 (~19 GB) deferred.
-                  </div>
-                </td>
-                <td className="font-mono text-xs">
-                  {kolkata.trackLabel}
-                  <div className="text-[11px] text-muted">
-                    {ph08Evidence.kolkata_b2.date_span[0]}..
-                    {ph08Evidence.kolkata_b2.date_span[1]} (
-                    {ph08Evidence.kolkata_b2.n_pairs_used} pairs)
-                  </div>
-                </td>
-                <td className="font-mono text-xs">
-                  {ph08Evidence.kolkata_b2.b2_valid_pixels_aoi_100m.toLocaleString(
-                    "en-US",
-                  )}{" "}
-                  px ({ph08Evidence.kolkata_b2.b2_coverage_pct_aoi_100m}%)
-                  <div className="text-[11px] text-muted">
-                    Median +{ph08Evidence.kolkata_b2.b2_vel_median_mmyr} mm/yr ·
-                    Min {ph08Evidence.kolkata_b2.b2_vel_min_mmyr} mm/yr (no
-                    GACOS)
-                  </div>
-                </td>
-                <td className="text-xs text-soft">
-                  <div>
-                    Screened ref: {ph08Evidence.kolkata_b2.reference_latlon[0]}°
-                    N, {ph08Evidence.kolkata_b2.reference_latlon[1]}° E
-                  </div>
-                  <div className="text-[11px] text-muted">
-                    Literature (Thakur 2026): -2.8 to -5.5 mm/yr LOS mean; not
-                    directly visualised against 38.7 m Delhi B0 grid.
-                  </div>
-                </td>
-                <td className="text-xs text-soft">
-                  <div>
-                    <Droplets className="inline h-3 w-3 text-ocean" />{" "}
-                    {ph08Evidence.cgwb_counts.kolkata.manual_2021_2022} active
-                    manual +{" "}
-                    {ph08Evidence.cgwb_counts.kolkata.telemetry_2023_2025}{" "}
-                    telemetry wells
-                  </div>
-                  <div className="text-[11px] text-muted">
-                    <Satellite className="inline h-3 w-3 text-accent" /> NISAR
-                    GUNW:{" "}
-                    {
-                      ph08Evidence.nisar_gunw_catalog_2026_12_18.kolkata
-                        .granules
-                    }{" "}
-                    granules (Oct–Nov 2026)
-                  </div>
-                </td>
-              </tr>
+              {!additions.kolkata && (
+                <tr>
+                  <td>
+                    <div className="font-semibold text-ink">{kolkata.name}</div>
+                    <div className="text-[11px] text-amber">
+                      External B2 Product Only
+                    </div>
+                  </td>
+                  <td className="text-xs">
+                    <span className="rounded-full bg-amber/15 px-2 py-0.5 font-medium text-amber">
+                      External LiCSAR B2
+                    </span>
+                    <div className="mt-1 text-[11px] text-muted">
+                      COMET-LiCSAR {ph08Evidence.kolkata_b2.licsar_frame} (~100
+                      m); local 61-epoch ASF B0 (~19 GB) deferred.
+                    </div>
+                  </td>
+                  <td className="font-mono text-xs">
+                    {kolkata.trackLabel}
+                    <div className="text-[11px] text-muted">
+                      {ph08Evidence.kolkata_b2.date_span[0]}..
+                      {ph08Evidence.kolkata_b2.date_span[1]} (
+                      {ph08Evidence.kolkata_b2.n_pairs_used} pairs)
+                    </div>
+                  </td>
+                  <td className="font-mono text-xs">
+                    {ph08Evidence.kolkata_b2.b2_valid_pixels_aoi_100m.toLocaleString(
+                      "en-US",
+                    )}{" "}
+                    px ({ph08Evidence.kolkata_b2.b2_coverage_pct_aoi_100m}%)
+                    <div className="text-[11px] text-muted">
+                      Median +{ph08Evidence.kolkata_b2.b2_vel_median_mmyr} mm/yr
+                      · Min {ph08Evidence.kolkata_b2.b2_vel_min_mmyr} mm/yr (no
+                      GACOS)
+                    </div>
+                  </td>
+                  <td className="text-xs text-soft">
+                    <div>
+                      Screened ref:{" "}
+                      {ph08Evidence.kolkata_b2.reference_latlon[0]}° N,{" "}
+                      {ph08Evidence.kolkata_b2.reference_latlon[1]}° E
+                    </div>
+                    <div className="text-[11px] text-muted">
+                      Literature (Thakur 2026): -2.8 to -5.5 mm/yr LOS mean; not
+                      directly visualised against 38.7 m Delhi B0 grid.
+                    </div>
+                  </td>
+                  <td className="text-xs text-soft">
+                    <div>
+                      <Droplets className="inline h-3 w-3 text-ocean" />{" "}
+                      {ph08Evidence.cgwb_counts.kolkata.manual_2021_2022} active
+                      manual +{" "}
+                      {ph08Evidence.cgwb_counts.kolkata.telemetry_2023_2025}{" "}
+                      telemetry wells
+                    </div>
+                    <div className="text-[11px] text-muted">
+                      <Satellite className="inline h-3 w-3 text-accent" /> NISAR
+                      GUNW:{" "}
+                      {
+                        ph08Evidence.nisar_gunw_catalog_2026_12_18.kolkata
+                          .granules
+                      }{" "}
+                      granules (Oct–Nov 2026)
+                    </div>
+                  </td>
+                </tr>
+              )}
 
-              <tr>
-                <td>
-                  <div className="font-semibold text-ink">{ahmedabad.name}</div>
-                  <div className="text-[11px] text-soft">
-                    3-Epoch Screening Only
-                  </div>
-                </td>
-                <td className="text-xs">
-                  <span className="rounded-full bg-raised px-2 py-0.5 font-medium text-soft">
-                    Screening Check Only
-                  </span>
-                  <div className="mt-1 text-[11px] text-muted">
-                    Config-only Track 34 IW3 test; 58-epoch velocity withheld.
-                  </div>
-                </td>
-                <td className="font-mono text-xs">
-                  {ahmedabad.trackLabel}
-                  <div className="text-[11px] text-muted">
-                    {ph08Evidence.ahmedabad_screening.epoch_dates[0]}..
-                    {ph08Evidence.ahmedabad_screening.epoch_dates[2]} (3 epochs)
-                  </div>
-                </td>
-                <td className="font-mono text-xs">
-                  {ph08Evidence.ahmedabad_screening.valid_pixel_count.toLocaleString(
-                    "en-US",
-                  )}{" "}
-                  px ({ph08Evidence.ahmedabad_screening.coverage_pct}%)
-                  <div className="text-[11px] text-muted">
-                    Median coherence{" "}
-                    {ph08Evidence.ahmedabad_screening.median_temporal_coherence}
-                  </div>
-                </td>
-                <td className="text-xs text-soft">
-                  <div>
-                    Locked AMD-REF-01:{" "}
-                    {
-                      ph08Evidence.ahmedabad_screening
-                        .locked_reference_latlon[0]
-                    }
-                    ° N,{" "}
-                    {
-                      ph08Evidence.ahmedabad_screening
-                        .locked_reference_latlon[1]
-                    }
-                    ° E (tcoh{" "}
-                    {ph08Evidence.ahmedabad_screening.ref_temporal_coherence})
-                  </div>
-                  <div className="text-[11px] text-muted">
-                    Literature (Pandit 2025): -15 to -35 mm/yr; full stack
-                    blocked by ASF throttling.
-                  </div>
-                </td>
-                <td className="text-xs text-soft">
-                  <div>
-                    <Droplets className="inline h-3 w-3 text-ocean" />{" "}
-                    {ph08Evidence.cgwb_counts.ahmedabad.manual_2021_2022} active
-                    manual +{" "}
-                    {ph08Evidence.cgwb_counts.ahmedabad.telemetry_2023_2025}{" "}
-                    telemetry wells
-                  </div>
-                  <div className="text-[11px] text-muted">
-                    <Satellite className="inline h-3 w-3 text-accent" /> NISAR
-                    GUNW:{" "}
-                    {
-                      ph08Evidence.nisar_gunw_catalog_2026_12_18.ahmedabad
-                        .granules
-                    }{" "}
-                    granules (Oct–Nov 2026)
-                  </div>
-                </td>
-              </tr>
+              {!additions.ahmedabad && (
+                <tr>
+                  <td>
+                    <div className="font-semibold text-ink">
+                      {ahmedabad.name}
+                    </div>
+                    <div className="text-[11px] text-soft">
+                      3-Epoch Screening Only
+                    </div>
+                  </td>
+                  <td className="text-xs">
+                    <span className="rounded-full bg-raised px-2 py-0.5 font-medium text-soft">
+                      Screening Check Only
+                    </span>
+                    <div className="mt-1 text-[11px] text-muted">
+                      Config-only Track 34 IW3 test; 58-epoch velocity withheld.
+                    </div>
+                  </td>
+                  <td className="font-mono text-xs">
+                    {ahmedabad.trackLabel}
+                    <div className="text-[11px] text-muted">
+                      {ph08Evidence.ahmedabad_screening.epoch_dates[0]}..
+                      {ph08Evidence.ahmedabad_screening.epoch_dates[2]} (3
+                      epochs)
+                    </div>
+                  </td>
+                  <td className="font-mono text-xs">
+                    {ph08Evidence.ahmedabad_screening.valid_pixel_count.toLocaleString(
+                      "en-US",
+                    )}{" "}
+                    px ({ph08Evidence.ahmedabad_screening.coverage_pct}%)
+                    <div className="text-[11px] text-muted">
+                      Median coherence{" "}
+                      {
+                        ph08Evidence.ahmedabad_screening
+                          .median_temporal_coherence
+                      }
+                    </div>
+                  </td>
+                  <td className="text-xs text-soft">
+                    <div>
+                      Locked AMD-REF-01:{" "}
+                      {
+                        ph08Evidence.ahmedabad_screening
+                          .locked_reference_latlon[0]
+                      }
+                      ° N,{" "}
+                      {
+                        ph08Evidence.ahmedabad_screening
+                          .locked_reference_latlon[1]
+                      }
+                      ° E (tcoh{" "}
+                      {ph08Evidence.ahmedabad_screening.ref_temporal_coherence})
+                    </div>
+                    <div className="text-[11px] text-muted">
+                      Literature (Pandit 2025): -15 to -35 mm/yr; full stack
+                      blocked by ASF throttling.
+                    </div>
+                  </td>
+                  <td className="text-xs text-soft">
+                    <div>
+                      <Droplets className="inline h-3 w-3 text-ocean" />{" "}
+                      {ph08Evidence.cgwb_counts.ahmedabad.manual_2021_2022}{" "}
+                      active manual +{" "}
+                      {ph08Evidence.cgwb_counts.ahmedabad.telemetry_2023_2025}{" "}
+                      telemetry wells
+                    </div>
+                    <div className="text-[11px] text-muted">
+                      <Satellite className="inline h-3 w-3 text-accent" /> NISAR
+                      GUNW:{" "}
+                      {
+                        ph08Evidence.nisar_gunw_catalog_2026_12_18.ahmedabad
+                          .granules
+                      }{" "}
+                      granules (Oct–Nov 2026)
+                    </div>
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

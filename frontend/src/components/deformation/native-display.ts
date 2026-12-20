@@ -3,19 +3,26 @@ import type { FeatureCollection, Polygon } from "geojson";
 import { pixel, lngLat, type Grid } from "./spatial";
 
 export type Band = "velocity" | "uncertainty" | "temporalCoherence" | "mask";
-type DisplayGrid = Pick<Grid, "x" | "y" | "step" | "width" | "height"> & {
+type DisplayGrid = Pick<
+  Grid,
+  "x" | "y" | "step" | "epsg" | "width" | "height"
+> & {
   texture: [number, number];
   bands: Record<Band, string>;
 };
-const indexHash =
-  "2f27292e06b9de913f95d138ae786e3960abb89af6f24f66ebfb567ee733801f";
+import type { Release } from "../../lib/data/releases";
+import {
+  checkedJson,
+  nativeRoot,
+  supplement,
+} from "../../lib/data/release-assets";
 async function fetchBytes(
   name: string,
   hash: string,
   signal: AbortSignal,
   compressed = false,
 ) {
-  const response = await fetch("/native-b0/" + name, { signal });
+  const response = await fetch(name, { signal });
   if (!response.ok || !response.body) throw Error("Missing display band");
   const data = compressed
     ? await new Response(
@@ -52,7 +59,9 @@ export function displayOutlines(
         const [a, b] = (corners[i + 1] ?? corners[i]).map(Math.round);
         const n = Math.max(
           1,
-          Math.ceil(Math.max(Math.abs(a - x), Math.abs(b - y)) / stride),
+          Math.ceil(
+            Math.max(Math.abs(a - x), Math.abs(b - y)) / meshStride(grid),
+          ),
         );
         for (let j = 0; j < n; j++)
           result.push(
@@ -81,13 +90,18 @@ function mercator([lon, lat]: number[]) {
   };
 }
 const split = 65536;
-const stride = 12;
+// Maintain PR #59's maximum chord length for coarser grids.
+function meshStride(grid: DisplayGrid) {
+  return Math.max(1, Math.min(12, Math.floor(465 / grid.step)));
+}
+
 export function mesh(grid: DisplayGrid) {
+  const stride = meshStride(grid);
   const cols = Math.ceil(grid.width / stride),
     rows = Math.ceil(grid.height / stride);
   const vertices = new Float32Array((rows + 1) * (cols + 1) * 6);
 
-  if (vertices.length / 6 > 65535) throw Error("Display mesh too large");
+  const Element = vertices.length / 6 > 65535 ? Uint32Array : Uint16Array;
   for (let y = 0; y <= rows; y++)
     for (let x = 0; x <= cols; x++) {
       const col = Math.min(x * stride, grid.width),
@@ -104,7 +118,7 @@ export function mesh(grid: DisplayGrid) {
   // All detail levels address the same vertices and texture, without tile
   // swaps or per-frame uploads. Only projection tessellation changes.
   function elements(skip: number) {
-    const indices = new Uint16Array(
+    const indices = new Element(
       Math.ceil(cols / skip) * Math.ceil(rows / skip) * 6,
     );
     let k = 0;
@@ -263,7 +277,12 @@ function resources(gl: WebGL2RenderingContext, grid: DisplayGrid) {
       const zoom = map.getZoom();
       const count = zoom <= 14 ? farCount : zoom <= 18 ? midCount : fineCount;
       const offset = zoom <= 14 ? far : zoom <= 18 ? mid : 0;
-      gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, offset);
+      gl.drawElements(
+        gl.TRIANGLES,
+        count,
+        indices.BYTES_PER_ELEMENT === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT,
+        offset,
+      );
       gl.bindVertexArray(null);
       gl.bindTexture(gl.TEXTURE_2D, null);
     },
@@ -277,11 +296,14 @@ function resources(gl: WebGL2RenderingContext, grid: DisplayGrid) {
   };
 }
 
-export function displayLayer(map: MapView, fail: () => void) {
+export function displayLayer(map: MapView, fail: () => void, release: Release) {
+  const root = nativeRoot(release);
   const lifetime = new AbortController();
-  const manifest = fetchBytes("display.json", indexHash, lifetime.signal).then(
-    (bytes) => JSON.parse(new TextDecoder().decode(bytes)) as DisplayGrid,
-  );
+  const manifest = fetchBytes(
+    root + "display.json",
+    release.displayHash,
+    lifetime.signal,
+  ).then((bytes) => JSON.parse(new TextDecoder().decode(bytes)) as DisplayGrid);
   async function outlines(url: string) {
     try {
       const [g, response] = await Promise.all([
@@ -289,7 +311,13 @@ export function displayLayer(map: MapView, fail: () => void) {
         fetch(url, { signal: lifetime.signal }),
       ]);
       if (!response.ok) throw Error("Missing hotspots");
-      const collection = displayOutlines(g, await response.json());
+      const collection = displayOutlines(
+        g,
+        await checkedJson(
+          response,
+          supplement(release, "hotspots.geojson")?.sha256,
+        ),
+      );
       if (!lifetime.signal.aborted)
         map
           .getSource<import("maplibre-gl").GeoJSONSource>("b0-hotspots")
@@ -320,7 +348,7 @@ export function displayLayer(map: MapView, fail: () => void) {
       grid ??= await manifest;
       if (signal.aborted) return;
       const hash = grid.bands[band];
-      const data = await fetchBytes(hash + ".rgba", hash, signal, true);
+      const data = await fetchBytes(root + hash + ".rgba", hash, signal, true);
       if (signal.aborted) return;
       pending = data;
       map.triggerRepaint();

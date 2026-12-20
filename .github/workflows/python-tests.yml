@@ -66,6 +66,12 @@ jobs:
       - run: npm run format:check
       - run: npm run build
       - run: npm test
+      - name: Exercise synthetic city releases in a disposable viewer
+        run: |
+          root=$(node scripts/test-city-release.mjs --viewer)
+          cd "$root/frontend"
+          npm run build
+          node node_modules/@playwright/test/cli.js test --config scripts/cities.config.mjs
 
   conda-environment:
     runs-on: ubuntu-latest

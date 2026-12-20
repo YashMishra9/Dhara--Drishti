@@ -9,6 +9,7 @@ import {
   Expand,
 } from "lucide-react";
 import Link from "next/link";
+import { releaseFor } from "@/lib/data/releases";
 import { useWorkspace } from "@/components/layout/app-shell";
 import { Hint } from "@/components/ui/controls";
 import type { CityProfile, DelhiB0RasterMeta } from "@/lib/data/types";
@@ -23,6 +24,11 @@ export function Overview({
 }) {
   const { city } = useWorkspace();
   const current = cities.find((c) => c.cityId === city)!;
+  const release = releaseFor(city);
+  if (release) {
+    raster = release.meta;
+    pairs = release.pair_count;
+  }
   const stats = raster.summary_stats;
   const isDelhi = city === "delhi_ncr";
   return (
@@ -33,7 +39,13 @@ export function Overview({
           <p className="mt-2 text-muted text-sm">
             {isDelhi
               ? "Southwest Delhi NCR · 3 Jan 2021 – 24 Dec 2022 · Sentinel-1"
-              : current.status}
+              : release
+                ? raster.geometry +
+                  " · " +
+                  raster.epoch_start +
+                  " – " +
+                  raster.epoch_end
+                : current.status}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -53,7 +65,7 @@ export function Overview({
           )}
         </div>
       </div>
-      {isDelhi && (
+      {release && (
         <div className="metrics surface">
           {[
             {
@@ -98,5 +110,21 @@ export function Overview({
         </div>
       )}
     </div>
+  );
+}
+
+export function PilotRecord({ children }: { children: React.ReactNode }) {
+  const { city } = useWorkspace();
+  const release = releaseFor(city);
+  if (city === "delhi_ncr") return children;
+  if (!release) return null;
+  return (
+    <section className="surface p-5">
+      <h2>Processing record · {release.meta.run_id}</h2>
+      <p>{release.meta.validation_disclaimer}</p>
+      <Link href="/data" className="control">
+        Release assets and checksums
+      </Link>
+    </section>
   );
 }

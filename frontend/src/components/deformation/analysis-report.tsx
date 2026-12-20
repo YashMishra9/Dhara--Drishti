@@ -1,5 +1,5 @@
 import type { Map as MapView } from "maplibre-gl";
-import meta from "@/data/verified/delhi_b0_raster_meta.json";
+import { type Release } from "@/lib/data/releases";
 import type { Measurement } from "./spatial";
 import type { Frame } from "./history";
 import type { DeformationLayerState } from "./deformation-map";
@@ -8,29 +8,36 @@ import { contextNotes, contextSources } from "@/lib/scientific-context";
 import type { GridStatsDataset } from "./deformation-map";
 import { dharaClient } from "@/lib/data/client";
 
-export const provenance = {
-  cityId: meta.city_id,
-  dataset: "ph04-b0-delhi-v1",
-  postingM: meta.posting_m,
-  contextNotes,
-  contextSources,
-  source:
-    "Modified Copernicus Sentinel-1 • Delhi B0 InSAR / MintPy • " +
-    meta.geometry,
-  run: meta.run_id,
-  period: [meta.epoch_start, meta.epoch_end],
-  referenceLatLon: meta.reference_latlon,
-  nativeCRS: "EPSG:32643",
-  geometryCRS: "WGS84 longitude, latitude",
-  velocityUnit: "relative LOS mm/yr",
-  uncertaintyUnit: "mm/yr (1σ)",
-  coherenceUnit: "unitless",
-  sampling:
-    "Containing native pixel for points. Equal weight per valid centre inside regions. Coverage denominator includes masked and off-raster centres. Population SD. Median ancillary bands. Histogram equal-width from min through max.",
-  limits:
-    "Positive toward satellite. Single-track LOS, not vertical or ground truth. Context overlap does not establish cause or risk.",
-  assets: meta.release_assets.map((a) => ({ url: a.url, sha256: a.sha256 })),
-};
+export function provenanceFor(release: Release) {
+  const { meta } = release;
+  const pilot = meta.city_id === "delhi_ncr";
+  return {
+    cityId: meta.city_id,
+    dataset: release.dataset,
+    validation: meta.validation_disclaimer,
+    postingM: meta.posting_m,
+    contextNotes: pilot ? contextNotes : [meta.validation_disclaimer],
+    contextSources: pilot ? contextSources : [release.dataset],
+    source:
+      "Modified Copernicus Sentinel-1 • " +
+      meta.city_id +
+      " B0 InSAR / MintPy • " +
+      meta.geometry,
+    run: meta.run_id,
+    period: [meta.epoch_start, meta.epoch_end],
+    referenceLatLon: meta.reference_latlon,
+    nativeCRS: "EPSG:" + meta.source_crs_epsg,
+    geometryCRS: "WGS84 longitude, latitude",
+    velocityUnit: "relative LOS mm/yr",
+    uncertaintyUnit: "mm/yr (1σ)",
+    coherenceUnit: "unitless",
+    sampling:
+      "Containing native pixel for points. Equal weight per valid centre inside regions. Coverage denominator includes masked and off-raster centres. Population SD. Median ancillary bands. Histogram equal-width from min through max.",
+    limits:
+      "Positive toward satellite. Single-track LOS, not vertical or ground truth. Context overlap does not establish cause or risk.",
+    assets: meta.release_assets.map((a) => ({ url: a.url, sha256: a.sha256 })),
+  };
+}
 export function save(name: string, data: unknown) {
   const url = URL.createObjectURL(
     data instanceof Blob
@@ -54,7 +61,11 @@ export function save(name: string, data: unknown) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
-function blockHistory(result: Measurement, grid?: GridStatsDataset | null) {
+function blockHistory(
+  release: Release,
+  result: Measurement,
+  grid?: GridStatsDataset | null,
+) {
   if (!grid || !result.valid || result.geometry.type !== "Point") return null;
   const [lon, lat] = result.geometry.coordinates;
   let nearest = Infinity;
@@ -71,11 +82,18 @@ function blockHistory(result: Measurement, grid?: GridStatsDataset | null) {
       best = row;
     }
   }
-  if (!best || nearest > 500 || best[12]?.length !== grid.dates.length)
+  if (
+    !best ||
+    nearest > grid.radius_hint_m ||
+    best[12]?.length !== grid.dates.length
+  )
     return null;
   return {
-    label: "Nearest ~700 m block mean (not a pixel history)",
-    source: "delhi_b0_grid_stats.json",
+    label: `Nearest ~${grid.cell_size_approx_m} m block mean (not a pixel history)`,
+    source:
+      release.meta.city_id === "delhi_ncr"
+        ? "delhi_b0_grid_stats.json"
+        : "grid.json",
     center_lon_lat: best.slice(0, 2),
     distance_m: nearest,
     dates: grid.dates,
@@ -85,10 +103,13 @@ function blockHistory(result: Measurement, grid?: GridStatsDataset | null) {
   };
 }
 export function buildSelectionBriefHtml(
+  release: Release,
   rows: Measurement[],
   pageUrl?: string,
   notes: string[] = [],
 ) {
+  const { meta } = release;
+  const provenance = provenanceFor(release);
   const esc = (s: unknown) =>
     String(s ?? "")
       .replaceAll("&", "&amp;")
@@ -128,7 +149,9 @@ export function buildSelectionBriefHtml(
     linkRow +
     "</table>" +
     `<div class='warn'><strong>Sampling &amp; limitations:</strong> ${esc(provenance.sampling)} ${esc(provenance.limits)} Stable-area noise floor: &plusmn;${meta.sigma_stable_mmyr} mm/yr. Validation: ${esc(meta.validation_grade)}. Temporal coherence measures phase consistency, not accuracy.</div>` +
-    "<p style='font-size:12px;color:#52525b;margin-top:14px'>Attribution: Copernicus Sentinel-1 (ESA/ASF) &middot; geoBoundaries IND ADM2 2021 (ODbL-1.0) &middot; DataMeet Delhi wards (CC BY-SA 2.5 IN) &middot; CGWB / NWIC NWDP.</p>" +
+    (meta.city_id !== "delhi_ncr"
+      ? "<p>" + esc(meta.validation_disclaimer) + "</p>"
+      : "<p style='font-size:12px;color:#52525b;margin-top:14px'>Attribution: Copernicus Sentinel-1 (ESA/ASF) &middot; geoBoundaries IND ADM2 2021 (ODbL-1.0) &middot; DataMeet Delhi wards (CC BY-SA 2.5 IN) &middot; CGWB / NWIC NWDP.</p>") +
     "</body></html>"
   );
 }
@@ -136,16 +159,21 @@ export function fmt(x?: number | null, n = 2) {
   return x == null ? "—" : x.toFixed(n);
 }
 export function Report({
+  release,
   grid,
   result,
   pin,
   setPin,
 }: {
+  release: Release;
   grid?: GridStatsDataset | null;
   result: Measurement;
   pin: Measurement | null;
   setPin: (m: Measurement | null) => void;
 }) {
+  const { meta } = release;
+  const provenance = provenanceFor(release);
+  const { contextNotes, contextSources } = provenance;
   const {
     geometry,
     areaM2,
@@ -158,12 +186,14 @@ export function Report({
   } = result;
   const region = geometry.type === "Polygon";
   const rows = pin ? [pin, result] : [result];
-  const history = blockHistory(result, grid);
+  const history = blockHistory(release, result, grid);
   const notes = [
     meta.city_id +
       " · " +
       provenance.dataset +
-      " · EPSG:32643 · " +
+      " · " +
+      provenance.nativeCRS +
+      " · " +
       meta.posting_m +
       " m · WGS84 longitude, latitude · reference lat/lon " +
       provenance.referenceLatLon.join(", "),
@@ -335,7 +365,7 @@ export function Report({
                       d,
                       ...history.center_lon_lat,
                       history.series_mean_mm[i],
-                      "~700 m block",
+                      history.label,
                       history.source,
                     ].join(","),
                   ),
@@ -411,6 +441,7 @@ export function Report({
               new Blob(
                 [
                   buildSelectionBriefHtml(
+                    release,
                     rows,
                     window.location.origin + window.location.pathname,
                     [...notes, ...details],
@@ -434,7 +465,7 @@ export function Report({
                     signal: AbortSignal.timeout(15000),
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
-                      city_id: "delhi_ncr",
+                      city_id: meta.city_id,
                       geometry,
                       format: "pdf",
                       language: "en",
@@ -477,12 +508,14 @@ export function Report({
   );
 }
 export function exportMap(
+  release: Release,
   map: MapView,
   layers: DeformationLayerState,
   frame: Frame | null,
   dates: string[],
   fail: () => void,
 ) {
+  const { meta } = release;
   if (!map.areTilesLoaded()) {
     fail();
     return;
@@ -544,8 +577,12 @@ export function exportMap(
           " · bearing " +
           fmt(map.getBearing()) +
           "°",
-        "Modified Copernicus Sentinel-1 (2021–22) · Dhara-Drishti · CGWB / NWIC NWDP",
-        "geoBoundaries IND ADM2 2021 ODbL · DataMeet municipal wards CC BY-SA 2.5 IN",
+        meta.city_id !== "delhi_ncr"
+          ? "Modified Copernicus Sentinel-1 · " + release.dataset
+          : "Modified Copernicus Sentinel-1 (2021–22) · Dhara-Drishti · CGWB / NWIC NWDP",
+        meta.city_id !== "delhi_ncr"
+          ? meta.geometry
+          : "geoBoundaries IND ADM2 2021 ODbL · DataMeet municipal wards CC BY-SA 2.5 IN",
         "Reference " +
           meta.reference_latlon.join(", ") +
           " · LOS toward positive, not vertical",
