@@ -107,14 +107,20 @@ def test_data_service_cities_hotspots_experiments_and_area_reports() -> None:
 
     cities = {c["city_id"]: c for c in svc.list_cities()["cities"]}
     assert cities["delhi_ncr"]["full_b0_ready"] is True
-    assert cities["ahmedabad"]["full_b0_ready"] is False
-    assert cities["kolkata"]["full_b0_ready"] is False
-
-    # Deferred cities must reject velocity / area analysis loudly (never zero-fill)
-    with pytest.raises(ApiDataError, match="unavailable"):
-        svc.get_deformation("kolkata")
-    with pytest.raises(ApiDataError, match="released full B0"):
-        svc.analyze_area({"type": "Point", "coordinates": [72.58, 23.05]}, city_id="ahmedabad")
+    for city, point in [("ahmedabad", [72.58, 23.05]), ("kolkata", [88.37, 22.55])]:
+        product = svc._entries.get(city)
+        assert cities[city]["full_b0_ready"] is (product is not None)
+        if product:
+            assert svc.get_deformation(city)["run_id"] == product["meta"]["run_id"]
+            assert (
+                svc.analyze_area({"type": "Point", "coordinates": point}, city)["dataset"]
+                == product["dataset"]
+            )
+        else:
+            with pytest.raises(ApiDataError, match="unavailable"):
+                svc.get_deformation(city)
+            with pytest.raises(ApiDataError, match="released full B0"):
+                svc.analyze_area({"type": "Point", "coordinates": point}, city)
     with pytest.raises(ApiNotFoundError):
         svc.get_city_summary("mumbai")
 
@@ -307,7 +313,12 @@ def test_fastapi_http_contract_routes(tmp_path: Path) -> None:
     assert deformation.json()["quality_mask"] == {"valid": 1, "excluded": 0, "nodata": 255}
     assert client.get("/api/v1/cities").json()["count"] == 3
     assert client.get("/api/v1/cities/unknown/summary").status_code == 404
-    assert client.get("/api/v1/deformation?city_id=ahmedabad").status_code == 422
+    for city in ("ahmedabad", "kolkata"):
+        response = client.get("/api/v1/deformation", params={"city_id": city})
+        if client.get(f"/api/v1/cities/{city}/summary").json()["full_b0_ready"]:
+            assert response.status_code == 200 and response.json()["city_id"] == city
+        else:
+            assert response.status_code == 422
     assert client.get("/api/v1/hotspots?sign=subsidence").json()["count"] == 24
     assert client.get("/api/v1/timeseries?area_id=POS-01").json()["epoch_count"] == 61
     assert client.get("/api/v1/experiments?scope=d3&verdict=FAIL").json()["filtered_count"] >= 7

@@ -111,9 +111,17 @@ class DharaDataService:
         self._dataset = "ph04-b0-delhi-v1"
         self._support = "native_38_7m_pixels"
         self._releases: dict[str, DharaDataService] = {}
-        self._entries = self._load_json(self.verified_dir / "city_releases.json")
-        for city, entry in self._entries.items():
-            self._releases[city] = self._release_view(city, entry)
+        self._entries = {}
+        self._missing_releases = set()
+        for city, entry in self._load_json(self.verified_dir / "city_releases.json").items():
+            # A clean CPU checkout may not have built any native tiles yet.
+            # Never dispatch a declared, unbuilt product to the pilot view.
+            try:
+                self._releases[city] = self._release_view(city, entry)
+            except FileNotFoundError:
+                self._missing_releases.add(city)
+            else:
+                self._entries[city] = entry
 
     def _release_view(self, city: str, entry: dict[str, Any]) -> DharaDataService:
         """One fixed view per release, sharing the audit/cache backends only."""
@@ -291,6 +299,8 @@ class DharaDataService:
             },
         }
 
+        for city in self._missing_releases:
+            records[city].update(availability="release_assets_unavailable", full_b0_ready=False)
         for city, entry in self._entries.items():
             m = entry["meta"]
             files = {a["filename"] for a in entry.get("supplements", [])}
@@ -327,6 +337,8 @@ class DharaDataService:
 
     def verify_native(self) -> None:
         """Check release bytes without inflating all sparse records into the query cache."""
+        if self._missing_releases:
+            raise OSError("Missing registered city assets")
         for view in self._releases.values():
             view.verify_native()
         if self._native_index is None:
@@ -337,7 +349,7 @@ class DharaDataService:
                 raise OSError("Bad native tile")
 
     def check_ready(self) -> None:
-        if self._native_index is None:
+        if self._native_index is None or self._missing_releases:
             raise OSError("Missing native index")
         self._audit.check_ready()
 

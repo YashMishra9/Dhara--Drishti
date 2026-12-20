@@ -185,3 +185,26 @@ def test_http_city_switch_and_provenance(releases):
             assert "Delhi" not in str(report)
             res = client.get("/api/v1/hotspots", params={"city_id": city})
             assert res.status_code == 422
+
+
+def test_unbuilt_release_never_uses_pilot_tiles(monkeypatch, releases):
+    read = DharaDataService._load_json
+    # A registered tag with no generated assets (fresh checkout).
+    entry = dict(releases._entries["kolkata"], dataset="kolkata-test-unbuilt")
+
+    def load(path):
+        if path.name == "city_releases.json":
+            return {"kolkata": entry}
+        return read(path)
+
+    monkeypatch.setattr(DharaDataService, "_load_json", staticmethod(load))
+    service = DharaDataService()
+    assert service.get_city_summary("kolkata")["availability"] == "release_assets_unavailable"
+    with pytest.raises(ApiDataError):
+        service.analyze_area(
+            {"type": "Point", "coordinates": [77.07316832, 28.52309929]}, "kolkata"
+        )
+    with pytest.raises(OSError):
+        service.check_ready()
+    with pytest.raises(OSError):
+        service.verify_native()

@@ -100,8 +100,12 @@ async function prepare(meta, extra) {
     if (!bytes || sha(bytes) !== asset.sha256) {
       if (extra?.meta.validation_grade === "TEST")
         throw Error("Synthetic fixtures must stay offline");
-      const response = await fetch(asset.url, {
-        signal: AbortSignal.timeout(60000),
+      // Retry a transient connection timeout once, before checking immutable bytes.
+      const request = () =>
+        fetch(asset.url, { signal: AbortSignal.timeout(60000) });
+      const response = await request().catch((error) => {
+        if (error.cause?.code !== "UND_ERR_CONNECT_TIMEOUT") throw error;
+        return request();
       });
       if (!response.ok)
         throw new Error("Release asset unavailable: " + response.status);
