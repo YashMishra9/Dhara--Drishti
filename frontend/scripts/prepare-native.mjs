@@ -15,6 +15,34 @@ const entries = JSON.parse(await readFile(registry, "utf8"));
 const register = process.argv[2] === "--register";
 if (register) {
   const candidate = JSON.parse(await readFile(process.argv[3], "utf8"));
+  // Cross-check MOD-09 independently. Never follow local paths in its artifacts object.
+  const source = await readFile(process.argv[4]);
+  const bundle = JSON.parse(source.toString("utf8"));
+  const m = candidate.meta;
+  for (const key of [
+    "city_id",
+    "run_id",
+    "experiment_id",
+    "epoch_count",
+    "epoch_start",
+    "epoch_end",
+    "units",
+    "phase_sign_convention",
+    "reference_latlon",
+    "validation_grade",
+    "validation_disclaimer",
+  ]) {
+    assert.deepEqual(m[key], bundle[key], "map_manifest.json mismatch: " + key);
+  }
+  assert.equal(bundle.geometry, "LOS");
+  assert.equal(bundle.crs_epsg, m.source_crs_epsg);
+  assert.deepEqual(bundle.shape, m.source_shape);
+  assert.equal(bundle.valid_pixel_count, candidate.valid_pixels);
+  assert.equal(bundle.total_pixel_count, m.source_shape[0] * m.source_shape[1]);
+  assert.match(bundle.config_hash, /^[0-9a-f]{64}$/);
+  candidate.config_hash = bundle.config_hash;
+  candidate.manifest_sha256 = createHash("sha256").update(source).digest("hex");
+  candidate.transform = bundle.transform;
   validateRelease(candidate);
   const city = candidate.meta.city_id;
   const previous = entries[city];
@@ -59,14 +87,19 @@ async function prepare(meta, extra) {
 
   async function load(name) {
     const asset = meta.release_assets.find((a) => a.filename === name + ".tif");
-    return decode(await verifiedBytes(asset));
+    return decode(await verifiedBytes(asset), name);
   }
   async function verifiedBytes(asset) {
     const path = join(cache, asset.filename);
-    let bytes = await readFile(path).catch(() => null);
+    let bytes = await readFile(path).catch((error) => {
+      if (error.code !== "ENOENT") throw error;
+      return null;
+    });
     if (register && bytes)
       assert.equal(sha(bytes), asset.sha256, asset.filename + " SHA-256");
     if (!bytes || sha(bytes) !== asset.sha256) {
+      if (extra?.meta.validation_grade === "TEST")
+        throw Error("Synthetic fixtures must stay offline");
       const response = await fetch(asset.url, {
         signal: AbortSignal.timeout(60000),
       });
@@ -79,7 +112,7 @@ async function prepare(meta, extra) {
     assert.equal(bytes.length, asset.size_bytes);
     return bytes;
   }
-  async function decode(bytes) {
+  async function decode(bytes, name) {
     const image = await (
       await fromArrayBuffer(
         bytes.buffer.slice(
@@ -115,6 +148,19 @@ async function prepare(meta, extra) {
       "Expected north-up pixel grid",
     );
     const [values] = await image.readRasters();
+    if (extra) {
+      const mask = name === "quality_mask";
+      assert.ok(
+        mask ? values instanceof Uint8Array : values instanceof Float32Array,
+        "Expected uint8 mask and float32 LOS bands",
+      );
+      const nodata = image.getGDALNoData();
+      if (nodata != null)
+        assert.ok(
+          mask ? nodata === 255 : Number.isNaN(nodata),
+          "Unexpected NoData encoding",
+        );
+    }
     return { grid, values };
   }
 
@@ -134,6 +180,11 @@ async function prepare(meta, extra) {
     assert.ok(
       g.width <= 4096 && g.height <= 4096 && g.width * g.height <= 12000000,
       "Oversize native texture",
+    );
+    assert.deepEqual(
+      extra.transform,
+      [g.step, 0, g.x, 0, -g.step, g.y],
+      "MOD-09 affine mismatch",
     );
     const utm = proj4(
       "EPSG:4326",
@@ -351,13 +402,21 @@ async function prepare(meta, extra) {
     validMask: "",
     hotspotsGeojson: "",
   };
+  meta.hotspot_rule.min_cluster_area_km2 =
+    (meta.hotspot_rule.min_cluster_pixels * g.step * g.step) / 1e6;
+  meta.hotspot_rule.subsidence_cluster_count = 0;
+  meta.hotspot_rule.uplift_cluster_count = 0;
   for (const asset of extra.supplements ?? []) {
     const bytes = await verifiedBytes(asset);
-    validateSupplement(
-      extra,
-      asset.filename,
-      JSON.parse(bytes.toString("utf8")),
-    );
+    const data = JSON.parse(bytes.toString("utf8"));
+    validateSupplement(extra, asset.filename, data);
+    if (asset.filename === "hotspots.geojson") {
+      for (const { properties: p } of data.features) {
+        if (p.class === "subsidence_los")
+          meta.hotspot_rule.subsidence_cluster_count++;
+        else meta.hotspot_rule.uplift_cluster_count++;
+      }
+    }
     await writeFile(out + "/" + asset.filename, bytes);
     if (asset.filename === "hotspots.geojson")
       meta.overlay_urls.hotspotsGeojson = root + asset.filename;

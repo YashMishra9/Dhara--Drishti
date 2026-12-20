@@ -6,12 +6,18 @@ export type Release = {
   meta: DelhiB0RasterMeta;
   dataset: string;
   indexHash: string;
+  config_hash?: string;
+  manifest_sha256?: string;
   displayHash: string;
   pair_count: number;
   dates?: string[];
-  supplements?: ReleaseAssetDef[];
+  supplements?: (Pick<
+    ReleaseAssetDef,
+    "filename" | "url" | "size_bytes" | "sha256" | "license"
+  > & { label?: string })[];
 };
-export const additions = registered as Record<string, Release>;
+// prepare-native verifies the manifest before build. JSON imports widen coordinate tuples to number[].
+export const additions = registered as unknown as Record<string, Release>;
 export const delhiRelease: Release = {
   meta: pilot as DelhiB0RasterMeta,
   dataset: "ph04-b0-delhi-v1",

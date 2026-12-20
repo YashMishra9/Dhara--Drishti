@@ -1,3 +1,4 @@
+import targets from "../../data/verified/release_targets.json";
 import { additions } from "./releases";
 import stage1aRaw from "@/data/verified/ph04_stage1a_metrics.json";
 import stage1bcRaw from "@/data/verified/ph04_stage1bc_metrics.json";
@@ -812,13 +813,13 @@ export function getCityProfiles(): CityProfile[] {
       cityId: "kolkata",
       name: "Kolkata Metropolitan",
       role: "Upcoming Transfer City (Humid River Delta)",
-      aoiBounds: [88.3, 22.47, 88.45, 22.63],
+      aoiBounds: targets.kolkata.aoi_bounds as CityProfile["aoiBounds"],
       centerLatLon: [22.55, 88.375],
       zoom: 11.4,
       utmEpsg: 32645,
       trackLabel: "Pass 12 (South-to-North) · Swath IW2",
       status:
-        "Input prep verified (DEM, 61 orbits, CGWB); external COMET-LiCSAR 012A B2 check finished (94 pairs, 20,039 px, tcoh 0.999); full 61-epoch ASF B0 deferred by Earthdata bandwidth (~5-20 KB/s).",
+        "Input prep verified (DEM, 61 orbits, CGWB); external COMET-LiCSAR 012A B2 check finished (94 pairs, 20,039 px, tcoh 0.999); no verified Kolkata native B0 release.",
       publishedLiterature: {
         citation: "Thakur et al. (2026), ISPRS Annals XI-3-2026",
         reportedRate:
@@ -839,13 +840,13 @@ export function getCityProfiles(): CityProfile[] {
       cityId: "ahmedabad",
       name: "Ahmedabad Basin",
       role: "Upcoming Transfer City (Semi-Arid Basin)",
-      aoiBounds: [72.5, 22.95, 72.65, 23.1],
+      aoiBounds: targets.ahmedabad.aoi_bounds as CityProfile["aoiBounds"],
       centerLatLon: [23.025, 72.575],
       zoom: 11.4,
       utmEpsg: 32643,
       trackLabel: "Pass 34 (North-to-South) · Swath IW3",
       status:
-        "Config-only 3-epoch Track 34 IW3 screening PASS (2,001,228 valid px, median coh 0.9383, AMD-REF-01 tcoh 0.9941 locked in configs/cities/ahmedabad.yaml); full 58-epoch ASF B0 deferred by Earthdata bandwidth.",
+        "Config-only 3-epoch Track 34 IW3 screening PASS (2,001,228 valid px, median coh 0.9383, AMD-REF-01 tcoh 0.9941 locked in configs/cities/ahmedabad.yaml); no verified Ahmedabad native B0 release.",
       publishedLiterature: {
         citation: "Pandit et al. (2025), ISPRS Annals X-G-2025",
         reportedRate:

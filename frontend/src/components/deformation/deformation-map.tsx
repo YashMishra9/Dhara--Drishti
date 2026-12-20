@@ -538,15 +538,24 @@ export function DeformationMap({
             },
             "districts-src": {
               type: "geojson",
-              data: "/data/delhi_ncr_districts.geojson",
+              data:
+                selectedCityId === "delhi_ncr"
+                  ? "/data/delhi_ncr_districts.geojson"
+                  : { type: "FeatureCollection", features: [] },
             },
             "wards-src": {
               type: "geojson",
-              data: "/data/delhi_ncr_wards.geojson",
+              data:
+                selectedCityId === "delhi_ncr"
+                  ? "/data/delhi_ncr_wards.geojson"
+                  : { type: "FeatureCollection", features: [] },
             },
             "infra-corridors-src": {
               type: "geojson",
-              data: "/data/delhi_infra_proximity.geojson",
+              data:
+                selectedCityId === "delhi_ncr"
+                  ? "/data/delhi_infra_proximity.geojson"
+                  : { type: "FeatureCollection", features: [] },
             },
             "selection-pin": {
               type: "geojson",
@@ -1268,7 +1277,7 @@ export function DeformationMap({
           <Info className="h-3.5 w-3.5 shrink-0 text-accent" />
           <span>
             <strong>{activeCity.name}:</strong> Processed velocity GeoTIFFs are
-            not generated yet (full B0 deferred). Showing the study extent and
+            not available in a verified B0 release. Showing the study extent and
             published context only.
           </span>
         </div>

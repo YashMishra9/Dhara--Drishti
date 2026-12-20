@@ -14,6 +14,8 @@ export function provenanceFor(release: Release) {
   return {
     cityId: meta.city_id,
     dataset: release.dataset,
+    configHash: release.config_hash,
+    manifestSha256: release.manifest_sha256,
     validation: meta.validation_disclaimer,
     postingM: meta.posting_m,
     contextNotes: pilot ? contextNotes : [meta.validation_disclaimer],

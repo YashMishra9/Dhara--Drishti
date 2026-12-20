@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { booleanValid } from "@turf/boolean-valid";
 import { kinks } from "@turf/kinks";
 
-const cities = {
-  ahmedabad: [32643, 72.5, 22.95, 72.65, 23.1],
-  kolkata: [32645, 88.3, 22.47, 88.45, 22.63],
-};
+import { readFileSync } from "node:fs";
+const cities = JSON.parse(
+  readFileSync(
+    new URL("../src/data/verified/release_targets.json", import.meta.url),
+    "utf8",
+  ),
+);
 const bands = [
   "velocity_los_mmyr.tif",
   "velocity_std_mmyr.tif",
@@ -42,10 +45,18 @@ export function validateRelease(entry) {
   } = entry;
   assert.equal(entry.version, 1);
   assert.ok(Object.hasOwn(cities, m.city_id), "Unsupported release city");
-  const [epsg, ...bounds] = cities[m.city_id];
+  const {
+    utm_epsg: epsg,
+    aoi_bounds: bounds,
+    relative_orbit,
+    direction: pass,
+  } = cities[m.city_id];
+  assert.equal(track, relative_orbit, "Unexpected relative orbit");
+  assert.equal(direction, pass, "Unexpected pass direction");
   assert.equal(m.source_crs_epsg, epsg, "Unexpected city CRS");
   assert.ok(
-    within(bounds, m.reference_latlon[1], m.reference_latlon[0]),
+    m.reference_latlon.length === 2 &&
+      within(bounds, m.reference_latlon[1], m.reference_latlon[0]),
     "Reference outside city AOI",
   );
   assert.ok(
@@ -101,6 +112,7 @@ export function validateRelease(entry) {
       m.hotspot_rule.min_cluster_pixels >= 25 &&
       m.hotspot_rule.threshold_mmyr >= 1 &&
       m.hotspot_rule.threshold_mmyr <= 100 &&
+      label(m.hotspot_rule.threshold_basis) &&
       m.hotspot_rule.connectivity.startsWith("8-connected"),
   );
   for (const [bins, n] of [
@@ -148,7 +160,13 @@ export function validateRelease(entry) {
         "/" +
         a.filename,
     );
-    if (bands.includes(a.filename)) assert.equal(a.crs, "EPSG:" + epsg);
+    if (bands.includes(a.filename)) {
+      assert.equal(a.crs, "EPSG:" + epsg);
+      assert.ok(
+        label(a.id) && label(a.units) && label(a.label),
+        "Missing band metadata",
+      );
+    }
   }
 }
 export function validateSupplement(entry, name, data) {
@@ -195,6 +213,12 @@ export function validateSupplement(entry, name, data) {
         /^[A-Za-z0-9_-]+$/.test(p.hotspot_id) &&
           ["subsidence_los", "uplift_los"].includes(p.class) &&
           integer(p.pixel_count) &&
+          p.pixel_count >= m.hotspot_rule.min_cluster_pixels &&
+          p.median_std_mmyr >= 0 &&
+          p.median_tcoh >= 0 &&
+          p.median_tcoh <= 1 &&
+          (p.class === "subsidence_los" ? -1 : 1) * p.peak_vel_mmyr >
+            m.hotspot_rule.threshold_mmyr &&
           positive(p.area_km2) &&
           [
             p.median_vel_mmyr,

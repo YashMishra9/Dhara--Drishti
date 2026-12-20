@@ -19,7 +19,7 @@ import type { Feature } from "geojson";
 import { useWorkspace } from "@/components/layout/app-shell";
 import { useReadingMode } from "@/lib/mode-context";
 import type { CityProfile } from "@/lib/data/types";
-import { releaseFor, delhiRelease } from "@/lib/data/releases";
+import { releaseFor } from "@/lib/data/releases";
 import type {
   DeformationLayerState,
   GridStatsDataset,
@@ -103,9 +103,9 @@ export function MapLab({
     { mode } = useReadingMode();
   const release = releaseFor(city);
   const available = !!release;
-  const meta = release?.meta ?? delhiRelease.meta;
-  const study = meta.wgs84_bounds;
-  const provenance = provenanceFor(release ?? delhiRelease);
+  const meta = release?.meta;
+  const study = meta?.wgs84_bounds;
+  const provenance = release && provenanceFor(release);
   const [panel, open] = useState<Panel | null>(null);
   const [base, change] = useState<Base>("Graphite");
   const [flags, toggle] = useState<Overlay[]>(["extent"]);
@@ -126,12 +126,14 @@ export function MapLab({
   const [problem, warn] = useState("");
   const [frame, setFrame] = useState<Frame>({
     ...firstFrame,
-    index: meta.epoch_count - 1,
+    index: (meta?.epoch_count ?? 1) - 1,
   });
   const [feature, inspect] = useState<Feature | null>(null);
-  const [threshold, limit] = useState(String(meta.hotspot_rule.threshold_mmyr));
+  const [threshold, limit] = useState(
+    String(meta?.hotspot_rule.threshold_mmyr ?? ""),
+  );
   const [minimum, count] = useState(
-    String(meta.hotspot_rule.min_cluster_pixels),
+    String(meta?.hotspot_rule.min_cluster_pixels ?? ""),
   );
   const [groups, list] = useState<Cluster[]>([]);
   const [group, focus] = useState<Cluster | null>(null);
@@ -159,6 +161,7 @@ export function MapLab({
   function submit(
     request: { geometry: Shape } | { threshold: number; minimum: number },
   ) {
+    if (!release || !meta) return;
     const id = ++seq.current;
     if ("geometry" in request) report(null);
     if ("geometry" in request && dharaClient.hasLiveApi()) {
@@ -177,6 +180,8 @@ export function MapLab({
           if (
             !("run_id" in res) ||
             res.run_id !== meta.run_id ||
+            (city !== "delhi_ncr" &&
+              (!("dataset" in res) || res.dataset !== release.dataset)) ||
             !("city_id" in res) ||
             res.city_id !== city ||
             !("spatial_support" in res) ||
@@ -423,7 +428,7 @@ export function MapLab({
               : source.endsWith("-hit")
                 ? hit.properties.license
                 : source.startsWith("hotspots") || source.endsWith("-layer")
-                  ? meta.run_id
+                  ? meta?.run_id
                   : "OpenFreeMap / OpenMapTiles / © OpenStreetMap contributors ODbL",
         },
       });
@@ -538,7 +543,9 @@ export function MapLab({
       window.history.replaceState(window.history.state, "", cleanUrl);
       setLayers(settings);
       change(v.base);
-      toggle(v.flags);
+      toggle(
+        v.flags.filter((id: Overlay) => id !== "wells" || city === "delhi_ncr"),
+      );
       if (target) {
         if (typeof v.areaId === "string") restoreArea(v.areaId);
         if (geometry) {
@@ -709,6 +716,7 @@ export function MapLab({
                   <button
                     disabled={!available}
                     onClick={() =>
+                      study &&
                       map.fitBounds(study, {
                         padding: mapPadding(map),
                         duration: 0,
@@ -736,7 +744,10 @@ export function MapLab({
                   {overlays.map((id) => (
                     <button
                       key={id}
-                      disabled={id === "extent" && !available}
+                      disabled={
+                        (id === "extent" && !available) ||
+                        (id === "wells" && city !== "delhi_ncr")
+                      }
                       aria-pressed={flags.includes(id)}
                       onClick={() =>
                         toggle(
@@ -756,14 +767,17 @@ export function MapLab({
                   masked-in pixels carry measurements. Click features to
                   inspect. Zoom in for street detail.
                 </p>
+                {city === "delhi_ncr" && (
+                  <p>
+                    CGWB via NWIC NWDP · 16 archived wells, depth in metres
+                    below ground. Dates vary by station. Geographic overlap
+                    implies neither causation nor risk.
+                  </p>
+                )}
                 <p>
-                  CGWB via NWIC NWDP · 16 archived wells, depth in metres below
-                  ground. Dates vary by station. Geographic overlap implies
-                  neither causation nor risk.
-                </p>
-                <p>
-                  geoBoundaries 2021 · DataMeet wards (date unspecified). OSM
-                  features vary by zoom, vintage unknown. Terrain is shaded
+                  {city === "delhi_ncr" &&
+                    "geoBoundaries 2021 · DataMeet wards (date unspecified). "}
+                  OSM features vary by zoom, vintage unknown. Terrain is shaded
                   relief from AWS Terrain Tiles, not deformation.
                 </p>
                 <a
@@ -775,7 +789,7 @@ export function MapLab({
                 </a>
               </>
             )}
-            {panel === "Measure" && (
+            {panel === "Measure" && release && meta && provenance && (
               <>
                 <div className="tool-row">
                   {tools.map((t) => (
@@ -910,7 +924,7 @@ export function MapLab({
                 )}
                 {result && (
                   <Report
-                    release={release!}
+                    release={release}
                     grid={grid}
                     result={result}
                     pin={pin}
@@ -925,7 +939,7 @@ export function MapLab({
                 </p>
               </>
             )}
-            {panel === "History" && (
+            {panel === "History" && meta && (
               <>
                 {grid && (
                   <button
@@ -946,7 +960,7 @@ export function MapLab({
                 )}
               </>
             )}
-            {panel === "Clusters" && (
+            {panel === "Clusters" && meta && (
               <>
                 <p>
                   {meta.city_id} B0 · 8-connected valid pixels of one sign with
@@ -992,8 +1006,10 @@ export function MapLab({
                         list([]);
                         focus(null);
                         say("");
-                        limit(String(meta.hotspot_rule.threshold_mmyr));
-                        count(String(meta.hotspot_rule.min_cluster_pixels));
+                        limit(String(meta?.hotspot_rule.threshold_mmyr ?? ""));
+                        count(
+                          String(meta?.hotspot_rule.min_cluster_pixels ?? ""),
+                        );
                       }}
                     >
                       Reset

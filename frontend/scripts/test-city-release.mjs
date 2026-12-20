@@ -85,7 +85,7 @@ for (const [city, epsg, step, lat, lon, value] of [
     meta: m,
     dates,
     pair_count: dates.length - 1,
-    track: 1,
+    track: city === "kolkata" ? 12 : 34,
     direction,
     valid_pixels: 3,
     supplements: [],
@@ -166,18 +166,43 @@ for (const [city, epsg, step, lat, lon, value] of [
     );
   }
   validateRelease(entry);
+  assert.throws(() => validateRelease({ ...entry, track: 999 }));
+  assert.throws(() =>
+    validateRelease({
+      ...entry,
+      meta: { ...m, reference_latlon: [28.6, 77.1] },
+    }),
+  );
+  assert.throws(() =>
+    validateRelease({ ...entry, meta: { ...m, units: "mm" } }),
+  );
+  const unsafe = structuredClone(entry);
+  unsafe.meta.release_assets[0].url = "file:///not-a-product";
+  assert.throws(() => validateRelease(unsafe));
   assert.throws(() =>
     validateRelease({ ...entry, dates: [...dates].reverse() }),
   );
   assert.throws(() =>
     validateRelease({ ...entry, meta: { ...m, source_crs_epsg: 4326 } }),
   );
+  const manifestPath = join(cache, "map_manifest.json");
+  const bundle = {
+    ...m,
+    geometry: "LOS",
+    config_hash: sha("synthetic-test-config"),
+    shape: m.source_shape,
+    crs_epsg: epsg,
+    valid_pixel_count: 3,
+    total_pixel_count: 4,
+    transform: [step, 0, x - step / 2, 0, -step, y + step / 2],
+  };
+  await writeFile(manifestPath, JSON.stringify(bundle));
   const path = join(cwd, "manifest.json");
   async function register(e, success) {
     await writeFile(path, JSON.stringify(e));
     const result = spawnSync(
       process.execPath,
-      [resolve("scripts/prepare-native.mjs"), "--register", path],
+      [resolve("scripts/prepare-native.mjs"), "--register", path, manifestPath],
       { cwd, encoding: "utf8" },
     );
     assert.equal(result.status === 0, success, result.stderr);
@@ -185,6 +210,9 @@ for (const [city, epsg, step, lat, lon, value] of [
   const bad = structuredClone(entry);
   bad.meta.release_assets[0].sha256 = "a".repeat(64);
   await register(bad, false);
+  await register({ ...entry, meta: { ...m, run_id: "foreign_run" } }, false);
+  await register({ ...entry, valid_pixels: 4 }, false);
+  await register({ ...entry, meta: { ...m, posting_m: step * 2 } }, false);
   assert.ok(!JSON.parse(await readFile(join(cwd, registry)))[city]);
   await register(entry, true);
   await register(entry, true);

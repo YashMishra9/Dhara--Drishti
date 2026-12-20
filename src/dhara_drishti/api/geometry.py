@@ -1,6 +1,6 @@
 """WGS84 GeoJSON validation and pure-Python northern WGS84 UTM transforms.
 
-Matches the pixel-is-area EPSG:32643 contract used by MOD-09 and the frontend
+Matches the pixel-is-area northern UTM contract used by MOD-09 and the frontend
 spatial analyzer without requiring compiled GDAL/pyproj in minimal CPU envs.
 """
 

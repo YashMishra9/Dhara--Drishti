@@ -119,12 +119,14 @@ class DharaDataService:
         """One fixed view per release, sharing the audit/cache backends only."""
         tag = entry["dataset"]
         m = entry["meta"]
-        zones = {"ahmedabad": 32643, "kolkata": 32645}
+        targets = self._load_json(self.verified_dir / "release_targets.json")
         if (
-            city not in zones
+            city not in targets
             or entry["version"] != 1
+            or entry["track"] != targets[city]["relative_orbit"]
+            or entry["direction"] != targets[city]["direction"]
             or m["city_id"] != city
-            or m["source_crs_epsg"] != zones[city]
+            or m["source_crs_epsg"] != targets[city]["utm_epsg"]
             or m["units"] != "mm/yr"
             or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,79}", tag)
             or city not in tag
@@ -146,7 +148,7 @@ class DharaDataService:
 
         g = verified("index.json", entry["indexHash"])
         if (
-            g["epsg"] != zones[city]
+            g["epsg"] != targets[city]["utm_epsg"]
             or g["hashes"] != [a["sha256"] for a in m["release_assets"]]
             or [g["height"], g["width"]] != m["source_shape"]
             or abs(g["step"] - m["posting_m"]) > 0.0001
@@ -250,7 +252,7 @@ class DharaDataService:
                 "validation_note": (
                     f"External COMET-LiCSAR frame {b2_kolkata['licsar_frame']} "
                     f"({b2_kolkata['n_pairs_used']} pairs, {b2_kolkata['b2_valid_pixels_aoi_100m']} valid 100m px); "
-                    "full 61-epoch local ASF SAFE download (~18.96 GB) deferred."
+                    "no validated full local native B0 release."
                 ),
                 "geometry": "LOS (Track 12 Ascending COMET-LiCSAR external product)",
                 "sigma_stable_mmyr": None,
@@ -381,6 +383,10 @@ class DharaDataService:
             "city_id": city_id,
             "run_id": self._raster_meta["run_id"],
             "product_type": "LOS velocity & uncertainty raster",
+            "dataset": self._dataset,
+            "supplements": self._entries.get(city_id, {}).get("supplements", []),
+            "config_hash": self._entries.get(city_id, {}).get("config_hash"),
+            "manifest_sha256": self._entries.get(city_id, {}).get("manifest_sha256"),
             "geometry": self._raster_meta["geometry"],
             "geometry_caveat": (
                 "Positive values indicate motion toward the satellite along Line-of-Sight; "
@@ -872,6 +878,9 @@ class DharaDataService:
         )
         result = {
             "city_id": city_id,
+            "dataset": self._dataset,
+            "posting_m": self._raster_meta["posting_m"],
+            "source_crs_epsg": self._raster_meta["source_crs_epsg"],
             "run_id": self._raster_meta["run_id"],
             "period": [self._raster_meta["epoch_start"], self._raster_meta["epoch_end"]],
             "units": self._raster_meta["units"],
@@ -1036,6 +1045,8 @@ class DharaDataService:
                 "posting_m": self._raster_meta["posting_m"],
                 "reference_latlon": self._raster_meta["reference_latlon"],
                 "assets": self._raster_meta["release_assets"],
+                "config_hash": self._entries.get(city_id, {}).get("config_hash"),
+                "manifest_sha256": self._entries.get(city_id, {}).get("manifest_sha256"),
                 "sampling": {
                     self._support: "Containing pixel for points. Equal weight per valid centre for polygons.",
                 }.get(summary["spatial_support"], "Archived aggregate. No native pixel inference."),

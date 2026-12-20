@@ -1,3 +1,9 @@
+import type { Release } from "../../lib/data/releases";
+import {
+  checkedJson,
+  nativeRoot,
+  supplement,
+} from "../../lib/data/release-assets";
 import type { CustomLayerInterface, Map as MapView } from "maplibre-gl";
 import type { FeatureCollection, Polygon } from "geojson";
 import { pixel, lngLat, type Grid } from "./spatial";
@@ -10,12 +16,6 @@ type DisplayGrid = Pick<
   texture: [number, number];
   bands: Record<Band, string>;
 };
-import type { Release } from "../../lib/data/releases";
-import {
-  checkedJson,
-  nativeRoot,
-  supplement,
-} from "../../lib/data/release-assets";
 async function fetchBytes(
   name: string,
   hash: string,

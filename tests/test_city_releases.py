@@ -79,8 +79,8 @@ def releases(tmp_path: Path):
             dataset=dataset,
             meta=meta,
             dates=dates,
-            track=1,
-            direction="ascending",
+            track=12 if city == "kolkata" else 34,
+            direction="ascending" if city == "kolkata" else "descending",
             pair_count=len(dates) - 1,
             indexHash=_store(folder / "index.json", grid),
             supplements=[],
@@ -162,3 +162,26 @@ def test_corrupt_release_rejected(releases):
         releases._release_view("ahmedabad", entry)
     with pytest.raises(ApiDataError):
         releases._release_view("kolkata", dict(entry, indexHash="0" * 64))
+
+
+def test_http_city_switch_and_provenance(releases):
+    pytest.importorskip("fastapi")
+    pytest.importorskip("httpx")
+    from fastapi.testclient import TestClient
+
+    from dhara_drishti.api.app import create_app
+
+    with TestClient(create_app(data_service=releases)) as client:
+        for city, _, _, lat, lon, _, _, expected in CASES:
+            query = {"city_id": city, "geometry": {"type": "Point", "coordinates": [lon, lat]}}
+            response = client.post("/api/v1/area-analysis", json=query)
+            assert response.status_code == 200
+            measured = response.json()
+            assert measured["velocity"]["mean"] == expected
+            assert measured["dataset"] == city + "-synthetic-test"
+            report = client.post("/api/v1/reports", json={**query, "format": "json"}).json()
+            assert report["summary"] == measured
+            assert report["provenance"]["run_id"] == "synthetic_" + city
+            assert "Delhi" not in str(report)
+            res = client.get("/api/v1/hotspots", params={"city_id": city})
+            assert res.status_code == 422
