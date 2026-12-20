@@ -2,6 +2,8 @@ import type { Measurement } from "@/components/deformation/spatial";
 
 export interface SelectionPdfProvenance {
   source: string;
+  validation?: string;
+  cityId?: string;
   run: string;
   period: string[];
   referenceLatLon: number[];
@@ -123,7 +125,7 @@ export function buildSelectionBriefPdfBlob(
   }
   contentLines.push({
     bold: false,
-    text: `Validation Grade: ${validationGrade} (B2 COMET-LiCSAR r=0.9748 + CGWB; zero 2021-2022 GNSS overlap).`,
+    text: `Validation Grade: ${validationGrade} — ${provenance.validation ?? ""}`,
   });
   if (pageUrl) {
     for (const l of wrapText(`Share URL: ${pageUrl}`, 80)) {
@@ -132,7 +134,10 @@ export function buildSelectionBriefPdfBlob(
   }
   contentLines.push({
     bold: false,
-    text: "Attribution: Copernicus Sentinel-1 (ESA/ASF) | geoBoundaries IND ADM2 2021 (ODbL-1.0) | DataMeet Delhi (CC BY-SA 2.5 IN) | CGWB/NWDP.",
+    text:
+      provenance.cityId !== "delhi_ncr"
+        ? "Attribution: Copernicus Sentinel-1 (ESA/ASF)"
+        : "Attribution: Copernicus Sentinel-1 (ESA/ASF) | geoBoundaries IND ADM2 2021 (ODbL-1.0) | DataMeet Delhi (CC BY-SA 2.5 IN) | CGWB/NWDP.",
   });
 
   for (const text of notes) contentLines.push({ bold: false, text });

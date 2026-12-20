@@ -5,7 +5,7 @@ import type {
   GeoJSONSource,
 } from "maplibre-gl";
 import type { Feature, FeatureCollection } from "geojson";
-import meta from "@/data/verified/delhi_b0_raster_meta.json";
+import type { Release } from "@/lib/data/releases";
 import { rect, type XY } from "./spatial";
 
 export const bases = [
@@ -38,7 +38,7 @@ export function context(
   map: MapView,
   base: Base,
   flags: Overlay[],
-  delhi: boolean,
+  release: Release | undefined,
 ) {
   function source(id: string, data: SourceSpecification) {
     if (!map.getSource(id)) map.addSource(id, data);
@@ -196,9 +196,10 @@ export function context(
       "circle-stroke-width": 2,
     },
   });
-  const [w, s, e, n] = meta.wgs84_bounds;
+  if (!release) return;
+  const [w, s, e, n] = release.meta.wgs84_bounds;
   source("context-extent", { type: "geojson", data: rect([w, s], [e, n]) });
-  layer(delhi && flags.includes("extent"), {
+  layer(flags.includes("extent"), {
     id: "extent",
     source: "context-extent",
     type: "line",
@@ -212,7 +213,7 @@ export function context(
     const id = name + "-hit";
     layer(
       map.getLayoutProperty(name + "-outline", "visibility") !== "none" &&
-        delhi,
+        release.meta.city_id === "delhi_ncr",
       { id, source: name + "-src", type: "fill", paint: { "fill-opacity": 0 } },
       "hotspots-fill",
     );

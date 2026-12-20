@@ -64,6 +64,9 @@ See [API, Security & Deployment Runbook](DEPLOYMENT_AND_API.md) for schemas, exa
 
 ### 4. Extend spatial analysis and city coverage
 
+- [x] PROD-05 release registration, isolated measurements, timelines and evidence exports verified with [synthetic city grids](PROD05_MULTICITY.md) and the Delhi pilot.
+- [ ] Verify actual Ahmedabad and Kolkata B0 outputs against approved source manifests after processing and scientific review. [Staging reported complete](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7884751022).
+
 **PROD-03 · Advanced interactive mapping** is implemented for the released Delhi B0 products in [PR #53](https://github.com/YashMishra9/Dhara--Drishti/pull/53). The [verification record](PROD03_MAPPING.md) covers measured pixel sampling, block histories, regional statistics, hotspot rules, exports and provider limits. Ahmedabad and Kolkata remain context-only. This label refers to the mapping work package, separate from the proposed data service in section 3.
 
 - [x] `PROD-03` + [`/compare`](../frontend/src/app/compare/page.tsx) implement locality/coordinate search (`?q=...`), point/polygon/distance measurement, district & municipal ward selection, CGWB well context popups, `REC-6.2` offline-capable OpenStreetMap rail/metro perimeter screening + `Open-Meteo/ERA5` `2021–2022` rainfall context (`delhi_infra_proximity.geojson`, `delhi_monsoon_hydromet.json`), side-by-side Delhi locality comparison tables (up to 6 areas + CSV download), valid-pixel coverage fractions, opacity sliders, shareable bookmark links, GeoJSON/CSV/HTML/PDF exports, and transparent product-tier separation across Delhi (`B0`), Kolkata (external `COMET-LiCSAR 012A B2`), Ahmedabad (3-epoch Track `34D` screening), and live ASF `NISAR GUNW` catalog counts (`15`/`14`/`7` granules post-Oct 2026).

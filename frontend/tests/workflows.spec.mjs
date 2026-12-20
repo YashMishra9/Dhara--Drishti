@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+const releases = JSON.parse(
+  readFileSync("src/data/verified/city_releases.json", "utf8"),
+);
 const btn = (p, name) => p.getByRole("button", { name, exact: true });
 const errors = new Set();
 test.beforeEach(({ page }) => {
@@ -78,8 +82,15 @@ test("map controls, location lookup, CSV and coverage", async ({ page: p }) => {
   await expect(p.locator(".area-link")).toContainText("Dwarka");
   for (const city of ["kolkata", "ahmedabad"]) {
     await p.getByLabel("Study region").selectOption(city);
-    await expect(p.getByText(/Processed velocity GeoTIFFs/)).toBeVisible();
-    await expect(p.locator(".map-key")).toHaveCount(0);
+    if (releases[city]) {
+      await expect(p.locator(".map-key")).toContainText(
+        releases[city].meta.posting_m.toFixed(1) + " m",
+      );
+      await expect(p.getByText(/Processed velocity GeoTIFFs/)).toHaveCount(0);
+    } else {
+      await expect(p.getByText(/Processed velocity GeoTIFFs/)).toBeVisible();
+      await expect(p.locator(".map-key")).toHaveCount(0);
+    }
   }
   await p.getByLabel("Study region").selectOption("delhi_ncr");
   await expect(p.locator(".map-key")).toBeVisible();
@@ -152,7 +163,12 @@ test("catalogue checksums, dates and filters", async ({ page: p }) => {
     p.getByRole("region", { name: "Download inventory" }),
   ).toContainText("Verified");
   await p.getByRole("button", { name: /Observations/ }).click();
-  await expect(p.locator("tbody tr")).toHaveCount(61);
+  await expect(p.locator("tbody tr")).toHaveCount(
+    61 + Object.values(releases).reduce((n, r) => n + r.dates.length, 0),
+  );
+  await expect(
+    p.locator("tbody tr").filter({ hasText: "Delhi NCR" }),
+  ).toHaveCount(61);
   const first = p.locator("tbody tr").first();
   const before = await first.innerText();
   await btn(p, "Change catalogue order").click();

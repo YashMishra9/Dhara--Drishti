@@ -1,0 +1,16 @@
+{
+  "ahmedabad": {
+    "config": "configs/cities/ahmedabad.yaml",
+    "aoi_bounds": [72.5, 22.95, 72.65, 23.1],
+    "utm_epsg": 32643,
+    "relative_orbit": 34,
+    "direction": "descending"
+  },
+  "kolkata": {
+    "config": "configs/proposals/kolkata/city.yaml",
+    "aoi_bounds": [88.3, 22.47, 88.45, 22.63],
+    "utm_epsg": 32645,
+    "relative_orbit": 12,
+    "direction": "ascending"
+  }
+}

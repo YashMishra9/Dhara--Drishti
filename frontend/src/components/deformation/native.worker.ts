@@ -1,5 +1,6 @@
 import { analyze, clusters, type Grid, type Shape } from "./spatial";
-import meta from "@/data/verified/delhi_b0_raster_meta.json";
+import { nativeRoot, releaseFor, type Release } from "../../lib/data/releases";
+let release: Release;
 async function sha256(buf: ArrayBuffer) {
   const digest = Array.from(
     new Uint8Array(await crypto.subtle.digest("SHA-256", buf)),
@@ -11,16 +12,17 @@ let grid: Grid | undefined;
 const cache = new Map<string, Float32Array>();
 async function fetchGrid() {
   if (grid) return grid;
-  const res = await fetch("/native-b0/index.json");
+  const res = await fetch(nativeRoot(release) + "index.json");
   if (!res.ok) throw Error("Missing index");
   const bytes = await res.arrayBuffer();
-  if (
-    (await sha256(bytes)) !==
-    "c189d6cb6c2c4a0d48248376c1915c99c448b2a6ed3274002b4364539691b28c"
-  )
+  if ((await sha256(bytes)) !== release.indexHash)
     throw Error("Unverified tile index");
   const info: Grid = JSON.parse(new TextDecoder().decode(bytes));
-  if (info.hashes.join() !== meta.release_assets.map((a) => a.sha256).join())
+  if (
+    (info.epsg ?? 32643) !== release.meta.source_crs_epsg ||
+    info.hashes.join() !==
+      release.meta.release_assets.map((a) => a.sha256).join()
+  )
     throw Error("Stale release");
   return (grid = info);
 }
@@ -29,7 +31,7 @@ async function getTile(key: string) {
   const hash = g.tiles[key];
   const cached = cache.get(hash);
   if (cached) return cached;
-  const res = await fetch("/native-b0/" + hash + ".bin", {
+  const res = await fetch(nativeRoot(release) + hash + ".bin", {
     cache: "force-cache",
   });
   if (!res.ok) throw Error("Tile missing");
@@ -64,9 +66,19 @@ async function identify(g: Grid, threshold: number, minimum: number) {
 self.onmessage = async ({
   data,
 }: {
-  data: { id: number; geometry?: Shape; threshold: number; minimum: number };
+  data: {
+    city: string;
+    id: number;
+    geometry?: Shape;
+    threshold: number;
+    minimum: number;
+  };
 }) => {
   try {
+    const requested = releaseFor(data.city);
+    if (!requested || (release && requested !== release))
+      throw Error("Wrong release");
+    release = requested;
     const g = await fetchGrid();
     const result = data.geometry
       ? await analyze(g, data.geometry, getTile)

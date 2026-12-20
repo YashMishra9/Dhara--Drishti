@@ -137,3 +137,67 @@ test("input validation", () => {
   ])
     expect(() => readGeometry(v)).toThrow();
 });
+
+// Same synthetic cells and independently projected control points as test_city_releases.py.
+for (const [epsg, step, lat, lon, x, y, value] of [
+  [32645, 60, 22.55, 88.37, 640870.3184344451, 2494352.2488385267, -19],
+  [32643, 30, 23.05, 72.58, 252034.66852743237, 2551105.9270655853, 13],
+]) {
+  test(
+    "synthetic city grid EPSG:" +
+      epsg +
+      " matches API polygon, point, mask and zero",
+    async () => {
+      const grid: Grid = {
+        epsg,
+        step,
+        x: x - step / 2,
+        y: y + step / 2,
+        width: 2,
+        height: 2,
+        edge: 256,
+        tiles: { "0-0": "test" },
+        hashes: [],
+      };
+      const sparse = new Float32Array([
+        0,
+        value,
+        1,
+        0.875,
+        0,
+        0,
+        1,
+        0.75,
+        0,
+        2,
+        1,
+        1,
+      ]);
+      const indices = new Uint32Array(sparse.buffer);
+      indices[4] = 1;
+      indices[8] = 257;
+      const load = async () => sparse;
+      expect(lngLat(grid, 0.5, 0.5)[0]).toBeCloseTo(lon, 7);
+      expect(lngLat(grid, 0.5, 0.5)[1]).toBeCloseTo(lat, 7);
+      expect(
+        (await analyze(grid, point([lon, lat]), load)).velocity?.mean,
+      ).toBe(value);
+      const d = step / 111195;
+      expect(
+        (await analyze(grid, point([lon + d, lat]), load)).velocity?.mean,
+      ).toBe(0);
+      expect(
+        (await analyze(grid, point([lon, lat - d]), load)).velocity,
+      ).toBeNull();
+      const r = await analyze(
+        grid,
+        rect([lon - 0.4 * d, lat + 0.4 * d], [lon + 1.4 * d, lat - 1.4 * d]),
+        load,
+      );
+      expect([r.valid, r.total, r.coverage]).toEqual([3, 4, 75]);
+      expect(r.velocity?.mean).toBeCloseTo((value + 2) / 3, 8);
+      expect(r.velocity?.median).toBe(value > 0 ? 2 : 0);
+      expect(r.velocity?.histogram.reduce((a, b) => a + b, 0)).toBe(3);
+    },
+  );
+}

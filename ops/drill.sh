@@ -43,7 +43,15 @@ code() { curl --max-time 15 -s -o /dev/null -w "%{http_code}" "$@"; }
 test "$(code "$url/jobs")" = 403
 test "$(code "$url/jobs" --json '{"dry_run":true}')" = 403
 test "$(sql dhara "select has_table_privilege('audit','dhara_area_queries','INSERT') and not has_table_privilege('audit','dhara_area_queries','SELECT,UPDATE,DELETE,TRUNCATE')")" = t
-test "$(code "$url/deformation?city_id=kolkata")" = 422
+for city in kolkata ahmedabad; do
+  registry=frontend/src/data/verified/city_releases.json
+  if jq -e --arg city "$city" 'has($city)' "$registry" >/dev/null; then
+    check "deformation?city_id=$city" | jq -e --arg city "$city" --slurpfile reg "$registry" \
+      '.city_id==$city and .run_id==$reg[0][$city].meta.run_id and .native_tiles_ready'
+  else
+    test "$(code "$url/deformation?city_id=$city")" = 422
+  fi
+done
 test "$(code -X OPTIONS "$url/health" -H 'Origin: https://invalid.example' -H 'Access-Control-Request-Method: GET')" = 400
 echo "Verify dry run registry"
 job=$(curl -fsS "$url/jobs" -H "Authorization: Bearer $token" --json '{"dry_run":true}' | jq -er '.job_id')

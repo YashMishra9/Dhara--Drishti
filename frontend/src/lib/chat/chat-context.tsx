@@ -11,8 +11,8 @@ import {
   type ReactNode,
 } from "react";
 import type { Measurement } from "@/components/deformation/spatial";
-import { selectionQuery, restricted, forecast, period } from "./evidence";
-import meta from "@/data/verified/delhi_b0_raster_meta.json";
+import { selectionQuery, restricted, forecast } from "./evidence";
+import { releaseFor } from "@/lib/data/releases";
 import { usePathname } from "next/navigation";
 import { useReadingMode } from "@/lib/mode-context";
 import type {
@@ -242,16 +242,25 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
       setMessages((prev) => [...prev, userMsg]);
 
       try {
+        const meta = releaseFor(pageContext.activeCityId)?.meta;
+        const period = meta
+          ? [meta.epoch_start, meta.epoch_end].join("..")
+          : "";
+        const otherCity =
+          (/delhi|दिल्ली/i.test(trimmed) && meta?.city_id !== "delhi_ncr") ||
+          (/kolkata|कोलकाता/i.test(trimmed) && meta?.city_id !== "kolkata") ||
+          (/ahmedabad|अहमदाबाद/i.test(trimmed) &&
+            meta?.city_id !== "ahmedabad");
         // Use the same in-memory result as the map export. No coordinates leave the device.
         if (
+          meta &&
           measurements.length &&
           !restricted.test(trimmed) &&
           !forecast.test(trimmed) &&
           (selectionQuery.test(trimmed) ||
             /pinned|compare these|चुने/.test(trimmed)) &&
-          !/kolkata|ahmedabad|nisar|groundwater|कोलकाता|अहमदाबाद|निसार|भूजल/i.test(
-            trimmed,
-          )
+          !otherCity &&
+          !/nisar|groundwater|निसार|भूजल/i.test(trimmed)
         ) {
           const hi = language === "hi" || /[\u0900-\u097f]/.test(trimmed);
           const lines = measurements.map((r, i) => {
@@ -312,7 +321,8 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
             period +
             " · " +
             meta.posting_m +
-            " m · EPSG:32643";
+            " m · EPSG:" +
+            meta.source_crs_epsg;
           lines.push(
             hi
               ? "LOS गति को सीधे ऊर्ध्वाधर धंसाव नहीं मान सकते। सुसंगतता सटीकता नहीं है।"
@@ -328,7 +338,12 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
               timestamp: new Date().toISOString(),
               provider: "verified-kb",
               citations: [
-                { id: "native", source, title: "Delhi B0", href: "/data" },
+                {
+                  id: "native",
+                  source,
+                  title: meta.city_id + " B0",
+                  href: "/data",
+                },
               ],
             },
           ]);
@@ -336,19 +351,21 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
         }
         const area = pageContext.selectedArea;
         if (
+          meta &&
           area &&
           selectionQuery.test(trimmed) &&
           !forecast.test(trimmed) &&
           !restricted.test(trimmed) &&
-          !/kolkata|ahmedabad|nisar|groundwater|कोलकाता|अहमदाबाद|निसार|भूजल/i.test(
-            trimmed,
-          )
+          !otherCity &&
+          !/nisar|groundwater|निसार|भूजल/i.test(trimmed)
         ) {
           const hi = language === "hi" || /[\u0900-\u097f]/.test(trimmed);
           const src =
-            area.kind === "grid_cell"
-              ? "delhi_b0_grid_stats.json (~700 m block)"
-              : "delhi_ncr_localities.json · delhi_b0_timeseries.json";
+            meta.city_id !== "delhi_ncr"
+              ? "grid.json · " + area.name
+              : area.kind === "grid_cell"
+                ? "delhi_b0_grid_stats.json (~700 m block)"
+                : "delhi_ncr_localities.json · delhi_b0_timeseries.json";
           const source = meta.run_id + " · " + period + " · " + src;
           const description =
             area.validPixels && area.medianVelocityMmYr != null
@@ -386,7 +403,12 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
               timestamp: new Date().toISOString(),
               provider: "verified-kb",
               citations: [
-                { id: "area", title: "Delhi B0", source, href: "/data" },
+                {
+                  id: "area",
+                  title: meta.city_id + " B0",
+                  source,
+                  href: "/data",
+                },
               ],
             },
           ]);

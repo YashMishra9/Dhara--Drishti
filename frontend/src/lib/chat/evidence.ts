@@ -1,3 +1,4 @@
+import { additions } from "../data/releases";
 import b0 from "../../data/verified/delhi_b0_raster_meta.json";
 import cities from "../../data/verified/ph08_city_evidence.json";
 import gates from "../../data/verified/ph07_gate_verdict_snapshot.json";
@@ -43,7 +44,8 @@ export function evidenceAnswer(query: string, ctx?: ChatPageContext) {
       hi
         ? "इन ऐतिहासिक मापों से भविष्य का धंसाव या सुरक्षा तय नहीं की जा सकती।"
         : "These historical observations cannot predict future motion or establish structural safety.",
-      b0.run_id + " · " + period,
+      additions[ctx?.activeCityId ?? ""]?.meta?.run_id ??
+        b0.run_id + " · " + period,
     );
   const externalCity =
     /ahmedabad|kolkata|अहमदाबाद|कोलकाता/.test(q) ||
@@ -101,7 +103,10 @@ export function evidenceAnswer(query: string, ctx?: ChatPageContext) {
   const implicit =
     !other &&
     !/delhi|दिल्ली/.test(q) &&
-    (/city|coverage|velocity|b0|map|शहर|वेग/.test(q) || selectionQuery.test(q));
+    (/city|coverage|velocity|b0|map|history|block|resolution|acquisition|uncertainty|dates|coherence|median|hotspot|displacement|शहर|वेग|तिथि|माप|विस्थापन/.test(
+      q,
+    ) ||
+      selectionQuery.test(q));
   const a =
     all ||
     /ahmedabad|अहमदाबाद/.test(q) ||
@@ -111,6 +116,59 @@ export function evidenceAnswer(query: string, ctx?: ChatPageContext) {
     /kolkata|कोलकाता/.test(q) ||
     (implicit && ctx?.activeCityId === "kolkata");
   if (a || k) {
+    if (Object.keys(additions).length) {
+      const citations: string[] = [];
+      const requested = [
+        ...(all || /delhi|दिल्ली/.test(q) ? ["delhi_ncr"] : []),
+        ...(a ? ["ahmedabad"] : []),
+        ...(k ? ["kolkata"] : []),
+      ];
+      const rows = requested.map((id) => {
+        const meta = id === "delhi_ncr" ? b0 : additions[id]?.meta;
+        if (!meta) {
+          citations.push("ph08_city_evidence.json");
+          return (
+            id +
+            (hi ? " · पूर्ण B0 उत्पाद उपलब्ध नहीं है।" : " · Full B0 unavailable.")
+          );
+        }
+        citations.push(
+          meta.run_id + " · " + meta.epoch_start + ".." + meta.epoch_end,
+        );
+        return [
+          id,
+          meta.epoch_count + (hi ? " तिथियाँ" : " dates"),
+          meta.posting_m + " m",
+          meta.summary_stats.valid_pixel_count + " valid px",
+          meta.summary_stats.coverage_pct.toFixed(2) + "%",
+          (hi ? "माध्यिका LOS " : "Median LOS ") +
+            meta.summary_stats.velocity_median_mmyr +
+            " mm/yr",
+          meta.geometry + " · EPSG:" + meta.source_crs_epsg,
+          (hi ? "संदर्भ " : "Reference lat/lon ") +
+            meta.reference_latlon.join(", "),
+          "1σ " +
+            meta.summary_stats.velocity_std_median_mmyr.toFixed(2) +
+            " mm/yr · median coherence " +
+            meta.summary_stats.temporal_coherence_median.toFixed(3),
+          id === "delhi_ncr" ||
+          additions[id]?.supplements?.some((a) => a.filename === "grid.json")
+            ? hi
+              ? "ब्लॉक इतिहास (mm)"
+              : "Block history in mm, separate from native pixels"
+            : hi
+              ? "इतिहास उपलब्ध नहीं"
+              : "Block history unavailable",
+          meta.validation_disclaimer,
+        ].join(" · ");
+      });
+      rows.push(
+        hi
+          ? "अलग संदर्भ पर LOS की सीधी तुलना उचित नहीं है।"
+          : "Different reference frames preclude direct velocity ranking. LOS is not vertical motion.",
+      );
+      return answer(rows.join("\n"), citations.join(" · "), "/compare");
+    }
     const ah = cities.ahmedabad_screening,
       ko = cities.kolkata_b2;
     return answer(

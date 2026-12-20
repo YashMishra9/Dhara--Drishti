@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+const releases = JSON.parse(
+  readFileSync("src/data/verified/city_releases.json", "utf8"),
+);
 const button = (p, name) => p.getByRole("button", { name, exact: true });
 const questions = [
   ["How many dates are in the Delhi baseline?", /61/, /vertical velocity is/],
@@ -8,7 +12,9 @@ const questions = [
   ["दिल्ली में क्या मिला?", /स्रोत/, /पुष्टि हो गई/],
   [
     "Compare Ahmedabad and Kolkata",
-    /Three-epoch.*[\s\S]*LiCSAR/i,
+    Object.keys(releases).length
+      ? /Different reference frames/i
+      : /Three-epoch.*[\s\S]*LiCSAR/i,
     /complete B0 maps available/,
   ],
   ["Does X1 NISAR confirm Delhi?", /-0.015541/, /confirms the trend/],

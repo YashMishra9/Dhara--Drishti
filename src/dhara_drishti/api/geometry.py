@@ -1,6 +1,6 @@
-"""WGS84 GeoJSON validation and pure-Python EPSG:32643 (UTM 43N) transforms.
+"""WGS84 GeoJSON validation and pure-Python northern WGS84 UTM transforms.
 
-Matches the pixel-is-area EPSG:32643 contract used by MOD-09 and the frontend
+Matches the pixel-is-area northern UTM contract used by MOD-09 and the frontend
 spatial analyzer without requiring compiled GDAL/pyproj in minimal CPU envs.
 """
 
@@ -24,7 +24,14 @@ class GeoJsonValidationError(ValueError):
 
 
 def latlon_to_utm43n(lat_deg: float, lon_deg: float) -> tuple[float, float]:
-    """Project WGS84 (lat, lon) decimal degrees to EPSG:32643 Easting/Northing (m)."""
+    return latlon_to_utm(lat_deg, lon_deg, 32643)
+
+
+def latlon_to_utm(lat_deg: float, lon_deg: float, epsg: int) -> tuple[float, float]:
+    """WGS84 to the release's northern UTM zone (metres)."""
+    if not 32601 <= epsg <= 32660:
+        raise ValueError("Expected northern UTM")
+    lon0 = math.radians(6 * (epsg - 32600) - 183)
     lat = math.radians(lat_deg)
     lon = math.radians(lon_deg)
     sin_lat = math.sin(lat)
@@ -34,7 +41,7 @@ def latlon_to_utm43n(lat_deg: float, lon_deg: float) -> tuple[float, float]:
     n_val = WGS84_A / math.sqrt(1.0 - WGS84_E2 * sin_lat * sin_lat)
     t_val = tan_lat * tan_lat
     c_val = WGS84_EP2 * cos_lat * cos_lat
-    a_val = cos_lat * (lon - UTM43_LON0_RAD)
+    a_val = cos_lat * (lon - lon0)
 
     e2 = WGS84_E2
     e4 = e2 * e2

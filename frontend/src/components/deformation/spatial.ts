@@ -9,6 +9,7 @@ import type { Point, Polygon } from "geojson";
 export type XY = [number, number];
 export type Shape = Point | Polygon;
 export type Grid = {
+  epsg?: number; // Absent only in the pinned legacy Delhi grid.
   x: number;
   y: number;
   step: number;
@@ -19,23 +20,33 @@ export type Grid = {
   hashes: string[];
 };
 export type Record3 = [number, number, number];
-const utm = proj4(
-  "EPSG:4326",
-  "+proj=utm +zone=43 +datum=WGS84 +units=m +no_defs",
-);
+const projections = new Map<number, proj4.Converter>();
+function projection({ epsg = 32643 }: Pick<Grid, "epsg">) {
+  if (!Number.isInteger(epsg) || epsg < 32601 || epsg > 32660)
+    throw Error("Unsupported grid CRS");
+  if (!projections.has(epsg))
+    projections.set(
+      epsg,
+      proj4(
+        "EPSG:4326",
+        "+proj=utm +zone=" + (epsg - 32600) + " +datum=WGS84 +units=m +no_defs",
+      ),
+    );
+  return projections.get(epsg)!;
+}
 export function pixel(
-  g: Pick<Grid, "x" | "y" | "step">,
+  g: Pick<Grid, "x" | "y" | "step" | "epsg">,
   location: number[],
 ): XY {
-  const [x, y] = utm.forward(location.slice());
+  const [x, y] = projection(g).forward(location.slice());
   return [(x - g.x) / g.step, (g.y - y) / g.step];
 }
 export function lngLat(
-  g: Pick<Grid, "x" | "y" | "step">,
+  g: Pick<Grid, "x" | "y" | "step" | "epsg">,
   x: number,
   y: number,
 ): XY {
-  return utm.inverse([g.x + x * g.step, g.y - y * g.step]) as XY;
+  return projection(g).inverse([g.x + x * g.step, g.y - y * g.step]) as XY;
 }
 export function point(c: XY): Point {
   return { type: "Point", coordinates: c };
@@ -187,7 +198,11 @@ export async function analyze(g: Grid, geom: Shape, load: ReadTile) {
       x = last;
     }
   }
-  const far = coords.some(([x, y]) => x < 72 || x > 82 || y < 24 || y > 33);
+  // Reject remote geometries before projecting near a UTM singularity.
+  const [lon, lat] = lngLat(g, g.width / 2, g.height / 2);
+  const far = coords.some(
+    ([x, y]) => Math.abs(x - lon) > 6 || Math.abs(y - lat) > 6,
+  );
   if (!far && geom.type === "Point") {
     const [x, y] = pixel(g, geom.coordinates).map(Math.floor);
     span(y, x, x + 1);
@@ -243,7 +258,7 @@ export async function analyze(g: Grid, geom: Shape, load: ReadTile) {
     areaM2,
     perimeterKm: length,
     status,
-    total: far ? null : total,
+    total: far ? (geom.type === "Point" ? 1 : null) : total,
     inside,
     valid: values.length,
     coverage: far ? 0 : total ? (100 * values.length) / total : null,

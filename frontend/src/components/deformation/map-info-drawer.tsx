@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Segments } from "@/components/ui/controls";
 import { Eye, EyeOff, Layers } from "lucide-react";
+import { releaseFor } from "@/lib/data/releases";
 import type { CityProfile, DelhiB0RasterMeta } from "@/lib/data/types";
 import type { DeformationLayerState } from "@/components/deformation/deformation-map";
 import { CopyChip } from "@/components/ui/copy-chip";
@@ -31,7 +32,7 @@ export function MapInfoDrawer({
 }) {
   const { isAdvanced } = useReadingMode();
   const [tab, change] = useState<"Layers" | "Legend" | "Details">("Layers");
-  const isDelhi = city.cityId === "delhi_ncr";
+  const hasProduct = !!releaseFor(city.cityId);
 
   const basicBinLabels: Record<string, string> = {
     neg_severe: "Fast away",
@@ -48,9 +49,9 @@ export function MapInfoDrawer({
       <div className="p-3 border-b border-ink/10">
         <Segments
           label="Map information"
-          value={isDelhi ? tab : "Details"}
+          value={hasProduct ? tab : "Details"}
           options={
-            isDelhi
+            hasProduct
               ? (["Layers", "Legend", "Details"] as const)
               : (["Details"] as const)
           }
@@ -64,15 +65,15 @@ export function MapInfoDrawer({
         aria-label="Map controls"
         tabIndex={0}
       >
-        <div hidden={isDelhi && tab !== "Details"}>
+        <div hidden={hasProduct && tab !== "Details"}>
           {/* 1. City & Verified Product Basis */}
           <section className="px-4 py-4">
             <div className="flex items-center justify-between gap-2">
               <Eyebrow>
-                {isDelhi ? "Active Pilot Site" : "Cross-city study"}
+                {hasProduct ? "Released B0" : "Cross-city study"}
               </Eyebrow>
               <span className="rounded-md border border-ink/[0.1] bg-ink/[0.03] px-2 py-0.5 font-mono text-[11px] text-soft">
-                {isDelhi
+                {hasProduct
                   ? `GRADE ${rasterMeta.validation_grade}`
                   : "B0 DEFERRED"}
               </span>
@@ -85,19 +86,19 @@ export function MapInfoDrawer({
             <dl className="mt-3.5 divide-y divide-ink/[0.06] text-xs">
               <MetaRow label="Measurement Period">
                 <span className="whitespace-nowrap font-mono text-[11px] text-ink">
-                  {isDelhi
+                  {hasProduct
                     ? `${rasterMeta.epoch_start} → ${rasterMeta.epoch_end}`
-                    : "2021-01-01 → 2022-12-31"}
+                    : "Unavailable"}
                 </span>
                 <span className="ml-1.5 font-mono text-[11px] text-muted">
-                  {isDelhi ? `(${rasterMeta.epoch_count})` : "(Planned)"}
+                  {hasProduct ? `(${rasterMeta.epoch_count})` : ""}
                 </span>
               </MetaRow>
               <MetaRow label="Source CRS / Posting">
                 <CopyChip
                   value={`EPSG:${city.utmEpsg}`}
                   display={
-                    isDelhi
+                    hasProduct
                       ? `EPSG:${city.utmEpsg} · ${rasterMeta.posting_m.toFixed(1)} m`
                       : `EPSG:${city.utmEpsg}`
                   }
@@ -108,7 +109,7 @@ export function MapInfoDrawer({
                   {city.trackLabel}
                 </span>
               </MetaRow>
-              {isDelhi && (
+              {hasProduct && (
                 <>
                   <MetaRow label="Valid Coverage">
                     <span className="font-mono text-[11px] text-accent">
@@ -130,7 +131,7 @@ export function MapInfoDrawer({
             </p>
           </section>
 
-          {!isDelhi && (
+          {!hasProduct && (
             <div className="px-5 pb-4 text-sm">
               <p>{city.publishedLiterature.citation}</p>
               <p className="text-muted mt-2">
@@ -140,7 +141,7 @@ export function MapInfoDrawer({
           )}
         </div>
         {/* 2. Authoritative Map Legend */}
-        {isDelhi && tab === "Legend" && (
+        {hasProduct && tab === "Legend" && (
           <section className="space-y-4 px-4 py-4">
             <div>
               <h3 className="text-xs font-semibold text-ink">
@@ -190,8 +191,11 @@ export function MapInfoDrawer({
                 Noise floor: ±{rasterMeta.sigma_stable_mmyr.toFixed(2)} mm/yr.
               </strong>{" "}
               Movement smaller than about{" "}
-              <span className="font-mono">3.8 mm/yr</span> is within this
-              map&apos;s stable-ground noise. Median fit uncertainty is{" "}
+              <span className="font-mono">
+                {rasterMeta.sigma_stable_mmyr.toFixed(1)} mm/yr
+              </span>{" "}
+              is within this map&apos;s stable-ground noise. Median fit
+              uncertainty is{" "}
               <span className="font-mono">
                 ±{rasterMeta.summary_stats.velocity_std_median_mmyr} mm/yr
               </span>
@@ -228,39 +232,46 @@ export function MapInfoDrawer({
               </div>
             )}
 
-            <div className="space-y-1.5 border-t border-ink/[0.07] pt-3 text-[11px]">
-              <div className="font-medium text-ink">
-                Derived LOS Hotspot Outlines (Click on map)
+            {rasterMeta.overlay_urls.hotspotsGeojson ? (
+              <div className="space-y-1.5 border-t border-ink/[0.07] pt-3 text-[11px]">
+                <div className="font-medium text-ink">
+                  Derived LOS Hotspot Outlines (Click on map)
+                </div>
+                <div className="flex items-center justify-between text-soft">
+                  <span className="flex items-center gap-2">
+                    <span className="h-2.5 w-4 rounded-sm border-2 border-danger" />
+                    Negative LOS (&lt; -
+                    {rasterMeta.hotspot_rule.threshold_mmyr.toFixed(2)} mm/yr)
+                  </span>
+                  <span className="font-mono text-danger">
+                    {rasterMeta.hotspot_rule.subsidence_cluster_count} polygons
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-soft">
+                  <span className="flex items-center gap-2">
+                    <span className="h-2.5 w-4 rounded-sm border-2 border-ocean" />
+                    Positive LOS (&gt; +
+                    {rasterMeta.hotspot_rule.threshold_mmyr.toFixed(2)} mm/yr)
+                  </span>
+                  <span className="font-mono text-ocean">
+                    {rasterMeta.hotspot_rule.uplift_cluster_count} polygons
+                  </span>
+                </div>
+                <p className="text-[11px] leading-relaxed text-muted">
+                  Rule: |v| &gt; {rasterMeta.hotspot_rule.threshold_mmyr} mm/yr
+                  ({rasterMeta.hotspot_rule.threshold_basis}), quality mask
+                  applied, 8-connected clusters ≥{" "}
+                  {rasterMeta.hotspot_rule.min_cluster_pixels} valid pixels (
+                  {rasterMeta.hotspot_rule.min_cluster_area_km2} km²).
+                </p>
               </div>
-              <div className="flex items-center justify-between text-soft">
-                <span className="flex items-center gap-2">
-                  <span className="h-2.5 w-4 rounded-sm border-2 border-danger" />
-                  Negative LOS (&lt; -11.47 mm/yr)
-                </span>
-                <span className="font-mono text-danger">
-                  {rasterMeta.hotspot_rule.subsidence_cluster_count} polygons
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-soft">
-                <span className="flex items-center gap-2">
-                  <span className="h-2.5 w-4 rounded-sm border-2 border-ocean" />
-                  Positive LOS (&gt; +11.47 mm/yr)
-                </span>
-                <span className="font-mono text-ocean">
-                  {rasterMeta.hotspot_rule.uplift_cluster_count} polygons
-                </span>
-              </div>
-              <p className="text-[11px] leading-relaxed text-muted">
-                Rule: |v| &gt; {rasterMeta.hotspot_rule.threshold_mmyr} mm/yr
-                (3× noise floor), quality mask applied, 8-connected clusters ≥{" "}
-                {rasterMeta.hotspot_rule.min_cluster_pixels} valid pixels (
-                {rasterMeta.hotspot_rule.min_cluster_area_km2} km²).
-              </p>
-            </div>
+            ) : (
+              <p>No archived outlines. Use Clusters to inspect this release.</p>
+            )}
           </section>
         )}
 
-        <div hidden={isDelhi && tab !== "Layers"}>
+        <div hidden={hasProduct && tab !== "Layers"}>
           {/* 3. Visual Hierarchy Layer Toggles */}
           <section className="px-4 py-4">
             <div className="flex items-center justify-between">
@@ -277,7 +288,7 @@ export function MapInfoDrawer({
               <LayerRow
                 label={isAdvanced ? "B0 LOS Velocity" : "Ground Movement Rate"}
                 checked={layers.velocity}
-                disabled={!isDelhi}
+                disabled={!hasProduct}
                 onToggle={() =>
                   onChangeLayers((p) => ({
                     ...p,
@@ -295,7 +306,7 @@ export function MapInfoDrawer({
                     : "Measurement uncertainty (1σ)"
                 }
                 checked={layers.uncertainty}
-                disabled={!isDelhi}
+                disabled={!hasProduct}
                 onToggle={() =>
                   onChangeLayers((p) => ({
                     ...p,
@@ -311,7 +322,7 @@ export function MapInfoDrawer({
                   <LayerRow
                     label="Temporal Coherence (≤0.70–1)"
                     checked={layers.temporalCoherence}
-                    disabled={!isDelhi}
+                    disabled={!hasProduct}
                     onToggle={() =>
                       onChangeLayers((p) => ({
                         ...p,
@@ -325,7 +336,7 @@ export function MapInfoDrawer({
                   <LayerRow
                     label="Valid Pixel Quality Mask"
                     checked={layers.mask}
-                    disabled={!isDelhi}
+                    disabled={!hasProduct}
                     onToggle={() =>
                       onChangeLayers((p) => ({
                         ...p,
@@ -338,45 +349,49 @@ export function MapInfoDrawer({
                   />
                 </>
               )}
-              <LayerRow
-                label={
-                  isAdvanced
-                    ? "NCR District Boundaries (ODbL-1.0)"
-                    : "NCR District Boundaries"
-                }
-                checked={layers.districts}
-                disabled={!isDelhi}
-                onToggle={() =>
-                  onChangeLayers((p) => ({ ...p, districts: !p.districts }))
-                }
-              />
-              {isAdvanced && (
-                <LayerRow
-                  label="Delhi Municipal Wards (CC-BY-SA)"
-                  note="Off default"
-                  checked={layers.wards}
-                  disabled={!isDelhi}
-                  onToggle={() =>
-                    onChangeLayers((p) => ({ ...p, wards: !p.wards }))
-                  }
-                />
+              {city.cityId === "delhi_ncr" && (
+                <>
+                  <LayerRow
+                    label={
+                      isAdvanced
+                        ? "NCR District Boundaries (ODbL-1.0)"
+                        : "NCR District Boundaries"
+                    }
+                    checked={layers.districts}
+                    disabled={!hasProduct}
+                    onToggle={() =>
+                      onChangeLayers((p) => ({ ...p, districts: !p.districts }))
+                    }
+                  />
+                  {isAdvanced && (
+                    <LayerRow
+                      label="Delhi Municipal Wards (CC-BY-SA)"
+                      note="Off default"
+                      checked={layers.wards}
+                      disabled={!hasProduct}
+                      onToggle={() =>
+                        onChangeLayers((p) => ({ ...p, wards: !p.wards }))
+                      }
+                    />
+                  )}
+                  <LayerRow
+                    label={
+                      isAdvanced
+                        ? "Metro & Rail Corridors (OSM Screening)"
+                        : "Metro & Rail Lines (Context)"
+                    }
+                    note="Off default"
+                    checked={layers.transitCorridors}
+                    disabled={!hasProduct}
+                    onToggle={() =>
+                      onChangeLayers((p) => ({
+                        ...p,
+                        transitCorridors: !p.transitCorridors,
+                      }))
+                    }
+                  />
+                </>
               )}
-              <LayerRow
-                label={
-                  isAdvanced
-                    ? "Metro & Rail Corridors (OSM Screening)"
-                    : "Metro & Rail Lines (Context)"
-                }
-                note="Off default"
-                checked={layers.transitCorridors}
-                disabled={!isDelhi}
-                onToggle={() =>
-                  onChangeLayers((p) => ({
-                    ...p,
-                    transitCorridors: !p.transitCorridors,
-                  }))
-                }
-              />
               <LayerRow
                 label={
                   isAdvanced
@@ -384,7 +399,9 @@ export function MapInfoDrawer({
                     : "Observed Hotspot Zones"
                 }
                 checked={layers.hotspots}
-                disabled={!isDelhi}
+                disabled={
+                  !hasProduct || !rasterMeta.overlay_urls.hotspotsGeojson
+                }
                 onToggle={() =>
                   onChangeLayers((p) => ({ ...p, hotspots: !p.hotspots }))
                 }
@@ -396,7 +413,7 @@ export function MapInfoDrawer({
                     : "Zero-Motion Reference Anchor"
                 }
                 checked={layers.referencePoint}
-                disabled={!isDelhi}
+                disabled={!hasProduct}
                 onToggle={() =>
                   onChangeLayers((p) => ({
                     ...p,
@@ -414,7 +431,7 @@ export function MapInfoDrawer({
                     }
                   />
                   <LayerRow
-                    label="Published Studies / DELH GNSS"
+                    label="Published studies"
                     note="Off default"
                     checked={layers.literatureAnchors}
                     onToggle={() =>
@@ -436,7 +453,7 @@ export function MapInfoDrawer({
                 </span>
               </div>
               <input
-                disabled={!isDelhi}
+                disabled={!hasProduct}
                 aria-label="Raster layer opacity"
                 type="range"
                 min={0}
@@ -451,7 +468,7 @@ export function MapInfoDrawer({
             </div>
           </section>
 
-          {isDelhi && (
+          {hasProduct && (
             <section className="border-t border-ink/10 p-4">
               <p className="kicker mb-2">Archived area</p>
               {area ? (
@@ -490,7 +507,7 @@ export function MapInfoDrawer({
             </section>
           )}
         </div>
-        <div hidden={!isDelhi || tab !== "Details"}>
+        <div hidden={city.cityId !== "delhi_ncr" || tab !== "Details"}>
           {/* 4. Downloads, Attribution & Fixed Caveats */}
           <section className="space-y-3 px-4 py-4">
             <div className="space-y-2">

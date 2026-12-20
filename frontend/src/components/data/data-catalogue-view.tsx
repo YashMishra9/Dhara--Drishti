@@ -1,4 +1,5 @@
 "use client";
+import { additions } from "@/lib/data/releases";
 
 import { contextNotes, contextSources } from "@/lib/scientific-context";
 import { useMemo, useState } from "react";
@@ -93,6 +94,23 @@ export function DataCatalogueView({
     catalogueSearch: search.trim() || undefined,
   });
 
+  const additionalDates = Object.values(additions).flatMap(
+    ({ meta, dataset, dates }) =>
+      (dates ?? []).map((date) => ({
+        city: meta.city_id,
+        run: meta.run_id,
+        date,
+        dataset,
+      })),
+  );
+  const visibleDates = additionalDates
+    .filter((d) =>
+      Object.values(d)
+        .join(" ")
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+    )
+    .sort((a, b) => (sortAsc ? 1 : -1) * a.date.localeCompare(b.date));
   const filteredEpochs = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = epochs.filter(
@@ -165,6 +183,21 @@ export function DataCatalogueView({
       size: d.bytes,
       hash: d.sha256,
     })),
+    ...Object.values(additions).flatMap(({ meta, dataset, supplements }) =>
+      [...meta.release_assets, ...(supplements ?? [])].map((d) => ({
+        title: [
+          meta.city_id,
+          dataset,
+          meta.run_id,
+          meta.epoch_start,
+          meta.epoch_end,
+          d.label ?? d.filename,
+        ].join(" · "),
+        path: d.url,
+        size: d.size_bytes,
+        hash: d.sha256,
+      })),
+    ),
     ...delhiB0Raster.release_assets.map((d) => ({
       title: d.label,
       path: d.url,
@@ -202,7 +235,7 @@ export function DataCatalogueView({
     }
   }
   const count = {
-    epochs: filteredEpochs.length,
+    epochs: filteredEpochs.length + visibleDates.length,
     downloads: files.length,
     aux: frames.length,
     inventories: filteredInventories.length,
@@ -313,7 +346,10 @@ export function DataCatalogueView({
             {(
               [
                 { id: "downloads", label: "Downloads" },
-                { id: "epochs", label: `Observations (${epochs.length})` },
+                {
+                  id: "epochs",
+                  label: `Observations (${epochs.length + additionalDates.length})`,
+                },
                 {
                   id: "inventories",
                   label: `Archives (${cityInventories.length})`,
@@ -411,7 +447,8 @@ export function DataCatalogueView({
           <>
             <div className="surface p-4 text-xs text-soft">
               <strong>
-                Published {deliverables.generated_utc.slice(0, 10)} · Delhi B0
+                Pilot published {deliverables.generated_utc.slice(0, 10)} ·
+                Delhi B0
               </strong>
               <p className="my-2">
                 Compare the received file with its published SHA-256. CSV and
@@ -786,7 +823,16 @@ export function DataCatalogueView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink/[0.05]">
-                {filteredEpochs.length === 0 ? (
+                {visibleDates.map((row) => (
+                  <tr key={row.dataset + row.date}>
+                    <td>{row.date}</td>
+                    <td colSpan={isAdvanced ? 5 : 3}>
+                      {row.city} · {row.run} · {row.dataset} · Released B0 date,
+                      scene archive unavailable
+                    </td>
+                  </tr>
+                ))}
+                {filteredEpochs.length === 0 && !visibleDates.length ? (
                   <tr>
                     <td
                       colSpan={isAdvanced ? 6 : 4}
@@ -799,7 +845,7 @@ export function DataCatalogueView({
                   filteredEpochs.map((ep) => (
                     <tr key={ep.date} className="hover:bg-ink/[0.025]">
                       <td className="whitespace-nowrap py-3 pr-4 font-mono font-medium text-ink tabular-nums">
-                        {ep.date}
+                        {ep.date} · Delhi NCR
                       </td>
                       {isAdvanced && (
                         <td className="py-3 pr-4 font-mono text-ink tabular-nums">

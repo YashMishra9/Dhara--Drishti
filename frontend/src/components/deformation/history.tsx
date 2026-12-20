@@ -2,10 +2,9 @@ import { useEffect, useState } from "react";
 import type { Map as MapView } from "maplibre-gl";
 import type { GridStatsDataset } from "./deformation-map";
 import type { SelectedAreaData } from "./area-inspector-panel";
-import meta from "@/data/verified/delhi_b0_raster_meta.json";
 
 export type Frame = { index: number; compare: number; split: number };
-export const firstFrame: Frame = { index: 60, compare: -1, split: 50 };
+export const firstFrame: Frame = { index: 0, compare: -1, split: 50 };
 export function sampleColor(mm: number) {
   const t = Math.min(1, Math.abs(mm) / 50);
   const target = mm < 0 ? [253, 103, 56] : [29, 173, 255];
@@ -67,11 +66,13 @@ export function useDates(
 }
 
 export function History({
+  run,
   grid,
   frame,
   setFrame,
   area,
 }: {
+  run: string;
   grid: GridStatsDataset | null;
   frame: Frame;
   setFrame: (v: Frame) => void;
@@ -97,8 +98,8 @@ export function History({
   if (!grid)
     return (
       <p>
-        History unavailable without the archived Delhi grid. Check the lookup
-        status and retry.
+        History unavailable without an archived grid for this release. Check the
+        lookup status and retry.
       </p>
     );
   const dates = grid.dates,
@@ -113,16 +114,19 @@ export function History({
     </option>
   ));
   const i = hover ?? index;
-  const bound = Math.max(1, ...(series ?? []).map(Math.abs));
+  const bound = Math.max(
+    1,
+    ...(series ?? []).filter(Number.isFinite).map(Math.abs),
+  );
   const valid =
     series?.length === dates.length &&
-    series.every(Number.isFinite) &&
+    series.some(Number.isFinite) &&
     dates.every((v, j) => v === area?.dates?.[j]);
   return (
     <>
       <b>Cumulative relative LOS · mm</b>
       <p>
-        61 dates at 12-day repeat (0 gaps &gt; 12 d). Each dot is a ~700 m block
+        {dates.length} dates. Each dot is a ~{grid.cell_size_approx_m} m block
         mean; empty space has no sample and no temporal interpolation.
       </p>
       <div className="time-key" />
@@ -199,7 +203,7 @@ export function History({
       {valid && series ? (
         <>
           <b>{area?.title}</b>
-          <p>Archived area mean · {meta.run_id}</p>
+          <p>Archived area mean · {run}</p>
           <svg
             viewBox="0 0 264 75"
             role="img"
@@ -220,26 +224,36 @@ export function History({
             onClick={() => choose(i)}
           >
             <path d="M0 38H264" stroke="currentColor" opacity=".35" />
-            <polyline
-              points={series
+            <path
+              d={series
                 .map((v, j) =>
-                  [(264 * j) / last, 38 - (34 * v) / bound].join(","),
+                  Number.isFinite(v)
+                    ? (Number.isFinite(series[j - 1]) ? "L" : "M") +
+                      [(264 * j) / last, 38 - (34 * v) / bound].join(",")
+                    : "",
                 )
                 .join(" ")}
               fill="none"
               stroke="var(--accent)"
               strokeWidth="2"
             />
-            <circle
-              cx={(264 * i) / last}
-              cy={38 - (34 * series[i]) / bound}
-              r={4}
-              fill="var(--amber)"
-            />
+            {Number.isFinite(series[i]) && (
+              <circle
+                cx={(264 * i) / last}
+                cy={38 - (34 * series[i]) / bound}
+                r={4}
+                fill="var(--amber)"
+              />
+            )}
           </svg>
           <output>
-            {dates[i]} · {series[i].toFixed(1)} mm
+            {dates[i]} ·{" "}
+            {Number.isFinite(series[i])
+              ? series[i].toFixed(1) + " mm"
+              : "NoData"}
             {compare >= 0 &&
+              Number.isFinite(series[i]) &&
+              Number.isFinite(series[compare]) &&
               " · Δ " +
                 (series[i] - series[compare]).toFixed(1) +
                 " mm vs left"}
@@ -261,7 +275,9 @@ export function History({
                     <tr key={d}>
                       <td className="font-mono">{d}</td>
                       <td className="font-mono">
-                        {series[idx]?.toFixed(1) ?? "—"}
+                        {Number.isFinite(series[idx])
+                          ? series[idx].toFixed(1)
+                          : "—"}
                       </td>
                     </tr>
                   ))}
@@ -274,8 +290,8 @@ export function History({
         <p>No archive series for this selection. Pick a published area.</p>
       )}
       <p>
-        61 observed dates at 12-day intervals. Selected area histories are
-        separate from native point and drawn region statistics.
+        {dates.length} observed dates. Selected area histories are separate from
+        native point and drawn region statistics.
       </p>
     </>
   );
