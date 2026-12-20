@@ -149,7 +149,7 @@ def render_report_markdown(report: dict[str, Any], language: str = "en") -> str:
         if ts:
             end_val = ts["series_mean_mm"][-1] if ts.get("series_mean_mm") else None
             lines.append(
-                f"- **61-तिथि संचयी समय-श्रृंखला:** `{ts.get('label', report['title'])}` — अंतिम संचयी LOS विस्थापन `{_fmt(end_val, 1)}` mm ({ts.get('trend_class', 'measured')})"
+                f"- **{len(ts['dates'])}-तिथि संचयी समय-श्रृंखला:** `{ts.get('label', report['title'])}` — अंतिम संचयी LOS विस्थापन `{_fmt(end_val, 1)}` mm ({ts.get('trend_class', 'measured')})"
             )
         lines.extend(
             [
@@ -174,7 +174,7 @@ def render_report_markdown(report: dict[str, Any], language: str = "en") -> str:
     if ts:
         end_val = ts["series_mean_mm"][-1] if ts.get("series_mean_mm") else None
         lines.append(
-            f"- **61-Epoch Cumulative Trajectory:** `{ts.get('label', report['title'])}` — end cumulative LOS displacement `{_fmt(end_val, 1)}` mm ({ts.get('trend_class', 'measured')})"
+            f"- **{len(ts['dates'])}-Epoch Cumulative Trajectory:** `{ts.get('label', report['title'])}` — end cumulative LOS displacement `{_fmt(end_val, 1)}` mm ({ts.get('trend_class', 'measured')})"
         )
     lines.extend(
         [
@@ -335,7 +335,7 @@ def render_report_pdf(report: dict[str, Any], language: str = "en") -> bytes:
         rows.append(
             (
                 False,
-                f"61-Epoch Cumulative Trajectory ({ts.get('label', report['title'])}): end shift {_fmt(ts['series_mean_mm'][-1], 1)} mm ({ts.get('trend_class', 'measured')})",
+                f"{len(ts['dates'])}-Epoch Cumulative Trajectory ({ts.get('label', report['title'])}): end shift {_fmt(ts['series_mean_mm'][-1], 1)} mm ({ts.get('trend_class', 'measured')})",
             )
         )
 

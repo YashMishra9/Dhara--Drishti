@@ -5,13 +5,15 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import statistics
 import struct
+from copy import copy
 from pathlib import Path
 from typing import Any
 
 from .geometry import (
-    latlon_to_utm43n,
+    latlon_to_utm,
     point_in_ring,
     polygon_area_m2,
     polygon_perimeter_km,
@@ -106,6 +108,71 @@ class DharaDataService:
 
         self._tile_cache: dict[str, dict[int, tuple[float, float, float]]] = {}
 
+        self._dataset = "ph04-b0-delhi-v1"
+        self._support = "native_38_7m_pixels"
+        self._releases: dict[str, DharaDataService] = {}
+        self._entries = self._load_json(self.verified_dir / "city_releases.json")
+        for city, entry in self._entries.items():
+            self._releases[city] = self._release_view(city, entry)
+
+    def _release_view(self, city: str, entry: dict[str, Any]) -> DharaDataService:
+        """One fixed view per release, sharing the audit/cache backends only."""
+        tag = entry["dataset"]
+        m = entry["meta"]
+        zones = {"ahmedabad": 32643, "kolkata": 32645}
+        if (
+            city not in zones
+            or entry["version"] != 1
+            or m["city_id"] != city
+            or m["source_crs_epsg"] != zones[city]
+            or m["units"] != "mm/yr"
+            or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,79}", tag)
+            or city not in tag
+        ):
+            raise ApiDataError("Invalid city release")
+        view = copy(self)
+        view._releases = {}
+        view._raster_meta = m
+        view._dataset = tag
+        view._tile_cache = {}
+        view._support = "native_pixels"
+        view.native_dir = self.native_dir / city / tag
+
+        def verified(name, digest):
+            raw = (view.native_dir / name).read_bytes()
+            if hashlib.sha256(raw).hexdigest() != digest:
+                raise ApiDataError(f"Bad {city} {name} digest")
+            return json.loads(raw)
+
+        g = verified("index.json", entry["indexHash"])
+        if (
+            g["epsg"] != zones[city]
+            or g["hashes"] != [a["sha256"] for a in m["release_assets"]]
+            or [g["height"], g["width"]] != m["source_shape"]
+            or abs(g["step"] - m["posting_m"]) > 0.0001
+            or g["valid"] != m["summary_stats"]["valid_pixel_count"]
+            or not all(re.fullmatch("[0-9a-f]{64}", d) for d in g["tiles"].values())
+        ):
+            raise ApiDataError("Release grid mismatch")
+        view._native_index = g
+        view._localities = []
+        view._hotspots = {}
+        view._timeseries = {"dates": entry["dates"]}
+        view._grid_stats = {"cells": []}
+        for a in entry.get("supplements", []):
+            if a["filename"] not in ("grid.json", "hotspots.geojson"):
+                raise ApiDataError("Unknown supplement")
+            data = verified(a["filename"], a["sha256"])
+            if data["city_id"] != city or data["run_id"] != m["run_id"]:
+                raise ApiDataError("Wrong supplementary release")
+            if a["filename"] == "grid.json":
+                if data["dates"] != entry["dates"]:
+                    raise ApiDataError("Wrong history dates")
+                view._grid_stats = data
+            else:
+                view._hotspots = data
+        return view
+
     @staticmethod
     def _load_json(path: Path) -> Any:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -139,7 +206,7 @@ class DharaDataService:
         ahmedabad_screen = self._load_json(
             self.evidence_dir / "ph08" / "ahmedabad" / "ahmedabad_3epoch_screening_summary.json"
         )
-        return {
+        records = {
             "delhi_ncr": {
                 "city_id": "delhi_ncr",
                 "name": "Delhi NCR (Southwest Corridor Pilot)",
@@ -222,8 +289,44 @@ class DharaDataService:
             },
         }
 
+        for city, entry in self._entries.items():
+            m = entry["meta"]
+            files = {a["filename"] for a in entry.get("supplements", [])}
+            records[city] = {
+                "city_id": city,
+                "name": city.title(),
+                "run_id": m["run_id"],
+                "dataset": entry["dataset"],
+                "availability": "released_b0_baseline",
+                "full_b0_ready": True,
+                "product_type": "Relative LOS velocity",
+                "history_available": "grid.json" in files,
+                "hotspots_available": "hotspots.geojson" in files,
+                "observation_window": [m["epoch_start"], m["epoch_end"]],
+                "dates": entry["dates"],
+                "validation_note": m["validation_disclaimer"],
+                **{k: entry[k] for k in ("track", "direction", "pair_count")},
+                **{
+                    k: m[k]
+                    for k in (
+                        "geometry",
+                        "epoch_count",
+                        "validation_grade",
+                        "sigma_stable_mmyr",
+                        "reference_latlon",
+                        "wgs84_bounds",
+                        "source_crs_epsg",
+                        "posting_m",
+                    )
+                },
+                **m["summary_stats"],
+            }
+        return records
+
     def verify_native(self) -> None:
         """Check release bytes without inflating all sparse records into the query cache."""
+        for view in self._releases.values():
+            view.verify_native()
         if self._native_index is None:
             raise OSError("No native index")
         for digest in self._native_index["tiles"].values():
@@ -266,6 +369,8 @@ class DharaDataService:
         return records[city_id]
 
     def get_deformation(self, city_id: str = "delhi_ncr") -> dict[str, Any]:
+        if city_id in self._releases:
+            return self._releases[city_id].get_deformation(city_id)
         summary = self.get_city_summary(city_id)
         if not summary["full_b0_ready"]:
             raise ApiDataError(
@@ -302,12 +407,16 @@ class DharaDataService:
         }
 
     def get_hotspots(self, city_id: str = "delhi_ncr", sign: str | None = None) -> dict[str, Any]:
+        if city_id in self._releases:
+            return self._releases[city_id].get_hotspots(city_id, sign)
         summary = self.get_city_summary(city_id)
         if not summary["full_b0_ready"]:
             raise ApiDataError(
                 f"Derived B0 hotspot clusters are unavailable for {city_id} "
                 f"(current availability: {summary['availability']})."
             )
+        if not self._hotspots:
+            raise ApiDataError("No archived hotspot polygons for this release.")
         features = list(self._hotspots.get("features", []))
         if sign is not None:
             norm = sign.strip().lower()
@@ -332,6 +441,8 @@ class DharaDataService:
     def get_timeseries(
         self, city_id: str = "delhi_ncr", area_id: str | None = None
     ) -> dict[str, Any]:
+        if city_id in self._releases:
+            return self._releases[city_id].get_timeseries(city_id, area_id)
         summary = self.get_city_summary(city_id)
         if not summary["full_b0_ready"]:
             raise ApiDataError(
@@ -339,6 +450,28 @@ class DharaDataService:
                 f"(current availability: {summary['availability']})."
             )
         dates = self._timeseries["dates"]
+        if city_id in self._entries:
+            grid = self._grid_stats
+            if not grid["cells"]:
+                raise ApiDataError("No block history for this release.")
+            match = re.fullmatch(r"block-(\d{1,8})", area_id or "block-0")
+            if not match or int(match[1]) >= len(grid["cells"]):
+                raise ApiNotFoundError("Unknown block identifier")
+            row = grid["cells"][int(match[1])]
+            return {
+                "city_id": city_id,
+                "run_id": self._raster_meta["run_id"],
+                "area_id": match[0],
+                "dates": dates,
+                "epoch_count": len(dates),
+                "units": "mm",
+                "center_lon_lat": row[:2],
+                "cell_size_approx_m": grid["cell_size_approx_m"],
+                "geometry": "relative LOS block mean",
+                "series_mean_mm": [
+                    None if v is None else round(v * grid["series_scale"], 1) for v in row[12]
+                ],
+            }
         bperp = self._timeseries["bperp_m"]
         target = (area_id or "NEG-01").strip()
 
@@ -412,14 +545,14 @@ class DharaDataService:
 
         if geom["type"] == "Point":
             lon, lat = geom["coordinates"]
-            ex, ny = latlon_to_utm43n(lat, lon)
+            ex, ny = latlon_to_utm(lat, lon, self._raster_meta["source_crs_epsg"])
             px = (ex - x0) / step
             py = (y0 - ny) / step
             ix, iy = math.floor(px), math.floor(py)
             if ix < 0 or iy < 0 or ix >= width or iy >= height:
                 return {
                     "status": "outside_coverage",
-                    "spatial_support": "native_38_7m_pixels",
+                    "spatial_support": self._support,
                     "geometry": geom,
                     "area_m2": 0.0,
                     "perimeter_km": 0.0,
@@ -438,7 +571,7 @@ class DharaDataService:
             if sample is None:
                 return {
                     "status": "masked_out",
-                    "spatial_support": "native_38_7m_pixels",
+                    "spatial_support": self._support,
                     "geometry": geom,
                     "area_m2": 0.0,
                     "perimeter_km": 0.0,
@@ -453,7 +586,7 @@ class DharaDataService:
             vel, unc, coh = sample
             return {
                 "status": "measured",
-                "spatial_support": "native_38_7m_pixels",
+                "spatial_support": self._support,
                 "geometry": geom,
                 "area_m2": 0.0,
                 "perimeter_km": 0.0,
@@ -486,7 +619,7 @@ class DharaDataService:
         for ring in rings_ll:
             px_ring: list[tuple[float, float]] = []
             for lon, lat in ring:
-                ex, ny = latlon_to_utm43n(lat, lon)
+                ex, ny = latlon_to_utm(lat, lon, self._raster_meta["source_crs_epsg"])
                 px = (ex - x0) / step
                 py = (y0 - ny) / step
                 px_ring.append((px, py))
@@ -536,7 +669,7 @@ class DharaDataService:
         if total == 0:
             return {
                 "status": "outside_coverage",
-                "spatial_support": "native_38_7m_pixels",
+                "spatial_support": self._support,
                 "geometry": geom,
                 "area_m2": area_m2,
                 "perimeter_km": perim_km,
@@ -551,7 +684,7 @@ class DharaDataService:
         if in_raster_total == 0:
             return {
                 "status": "outside_coverage",
-                "spatial_support": "native_38_7m_pixels",
+                "spatial_support": self._support,
                 "geometry": geom,
                 "area_m2": area_m2,
                 "perimeter_km": perim_km,
@@ -568,7 +701,7 @@ class DharaDataService:
         if not vel_vals:
             return {
                 "status": "masked_out",
-                "spatial_support": "native_38_7m_pixels",
+                "spatial_support": self._support,
                 "geometry": geom,
                 "area_m2": area_m2,
                 "perimeter_km": perim_km,
@@ -586,7 +719,7 @@ class DharaDataService:
         var_v = sum((x - mean_v) ** 2 for x in vel_sorted) / len(vel_sorted)
         return {
             "status": "measured" if coverage >= 99.999 else "partial_coverage",
-            "spatial_support": "native_38_7m_pixels",
+            "spatial_support": self._support,
             "geometry": geom,
             "area_m2": area_m2,
             "perimeter_km": perim_km,
@@ -716,6 +849,8 @@ class DharaDataService:
         }
 
     def analyze_area(self, geometry_payload: Any, city_id: str = "delhi_ncr") -> dict[str, Any]:
+        if city_id in self._releases:
+            return self._releases[city_id].analyze_area(geometry_payload, city_id)
         summary = self.get_city_summary(city_id)
         if not summary["full_b0_ready"]:
             raise ApiDataError(
@@ -724,7 +859,9 @@ class DharaDataService:
             )
         geom = validate_geojson_geometry(geometry_payload)
         support_mode = "native" if self._native_index is not None else "grid"
-        cache_key = build_area_cache_key(city_id, self._raster_meta["run_id"], support_mode, geom)
+        cache_key = build_area_cache_key(
+            city_id, self._raster_meta["run_id"], support_mode + ":" + self._dataset, geom
+        )
         cached = self._cache.get(cache_key)
         if cached is not None:
             return cached
@@ -739,7 +876,7 @@ class DharaDataService:
             "period": [self._raster_meta["epoch_start"], self._raster_meta["epoch_end"]],
             "units": self._raster_meta["units"],
             "geometry_caveat": (
-                "Single-track ascending Track 27 LOS rate; positive=toward satellite. "
+                f"{self._raster_meta['geometry']} LOS rate; positive=toward satellite. "
                 "Not vertical ground truth."
             ),
             "sigma_stable_mmyr": self._raster_meta["sigma_stable_mmyr"],
@@ -773,6 +910,15 @@ class DharaDataService:
         if report_format not in ("json", "markdown", "html", "csv", "pdf"):
             raise ApiDataError("format must be one of 'json', 'markdown', 'html', 'csv', 'pdf'")
 
+        if city_id in self._releases:
+            return self._releases[city_id].build_area_report(
+                city_id=city_id,
+                geometry_payload=geometry_payload,
+                area_id=area_id,
+                title=title,
+                language=language,
+                report_format=report_format,
+            )
         city_meta = self.get_city_summary(city_id)
         if not city_meta["full_b0_ready"]:
             raise ApiDataError("No released B0 area reports for this city.")
@@ -799,14 +945,21 @@ class DharaDataService:
                     )
 
                 best = min(grid["cells"], key=distance_m, default=None)
-                if best and distance_m(best) <= 500 and len(best) > 12 and best[12]:
+                if (
+                    best
+                    and distance_m(best) <= grid["radius_hint_m"]
+                    and len(best) > 12
+                    and best[12]
+                ):
                     if grid["dates"] != self._timeseries["dates"] or len(best[12]) != len(
                         grid["dates"]
                     ):
                         raise ApiDataError("Inconsistent archived block dates")
                     ts_entry = {
-                        "label": "Nearest ~700 m block mean (not a pixel history)",
-                        "source": "delhi_b0_grid_stats.json",
+                        "label": f"Nearest ~{grid['cell_size_approx_m']} m block mean (not a pixel history)",
+                        "source": "grid.json"
+                        if city_id in self._entries
+                        else "delhi_b0_grid_stats.json",
                         "center_lon_lat": best[:2],
                         "distance_m": distance_m(best),
                         "trend_class": best[11],
@@ -854,12 +1007,20 @@ class DharaDataService:
         else:
             raise ApiDataError("Provide either 'geometry' (GeoJSON) or 'area_id'.")
 
-        x1 = self._load_json(self.public_data_dir / "x1_nisar_delhi_crosscheck.json")
-        x2 = self._load_json(self.public_data_dir / "x2_infra_hydromet_summary.json")
-        licenses = [
-            f"{s['title']} ({s['provider']} — {s['license']})"
-            for s in self._licenses.get("sources", [])
-        ]
+        context = []
+        if city_id in self._entries:
+            licenses = sorted({a["license"] for a in self._raster_meta["release_assets"]})
+        else:
+            x1 = self._load_json(self.public_data_dir / "x1_nisar_delhi_crosscheck.json")
+            x2 = self._load_json(self.public_data_dir / "x2_infra_hydromet_summary.json")
+            licenses = [
+                f"{s['title']} ({s['provider']} — {s['license']})"
+                for s in self._licenses.get("sources", [])
+            ]
+            context = [
+                f"X1 NISAR 2026-11-28..2026-12-10 r={x1['pearson_r']} (x1_nisar_delhi_crosscheck.json). One 12-day pair cannot confirm multi-year velocity.",
+                f"X2 CGWB and transit proximity, 2021-2022 Open-Meteo rainfall {x2['hydromet_summary']['total_precip_mm']} mm (x2_infra_hydromet_summary.json). Regional context only. No causal inference.",
+            ]
         report_payload = {
             "title": report_title,
             "city_id": city_id,
@@ -868,32 +1029,29 @@ class DharaDataService:
             "timeseries": ts_entry,
             "provenance": {
                 "run_id": self._raster_meta["run_id"],
-                "dataset": "ph04-b0-delhi-v1",
+                "dataset": self._dataset,
                 "method": "Sentinel-1 InSAR / MintPy",
                 "geometry_crs": "WGS84 longitude, latitude (EPSG:4326)",
-                "raster_crs": "EPSG:32643",
+                "raster_crs": f"EPSG:{self._raster_meta['source_crs_epsg']}",
                 "posting_m": self._raster_meta["posting_m"],
                 "reference_latlon": self._raster_meta["reference_latlon"],
                 "assets": self._raster_meta["release_assets"],
                 "sampling": {
-                    "native_38_7m_pixels": "Containing pixel for points. Equal weight per valid centre for polygons.",
+                    self._support: "Containing pixel for points. Equal weight per valid centre for polygons.",
                 }.get(summary["spatial_support"], "Archived aggregate. No native pixel inference."),
-                "context": [
-                    f"X1 NISAR 2026-11-28..2026-12-10 r={x1['pearson_r']} (x1_nisar_delhi_crosscheck.json). One 12-day pair cannot confirm multi-year velocity.",
-                    f"X2 CGWB and transit proximity, 2021-2022 Open-Meteo rainfall {x2['hydromet_summary']['total_precip_mm']} mm (x2_infra_hydromet_summary.json). Regional context only. No causal inference.",
-                ],
+                "context": context,
                 "period": city_meta["observation_window"],
                 "epoch_count": city_meta["epoch_count"],
                 "geometry": city_meta["geometry"],
                 "sigma_stable_mmyr": self._raster_meta["sigma_stable_mmyr"],
                 "validation_note": city_meta["validation_note"],
                 "limits": (
-                    f"Single-track Track 27 LOS motion (positive=toward satellite, not vertical). "
+                    f"Single-track {city_meta['geometry']} motion (positive=toward satellite, not vertical). "
                     f"Stable noise floor is ±{self._raster_meta['sigma_stable_mmyr']} mm/yr. "
                     "Coherence measures signal consistency, not displacement accuracy."
                 ),
                 "limits_hi": (
-                    f"सिंगल-ट्रैक (Track 27 Ascending) LOS गति (धनात्मक = उपग्रह की ओर), यह सीधे ऊर्ध्वाधर धंसाव नहीं है। "
+                    f"सिंगल-ट्रैक ({city_meta['geometry']}) LOS गति (धनात्मक = उपग्रह की ओर), यह सीधे ऊर्ध्वाधर धंसाव नहीं है। "
                     f"स्थिर क्षेत्र शोर स्तर ±{self._raster_meta['sigma_stable_mmyr']} mm/yr है। Coherence सिग्नल की निरंतरता बताती है, सटीकता नहीं।"
                 ),
             },
