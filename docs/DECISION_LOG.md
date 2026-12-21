@@ -67,3 +67,11 @@ This document preserves all confirmed architectural, scientific, and governance 
 
 - **Context (`PRODUCTION_ROADMAP` Sections 1, 3, 5, 6, 7):** Keep the Vercel public frontend runnable standalone without a mandatory database or GPU (`DEC-03`–`DEC-04`), while adding a verified Python `/api/v1/*` data & guarded `MOD-07` execution API (`src/dhara_drishti/api/`), English + Hindi Ask Dhara support, selection-specific briefs, and cross-platform LF deliverable byte parity.
 - **Decision:** Keep core `requirements-cpu.lock` and `environment.yml` free of web-server dependencies by placing `fastapi` / `uvicorn` / `httpx` under an optional `.[api]` extra in `pyproject.toml`, backed by framework-agnostic Python service logic (`DharaDataService`, `ProcessingJobManager`) testable on minimal CPU environments. Job submission/preflight/cancel/resume endpoints fail closed (`403`) unless server-side `DHARA_RUNNER_TOKEN` matches Bearer auth cleanly, delegating exclusively through `MOD-01` and `MOD-07` (`scripts/run_pipeline.py`).
+
+---
+
+### `DEC-24` — Ahmedabad `B0` Connected Reference Coordinate Update (`PROPOSED` · `2026-12-21`)
+
+- **Context:** During the full 58-epoch, 206-pair Ahmedabad `B0` run (`Descending Track 34`, `IW3`, `2021-01-04..2022-12-25`), nominal `AMD-REF-01 [23.055, 72.585]` (screened on 3 epochs in `PH-08`) exhibited `avgSpatialCoh = 0.3988`, `conncomp = 190/206`, and post-inversion `tcoh = 0.6845 < 0.70` (`FAIL` in `ph05_baseline_eval.json`).
+- **Proposal:** Update Ahmedabad's locked `reference_latlon` in `configs/cities/ahmedabad.yaml` `568.2 m` SW to **`[23.050289, 72.582848]`** (`y=669, x=1485`, `206/206`-connected urban scatterer, `avgSpatialCoh = 0.7648`, `velocity = -0.046 mm/yr`, `1σ = 0.140 mm/yr`, `tcoh = 0.9957`, `quality_mask = 1`), mirroring `DEC-19` for Delhi NCR.
+- **Status:** `PROPOSED` pending `WS-A`/`WS-C` review of [`docs/evidence/ph08/ahmedabad/`](evidence/ph08/ahmedabad/) before editing `configs/cities/ahmedabad.yaml` or publishing `ph08-b0-ahmedabad-v1`.

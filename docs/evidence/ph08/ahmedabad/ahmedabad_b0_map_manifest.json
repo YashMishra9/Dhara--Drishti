@@ -1,0 +1,53 @@
+{
+  "run_id": "ahmedabad_B0_stage3",
+  "city_id": "ahmedabad",
+  "experiment_id": "B0",
+  "config_hash": "a8e184a9616bd9c89a1c0613863467e5361e72213b574276a179ad4c1c5731df",
+  "geometry": "LOS",
+  "units": "mm/yr",
+  "phase_sign_convention": "positive_los_toward_satellite_negative_subsidence",
+  "crs_epsg": 32643,
+  "transform": [
+    37.09439273905253,
+    0.0,
+    197246.9645664394,
+    0.0,
+    -37.09439273905253,
+    2575955.745685347
+  ],
+  "shape": [
+    1486,
+    2374
+  ],
+  "epoch_start": "2021-01-04",
+  "epoch_end": "2022-12-25",
+  "epoch_count": 58,
+  "reference_rc": [
+    669,
+    1485
+  ],
+  "reference_latlon": [
+    23.050289,
+    72.582848
+  ],
+  "valid_pixel_count": 380866,
+  "total_pixel_count": 3527764,
+  "coverage_pct": 10.79624373966059,
+  "validation_grade": "C",
+  "validation_disclaimer": "Grade C (Baseline + Literature Sanity Only): No independent geodetic truth available; quality metrics reflect consistency with conventional baseline B0 and published InSAR studies, not absolute accuracy.",
+  "summary_stats": {
+    "velocity_min_mmyr": -77.10626983642578,
+    "velocity_p5_mmyr": -15.783995389938354,
+    "velocity_median_mmyr": 0.9565266370773315,
+    "velocity_p95_mmyr": 12.381054639816284,
+    "velocity_max_mmyr": 53.12812042236328,
+    "velocity_std_median_mmyr": 1.1889698505401611
+  },
+  "artifacts": {
+    "velocity_geotiff": "<ahmedabad_b0>/mod09_bundle/geotiffs/velocity_los_mmyr.tif",
+    "velocity_std_geotiff": "<ahmedabad_b0>/mod09_bundle/geotiffs/velocity_std_mmyr.tif",
+    "quality_mask_geotiff": "<ahmedabad_b0>/mod09_bundle/geotiffs/quality_mask.tif",
+    "temporal_coherence_geotiff": "<ahmedabad_b0>/mod09_bundle/geotiffs/temporal_coherence.tif"
+  },
+  "created_utc": "2026-12-21T16:04:32.304583+00:00"
+}
