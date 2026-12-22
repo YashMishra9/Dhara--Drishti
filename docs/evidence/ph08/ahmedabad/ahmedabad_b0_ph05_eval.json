@@ -1,0 +1,147 @@
+{
+  "city_id": "ahmedabad",
+  "crs_epsg": 32643,
+  "shape": [
+    1486,
+    2374
+  ],
+  "valid_pixel_count": 380866,
+  "stable_mask_rule": "temporal_coherence >= 0.70; excluded 2 B1 hotspot bbox(es)",
+  "stable_area": {
+    "stable_pixel_count": 154549,
+    "stable_area_std_mmyr": 6.525948941748368,
+    "stable_area_mean_mmyr": 0.765329420175259,
+    "stable_area_median_mmyr": 1.969904899597168,
+    "stable_area_mad_mmyr": 2.657317042350769
+  },
+  "baseline_signal_stats": {
+    "stable_area_std_mmyr": 6.525948941748368,
+    "median_fit_std_mmyr": 1.1889698505401611,
+    "p5_mmyr": -15.783995389938354,
+    "p95_mmyr": 12.381054639816284,
+    "peak_subsidence_mmyr": -77.10626983642578,
+    "signal_contrast_p5_p95_mmyr": 28.16505002975464,
+    "snr_vs_stable_noise": 2.4186513763482895
+  },
+  "b1_report": {
+    "status": "FAIL",
+    "zone_details": [
+      {
+        "name": "Ahmedabad_SE_Vatwa_Corridor",
+        "citation": "Pandit et al. (2025), ISPRS Ann. X-G-2025, 613-622 (SE LOS -2.0 to -3.5 cm/yr)",
+        "n_valid_pixels": 32905,
+        "observed_p5_mmyr": -14.036188697814941,
+        "observed_p95_mmyr": 5.456939697265625,
+        "observed_peak_mmyr": -39.74371337890625,
+        "sign_match": true,
+        "magnitude_match": true,
+        "status": "WARN",
+        "note": "Matches sign and order of magnitude (peak=-39.74 mm/yr vs [20.0, 35.0] mm/yr)."
+      },
+      {
+        "name": "Ahmedabad_SW_Edge",
+        "citation": "Pandit et al. (2025), ISPRS Ann. X-G-2025, 613-622 (SW LOS -1.5 to -3.0 cm/yr, Bopal peak ~3.5 cm/yr)",
+        "n_valid_pixels": 32429,
+        "observed_p5_mmyr": -6.336402702331543,
+        "observed_p95_mmyr": 7.394362258911129,
+        "observed_peak_mmyr": -54.29063034057617,
+        "sign_match": true,
+        "magnitude_match": false,
+        "status": "FAIL",
+        "note": "Magnitude mismatch: |peak|=54.29 mm/yr outside order-of-magnitude bounds [7.5, 52.5] mm/yr."
+      }
+    ]
+  },
+  "reference_screen": {
+    "ref_latlon": [
+      23.055,
+      72.585
+    ],
+    "ref_utm_xy": [
+      252556.35225646084,
+      2551651.300374605
+    ],
+    "ref_row_col": [
+      655,
+      1491
+    ],
+    "in_bounds": true,
+    "is_interior": true,
+    "is_valid_finite": true,
+    "velocity_mmyr": 1.044826865196228,
+    "temporal_coherence": 0.6845236420631409,
+    "backup_latlon": null,
+    "backup_velocity_mmyr": null,
+    "backup_diff_mmyr": null,
+    "sigma_stable_mmyr": 6.525948941748368,
+    "status": "FAIL",
+    "notes": [
+      "Reference temporal_coherence=0.685 < 0.70."
+    ]
+  },
+  "validation_grade": "C",
+  "grade_caveat": "No independent geodetic truth available; quality metrics reflect consistency with conventional baseline B0 and published InSAR studies, not absolute accuracy.",
+  "proposed_gate_path": "<ahmedabad_b0>/ph05_eval/quality_gate_proposed.yaml",
+  "gate_thresholds": {
+    "status": "LOCKED",
+    "min_coverage_pct": 85.0,
+    "max_rmse_mmyr": 11.4204,
+    "max_abs_bias_mmyr": 3.9156,
+    "min_spatial_r": 0.9,
+    "min_hotspot_f1": 0.85,
+    "max_stable_std_mmyr": 9.7889,
+    "max_stable_std_ratio": 1.5,
+    "require_b1_non_fail": true,
+    "block_spacing_m": 500.0,
+    "hotspot_threshold_mmyr": 19.5778,
+    "notes": "Calibrated in PH-06 from B0 sigma_stable=6.526 mm/yr."
+  },
+  "cost_summary": {
+    "rows": 1,
+    "download_time_sec": 0.0,
+    "compute_wall_sec": 34038.2151,
+    "peak_rss_gb": 5.5288,
+    "stage_wall_sec": {
+      "run_01_unpack_topo_reference": 480.104,
+      "run_02_unpack_secondary_slc": 57.4148,
+      "run_03_average_baseline": 29.996,
+      "run_04_extract_burst_overlaps": 0.5322,
+      "run_05_overlap_geo2rdr": 1069.2595,
+      "run_06_overlap_resample": 1151.8748,
+      "run_07_pairs_misreg": 2311.6044,
+      "run_08_timeseries_misreg": 0.4389,
+      "validate_tops_stack_products": 202.9359,
+      "build_pair_network": 0.0752,
+      "interferogram_coherence": 2387.6328,
+      "filtering_unwrapping": 23985.4708,
+      "estimate_deformation": 2360.8757
+    },
+    "stage_share_pct": {
+      "run_01_unpack_topo_reference": 1.41,
+      "run_02_unpack_secondary_slc": 0.17,
+      "run_03_average_baseline": 0.09,
+      "run_04_extract_burst_overlaps": 0.0,
+      "run_05_overlap_geo2rdr": 3.14,
+      "run_06_overlap_resample": 3.38,
+      "run_07_pairs_misreg": 6.79,
+      "run_08_timeseries_misreg": 0.0,
+      "validate_tops_stack_products": 0.6,
+      "build_pair_network": 0.0,
+      "interferogram_coherence": 7.01,
+      "filtering_unwrapping": 70.47,
+      "estimate_deformation": 6.94
+    },
+    "phase_bucket_wall_sec": {
+      "coregistration_topsStack": 5304.1605,
+      "interferogram_coherence": 2387.7081,
+      "filtering_unwrapping": 23985.4708,
+      "inversion_velocity_mintpy": 2360.8757
+    },
+    "phase_bucket_share_pct": {
+      "coregistration_topsStack": 15.58,
+      "interferogram_coherence": 7.01,
+      "filtering_unwrapping": 70.47,
+      "inversion_velocity_mintpy": 6.94
+    }
+  }
+}

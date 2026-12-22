@@ -1,0 +1,36 @@
+{
+  "status": "COMPLETED",
+  "deformation_manifest_json": "<ahmedabad_b0>/deformation/deformation_manifest.json",
+  "crs_epsg": 32643,
+  "shape": [
+    1486,
+    2374
+  ],
+  "transform": [
+    37.09439273905253,
+    0.0,
+    197246.9645664394,
+    0.0,
+    -37.09439273905253,
+    2575955.745685347
+  ],
+  "reference_latlon": [
+    23.050289,
+    72.582848
+  ],
+  "velocity_stats": {
+    "valid_pixels": 380866,
+    "total_pixels": 3527764,
+    "coverage_pct": 10.8,
+    "min_mmyr": -77.10626983642578,
+    "p5_mmyr": -15.783995389938354,
+    "median_mmyr": 0.9565266370773315,
+    "p95_mmyr": 12.381054639816284,
+    "max_mmyr": 53.12812042236328
+  },
+  "median_velocity_std_mmyr": 1.1889698505401611,
+  "median_temporal_coherence": 0.7511091232299805,
+  "compute_wall_sec": 2360.875700949997,
+  "peak_rss_gb": 5.528834048,
+  "retained_output_gb": 0.070291703
+}

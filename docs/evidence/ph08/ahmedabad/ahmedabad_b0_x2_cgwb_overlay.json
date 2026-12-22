@@ -1,0 +1,41 @@
+{
+  "overlay_type": "X2_CGWB",
+  "insar_geotiff": "<ahmedabad_b0>/mod09_bundle/geotiffs/velocity_los_mmyr.tif",
+  "crs": "EPSG:32643",
+  "sample_radius_m": 500.0,
+  "total_wells_input": 2,
+  "matched_valid_wells": 2,
+  "pearson_r": null,
+  "spearman_rho": null,
+  "wells": [
+    {
+      "station_id": "Sola(HC)_Pz_I",
+      "latitude": 23.081111,
+      "longitude": 72.513611,
+      "utm_x": 245287.80656450157,
+      "utm_y": 2554666.3564156326,
+      "row": 574,
+      "col": 1295,
+      "in_bounds": true,
+      "valid_sample_pixels": 316,
+      "insar_los_median_mmyr": 0.9524790048599243,
+      "cgwb_trend_mbgl_per_yr": -0.980184,
+      "observation_span": "2021-08-15..2022-11-15"
+    },
+    {
+      "station_id": "Vatwa Pz-III",
+      "latitude": 22.953611,
+      "longitude": 72.616389,
+      "utm_x": 255591.115709633,
+      "utm_y": 2540367.9716360867,
+      "row": 959,
+      "col": 1573,
+      "in_bounds": true,
+      "valid_sample_pixels": 524,
+      "insar_los_median_mmyr": -4.672877311706543,
+      "cgwb_trend_mbgl_per_yr": 1.322265,
+      "observation_span": "2021-01-15..2022-05-15"
+    }
+  ],
+  "caveat": "X2 CGWB groundwater level overlay provides hydrological attribution context only; not standalone geodetic truth or hazard forecasting."
+}
