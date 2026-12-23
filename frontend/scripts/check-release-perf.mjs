@@ -37,6 +37,10 @@ try {
     ],
   });
   const info = JSON.parse(readFileSync("src/data/verified/city_releases.json"));
+  const pilot = JSON.parse(
+    readFileSync("src/data/verified/delhi_b0_raster_meta.json"),
+  );
+  info[pilot.city_id] = { meta: pilot };
   const choose = p.getByLabel("Study region");
   const camera = p.locator(".map-key");
   const btn = (name) => p.getByRole("button", { name, exact: true });
@@ -71,9 +75,7 @@ try {
     await (await band).finished();
     await camera.waitFor({ state: "visible" });
     const layerMs = Math.round(performance.now() - t);
-    const [lat, lon] = info[city]?.meta.reference_latlon ?? [
-      28.61864281, 77.03276062,
-    ];
+    const [lat, lon] = info[city].meta.reference_latlon;
     await p
       .locator(".lab-tools")
       .getByRole("button", { name: "Measure" })

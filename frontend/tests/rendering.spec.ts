@@ -153,14 +153,17 @@ for (const { meta, dataset } of [
   );
 
   async function capture(page: Page) {
-    const box = (await page.locator(".maplibregl-canvas").boundingBox())!;
+    // MapLibre resizes on a later frame than the viewport. Let the existing
+    // pixel assertion poll until its entire sample is inside the new viewport.
+    const box = await page.locator(".maplibregl-canvas").boundingBox();
+    const viewport = page.viewportSize();
+    if (!box || !viewport) return null;
+    const x = Math.round(box.x + box.width / 2) - 22;
+    const y = Math.round(box.y + box.height / 2) - 2;
+    if (x < 0 || y < 0 || x + 44 > viewport.width || y + 4 > viewport.height)
+      return null;
     const bytes = await page.screenshot({
-      clip: {
-        x: Math.round(box.x + box.width / 2) - 22,
-        y: Math.round(box.y + box.height / 2) - 2,
-        width: 44,
-        height: 4,
-      },
+      clip: { x, y, width: 44, height: 4 },
     });
     return page.evaluate(async (encoded) => {
       const img = await createImageBitmap(
@@ -220,6 +223,7 @@ for (const { meta, dataset } of [
           .poll(
             async () => {
               const data = await capture(page);
+              if (!data) return Infinity;
               // Compare to opaque Grid background under an alpha-composited valid cell.
               return Math.max(
                 ...[18, 19, 17].flatMap((bg, k) => [

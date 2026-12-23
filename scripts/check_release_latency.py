@@ -30,7 +30,8 @@ def measure(entry):
 
 if __name__ == "__main__":
     cities = json.loads((WEB / "src/data/verified/city_releases.json").read_text("utf-8"))
-    points = {"delhi_ncr": [28.61864281, 77.03276062]}
+    pilot = json.loads((WEB / "src/data/verified/delhi_b0_raster_meta.json").read_text("utf-8"))
+    points = {pilot["city_id"]: pilot["reference_latlon"]}
     points.update({k: v["meta"]["reference_latlon"] for k, v in cities.items()})
     env = {k: v for k, v in os.environ.items() if not k.startswith("DHARA_")}
     with tempfile.TemporaryDirectory() as folder:

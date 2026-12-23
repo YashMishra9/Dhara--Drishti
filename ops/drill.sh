@@ -50,6 +50,13 @@ done
 url=https://localhost/api/v1
 code() { curl --max-time 15 -s -o /dev/null -w "%{http_code}" "$@"; }
 test "$(code "$url/jobs")" = 403
+rejected=$(curl --max-time 15 -sS -o "$RUNNER_TEMP/rejected.json" -w '%{http_code}' \
+  "$url/area-analysis" --json '{"cityId":"unexpected-value","geometry":{"type":"Point","coordinates":[77,28]}}')
+test "$rejected" = 422
+jq -e '.detail.code=="VALIDATION_ERROR"' "$RUNNER_TEMP/rejected.json"
+if grep -q unexpected-value "$RUNNER_TEMP/rejected.json"; then exit 1; fi
+head -c 1000001 /dev/zero > "$RUNNER_TEMP/oversized.bin"
+test "$(code "$url/area-analysis" --json "@$RUNNER_TEMP/oversized.bin")" = 413
 test "$(code "$url/jobs" --json '{"dry_run":true}')" = 403
 test "$(sql dhara "select has_table_privilege('audit','dhara_area_queries','INSERT') and not has_table_privilege('audit','dhara_area_queries','SELECT,UPDATE,DELETE,TRUNCATE')")" = t
 for city in kolkata ahmedabad; do
