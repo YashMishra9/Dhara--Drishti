@@ -176,6 +176,7 @@ export function Report({
   const { meta } = release;
   const provenance = provenanceFor(release);
   const { contextNotes, contextSources } = provenance;
+  const csvValidation = '"' + provenance.validation.replaceAll('"', '""') + '"';
   const {
     geometry,
     areaM2,
@@ -359,7 +360,7 @@ export function Report({
               save(
                 "block-history.csv",
                 [
-                  "city,run,date,block_lon,block_lat,mean_cumulative_los_mm,support,source",
+                  "city,run,date,block_lon,block_lat,mean_cumulative_los_mm,support,source,validation",
                   ...history.dates.map((d, i) =>
                     [
                       meta.city_id,
@@ -369,6 +370,7 @@ export function Report({
                       history.series_mean_mm[i],
                       history.label,
                       history.source,
+                      csvValidation,
                     ].join(","),
                   ),
                 ].join("\n"),
@@ -399,7 +401,7 @@ export function Report({
             save(
               "velocity.csv",
               [
-                "run,start,end,ref_lat,ref_lon,selection,wgs84_geojson,area_m2,status,valid,total,coverage_pct,mean_los_mm_yr,median_los_mm_yr,min_mm_yr,max_mm_yr,sd_mm_yr,p05_mm_yr,p95_mm_yr,median_sigma_mm_yr,median_temporal_coherence,city,dataset,crs,posting_m,context_sources",
+                "run,start,end,ref_lat,ref_lon,selection,wgs84_geojson,area_m2,status,valid,total,coverage_pct,mean_los_mm_yr,median_los_mm_yr,min_mm_yr,max_mm_yr,sd_mm_yr,p05_mm_yr,p95_mm_yr,median_sigma_mm_yr,median_temporal_coherence,city,dataset,crs,posting_m,context_sources,validation",
                 ...rows.map((r, i) =>
                   [
                     provenance.run,
@@ -428,6 +430,7 @@ export function Report({
                     provenance.nativeCRS,
                     meta.posting_m,
                     contextSources.join(" "),
+                    csvValidation,
                   ].join(","),
                 ),
               ].join("\n"),

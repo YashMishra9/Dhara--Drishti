@@ -42,3 +42,21 @@ The existing synthetic deformation bowl uses seed 123, ten 32 × 32 complex epoc
 | 39–40 | PR checks cover ARM64 dry-only staging, isolated container execution with networking disabled, recovery, rollback and Vercel preview. Check the exact revision's CI status separately. |
 
 Satellite-mode acceptance requires a verified small offline coregistered stack and matching Linux tools from the scientific owner. Permanent hosted execution requires an authorized worker host. Neither is established by this drill.
+
+## Kolkata crop handoff
+
+The [receipt](evidence/ph08/kolkata/kolkata_prod06_slc_crop_manifest.json) declares three 128 × 128 chips at source window (100, 100) for 2, 14 and 26 January 2021. The dates match Kolkata's published inventory and the declared sizes total 394,218 bytes. The public release lacks those complex inputs. See the [WS-B request](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7996656016) and [geometry requirements](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7996770270).
+
+1. On an authorized POSIX host check the approved chips. The checker verifies sizes and SHA-256 before reading single-band complex64 TIFFs, matching grids and finite nonzero common support. Retain source run and crop origin evidence from WS-B. Matching grids alone cannot establish radar geolocation.
+2. Obtain the small matching topsStack tree from WS-B. Check `merged/SLC/YYYYMMDD/YYYYMMDD.slc.full` and XML, `merged/geom_reference/{lat,lon,hgt,los}.rdr.full` and XML, GDAL sidecars, `reference/IW*.xml` and baseline metadata. Verify usable reference coverage, SNAPHU, ISCE support and MintPy. Never relabel TIFFs as ISCE binaries or infer radar geometry from a B0 output.
+3. Register the stack with the existing tool using only the receipt’s epoch metadata. Keep the output manifest outside the stack. Check inventory digests before preflight.
+
+```bash
+base=tmp/processing-inputs/kolkata
+python scripts/check_prod06_crop.py "$base/chips"
+python scripts/register_staged_coreg.py configs/cities/kolkata.yaml "$base/tops_stack" "$base/staged.json" --coreg-manifest docs/evidence/ph08/kolkata/kolkata_prod06_slc_crop_manifest.json
+```
+
+4. In the authenticated Processing Centre choose Kolkata, baseline_b0, warm cache and `tmp/processing-inputs/kolkata/staged.json`. Run preflight and dry run before bounded execution. Preserve the receipt, telemetry, output digests and restart evidence. Never use a synthetic checkpoint for satellite inputs.
+
+The 2026-12-23 loopback drill rejected missing Kolkata inputs on desktop and mobile. The real MOD-07 CPU execution, cancellation, resume, failure and artifact downloads used the synthetic bowl only. Resumed jobs `job_9e80858f440340528294d68c88527fb9` and `job_466a5eb8186d47458465099a2559e842` each produced 1,024 valid synthetic pixels. Both array downloads passed SHA-256 checks. All eight receipts survived API restart. Satellite-mode execution remains unverified.

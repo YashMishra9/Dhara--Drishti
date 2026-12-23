@@ -65,6 +65,9 @@ export function Overview({
           )}
         </div>
       </div>
+      {release && !isDelhi && (
+        <p className="mt-2 text-sm text-soft">{raster.validation_disclaimer}</p>
+      )}
       {release && (
         <div className="metrics surface">
           {[

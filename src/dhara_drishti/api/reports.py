@@ -56,6 +56,7 @@ def render_report_csv(report: dict[str, Any]) -> str:
     )
     buf.write(f"# Spatial Support: {summary['spatial_support']}\n")
     buf.write(f"# Caveat: {prov['limits']}\n")
+    buf.write(f"# Validation: {prov['validation_note']}\n")
     writer = csv.writer(buf, lineterminator="\n")
     vel = summary.get("velocity") or {}
     writer.writerow(

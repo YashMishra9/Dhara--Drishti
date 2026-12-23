@@ -103,7 +103,7 @@ export function evidenceAnswer(query: string, ctx?: ChatPageContext) {
   const implicit =
     !other &&
     !/delhi|दिल्ली/.test(q) &&
-    (/city|coverage|velocity|b0|map|history|block|resolution|acquisition|uncertainty|dates|coherence|median|hotspot|displacement|शहर|वेग|तिथि|माप|विस्थापन/.test(
+    (/city|coverage|velocity|b0|b1|validation|grade|reference|map|history|block|resolution|acquisition|uncertainty|dates|coherence|median|hotspot|displacement|शहर|वेग|तिथि|माप|विस्थापन/.test(
       q,
     ) ||
       selectionQuery.test(q));
@@ -133,7 +133,12 @@ export function evidenceAnswer(query: string, ctx?: ChatPageContext) {
           );
         }
         citations.push(
-          meta.run_id + " · " + meta.epoch_start + ".." + meta.epoch_end,
+          meta.run_id +
+            " · " +
+            meta.epoch_start +
+            ".." +
+            meta.epoch_end +
+            (additions[id] ? " · " + additions[id].dataset : ""),
         );
         return [
           id,

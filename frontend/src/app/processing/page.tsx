@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Cpu, Lock, Play, RefreshCw, ShieldCheck, Square } from "lucide-react";
+import { additions, delhiRelease } from "@/lib/data/releases";
 import { dharaClient } from "@/lib/data/client";
 import { formatDuration } from "@/lib/utils";
 import { useReadingMode } from "@/lib/mode-context";
@@ -159,6 +160,10 @@ export default function ProcessingPage() {
     "python scripts/run_pipeline.py",
     cityYaml,
     expYaml,
+    // The baseline YAML defaults to the Delhi acquisition proposal.
+    additions[cityId]
+      ? "--input-manifest tmp/processing-inputs/" + cityId + "/staged.json"
+      : null,
     forceCold ? "--force-cold-cache" : null,
     maxTemporalDays !== "48"
       ? `--set max_temporal_days=${maxTemporalDays}`
@@ -325,6 +330,7 @@ export default function ProcessingPage() {
               onChange={(e) => {
                 invalidate();
                 setManifest("");
+                setForceCold(false);
                 setCityId(e.target.value);
                 const fixture = e.target.value === "synthetic";
                 setExperimentId(fixture ? "cpu_fixture" : "baseline_b0");
@@ -334,8 +340,11 @@ export default function ProcessingPage() {
               <option value="synthetic">
                 Synthetic bowl · offline CPU test
               </option>
-              <option value="delhi_ncr">delhi_ncr (61 epochs verified)</option>
-              <option value="ahmedabad">ahmedabad (3-epoch screened)</option>
+              {[delhiRelease, ...Object.values(additions)].map(({ meta }) => (
+                <option key={meta.city_id} value={meta.city_id}>
+                  {meta.city_id} ({meta.epoch_count} published B0 dates)
+                </option>
+              ))}
             </Select>
           </label>
 
@@ -409,6 +418,12 @@ export default function ProcessingPage() {
           <div className="text-[11px] font-medium uppercase tracking-wider text-muted">
             Reproducible MOD-07 CLI invocation (Linux / WSL2 CPU stack)
           </div>
+          {additions[cityId] && (
+            <p>
+              Supply a verified staged manifest for this city. Published maps
+              and crop receipts are not processing inputs.
+            </p>
+          )}
           <pre className="overflow-x-auto font-mono text-xs text-accent">
             {manifest
               ? "Custom manifest selected. Use authenticated submission."

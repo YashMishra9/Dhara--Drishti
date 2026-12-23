@@ -239,3 +239,76 @@ def test_no_success_without_outputs_and_dry_only(case, monkeypatch):
     job = finish(mgr, mgr.submit_job(**args))
     assert job["exit_code"] == 0 and job["status"] == "FAILED"
     assert "result" not in job
+
+
+def test_kolkata_receipt_is_not_an_offline_stack(case):
+    from scripts.check_prod06_crop import RECEIPT, verified_epochs
+
+    assert len(verified_epochs()) == 3
+    mgr, path, args = case
+    path.write_bytes(RECEIPT.read_bytes())
+    request = dict(args, city_id="kolkata", experiment_id="baseline_b0")
+    result = mgr.preflight_job(**request)
+    assert not result["ready"] and "crop receipt" in result["errors"][0]
+    assert result["input_sha256"] is None
+    with pytest.raises(JobConflictError):
+        mgr.submit_job(**request)
+    assert mgr.list_jobs() == []
+
+
+def test_offline_crop_integrity_synthetic(tmp_path):
+    rasterio = pytest.importorskip("rasterio")
+    from scripts.check_prod06_crop import check_files
+
+    epochs = []
+    for i in range(3):
+        p = tmp_path / f"synthetic{i}.tif"
+        with rasterio.open(
+            p,
+            "w",
+            driver="GTiff",
+            width=128,
+            height=128,
+            count=1,
+            dtype="complex64",
+            transform=rasterio.transform.from_origin(100, 100, 1, 1),
+        ) as ds:
+            a = np.ones((128, 128), dtype=np.complex64) * (1 + i * 1j)
+            a[i, :] = 0
+            ds.write(a, 1)
+        epochs.append(
+            dict(
+                filename=p.name,
+                size_bytes=p.stat().st_size,
+                sha256=hashlib.sha256(p.read_bytes()).hexdigest(),
+            )
+        )
+    assert check_files(tmp_path, epochs) == 125 * 128
+    p.write_bytes(bytes(p.stat().st_size))
+    with pytest.raises(ValueError, match="integrity"):
+        check_files(tmp_path, epochs)
+
+
+def test_staged_missing_geometry_rejected_before_execution(case):
+    from dhara_drishti.acquisition.coreg_registry import build_staged_coreg_manifest
+    from dhara_drishti.config.loader import load_city_config
+    from scripts.check_prod06_crop import RECEIPT
+
+    mgr, path, args = case
+    # Structurally incomplete synthetic handoff with valid file hashes.
+    stack = path.parent / "stack"
+    stack.mkdir()
+    (stack / "dummy.tif").write_bytes(b"no radar geometry")
+    build_staged_coreg_manifest(
+        load_city_config(ROOT / "configs/cities/kolkata.yaml"),
+        stack,
+        path,
+        coreg_manifest=RECEIPT,
+    )
+    request = dict(args, city_id="kolkata", experiment_id="baseline_b0")
+    preflight = mgr.preflight_job(**request)
+    assert not preflight["ready"] and "geometry and XML" in preflight["errors"][0]
+    assert str(stack) not in json.dumps(preflight)
+    with pytest.raises(JobConflictError):
+        mgr.submit_job(**request)
+    assert mgr.list_jobs() == []

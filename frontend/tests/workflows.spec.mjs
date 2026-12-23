@@ -222,6 +222,15 @@ test("processing centre CLI planner and selection brief HTML export", async ({
     .selectOption("d3_009_tophu_icu");
   await expect(p.locator("pre")).toContainText("d3_009_tophu_icu.yaml");
   await expect(p.getByText(/Remote execution is disabled/)).toBeVisible();
+  for (const city of ["ahmedabad", "kolkata"]) {
+    await p.getByLabel("City configuration").selectOption(city);
+    await expect(p.locator("pre")).toContainText(
+      "configs/cities/" + city + ".yaml",
+    );
+    await expect(p.locator("pre")).toContainText(
+      "--input-manifest tmp/processing-inputs/" + city + "/staged.json",
+    );
+  }
 
   await p.goto("/deformation");
   await expect(p.locator(".lab-tools")).toBeVisible({ timeout: 25000 });

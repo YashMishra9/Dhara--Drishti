@@ -831,7 +831,7 @@ export function getCityProfiles(): CityProfile[] {
             lon: 88.375,
             expectedSign:
               "Negative along radar beam (sinking test over delta vegetation)",
-            note: "Scheduled next (PH-08) to test how well C-band radar keeps signal consistency in humid greenery.",
+            note: "External literature context. Compare only over matching footprints and periods.",
           },
         ],
       },
@@ -867,7 +867,7 @@ export function getCityProfiles(): CityProfile[] {
     const release = additions[p.cityId];
     if (!release) return p;
     const { meta } = release,
-      [w, s, e, n] = meta.wgs84_bounds;
+      [w, s, e, n] = p.aoiBounds;
     return {
       ...p,
       role: "Released Sentinel-1 B0",

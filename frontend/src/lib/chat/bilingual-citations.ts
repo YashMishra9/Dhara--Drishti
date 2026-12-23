@@ -84,7 +84,7 @@ export function buildReadOnlyWorkflowHelp(
     return [
       `**मैप लेयर, समय-श्रृंखला और चयनित-क्षेत्र ब्रीफ (Read-Only गाइड):**`,
       `- मैं सहायक के रूप में लेयर या प्रोसेसिंग जॉब स्वतः नहीं बदल सकता, लेकिन आप \`/deformation\` पर सीधे यह कर सकते हैं:`,
-      `1. **समय-श्रृंखला (61-तिथि):** किसी इलाके या हॉटस्पॉट पर क्लिक करें और **History** टैब खोलें।`,
+      `1. **समय-श्रृंखला:** किसी इलाके या हॉटस्पॉट पर क्लिक करें और **History** टैब खोलें।`,
       `2. **लेयर खोलें:** **Layers** दराज से *1σ Uncertainty*, *Temporal Coherence*, या *Quality Mask* चालू करें।`,
       `3. **चयनित क्षेत्र ब्रीफ डाउनलोड:** **Measure** में बिंदु या बहुभुज (polygon) चुनकर **Brief** बटन से स्व-निहित HTML रिपोर्ट (या CSV/GeoJSON/JSON) सेव करें।`,
     ].join("\n");
@@ -93,7 +93,7 @@ export function buildReadOnlyWorkflowHelp(
   return [
     `**Map Layers, Time Series & Selection Briefs (Read-Only Guide):**`,
     `As a read-only assistant I cannot modify active layers or trigger jobs, but on \`/deformation\` you can inspect any supported feature directly:`,
-    `- **Plot 61-Epoch Time Series:** Select an indexed locality or cluster (or click near a block) and open **History** to inspect 2021–2022 cumulative LOS displacement.`,
+    `- **Plot the acquisition history:** Select an indexed locality or cluster (or click near a block) and open **History** to inspect 2021–2022 cumulative LOS displacement.`,
     `- **Switch Layers:** Open the map layer selector to toggle *1σ Uncertainty*, *Temporal Coherence*, *Quality Mask*, *Hotspots*, or *District/Ward* boundaries.`,
     `- **Download Selection Brief:** In **Measure**, sample any Point or Polygon and click **Brief** (alongside **CSV**, **GeoJSON**, and **JSON**) to export a self-contained selection report.`,
   ].join("\n");
@@ -213,8 +213,8 @@ export function buildHindiReply(
   ) {
     return [
       `**शहर कवरेज स्थिति:**`,
-      `- वर्तमान में केवल **दिल्ली NCR** (\`61\` तिथियाँ, \`B0\`) में पूर्ण वेग और समय-श्रृंखला मानचित्र उपलब्ध है।`,
-      `- **कोलकाता (\`B2\` 94 जोड़े LiCSAR जाँच)** और **अहमदाबाद (3-तिथि स्क्रीनिंग, \`AMD-REF-01\`)** सत्यापित प्रोटोटाइप जांचें हैं — पूर्ण 58/61-तिथि \`B0\` प्रोसेसिंग बैंडविड्थ सीमा के कारण स्थगित है। अन्य शहरों के कोई काल्पनिक डेटा नहीं दिखाए जाते।`,
+      "दिल्ली NCR (61 तिथियाँ), अहमदाबाद (58) और कोलकाता (61) के B0 LOS मानचित्र प्रकाशित हैं।",
+      "अहमदाबाद और कोलकाता दोनों Grade C हैं। चरम मानों की B1 जाँच विफल रही और स्वतंत्र WS-C समीक्षा नहीं हुई है।",
     ].join("\n");
   }
 

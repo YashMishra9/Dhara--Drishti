@@ -1,3 +1,4 @@
+import { additions } from "../data/releases";
 import localitiesRaw from "../../../public/data/delhi_ncr_localities.json";
 import timeseriesRaw from "../../../public/data/delhi_b0_timeseries.json";
 import d3007Raw from "../../data/verified/ph07_d3_007_record.json";
@@ -315,19 +316,11 @@ function findSpecificExperimentReply(q: string): string | null {
   return null;
 }
 
-function buildPendingCityHonesty(cityName: string): string {
-  if (cityName.toLowerCase().includes("kolkata")) {
-    return [
-      `**Kolkata Status (External B2 Checked; Full 61-Epoch B0 Deferred):**`,
-        "- Kolkata has no released local full B0 velocity map.",
-        "- The independent B2 COMET-LiCSAR frame 012A_06687_181919 uses 94 pairs, 61 dates and 20,039 valid 100 m pixels.",
-    ].join("\n");
-  }
-  return [
-    `**Ahmedabad Status (3-Epoch Config Screening Complete; 58-Epoch B0 Deferred):**`,
-    `- **No 58-epoch velocity map exists for Ahmedabad yet**, so multi-year rates from *Pandit et al. (2025)* (\`-15 to -35 mm/yr\`) remain external literature only.`,
-    `- **What IS verified:** Config-only **3-epoch Track 34 IW3** pipeline execution succeeded cleanly with zero \`src/\` edits (\`2,001,228\` valid px, median coherence \`0.9383\`), locking \`AMD-REF-01 [23.055, 72.585]\` (\`tcoh = 0.9941\`, \`PASS\`) in \`configs/cities/ahmedabad.yaml\`.`,
-  ].join("\n");
+function cityEvidence(city: string): string {
+  const release = additions[city];
+  if (!release) return city + " · Native B0 unavailable.";
+  const {meta, dataset} = release;
+  return [city, dataset, meta.epoch_count + " dates", meta.geometry, meta.validation_disclaimer].join(" · ");
 }
 
 function buildDelhiResultsSummary(): string {
@@ -414,10 +407,10 @@ function _buildEnglishGroundedReply(
     ])
   ) {
     const parts: string[] = [];
-    if (hasPhrase(q, ["kolkata"])) parts.push(buildPendingCityHonesty("kolkata"));
-    if (hasPhrase(q, ["ahmedabad"])) parts.push(buildPendingCityHonesty("ahmedabad"));
+    if (hasPhrase(q, ["kolkata"])) parts.push(cityEvidence("kolkata"));
+    if (hasPhrase(q, ["ahmedabad"])) parts.push(cityEvidence("ahmedabad"));
     parts.push(
-      "Today, only the **Delhi NCR 61-epoch B0 baseline** has verified velocity, uncertainty, and time-series maps."
+      "Compare relative LOS within each release’s own track, period and reference frame."
     );
     return parts.join("\n\n");
   }
@@ -911,9 +904,10 @@ function _buildEnglishGroundedReply(
     sections.push(
       [
         `**City Coverage & Staged Roadmap:**`,
-        `Today, only **Delhi NCR** has completed \`B0\` velocity maps. Expansion proceeds strictly city-by-city as compute finishes:`,
+        "Published B0 maps have city-specific reference frames.",
         `1. **Delhi NCR (\`PH-07\` Complete):** All \`9\` D3 runs evaluated (\`0/9 pass\` locked gate, incl. \`D3-009 tophu_icu\` & \`D3-008\` mask collapse); \`B2\` COMET-LiCSAR cross-check achieved \`r = 0.9748\` across \`526\` blocks (\`Grade B\`).`,
-        "2. Ahmedabad has three-epoch screening. Kolkata has an independent B2 LiCSAR comparison. Neither has a released full local B0 product.",
+        cityEvidence("ahmedabad"),
+        cityEvidence("kolkata"),
         `3. **Jharia Mining & Sikkim Landslides (Future):** Steep-gradient mining gate for Jharia; dual-geometry + coherence-first module strictly separate for Sikkim landslides. Cities outside our config (\`Mumbai\`, \`Chennai\`, \`Guwahati\`) are deferred Stage 5 targets with zero data today.`,
       ].join("\n")
     );

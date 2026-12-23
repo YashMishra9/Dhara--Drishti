@@ -31,6 +31,7 @@ from .job_evidence import (
     MAX_RAM,
     MAX_SECONDS,
     SAFE_NAME,
+    StagedInputError,
     confined,
     run_dir,
     telemetry,
@@ -262,6 +263,8 @@ class ProcessingJobManager:
             try:
                 mode = verify_offline(cfg, self.repo_root)
                 digest = sha256_file(cfg.input_manifest)
+            except StagedInputError as exc:
+                errors.append(str(exc))
             except (
                 ValueError,
                 TypeError,

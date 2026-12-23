@@ -11,8 +11,8 @@ This proposal leaves the [research milestones](DOC04_IMPLEMENTATION_PLAN.md), [c
 | Area | Available evidence | What the product should show |
 | --- | --- | --- |
 | Southwest Delhi NCR | 61 dates and 230 pairs in the 2021–2022 B0 study. Grade B multi-proxy validation with no overlapping GNSS record. | Show the measured footprint, period, reference, uncertainty and mask. Distinguish a pixel, a grid summary and a regional time series. |
-| Ahmedabad | Three-epoch processing check. Full 58-epoch B0 deferred. | Describe the screening and its limits. Withhold a long-term velocity layer until verified. |
-| Kolkata | Independent 94-pair COMET-LiCSAR check. Full 61-epoch B0 deferred. | Identify the external product and keep it separate from locally processed B0 results. |
+| Ahmedabad | Released 58-date B0, track 34 descending. | Grade C, failed B1 peak check, no independent WS-C review. |
+| Kolkata | Released 61-date B0, track 12 ascending. | Grade C, failed B1 peak check, no independent WS-C review. Keep the external COMET-LiCSAR check separate. |
 | Optimisation | [PH-07](PH07_ACCEPTANCE.md) recorded zero passes among nine D3 candidates. B0 remains the accepted configuration. | Pair every cost comparison with coverage, quality metrics and the locked gate verdict. Identify early stops and single-pair benchmarks. |
 
 Use line-of-sight (LOS) velocity in mm/yr and cumulative displacement in mm. Explain the sign convention, reference and observation dates. Preserve NoData. Coherence measures signal consistency. Agreement with B0 measures baseline preservation. Neither establishes ground-truth accuracy. Follow the [evaluation protocol](EVALUATION_PROTOCOL.md) and the exclusions in the implementation tracker, including synthetic public overlays, unsupported risk scores, threshold alerts and real-time claims.
@@ -65,12 +65,12 @@ See [API, Security & Deployment Runbook](DEPLOYMENT_AND_API.md) for schemas, exa
 ### 4. Extend spatial analysis and city coverage
 
 - [x] PROD-05 release registration, isolated measurements, timelines and evidence exports verified with [synthetic city grids](PROD05_MULTICITY.md) and the Delhi pilot.
-- [ ] Verify actual Ahmedabad and Kolkata B0 outputs against approved source manifests after processing and scientific review. [Staging reported complete](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7884751022).
+- [x] Verify [published city products](PROD05_MULTICITY.md#published-product-acceptance) against manifests, native grids, exports and FastAPI. DEC-24 and DEC-25 record maintainer sign-off only.
 
-**PROD-03 · Advanced interactive mapping** is implemented for the released Delhi B0 products in [PR #53](https://github.com/YashMishra9/Dhara--Drishti/pull/53). The [verification record](PROD03_MAPPING.md) covers measured pixel sampling, block histories, regional statistics, hotspot rules, exports and provider limits. Ahmedabad and Kolkata remain context-only. This label refers to the mapping work package, separate from the proposed data service in section 3.
+**PROD-03 · Advanced interactive mapping** is implemented for the released Delhi B0 products in [PR #53](https://github.com/YashMishra9/Dhara--Drishti/pull/53). The [verification record](PROD03_MAPPING.md) covers measured pixel sampling, block histories, regional statistics, hotspot rules, exports and provider limits. PROD-05 extends the native viewer to Ahmedabad and Kolkata. This label refers to the mapping work package, separate from the proposed data service in section 3.
 
-- [x] `PROD-03` + [`/compare`](../frontend/src/app/compare/page.tsx) implement locality/coordinate search (`?q=...`), point/polygon/distance measurement, district & municipal ward selection, CGWB well context popups, `REC-6.2` offline-capable OpenStreetMap rail/metro perimeter screening + `Open-Meteo/ERA5` `2021–2022` rainfall context (`delhi_infra_proximity.geojson`, `delhi_monsoon_hydromet.json`), side-by-side Delhi locality comparison tables (up to 6 areas + CSV download), valid-pixel coverage fractions, opacity sliders, shareable bookmark links, GeoJSON/CSV/HTML/PDF exports, and transparent product-tier separation across Delhi (`B0`), Kolkata (external `COMET-LiCSAR 012A B2`), Ahmedabad (3-epoch Track `34D` screening), and live ASF `NISAR GUNW` catalog counts (`15`/`14`/`7` granules post-Oct 2026).
-- In parallel, follow the [PH-08 handover](PH08_HANDOVER.md) and `DEC-22` whenever higher-bandwidth Earthdata/ASF access permits deferred 58/61-epoch Ahmedabad/Kolkata `B0` stacks or `configs/proposals/{jharia,sikkim}/` research modules. Verify access, storage, inputs, checksums and references before processing (`scripts/prune_scratch.py` supports opt-in post-run scratch cleanup while preserving `B0` hashes).
+- [x] `PROD-03` + [`/compare`](../frontend/src/app/compare/page.tsx) implement locality/coordinate search (`?q=...`), point/polygon/distance measurement, district & municipal ward selection, CGWB well context popups, `REC-6.2` offline-capable OpenStreetMap rail/metro perimeter screening + `Open-Meteo/ERA5` `2021–2022` rainfall context (`delhi_infra_proximity.geojson`, `delhi_monsoon_hydromet.json`), side-by-side Delhi locality comparison tables (up to 6 areas + CSV download), valid-pixel coverage fractions, opacity sliders, shareable bookmark links, GeoJSON/CSV/HTML/PDF exports, and separate evidence for each released city.
+- The [PH-08 handover](PH08_HANDOVER.md) has progressed to publication for Ahmedabad and Kolkata. Any additional cities require separate verified inputs and references.
 
 ### 5. Give researchers a processing centre
 
@@ -115,7 +115,7 @@ Discuss the following split with the team before assigning new work. Existing ow
 | Contributor | Proposed focus |
 | --- | --- |
 | Sohan · WS-A | Data service, database, frontend integration, access controls, CI and deployment |
-| Yash Mishra · WS-B | CPU workers, shared processing integration, deferred city runs and optimisation evidence |
+| Yash Mishra · WS-B | CPU workers, shared processing integration, city release handoffs and optimisation evidence |
 | Saksham · WS-C | Independent validation, uncertainty, spatial statistics and comparison checks |
 | Shivani · WS-D | Interface design, mapping, responsive layouts and reports |
 | Team | Integration testing, documentation, release review and demonstration |

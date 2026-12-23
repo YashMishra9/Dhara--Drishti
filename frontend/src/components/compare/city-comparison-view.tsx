@@ -125,9 +125,9 @@ export function CityComparisonView({
         </h1>
         <p className="max-w-3xl text-sm text-soft">
           Compare cities strictly by product type, sensor geometry, observation
-          window, and reference pixel assumptions. External COMET-LiCSAR checks
-          and 3-epoch screenings are kept explicitly separate from local 61-date
-          ISCE2 B0 results.
+          window, and reference pixel assumptions. Separate local B0 products
+          from external checks. Different tracks and reference points prevent
+          direct comparison of absolute movement.
         </p>
       </header>
 
@@ -401,8 +401,8 @@ export function CityComparisonView({
             COMET-LiCSAR check uses a different unwrapping grid (~100 m),
             descending vs ascending orbital geometry differs across tracks
             (Track 27A Delhi, Track 12A Kolkata, Track 34D Ahmedabad), and
-            Ahmedabad has 3 screening epochs only. Cross-city velocity equality
-            should never be inferred without matching local B0 archives.
+            each B0 velocity field uses its own reference point. Compare coverage
+            and validation without ranking absolute motion across cities.
           </span>
         </div>
       </section>

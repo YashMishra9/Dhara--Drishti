@@ -255,10 +255,10 @@ export function DeformationMap({
     let bestDistSq = grid.radius_hint_m ** 2;
     for (const cell of grid.cells) {
       const dLon =
-        (cell[0] - clickLon) * 111320 * Math.cos((clickLat * Math.PI) / 180);
-      const dLat = (cell[1] - clickLat) * 111320;
+        (cell[0] - clickLon) * 111195 * Math.cos((clickLat * Math.PI) / 180);
+      const dLat = (cell[1] - clickLat) * 111195;
       const d2 = dLon * dLon + dLat * dLat;
-      if (d2 < bestDistSq) {
+      if (d2 < bestDistSq || (!bestCell && d2 === bestDistSq)) {
         bestDistSq = d2;
         bestCell = cell;
       }
@@ -1123,10 +1123,9 @@ export function DeformationMap({
 
   useEffect(() => {
     if (
-      !archiveReady ||
       !timeline ||
       !restoreArea ||
-      selectedCityId !== "delhi_ncr"
+      (selectedCityId === "delhi_ncr" && !archiveReady)
     )
       return;
     const cell = timeline.cells.find(

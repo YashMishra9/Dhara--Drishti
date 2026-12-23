@@ -4,12 +4,12 @@ The viewer and FastAPI use the same [release registry](../frontend/src/data/veri
 
 ## Handoff from WS-B and WS-C
 
-Yash supplies the existing MOD-09 output directory and release metadata. Saksham supplies the scientific validation record, reference justification and limitations. Check [release targets](../frontend/src/data/verified/release_targets.json) against the final reviewed city config before registering. The Kolkata path is a proposal. If the reviewed AOI, CRS or orbit changes, reconcile that file first. The target record alone grants no approval.
+Yash supplies the existing MOD-09 output directory and release metadata. Saksham supplies the scientific validation record, reference justification and limitations. Check [release targets](../frontend/src/data/verified/release_targets.json) against the final reviewed city config before registering. DEC-24 and DEC-25 record sole-maintainer sign-off for the published releases. If the reviewed AOI, CRS or orbit changes, reconcile that file first. The target record alone grants no approval.
 
 | City ID | Configuration | Expected native CRS | Pass |
 | --- | --- | --- | --- |
 | ahmedabad | configs/cities/ahmedabad.yaml | EPSG:32643 | 34 descending |
-| kolkata | configs/proposals/kolkata/city.yaml | EPSG:32645 | 12 ascending |
+| kolkata | configs/cities/kolkata.yaml | EPSG:32645 | 12 ascending |
 
 Supply the following files for each city.
 
@@ -74,4 +74,30 @@ npm run build
 node node_modules/@playwright/test/cli.js test --config scripts/cities.config.mjs
 ```
 
-The 2×2 fixtures have 30 m and 60 m postings, distinct timelines, one masked cell, a valid zero and an optional block history with a missing epoch. The isolated viewer exercises switching, fullscreen, fit, JSON download, bilingual evidence, catalogue and history at 390 and 1440 CSS pixels. These tests establish software behaviour only. Never publish the temporary directory. The real Ahmedabad and Kolkata release checks remain open.
+The 2×2 fixtures have 30 m and 60 m postings, distinct timelines, one masked cell, a valid zero and an optional block history with a missing epoch. The isolated viewer exercises switching, fullscreen, fit, JSON download, bilingual evidence, catalogue and history at 390 and 1440 CSS pixels. These tests establish software behaviour only. Never publish the temporary directory. The real release checks follow.
+
+## Published product acceptance
+
+On 2026-12-23 the local viewer and FastAPI matched the three published B0 releases. All 19 entries in SHA256SUMS files verified, including 12 GeoTIFFs and two PH-08 history grids. Ahmedabad and Kolkata retain Grade C, [B1 extreme-peak failures](evidence/ph08/DEL06_3CITY_TRANSFER_REPORT.md) and no independent WS-C review.
+
+Each point is the published reference. Each polygon extends 0.002° around it in all four directions. Count native centres inside, exclude masked cells from statistics and weight valid cells equally. All rates are relative LOS in mm/yr. Each city has its own reference frame.
+
+| City and EPSG | Point | Polygon valid / total | Mean | Median | z22 mesh error upper bound in CSS px | Views |
+|---|---:|---:|---:|---:|---:|---|
+| Delhi NCR 32643 | −0.243335 | 107 / 112 | +1.254206 | +1.346541 | 0.2855 | [Desktop](frontend/prod05/delhi_ncr-1440.jpg) · [Mobile](frontend/prod05/delhi_ncr-390.jpg) |
+| Ahmedabad 32643 | −0.046148 | 127 / 132 | +2.444045 | +2.101661 | 0.1965 | [Desktop](frontend/prod05/ahmedabad-1440.jpg) · [Mobile](frontend/prod05/ahmedabad-390.jpg) |
+| Kolkata 32645 | −0.170186 | 114 / 121 | −1.981349 | −1.589903 | 0.2078 | [Desktop](frontend/prod05/kolkata-1440.jpg) · [Mobile](frontend/prod05/kolkata-390.jpg) |
+
+Mesh midpoint errors measure display projection only. Desktop and mobile JSON and GeoJSON matched the source pixels, API reports, uncertainty, coherence and nearest-block history. Histogram counts agreed. Cross-city coordinate requests returned no LOS. Delhi has archived hotspot polygons. Ahmedabad and Kolkata support exploratory clustering with no published boundary files. Their hotspot endpoints return 422.
+
+Reproduce from the repository root with API and geo extras installed, Playwright Chromium, Node and GitHub CLI. Use a fresh evidence directory.
+
+```bash
+root="$(mktemp -d)"
+gh release download ph04-b0-delhi-v1 -p map_manifest.json -p SHA256SUMS.txt -D "$root/delhi_ncr"
+for city in ahmedabad kolkata; do
+  gh release download "ph08-b0-$city-v1" -p release.json -p map_manifest.json -p SHA256SUMS.txt -D "$root/$city"
+done
+(cd frontend && npm run build && DHARA_CITY_EVIDENCE="$root/shots" npx playwright test published-cities rendering)
+python scripts/check_published_cities.py "$root"
+```

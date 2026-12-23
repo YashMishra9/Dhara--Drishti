@@ -139,7 +139,7 @@ export default function HomePage() {
           {
             icon: MapPinned,
             title: "Compare cities",
-            text: "Inspect Southwest Delhi B0 beside Kolkata (external COMET-LiCSAR check) and Ahmedabad (3-epoch screening) without mixing resolutions.",
+            text: "Compare Delhi NCR, Kolkata and Ahmedabad B0 coverage, observation periods and reference points. Each city has its own relative LOS frame.",
             url: "/compare",
           },
           {
