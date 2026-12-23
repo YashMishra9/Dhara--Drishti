@@ -262,8 +262,8 @@ test("processing centre CLI planner and selection brief HTML export", async ({
   await expect(
     p.getByRole("heading", { name: /City Readiness Matrix/ }),
   ).toBeVisible();
-  await expect(p.getByText("External LiCSAR B2")).toBeVisible();
-  await expect(p.getByText("Screening Check Only")).toBeVisible();
+  await expect(p.getByText(/Released B0 · ph08-b0-ahmedabad-v1/)).toBeVisible();
+  await expect(p.getByText(/Released B0 · ph08-b0-kolkata-v1/)).toBeVisible();
 
   // Chart text alternative accessibility check on /experiments
   await p.goto("/experiments");
