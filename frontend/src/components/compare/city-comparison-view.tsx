@@ -401,8 +401,8 @@ export function CityComparisonView({
             COMET-LiCSAR check uses a different unwrapping grid (~100 m),
             descending vs ascending orbital geometry differs across tracks
             (Track 27A Delhi, Track 12A Kolkata, Track 34D Ahmedabad), and
-            Ahmedabad has 3 screening epochs only. Cross-city velocity equality
-            should never be inferred without matching local B0 archives.
+            each B0 velocity field uses its own reference point. Compare coverage
+            and validation without ranking absolute motion across cities.
           </span>
         </div>
       </section>

@@ -332,7 +332,7 @@ export const KNOWLEDGE_CHUNKS: readonly KnowledgeChunk[] = [
       "pending",
     ],
     content: [
-      "Only Delhi NCR has completed full 61-epoch B0 processing and mapped deformation data today. Cross-city portability and multi-proxy checks completed with clear network-rate boundaries:",
+      "Delhi NCR, Ahmedabad and Kolkata have published Sentinel-1 B0 LOS products with distinct dates, tracks and reference points.",
       "Step 1 (PH-07 Complete): All 9 D3 sweeps evaluated (D3-001..007 & D3-009 tophu_icu FAIL locked gate; D3-008 0.0% conncomp overlap), plus Delhi B2 COMET-LiCSAR 027A check achieving Pearson r = 0.9748 across 526 500m blocks (RMSE 2.551 mm/yr).",
       "Step 2 (Kolkata): Local 61-date ascending B0 released. The COMET-LiCSAR B2 cross-check is separate.",
       "Step 3 (Ahmedabad): Local 58-date descending B0 released. Ahmedabad and Kolkata remain Grade C with failed B1 peak checks and no independent WS-C review. Jharia is planned.",

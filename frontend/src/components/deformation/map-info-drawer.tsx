@@ -500,12 +500,18 @@ export function MapInfoDrawer({
                   ) : (
                     <p className="text-muted">No measurement available</p>
                   )}
-                  <a
-                    href="#area-inspector"
-                    className="text-accent inline-block mt-2"
-                  >
-                    Inspect area ↓
-                  </a>
+                  {city.cityId === "delhi_ncr" ? (
+                    <a
+                      href="#area-inspector"
+                      className="text-accent inline-block mt-2"
+                    >
+                      Inspect area ↓
+                    </a>
+                  ) : area.seriesMeanMm ? (
+                    <p className="mt-2 text-muted">
+                      Open History for this block’s displacement series.
+                    </p>
+                  ) : null}
                 </>
               ) : (
                 <span>Select a location on the map.</span>

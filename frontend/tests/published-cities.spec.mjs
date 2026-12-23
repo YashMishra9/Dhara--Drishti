@@ -158,9 +158,61 @@ test("Published dashboards, comparison and Ask Dhara reference the same releases
     expect(reply).not.toContain("Delhi");
   }
   await page.goto("/compare");
+  await expect(page.locator("main")).not.toContainText("screening epochs only");
   for (const [id, { dataset }] of cities.slice(1)) {
     const row = page.getByRole("row").filter({ hasText: dataset });
     await expect(row).toContainText("B1 literature check failed");
     await expect(row).toContainText(id);
   }
+});
+
+test("shared Kolkata block restores its own archived series", async ({
+  page,
+}) => {
+  const { dataset, meta } = releases.kolkata;
+  const { cells } = JSON.parse(
+    readFileSync("public/native-b0/kolkata/" + dataset + "/grid.json", "utf8"),
+  );
+  const [lon, lat] = cells[0];
+  const view = {
+    city: "kolkata",
+    dataset,
+    areaId: "CELL_" + lat.toFixed(4) + "_" + lon.toFixed(4),
+    center: [lon, lat],
+    base: "Grid",
+    zoom: 14,
+    bearing: 0,
+    pitch: 0,
+    flags: [],
+    layers: {
+      velocity: true,
+      uncertainty: false,
+      mask: false,
+      temporalCoherence: false,
+      districts: false,
+      wards: false,
+      transitCorridors: false,
+      hotspots: false,
+      referencePoint: true,
+      aoi: true,
+      literatureAnchors: false,
+      opacity: 0.8,
+    },
+  };
+  await page.goto(
+    "/deformation?mode=advanced&view=" +
+      encodeURIComponent(JSON.stringify(view)),
+  );
+  await expect(
+    page.getByText("Open History for this block’s displacement series."),
+  ).toBeVisible({ timeout: 25000 });
+  await expect(page.locator('a[href="#area-inspector"]:visible')).toHaveCount(
+    0,
+  );
+  await page
+    .locator(".lab-tools")
+    .getByRole("button", { name: "History" })
+    .click();
+  await expect(page.locator(".lab-panel")).toContainText(meta.run_id);
+  await expect(page.locator(".lab-panel")).toContainText(lat.toFixed(4));
 });
