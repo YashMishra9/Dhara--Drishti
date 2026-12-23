@@ -149,9 +149,17 @@ class ProcessingJobManager:
                 fcntl.flock(lock, fcntl.LOCK_EX)
             self._jobs = self._load_registry()
             initial = json.dumps(self._jobs)
+            workers = set(self._procs)
             yield
             if initial != json.dumps(self._jobs):
-                self._save_registry()
+                try:
+                    self._save_registry()
+                except OSError:
+                    # The durable queue entry has no PID. Never leave a worker
+                    # outside registry supervision if publishing RUNNING failed.
+                    for key in self._procs.keys() - workers:
+                        _stop_tree(self._procs.pop(key))
+                    raise
 
     def _load_registry(self) -> dict[str, dict[str, Any]]:
         if not self.registry_path.is_file():
@@ -388,6 +396,10 @@ class ProcessingJobManager:
                     running = rc is None
                 else:
                     running = proc.is_running()
+                    if not running:
+                        # A reattached observer has no exit code. Apply the same
+                        # full artifact checks as recovery after a restart.
+                        proc = None
         if running:
             return dict(job)
         # Final ledger files can appear during the last sample.
@@ -597,6 +609,8 @@ class ProcessingJobManager:
                     job.update(pid=proc.pid, birth=proc.create_time())
                     Thread(target=self._watch, args=(job_id,), daemon=True).start()
             except (psutil.Error, OSError):
+                if job_id in self._procs:
+                    _stop_tree(self._procs.pop(job_id))
                 job.update(
                     status="FAILED", failure="Worker could not start.", finished_utc=_utc_now()
                 )
