@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "note": "Reconciles 3 paused/resumed segments from saved stage_events.jsonl timestamps alongside raw MOD-02 consolidated_summary.json.",
+  "mod02_measured_wall_sec": 23163.126,
+  "reconciled_prior_segments_sec": {
+    "run_09_fullBurst_geo2rdr": 10458.32,
+    "run_10_part1_13_epochs": 1173.126,
+    "stage2b_session1_101_pairs_2workers": 11925.212
+  },
+  "reconciled_total_compute_wall_sec": 46719.784,
+  "reconciled_total_compute_hours": 12.978,
+  "reconciled_snaphu_wall_sec": 20487.317,
+  "reconciled_snaphu_share_pct": 43.85,
+  "peak_rss_gb": 5.19563264,
+  "peak_scratch_gb": 88.162094354,
+  "raw_staged_gb": 19.037935328,
+  "retained_output_gb": 10.100603078
+}

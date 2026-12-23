@@ -1,7 +1,7 @@
 # DOC04 — Implementation Plan
 
 **Project:** Dhara-Drishti (`EYICPS#50`)  
-**Document Version:** 0.5 | **Status:** `COMPLETED (Bounded PH-08)` (`PH-01`–`PH-07`, `PH-09`–`PH-10` Complete [`M1`–`M7`, `M9`–`M10`]; `PH-08` 3-Epoch Screening + `B2` LiCSAR Complete; Full 58/61-Ep ASF Deferred on Throttled Link) | **Last Updated:** 2026-12-15
+**Document Version:** 0.6 | **Status:** `COMPLETED` (`PH-01`–`PH-10` Complete [`M1`–`M10`]; All 3 Target Cities `Delhi NCR`, `Ahmedabad`, `Kolkata` Executed on Shared `B0` Pipeline; `DEL-06` Compiled) | **Last Updated:** 2026-12-23
 
 ---
 

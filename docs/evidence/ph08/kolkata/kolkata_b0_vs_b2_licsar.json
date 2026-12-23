@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "check_id": "B2_COMET_LICSAR_KOLKATA_012A_VS_B0",
+  "classification": "B2 Independent External Processor Cross-Comparison (NOT geodetic ground truth)",
+  "licsar_frame": "012A_06687_181919",
+  "common_utm_pixels": 132072,
+  "n_common_blocks_500m": 919,
+  "sign_audit_against_official_vlos_eur": {
+    "common_pixels": 132066,
+    "r_b0_vs_official_vlos_eur": 0.3078,
+    "r_b2_raw_vs_official_vlos_eur": -0.4689,
+    "finding": "Prior Dec 15 kolkata_012A_b2_vel_los_mmyr.tif used inverted phase sign; negating (-1x) restores agreement with both official COMET vlos_eur and local ISCE2 B0."
+  },
+  "raw_inverted_block_pearson_r": -0.8175,
+  "sign_aligned_b2_comparison_500m_blocks": {
+    "b2_ref_offset_applied_mmyr": 0.3124,
+    "bias_b2_minus_b0_mmyr": 1.628,
+    "rmse_mmyr": 2.195,
+    "mae_mmyr": 1.815,
+    "pearson_r": 0.8175,
+    "spearman_rho": 0.8123,
+    "b0_block_median_mmyr": -3.776,
+    "b2_aligned_block_median_mmyr": -2.132
+  },
+  "caveat": "COMET-LiCSAR is an independent Sentinel-1 InSAR processor (~100m posting); sign-aligned agreement (r=0.8175 across 919 blocks) supports Grade B multi-proxy consistency pending WS-C review but does NOT substitute for GNSS ground truth."
+}

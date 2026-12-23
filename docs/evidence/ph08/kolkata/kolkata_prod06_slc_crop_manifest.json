@@ -1,0 +1,37 @@
+{
+  "note": "PROD-06 satellite-mode <=16 MiB coregistered SLC crop (captured prior to Stage 2a SLC pruning)",
+  "city_id": "kolkata",
+  "window_srcwin": [
+    100,
+    100,
+    128,
+    128
+  ],
+  "total_bytes": 394218,
+  "epochs": [
+    {
+      "epoch_id": "20210102",
+      "acquisition_date": "2021-01-02",
+      "perp_baseline_m": 0.0,
+      "filename": "20210102_slc_128x128.tif",
+      "size_bytes": 131406,
+      "sha256": "4e3dfa711b4e2e0e7cee9e9431a90e5831753986cfdbbe0707c1612f1e6516e8"
+    },
+    {
+      "epoch_id": "20210114",
+      "acquisition_date": "2021-01-14",
+      "perp_baseline_m": -27.14285317124561,
+      "filename": "20210114_slc_128x128.tif",
+      "size_bytes": 131406,
+      "sha256": "e1ef44e06c4bbd2027c6d310d94601361e70394ba2f674c32b70968109c089f7"
+    },
+    {
+      "epoch_id": "20210126",
+      "acquisition_date": "2021-01-26",
+      "perp_baseline_m": -47.16436639644897,
+      "filename": "20210126_slc_128x128.tif",
+      "size_bytes": 131406,
+      "sha256": "159f8c74be1b4d729532a99bdd53ae684e06b13a482fac59c7950e1f23822e1b"
+    }
+  ]
+}

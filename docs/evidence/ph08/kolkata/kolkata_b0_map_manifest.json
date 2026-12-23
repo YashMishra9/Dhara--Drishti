@@ -1,0 +1,53 @@
+{
+  "run_id": "kolkata_B0_stage3",
+  "city_id": "kolkata",
+  "experiment_id": "B0",
+  "config_hash": "580a139605f36dae4aea76c184c02a60a2578c13be919bbd44da447fc4618ac9",
+  "geometry": "LOS",
+  "units": "mm/yr",
+  "phase_sign_convention": "positive_los_toward_satellite_negative_subsidence",
+  "crs_epsg": 32645,
+  "transform": [
+    38.692195861164635,
+    0.0,
+    615247.0618218689,
+    0.0,
+    -38.692195861164635,
+    2521047.5214061267
+  ],
+  "shape": [
+    1488,
+    2614
+  ],
+  "epoch_start": "2021-01-02",
+  "epoch_end": "2022-12-23",
+  "epoch_count": 61,
+  "reference_rc": [
+    788,
+    532
+  ],
+  "reference_latlon": [
+    22.516275,
+    88.320493
+  ],
+  "valid_pixel_count": 364997,
+  "total_pixel_count": 3889632,
+  "coverage_pct": 9.38384402431901,
+  "validation_grade": "C",
+  "validation_disclaimer": "Grade C (Baseline + Literature Sanity Only): No independent geodetic truth available; quality metrics reflect consistency with conventional baseline B0 and published InSAR studies, not absolute accuracy.",
+  "summary_stats": {
+    "velocity_min_mmyr": -60.437713623046875,
+    "velocity_p5_mmyr": -13.759948921203613,
+    "velocity_median_mmyr": -4.2323808670043945,
+    "velocity_p95_mmyr": 1.0143823146820101,
+    "velocity_max_mmyr": 21.02708625793457,
+    "velocity_std_median_mmyr": 2.1586153507232666
+  },
+  "artifacts": {
+    "velocity_geotiff": "<kolkata_b0>/mod09_bundle/geotiffs/velocity_los_mmyr.tif",
+    "velocity_std_geotiff": "<kolkata_b0>/mod09_bundle/geotiffs/velocity_std_mmyr.tif",
+    "quality_mask_geotiff": "<kolkata_b0>/mod09_bundle/geotiffs/quality_mask.tif",
+    "temporal_coherence_geotiff": "<kolkata_b0>/mod09_bundle/geotiffs/temporal_coherence.tif"
+  },
+  "created_utc": "2026-12-23T08:23:42.202162+00:00"
+}
