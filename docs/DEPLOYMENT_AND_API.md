@@ -16,9 +16,9 @@
    - Runs `scripts/run_api_server.py` (FastAPI + Uvicorn) over HTTP behind a TLS reverse proxy (Nginx/Caddy/Cloudflare) using `--proxy-headers`.
    - Install locally:
      ```sh
-     pip install --no-deps -e ".[api]"
+     pip install -e ".[api]"
      # Optional PostgreSQL/PostGIS audit persistence & Redis response cache:
-     pip install --no-deps -e ".[api,db]"
+     pip install -e ".[api,db]"
      DHARA_RUNNER_TOKEN="$(openssl rand -hex 32)" python scripts/run_api_server.py --host 127.0.0.1 --port 8000
      ```
    - Or run via container (`Dockerfile.api`, non-root UID `10001`):
