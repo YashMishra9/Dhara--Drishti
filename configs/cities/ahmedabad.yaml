@@ -1,6 +1,6 @@
-# PH-08 screened city config for Ahmedabad (semi-arid alluvial basin, Descending Track 34 IW3)
-# reference_latlon [23.055, 72.585] (AMD-REF-01) passed MOD-08 3-epoch SAR coherence screening (tcoh=0.9941; docs/evidence/ph08/ahmedabad/ahmedabad_3epoch_screening_summary.json).
-# Full 58-epoch velocity stack deferred pending high-bandwidth Earthdata ASF burst staging (no src/ edits required).
+# PH-08 Ahmedabad city config (semi-arid alluvial basin, Descending Track 34 IW3)
+# DEC-24 (CONFIRMED 2026-12-23): snapped 568.2 m SW from 3-epoch candidate AMD-REF-01 [23.055, 72.585]
+# (conncomp=190/206, tcoh=0.6845) to 206/206-connected scatterer [23.050289, 72.582848] (tcoh=0.9957).
 city_id: ahmedabad
 aoi_bounds: [72.50, 22.95, 72.65, 23.10]
 utm_epsg: 32643
@@ -8,4 +8,4 @@ relative_orbit: 34
 direction: descending
 start_date: 2021-01-01
 end_date: 2022-12-31
-reference_latlon: [23.055, 72.585]
+reference_latlon: [23.050289, 72.582848]
