@@ -52,11 +52,14 @@ else:
     exec 9>"$root/.lock"
     flock -n 9
     work=$(mktemp -d "$root/.pending.XXXXXX")
+    # A failed dump must not leave partial audit or registry data behind.
+    trap 'if [[ -d "$work" ]]; then rm -f -- "$work/audit.dump" "$work/jobs.tgz" "$work/SHA256SUMS"; rmdir -- "$work"; fi' EXIT
     db pg_dump -U owner -Fc dhara > "$work/audit.dump"
     db pg_restore --list < "$work/audit.dump" >/dev/null
     dc exec -T api tar -C /app/tmp/api_jobs -czf - . > "$work/jobs.tgz"
     tar -tzf "$work/jobs.tgz" >/dev/null
     (cd "$work"; sha256sum jobs.tgz audit.dump > SHA256SUMS)
+    verify_snapshot "$work"
     mv -T "$work" "$root/snapshot-$(date -u +%Y%m%dT%H%M%SZ)"
     # Expire only complete, dated snapshots here after a new backup succeeds.
     find "$root" -mindepth 1 -maxdepth 1 -type d -name 'snapshot-????????T??????Z' -mmin +20160 -exec sh -c '
@@ -81,7 +84,7 @@ else:
   monitor)
     status=0
     host=$(dc exec -T proxy printenv API_HOST)
-    curl -fsS --max-time 10 "https://$host/api/v1/ready" | grep -q '"ready"' || status=1
+    curl -fsS --max-time 10 "https://$host/api/v1/ready" | jq -e '.status=="ready"' >/dev/null || status=1
     errors=$(dc logs --since 6m api 2>&1 | grep -c 'dhara_api_error' || true)
     printf 'api_errors=%s\n' "$errors"
     if ((errors > 0)); then status=1; fi

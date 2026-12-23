@@ -573,6 +573,10 @@ def test_area_cache_expiry_and_release_isolation(monkeypatch):
     assert cache.get(key) == {"valid": 1}
     monkeypatch.setattr(storage.time, "monotonic", lambda: 102)
     assert cache.get(key) is None
+    # Mirror the six cold waves in the ARM drill and check actual eviction.
+    for i in range(288):
+        cache.set(str(i), {"valid": i})
+    assert [i for i in range(288) if cache.get(str(i)) is not None] == list(range(32, 288))
 
 
 @pytest.mark.parametrize("contents", ["{", "[]", '{"key":{"job_id":"different"}}'])
