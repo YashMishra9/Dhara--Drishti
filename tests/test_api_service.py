@@ -25,6 +25,43 @@ from dhara_drishti.api import (
 from dhara_drishti.api.app import create_app
 
 
+def test_transport_limits_and_private_errors(tmp_path, monkeypatch):
+    pytest.importorskip("fastapi")
+    pytest.importorskip("httpx")
+    from fastapi.testclient import TestClient
+
+    from dhara_drishti.api.app import create_app
+
+    origin = "https://viewer.example"
+    monkeypatch.setenv("DHARA_CORS_ORIGINS", origin)
+    monkeypatch.setenv("DHARA_JOBS_ROOT", str(tmp_path))
+    client = TestClient(create_app(rate_limit_per_min=4), headers={"Origin": origin})
+    assert client.get("/api/v1/jobs").headers["cache-control"] == "no-store"
+    for route in ("area-analysis", "reports"):
+        response = client.post(
+            "/api/v1/" + route,
+            json={
+                "cityId": "private-value",
+                "geometry": {"type": "Point", "coordinates": [77, 28]},
+            },
+        )
+        assert response.status_code == 422
+        assert "private-value" not in response.text
+    oversized = client.post(
+        "/api/v1/area-analysis",
+        content=iter([b" " * 500001, b" " * 500001]),
+        headers={"Content-Type": "application/json"},
+    )
+    assert oversized.status_code == 413
+    blocked = client.get("/api/v1/health")
+    assert blocked.status_code == 429
+    assert blocked.headers["access-control-allow-origin"] == origin
+    assert "Retry-After" in blocked.headers["access-control-expose-headers"]
+    assert int(blocked.headers["retry-after"]) > 0
+    assert blocked.headers["cache-control"] == "no-store"
+    assert blocked.headers["x-content-type-options"] == "nosniff"
+
+
 def test_utm43n_roundtrip_and_geojson_validation() -> None:
     lat, lon = 28.523099295, 77.073168318
     ex, ny = latlon_to_utm43n(lat, lon)

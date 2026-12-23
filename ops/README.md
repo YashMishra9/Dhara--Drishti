@@ -27,39 +27,57 @@ This fits the observed workload. The [ARM64 drill](https://github.com/YashMishra
 
 A1 availability varies and idle instances can be reclaimed over seven days. Keep independent backups. Free hosting cannot guarantee permanence. [Render Free](https://render.com/docs/free) sleeps after 15 minutes idle, lacks persistent disks and expires free Postgres at 30 days. A paid fallback requires separate authorization.
 
+Before a production cutover after approval, disable the staging cron entry, take a final backup and release staging ports and the fixed subnet with `docker compose --env-file /etc/dhara/viewer.env -p dhara -f ops/compose.yml down` from the staging checkout. Preserve the volumes. Use a different project, private environment file and backup root for production, including in cron. Never use `down -v` on a persistent host.
+
 ## Staging installation
 
-On a clean host check `df -h /` first. Install [Docker Engine and Compose v2](https://docs.docker.com/engine/install/ubuntu/) from Docker's Ubuntu repository. Use the reviewed git SHA and the exact branch preview origin without a path or trailing slash. The commands below create the secrets file **once** on the host. Run as root from a private administrative session. Never print expanded Compose configuration.
+The [three-city ARM64 rehearsal](https://github.com/YashMishra9/Dhara--Drishti/actions/runs/51380991353) measured a 510,104,455-byte image and 139,329,536-byte API RSS at the monitor sample. Use these figures in place of the earlier Delhi-only sample for sizing. Neither measures peak load. The monitor checks the latest backup against both SHA-256 entries every five minutes. Watch backup size and disk I/O as the audit grows.
+
+On a fresh authorized Ubuntu 24.04 ARM64 staging host, run the following as root from a private administrative session. Use the [Docker Ubuntu repository](https://docs.docker.com/engine/install/ubuntu/), a reviewed full commit SHA and the exact branch preview origin without a path or trailing slash. Never print expanded Compose configuration. Budget only 12 OCPU-hours and 72 GB-hours of spare monthly allowance in a 31-day month. Check other tenancy usage, public IP, egress, snapshots, independent backups and DNS pricing before accepting any resource. A budget alert does not stop charges.
 
 ```bash
 set -euo pipefail
 df -h /
 test "$(df -Pk / | awk 'END {print $4}')" -gt 6291456
+test "$(dpkg --print-architecture)" = arm64
+test "$(. /etc/os-release && echo "$VERSION_ID")" = 24.04
 apt-get update
 apt-get install -y git curl ca-certificates cron jq openssl python3
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+chmod a+r /etc/apt/keyrings/docker.asc
+echo 'deb [arch=arm64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable' > /etc/apt/sources.list.d/docker.list
+apt-get update
+apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 docker compose version
 systemctl enable --now docker cron
 timedatectl set-timezone UTC
 git clone https://github.com/YashMishra9/Dhara--Drishti.git /opt/dhara
 cd /opt/dhara
 read -rp "Reviewed commit SHA: " revision
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]]
 git checkout --detach "$revision"
+test "$(git rev-parse HEAD)" = "$revision"
+install -d -m 700 /etc/dhara /var/backups/dhara
+```
+
+Resume here on the same clean staging checkout. Compare DNS against the assigned public IP. Verify that `172.29.44.0/28` does not conflict with host networking. The [bootstrap](bootstrap.sh) checks ARM, CPU, RAM, checkout and the rendered Compose profile. It creates private settings once and rejects revision or origin drift. Deployment is a separate command. Use a clean root shell without Compose overrides.
+
+```bash
+set -euo pipefail
+cd /opt/dhara
 read -rp "Staging API hostname: " host
 read -rp "Vercel Preview origin including https://: " viewer
-install -d -m 700 /etc/dhara /var/backups/dhara
-(umask 077; set -C
-  {
-    printf 'API_HOST=%s\nVIEWER_ORIGIN=%s\n' "$host" "$viewer"
-    printf 'API_IMAGE=dhara-api:%s\n' "$(git rev-parse HEAD)"
-    printf 'PG_OWNER_PASSWORD=%s\n' "$(openssl rand -hex 32)"
-    printf 'AUDIT_PASSWORD=%s\n' "$(openssl rand -hex 32)"
-  } > /etc/dhara/viewer.env
-)
+getent ahostsv4 "$host"
+ip route
+bash ops/bootstrap.sh "$host" "$viewer"
+bash ops/manage.sh preflight
 bash ops/manage.sh deploy
 curl --retry 8 --retry-all-errors --retry-delay 5 -fsS "https://$host/api/v1/ready"
 bash ops/manage.sh backup
 bash ops/manage.sh monitor
-install -m 0644 ops/dhara.cron /etc/cron.d/dhara
+if test -e /etc/cron.d/dhara; then cmp ops/dhara.cron /etc/cron.d/dhara
+else install -m 0644 ops/dhara.cron /etc/cron.d/dhara; fi
 ```
 
 - Compose sets `DHARA_CORS_ORIGINS` to `VIEWER_ORIGIN`. Caddy handles ACME and persists certificates. Only the proxy IP is trusted for forwarded client addresses. The API filesystem is read-only except for temporary files and the job volume. It requires a verified native index and all tile hashes at startup. No Redis is needed for the bounded single-process cache. Services restart unless stopped. An unhealthy service needs operator investigation.

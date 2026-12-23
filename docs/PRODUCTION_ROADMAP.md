@@ -103,6 +103,7 @@ Implemented across [`grounded-responder.ts`](../frontend/src/lib/chat/grounded-r
 
 **PROD-09 acceptance** — [Operations and hosting requirements](../ops/README.md)
 
+- [x] [Isolated release checks](RELEASE_ACCEPTANCE.md) include repeatable staging configuration, rejection of configuration drift and incomplete archives, native coverage for each release and recovery from a database outage. [ARM64 evidence](https://github.com/YashMishra9/Dhara--Drishti/actions/runs/51380991353).
 - [x] Clean ARM64 installation with TLS, locked public processing, limited PostGIS login, desktop/mobile live API checks, dependency checks and a monitored dependency outage.
 - [x] Restore the audit and registry snapshots in isolation and [exercise the base API image](https://github.com/YashMishra9/Dhara--Drishti/actions/runs/50474129466) against recovered data.
 - [ ] Provision authorized persistent hosting and DNS. Verify Preview, off-host backup access, scheduled alerts and recovery on that host.

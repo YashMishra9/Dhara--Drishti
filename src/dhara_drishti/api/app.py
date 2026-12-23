@@ -52,6 +52,7 @@ def create_app(
     """Build a configured FastAPI app without making FastAPI a hard package import requirement."""
     try:
         from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
+        from fastapi.exceptions import RequestValidationError
         from fastapi.middleware.cors import CORSMiddleware
         from fastapi.responses import FileResponse, JSONResponse
         from pydantic import BaseModel, Field
@@ -71,10 +72,12 @@ def create_app(
     limiter = _IpRateLimiter(max_requests=rate_limit_per_min, window_sec=60.0)
 
     class AreaAnalysisRequest(BaseModel):
+        model_config = {"extra": "forbid", "strict": True}
         city_id: str = Field(default="delhi_ncr", min_length=1, max_length=64)
         geometry: dict[str, Any]
 
     class ReportRequest(BaseModel):
+        model_config = {"extra": "forbid", "strict": True}
         city_id: str = Field(default="delhi_ncr", min_length=1, max_length=64)
         geometry: dict[str, Any] | None = None
         area_id: str | None = Field(default=None, max_length=128)
@@ -100,7 +103,7 @@ def create_app(
         title="Dhara-Drishti EO & Processing API",
         version="1.0.0",
         description=(
-            "Read-only verified satellite subsidence API backed by archived Delhi NCR B0 "
+            "Read-only relative LOS API backed by archived city B0 "
             "outputs, plus token-guarded MOD-07 CPU processing control."
         ),
         docs_url="/api/v1/docs",
@@ -114,26 +117,55 @@ def create_app(
     cors_origins = [o.strip() for o in cors_raw.split(",") if o.strip()]
     if "*" in cors_origins:
         raise ValueError("Explicit viewer origins required")
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=cors_origins,
-        allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type"],
-    )
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, exc: RequestValidationError):
+        # Do not reflect rejected configuration values, paths or credentials.
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": {
+                    "code": "VALIDATION_ERROR",
+                    "error": "Invalid request fields. Check the API schema.",
+                }
+            },
+        )
+
+    class RequestLimit:
+        """Mirror Caddy's body limit on direct local API connections, including chunks."""
+
+        def __init__(self, app):
+            self.app = app
+
+        async def __call__(self, scope, receive, send):
+            size = 0
+
+            async def limited_receive():
+                nonlocal size
+                message = await receive()
+                size += len(message.get("body", b""))
+                if size > 1_000_000:
+                    raise HTTPException(413, detail={"code": "PAYLOAD_TOO_LARGE"})
+                return message
+
+            await self.app(scope, limited_receive if scope["type"] == "http" else receive, send)
+
+    app.add_middleware(RequestLimit)
 
     @app.middleware("http")
     async def security_and_rate_limit(request: Request, call_next):
         client_host = request.client.host if request.client else "local"
         allowed, retry = limiter.check(client_host)
-        if not allowed:
-            return JSONResponse(
-                status_code=429,
-                content={"code": "RATE_LIMITED", "error": f"Retry in {retry}s."},
-                headers={"Retry-After": str(retry)},
-            )
         started = time.monotonic()
         try:
-            response = await call_next(request)
+            if allowed:
+                response = await call_next(request)
+            else:
+                response = JSONResponse(
+                    status_code=429,
+                    content={"code": "RATE_LIMITED", "error": f"Retry in {retry}s."},
+                    headers={"Retry-After": str(retry)},
+                )
         except Exception:
             response = JSONResponse(status_code=500, content={"code": "INTERNAL_ERROR"})
         if response.status_code >= 500:
@@ -143,10 +175,25 @@ def create_app(
                 getattr(request.scope.get("route"), "path", "unknown"),
                 1000 * (time.monotonic() - started),
             )
+        if (
+            request.method == "POST"
+            or request.url.path.startswith("/api/v1/jobs")
+            or response.status_code >= 400
+        ):
+            response.headers["Cache-Control"] = "no-store"
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         return response
+
+    # Keep browser error handling available even for early rejections.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+        expose_headers=["Retry-After"],
+    )
 
     def _raise_http(exc: Exception) -> None:
         if isinstance(exc, JobUnauthorizedError):

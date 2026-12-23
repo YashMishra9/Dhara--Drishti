@@ -54,6 +54,7 @@ import { useDates, History, firstFrame, type Frame } from "./history";
 import { useChatContext } from "@/lib/chat/chat-context";
 import { Report, exportMap, fmt, save, provenanceFor } from "./analysis-report";
 import { dharaClient } from "@/lib/data/client";
+import { nativeMeasurement } from "./native-measurement";
 
 const panels = {
   Map: MapPinned,
@@ -170,39 +171,8 @@ export function MapLab({
       void dharaClient
         .analyzeAreaRemote(city, request.geometry)
         .then((remote) => {
-          if (id !== seq.current || !remote) return;
-          const res = remote as Partial<Measurement> & {
-            area_m2?: number;
-            perimeter_km?: number;
-            geometry: Shape;
-            status: Measurement["status"];
-          };
-          if (
-            !("run_id" in res) ||
-            res.run_id !== meta.run_id ||
-            (city !== "delhi_ncr" &&
-              (!("dataset" in res) || res.dataset !== release.dataset)) ||
-            !("city_id" in res) ||
-            res.city_id !== city ||
-            !("spatial_support" in res) ||
-            res.spatial_support !==
-              (city === "delhi_ncr" ? "native_38_7m_pixels" : "native_pixels")
-          ) {
-            throw new Error("Native coverage unavailable");
-          }
-          report({
-            geometry: res.geometry ?? request.geometry,
-            areaM2: res.areaM2 ?? res.area_m2 ?? 0,
-            perimeterKm: res.perimeterKm ?? res.perimeter_km ?? 0,
-            valid: res.valid ?? 0,
-            inside: res.inside ?? res.valid ?? 0,
-            total: res.total ?? null,
-            coverage: res.coverage ?? null,
-            status: res.status ?? "measured",
-            velocity: res.velocity ?? null,
-            uncertainty: res.uncertainty ?? null,
-            coherence: res.coherence ?? null,
-          });
+          if (id !== seq.current) return;
+          report(nativeMeasurement(remote, release, request.geometry));
           say("Computed via live FastAPI spatial index");
           wait(false);
         })

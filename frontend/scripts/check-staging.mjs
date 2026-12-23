@@ -92,11 +92,55 @@ try {
       .first()
       .waitFor();
     await p.keyboard.press("Escape");
+    const masked = await measure("28.78085697,76.61473405");
+    assert.equal(masked.status, "masked_out");
+    await panel.getByText("Computed via live FastAPI spatial index").waitFor();
+    for (const invalid of [
+      null,
+      pt,
+      { ...pt, velocity: null },
+      { ...pt, units: "m" },
+      { ...pt, valid: 0 },
+    ]) {
+      await p.route(
+        "**/area-analysis",
+        (route) =>
+          route.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify(invalid),
+          }),
+        { times: 1 },
+      );
+      await measure(invalid === pt ? "28.52,77.07" : "28.52309929,77.07316832");
+      await panel.getByText(/Native API measurement unavailable/).waitFor();
+      assert.equal(await panel.locator(".report-title").count(), 0);
+    }
     await p.route("**/area-analysis", (route) => route.abort());
     await field.fill("28.52,77.07");
     await field.press("Enter");
     await panel.getByText(/Native API measurement unavailable/).waitFor();
     assert.equal(await panel.locator(".report-title").count(), 0);
+    await p.unroute("**/area-analysis");
+    const registry = JSON.parse(
+      await readFile("src/data/verified/city_releases.json", "utf8"),
+    );
+    for (const [city, release] of Object.entries(registry)) {
+      await p.getByLabel("Study region").selectOption(city);
+      await p.locator(".lab-tools").getByText("Measure").click();
+      const response = await measure(release.meta.reference_latlon.join(","));
+      assert.equal(response.dataset, release.dataset);
+      assert.equal(response.valid, 1);
+      await panel
+        .getByText("Computed via live FastAPI spatial index")
+        .waitFor();
+      const file = p.waitForEvent("download");
+      await panel.getByRole("button", { name: "JSON", exact: true }).click();
+      const exported = JSON.parse(
+        await readFile(await (await file).path(), "utf8"),
+      );
+      assert.equal(exported.provenance.run, response.run_id);
+      assert.deepEqual(exported.rows[0].velocity, response.velocity);
+    }
     assert.deepEqual(failures, []);
     console.log(width, "live point, region export and outage passed");
     await p.close();

@@ -13,6 +13,61 @@ const releases = {
 };
 const captures = process.env.DHARA_CITY_EVIDENCE;
 const cities = Object.entries(releases);
+test("workspace navigation retains the selected release and drops slow previous layers", async ({
+  page,
+}) => {
+  test.setTimeout(150000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/dashboard?mode=advanced");
+  const selector = page.getByLabel("Study region");
+  for (const [city, release] of cities) {
+    await selector.selectOption(city);
+    for (const route of [
+      "compare",
+      "interferometry",
+      "experiments",
+      "processing",
+      "data",
+      "settings",
+      "about",
+      "dashboard",
+      "deformation",
+    ]) {
+      const link = page.locator('aside a[href="/' + route + '"]').first();
+      await link.focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(new RegExp("/" + route + "(?:[?#]|$)"));
+      await expect(page.getByRole("main")).toBeVisible();
+      if (["dashboard", "deformation"].includes(route))
+        await expect(selector).toHaveValue(city);
+    }
+    await expect(page.locator(".map-key")).toContainText(
+      release.meta.posting_m.toFixed(1),
+    );
+  }
+  await page.setViewportSize({ width: 768, height: 960 });
+  const pattern = "**/ahmedabad/**/display.json*";
+  let release;
+  const delay = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route(pattern, async (route) => {
+    await delay;
+    await route.continue();
+  });
+  const pending = page.waitForRequest(pattern);
+  await selector.selectOption("ahmedabad");
+  await pending;
+  const current = page.waitForResponse("**/kolkata/**/*.rgba");
+  await selector.selectOption("kolkata");
+  release();
+  expect((await current).ok()).toBeTruthy();
+  await expect(selector).toHaveValue("kolkata");
+  await expect(page.locator(".maplibregl-canvas")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
 for (const width of [1440, 390]) {
   test(
     "Published native releases, history and exports at " + width,

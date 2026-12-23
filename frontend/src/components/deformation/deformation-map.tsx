@@ -332,10 +332,11 @@ export function DeformationMap({
         const asset = supplement(release, path);
         const res = await fetch(
           asset && release
-            ? nativeRoot(release) + path
+            ? nativeRoot(release) + path + "?sha256=" + asset.sha256
             : "/data/" + path + ".json",
           {
             signal: controller.signal,
+            cache: asset && !retry ? "force-cache" : "default",
           },
         );
         if (!res.ok) throw Error(path);
