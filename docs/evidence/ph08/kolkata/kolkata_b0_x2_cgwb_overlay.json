@@ -1,0 +1,69 @@
+{
+  "overlay_type": "X2_CGWB",
+  "insar_geotiff": "<kolkata_b0>/mod09_bundle/geotiffs/velocity_los_mmyr.tif",
+  "crs": "EPSG:32645",
+  "sample_radius_m": 500.0,
+  "total_wells_input": 4,
+  "matched_valid_wells": 4,
+  "pearson_r": 0.9659360776287845,
+  "spearman_rho": 0.8,
+  "wells": [
+    {
+      "station_id": "Barisha",
+      "latitude": 22.491667,
+      "longitude": 88.316667,
+      "utm_x": 635442.5048852114,
+      "utm_y": 2487844.6540888776,
+      "row": 858,
+      "col": 522,
+      "in_bounds": true,
+      "valid_sample_pixels": 493,
+      "insar_los_median_mmyr": -3.06819486618042,
+      "cgwb_trend_mbgl_per_yr": 0.264447,
+      "observation_span": "2021-01-15..2022-11-15"
+    },
+    {
+      "station_id": "Habra",
+      "latitude": 22.6,
+      "longitude": 88.43,
+      "utm_x": 646987.6606281255,
+      "utm_y": 2499945.994849568,
+      "row": 545,
+      "col": 820,
+      "in_bounds": true,
+      "valid_sample_pixels": 496,
+      "insar_los_median_mmyr": -3.7289774417877197,
+      "cgwb_trend_mbgl_per_yr": 0.384261,
+      "observation_span": "2021-01-15..2022-11-15"
+    },
+    {
+      "station_id": "Howrah Town",
+      "latitude": 22.591667,
+      "longitude": 88.333333,
+      "utm_x": 637058.3294956062,
+      "utm_y": 2498931.29251194,
+      "row": 572,
+      "col": 564,
+      "in_bounds": true,
+      "valid_sample_pixels": 481,
+      "insar_los_median_mmyr": -6.233343601226807,
+      "cgwb_trend_mbgl_per_yr": -0.046783,
+      "observation_span": "2021-01-15..2022-08-15"
+    },
+    {
+      "station_id": "Naoabad B",
+      "latitude": 22.539167,
+      "longitude": 88.412778,
+      "utm_x": 645280.9336993352,
+      "utm_y": 2493193.825729916,
+      "row": 720,
+      "col": 776,
+      "in_bounds": true,
+      "valid_sample_pixels": 257,
+      "insar_los_median_mmyr": -12.313162803649902,
+      "cgwb_trend_mbgl_per_yr": -4.396669,
+      "observation_span": "2021-01-15..2022-01-15"
+    }
+  ],
+  "caveat": "X2 CGWB groundwater level overlay provides hydrological attribution context only; not standalone geodetic truth or hazard forecasting."
+}

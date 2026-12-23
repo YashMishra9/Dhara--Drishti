@@ -1,0 +1,12 @@
+# PH-08 Kolkata city config (humid deltaic urban core, Ascending Track 12 IW2)
+# reference_latlon [22.516275, 88.320493] passed full 228/228 SNAPHU connectivity screening
+# (3x3 neighborhood 228/228 connected, avg_spatial_coh=0.9498; 0.284 km from B2 LiCSAR 012A candidate).
+# Proposed confirmation recorded under DEC-25 in docs/DECISION_LOG.md.
+city_id: kolkata
+aoi_bounds: [88.30, 22.47, 88.45, 22.63]
+utm_epsg: 32645
+relative_orbit: 12
+direction: ascending
+start_date: 2021-01-01
+end_date: 2022-12-31
+reference_latlon: [22.516275, 88.320493]

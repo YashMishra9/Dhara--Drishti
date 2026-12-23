@@ -1,0 +1,12 @@
+{
+  "status": "COMPLETED",
+  "deformation_manifest_json": "<kolkata_b0>/deformation/deformation_manifest.json",
+  "crs_epsg": 32645,
+  "shape": [
+    1488,
+    2614
+  ],
+  "compute_wall_sec": 2754.586220947,
+  "peak_rss_gb": 4.652834816,
+  "retained_output_gb": 0.075891847
+}

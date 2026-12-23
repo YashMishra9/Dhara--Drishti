@@ -75,3 +75,11 @@ This document preserves all confirmed architectural, scientific, and governance 
 - **Context:** During the full 58-epoch, 206-pair Ahmedabad `B0` run (`Descending Track 34`, `IW3`, `2021-01-04..2022-12-25`), nominal `AMD-REF-01 [23.055, 72.585]` (screened on 3 epochs in `PH-08`) exhibited `avgSpatialCoh = 0.3988`, `conncomp = 190/206`, and post-inversion `tcoh = 0.6845 < 0.70` (`FAIL` in `ph05_baseline_eval.json`).
 - **Proposal:** Update Ahmedabad's locked `reference_latlon` in `configs/cities/ahmedabad.yaml` `568.2 m` SW to **`[23.050289, 72.582848]`** (`y=669, x=1485`, `206/206`-connected urban scatterer, `avgSpatialCoh = 0.7648`, `velocity = -0.046 mm/yr`, `1σ = 0.140 mm/yr`, `tcoh = 0.9957`, `quality_mask = 1`), mirroring `DEC-19` for Delhi NCR.
 - **Status:** `PROPOSED` pending `WS-A`/`WS-C` review of [`docs/evidence/ph08/ahmedabad/`](evidence/ph08/ahmedabad/) before editing `configs/cities/ahmedabad.yaml` or publishing `ph08-b0-ahmedabad-v1`.
+
+---
+
+### `DEC-25` — Kolkata `B0` Locked Study Window & Connected Reference Coordinate (`PROPOSED` · `2026-12-23`)
+
+- **Context:** Full 61-epoch, 228-pair Kolkata `B0` (`Ascending Track 12`, `IW2`, `EPSG:32645`, `2021-01-02..2022-12-23`) screening showed the external `B2` LiCSAR candidate `[22.5145, 88.3185]` held only `56/228` connected unwrapped pairs (`avg_spatial_coh = 0.138`).
+- **Proposal:** Confirm `configs/cities/kolkata.yaml` (`2021-01-01..2022-12-31`, `reference_latlon: [22.516275, 88.320493]`, `284 m` from the `B2` candidate, `228/228` connected with full `3×3` neighborhood, `avg_spatial_coh = 0.9498`, post-inversion `tcoh = 0.9995`, `vel = -0.17 mm/yr`). Also document the Dec 15 `kolkata_012A_b2_vel_los_mmyr.tif` inverted phase sign caught against official COMET `vlos_eur` (`b0` `+0.3078` vs `b2_raw` `-0.4689`; sign-aligned `B0`-vs-`B2` `r = +0.8175`, `RMSE = 2.195 mm/yr` across `919` `500 m` blocks).
+- **Status:** `PROPOSED` pending `WS-C` review of [`docs/evidence/ph08/kolkata/`](evidence/ph08/kolkata/) and [`DEL06_3CITY_TRANSFER_REPORT.md`](evidence/ph08/DEL06_3CITY_TRANSFER_REPORT.md) before publishing `ph08-b0-kolkata-v1`.

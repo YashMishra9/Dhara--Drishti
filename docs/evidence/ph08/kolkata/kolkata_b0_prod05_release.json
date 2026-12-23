@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "dataset": "ph08-b0-kolkata-v1",
+  "track": 12,
+  "direction": "ascending",
+  "pair_count": 228,
+  "valid_pixels": 364997,
+  "dates": [
+    "2021-01-02",
+    "2021-01-14",
+    "2021-01-26",
+    "2021-02-07",
+    "2021-02-19",
+    "2021-03-03",
+    "2021-03-15",
+    "2021-03-27",
+    "2021-04-08",
+    "2021-04-20",
+    "2021-05-02",
+    "2021-05-14",
+    "2021-05-26",
+    "2021-06-07",
+    "2021-06-19",
+    "2021-07-01",
+    "2021-07-13",
+    "2021-07-25",
+    "2021-08-06",
+    "2021-08-18",
+    "2021-08-30",
+    "2021-09-11",
+    "2021-09-23",
+    "2021-10-05",
+    "2021-10-17",
+    "2021-10-29",
+    "2021-11-10",
+    "2021-11-22",
+    "2021-12-04",
+    "2021-12-16",
+    "2021-12-28",
+    "2022-01-09",
+    "2022-01-21",
+    "2022-02-02",
+    "2022-02-14",
+    "2022-02-26",
+    "2022-03-10",
+    "2022-03-22",
+    "2022-04-03",
+    "2022-04-15",
+    "2022-04-27",
+    "2022-05-09",
+    "2022-05-21",
+    "2022-06-02",
+    "2022-06-14",
+    "2022-06-26",
+    "2022-07-08",
+    "2022-07-20",
+    "2022-08-01",
+    "2022-08-13",
+    "2022-08-25",
+    "2022-09-06",
+    "2022-09-18",
+    "2022-09-30",
+    "2022-10-12",
+    "2022-10-24",
+    "2022-11-05",
+    "2022-11-17",
+    "2022-11-29",
+    "2022-12-11",
+    "2022-12-23"
+  ],
+  "meta": {
+    "city_id": "kolkata",
+    "run_id": "kolkata_B0_stage3",
+    "experiment_id": "B0",
+    "units": "mm/yr",
+    "phase_sign_convention": "positive_los_toward_satellite_negative_subsidence",
+    "source_crs_epsg": 32645,
+    "source_shape": [
+      1488,
+      2614
+    ],
+    "posting_m": 38.692196,
+    "geometry": "LOS (Path 12 Ascending / Track 12)",
+    "epoch_start": "2021-01-02",
+    "epoch_end": "2022-12-23",
+    "epoch_count": 61,
+    "reference_latlon": [
+      22.516275,
+      88.320493
+    ],
+    "validation_grade": "C",
+    "validation_disclaimer": "Grade C (Baseline + Literature Sanity Only): No independent geodetic truth available; quality metrics reflect consistency with conventional baseline B0 and published InSAR studies, not absolute accuracy.",
+    "sigma_stable_mmyr": 3.865507,
+    "hotspot_rule": {
+      "threshold_mmyr": 11.5965,
+      "threshold_basis": "3 * sigma_stable (3.8655 mm/yr measured on kolkata B0)",
+      "connectivity": "8-connected (3x3 pixel neighborhood on native UTM grid)",
+      "min_cluster_pixels": 25
+    },
+    "velocity_bins": [
+      {
+        "id": "neg_severe",
+        "label": "< -30.00 mm/yr",
+        "plainLabel": "Fast negative LOS (away > 30.0 mm/yr)",
+        "min": null,
+        "max": -30.0,
+        "hex": "#b91c1c"
+      },
+      {
+        "id": "neg_hotspot",
+        "label": "-30.00 to -11.60 mm/yr",
+        "plainLabel": "Strong negative LOS (> hotspot threshold)",
+        "min": -30.0,
+        "max": -11.5965,
+        "hex": "#e25b4b"
+      },
+      {
+        "id": "neg_moderate",
+        "label": "-11.60 to -3.87 mm/yr",
+        "plainLabel": "Moderate negative LOS shift (1-3x noise)",
+        "min": -11.5965,
+        "max": -3.8655,
+        "hex": "#f59e0b"
+      },
+      {
+        "id": "noise_floor",
+        "label": "-3.87 to +3.87 mm/yr",
+        "plainLabel": "Within noise floor (+/-3.87 mm/yr)",
+        "min": -3.8655,
+        "max": 3.8655,
+        "hex": "#94a3b8",
+        "isNoiseFloor": true
+      },
+      {
+        "id": "pos_moderate",
+        "label": "+3.87 to +11.60 mm/yr",
+        "plainLabel": "Moderate positive LOS shift (toward satellite)",
+        "min": 3.8655,
+        "max": 11.5965,
+        "hex": "#2dd4bf"
+      },
+      {
+        "id": "pos_hotspot",
+        "label": "+11.60 to +21.60 mm/yr",
+        "plainLabel": "Strong positive LOS (> hotspot threshold)",
+        "min": 11.5965,
+        "max": 21.5965,
+        "hex": "#0ea5e9"
+      },
+      {
+        "id": "pos_high",
+        "label": "> +21.60 mm/yr",
+        "plainLabel": "Fast positive LOS (toward > 21.6 mm/yr)",
+        "min": 21.5965,
+        "max": null,
+        "hex": "#0369a1"
+      }
+    ],
+    "uncertainty_bins": [
+      {
+        "id": "std_low",
+        "label": "< 1.20 mm/yr",
+        "plainLabel": "Lower uncertainty (< 1.20 mm/yr)",
+        "min": 0.0,
+        "max": 1.2,
+        "hex": "#14b8a6"
+      },
+      {
+        "id": "std_good",
+        "label": "1.20 - 1.60 mm/yr",
+        "plainLabel": "Moderate-low uncertainty",
+        "min": 1.2,
+        "max": 1.6,
+        "hex": "#a3e635"
+      },
+      {
+        "id": "std_mid",
+        "label": "1.60 - 2.20 mm/yr",
+        "plainLabel": "Typical uncertainty",
+        "min": 1.6,
+        "max": 2.2,
+        "hex": "#facc15"
+      },
+      {
+        "id": "std_elevated",
+        "label": "2.20 - 3.87 mm/yr",
+        "plainLabel": "Higher uncertainty",
+        "min": 2.2,
+        "max": 3.8655,
+        "hex": "#f97316"
+      },
+      {
+        "id": "std_high",
+        "label": ">= 3.87 mm/yr",
+        "plainLabel": "High uncertainty (>= 1x noise floor)",
+        "min": 3.8655,
+        "max": null,
+        "hex": "#dc2626"
+      }
+    ],
+    "release_assets": [
+      {
+        "id": "velocity_geotiff",
+        "filename": "velocity_los_mmyr.tif",
+        "label": "LOS Displacement Velocity (mm/yr)",
+        "crs": "EPSG:32645",
+        "nodata": "NaN",
+        "units": "mm/yr (Line-of-Sight)",
+        "size_bytes": 1628838,
+        "sha256": "ac6d801d2180fc3896c3b98e18191625ca0f8ded5f692b58351012708dd5c999",
+        "url": "https://github.com/YashMishra9/Dhara--Drishti/releases/download/ph08-b0-kolkata-v1/velocity_los_mmyr.tif",
+        "license": "Derived from ESA Copernicus Sentinel-1 (2021-2022) via ASF DAAC; open CC-BY-4.0 / MIT code"
+      },
+      {
+        "id": "uncertainty_geotiff",
+        "filename": "velocity_std_mmyr.tif",
+        "label": "LOS Velocity Standard Error (mm/yr)",
+        "crs": "EPSG:32645",
+        "nodata": "NaN",
+        "units": "mm/yr (1-sigma formal velocity uncertainty)",
+        "size_bytes": 1567586,
+        "sha256": "16c6a0b4cee6280abcd0b0026fcc1f6fb82e2dffb4211827a791d6e4eccd59ba",
+        "url": "https://github.com/YashMishra9/Dhara--Drishti/releases/download/ph08-b0-kolkata-v1/velocity_std_mmyr.tif",
+        "license": "Derived from ESA Copernicus Sentinel-1 (2021-2022) via ASF DAAC; open CC-BY-4.0 / MIT code"
+      },
+      {
+        "id": "temporal_coherence_geotiff",
+        "filename": "temporal_coherence.tif",
+        "label": "Temporal Coherence [0, 1]",
+        "crs": "EPSG:32645",
+        "nodata": "NaN",
+        "units": "dimensionless [0, 1]",
+        "size_bytes": 1553088,
+        "sha256": "9b6b378c0366620216b6093e88c761e13a00b87a0fd49ab6c5e0d3fdcbb06d88",
+        "url": "https://github.com/YashMishra9/Dhara--Drishti/releases/download/ph08-b0-kolkata-v1/temporal_coherence.tif",
+        "license": "Derived from ESA Copernicus Sentinel-1 (2021-2022) via ASF DAAC; open CC-BY-4.0 / MIT code"
+      },
+      {
+        "id": "quality_mask_geotiff",
+        "filename": "quality_mask.tif",
+        "label": "Valid Pixel Quality Mask",
+        "crs": "EPSG:32645",
+        "nodata": "255",
+        "units": "binary {0, 1}",
+        "size_bytes": 125714,
+        "sha256": "958f611d7b4b25863fa5ab9d0086488dd3a453fd48beb9032a2ddb9c66c93e17",
+        "url": "https://github.com/YashMishra9/Dhara--Drishti/releases/download/ph08-b0-kolkata-v1/quality_mask.tif",
+        "license": "Derived from ESA Copernicus Sentinel-1 (2021-2022) via ASF DAAC; open CC-BY-4.0 / MIT code"
+      }
+    ]
+  },
+  "supplements": [
+    {
+      "filename": "grid.json",
+      "size_bytes": 788203,
+      "sha256": "42c1c8e69ac54158eaa637c1cdb3e1827d30a9c437a383106a40931ee823fd18",
+      "url": "https://github.com/YashMishra9/Dhara--Drishti/releases/download/ph08-b0-kolkata-v1/grid.json",
+      "license": "Derived from ESA Copernicus Sentinel-1 (2021-2022) via ASF DAAC; open CC-BY-4.0 / MIT code"
+    }
+  ]
+}

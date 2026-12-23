@@ -1,0 +1,51 @@
+{
+  "n_pairs": 228,
+  "shape_radar_multilooked": [
+    949,
+    2865
+  ],
+  "full_conn_pixels_in_aoi": 28635,
+  "strong_3x3_pixels_in_aoi": 4073,
+  "b2_candidate_pixel": {
+    "query_latlon": [
+      22.5145,
+      88.3185
+    ],
+    "radar_rc": [
+      570,
+      500
+    ],
+    "latlon": [
+      22.514372,
+      88.318435
+    ],
+    "conncomp_pairs": 56,
+    "avg_spatial_coh": 0.138
+  },
+  "best_coherence_pixel": {
+    "radar_rc": [
+      574,
+      507
+    ],
+    "latlon": [
+      22.516275,
+      88.320493
+    ],
+    "conncomp_pairs": 228,
+    "avg_spatial_coh": 0.9498,
+    "dist_to_b2_km": 0.284
+  },
+  "nearest_b2_strong_pixel": {
+    "radar_rc": [
+      570,
+      507
+    ],
+    "latlon": [
+      22.514776,
+      88.320735
+    ],
+    "conncomp_pairs": 228,
+    "avg_spatial_coh": 0.9153,
+    "dist_to_b2_km": 0.231
+  }
+}
