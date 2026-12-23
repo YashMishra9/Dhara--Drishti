@@ -105,12 +105,19 @@ grep -q "$job" "$DHARA_BACKUPS/$target/jobs_registry.json"
 query='select md5(row_to_json(q)::text) from dhara_area_queries q order by id'
 test "$(sql dhara "$query")" = "$(sql "$target" "$query")"
 bash ops/manage.sh monitor
+touch -d "27 hours ago" "${snapshots[1]}/SHA256SUMS"
+if bash ops/manage.sh monitor; then exit 1; fi
+touch "${snapshots[1]}/SHA256SUMS"
 dc stop database
 test "$(code "$url/ready")" = 503
 test "$(code "$url/area-analysis" --json '{"geometry":{"type":"Point","coordinates":[77.07,28.52]}}')" = 503
 if bash ops/manage.sh monitor; then exit 1; fi
+if bash ops/manage.sh backup; then exit 1; fi
+if compgen -G "$DHARA_BACKUPS/.pending.*" >/dev/null; then exit 1; fi
+started=$(date +%s%3N)
 dc start database
 curl -fsS --retry 12 --retry-all-errors "$url/ready" >/dev/null
+echo "database_recovery_ms=$(( $(date +%s%3N) - started ))"
 test "$(sql dhara 'select count(*) from dhara_area_queries')" = 2
 dc logs api | grep 'dhara_api_error status=503'
 cd frontend
@@ -121,3 +128,8 @@ npm run start -- --hostname 127.0.0.1 --port 3000 &
 curl --retry 15 --retry-connrefused -fsS http://127.0.0.1:3000/deformation >/dev/null
 ORIGIN=https://localhost VIEWER=http://127.0.0.1:3000 bash ../ops/probe.sh
 node scripts/check-staging.mjs
+cd "$repo"
+# Fresh per-IP budget and cold process cache. No production or worker hosts.
+dc restart api
+curl -fsS --retry 12 --retry-all-errors "$url/ready" >/dev/null
+python3 ops/endurance.py

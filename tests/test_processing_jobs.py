@@ -112,6 +112,12 @@ def test_resume_actual_unwrap_and_restore_history(case):
     with pytest.raises(JobConflictError):
         mgr.resume_job(key)
     checkpoint.write_bytes(content)
+    receipt = work / "checkpoint.json"
+    receipt_bytes = receipt.read_bytes()
+    receipt.write_bytes(receipt_bytes[:10])
+    with pytest.raises(JobConflictError):
+        mgr.resume_job(key)
+    receipt.write_bytes(receipt_bytes)
     original = path.read_bytes()
     path.write_bytes(original + b" ")
     with pytest.raises(JobConflictError):
@@ -161,6 +167,96 @@ def test_concurrency_and_interruption(case):
         ProcessingJobManager(ROOT, mgr.jobs_root).get_job(resumed["job_id"])["status"] == "FAILED"
     )
     assert not psutil.pid_exists(worker.pid)
+
+
+def test_interrupted_worker_publication_stops_untracked_child(case, monkeypatch):
+    mgr, _, args = case
+    replace = Path.replace
+    started = []
+
+    def interrupt(path, target):
+        if target == mgr.registry_path and mgr._procs:
+            started.extend(mgr._procs.values())
+            raise OSError("simulated interrupted registry replacement")
+        return replace(path, target)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "replace", interrupt)
+        with pytest.raises(OSError, match="interrupted registry"):
+            mgr.submit_job(**args)
+    (proc,) = started
+    assert proc.poll() is not None
+    recovered = ProcessingJobManager(ROOT, mgr.jobs_root)
+    (job,) = recovered.list_jobs()
+    assert job["status"] == "FAILED" and job["resume_stage"] == "verify_inputs"
+    assert not psutil.pid_exists(proc.pid)
+
+
+@pytest.mark.parametrize("limit", ["MAX_RAM", "MAX_SECONDS", "MAX_DISK"])
+def test_enforce_limits_on_real_worker(case, monkeypatch, limit):
+    mgr, _, args = case
+    # Cross the real watchdog boundary without consuming scarce resources.
+    monkeypatch.setattr("dhara_drishti.api.jobs." + limit, 1 if limit != "MAX_SECONDS" else 0)
+    job = mgr.submit_job(**args)
+    result = finish(mgr, job)
+    assert result["status"] == "FAILED" and "limit" in result["failure"]
+    assert not psutil.pid_exists(job["pid"])
+
+
+def test_contended_claim_resume_and_cancel(case):
+    mgr, _, args = case
+    managers = [mgr] + [ProcessingJobManager(ROOT, mgr.jobs_root) for _ in range(3)]
+
+    def race(call):
+        def attempt(manager):
+            try:
+                return call(manager)
+            except JobConflictError:
+                return None
+
+        with ThreadPoolExecutor(8) as pool:
+            results = list(pool.map(attempt, managers * 2))
+        (winner,) = [job for job in results if job]
+        return winner
+
+    try:
+        job = race(lambda m: m.submit_job(**args, idempotency_key="one-claim"))
+        key = job["job_id"]
+        assert race(lambda m: m.cancel_job(key))["status"] == "CANCELLED"
+        successor = race(lambda m: m.resume_job(key))
+        assert successor["resumed_from_job_id"] == key
+        result = finish(mgr, successor)
+        assert result["status"] == "COMPLETED", (
+            result.get("failure"),
+            result.get("exit_code"),
+            result["telemetry"],
+        )
+        assert len(mgr.list_jobs()) == 2
+    finally:
+        for m in managers:
+            for proc in list(m._procs.values()):
+                if proc.poll() is None:
+                    _stop_tree(proc)
+
+
+def test_reattached_worker_exit_during_sampling(case, monkeypatch):
+    mgr, _, args = case
+    observer = ProcessingJobManager(ROOT, mgr.jobs_root)
+    job = mgr.submit_job(**args)
+    proc = mgr._procs[job["job_id"]]
+    children = psutil.Process.children
+
+    def final_sample(process, *args, **kwargs):
+        if process.pid == proc.pid and process is not proc:
+            # Hold the registry lock through actual exit. The second manager
+            # cannot poll a subprocess owned by the first.
+            assert proc.wait(timeout=40) == 0
+            raise psutil.NoSuchProcess(process.pid)
+        return children(process, *args, **kwargs)
+
+    monkeypatch.setattr(psutil.Process, "children", final_sample)
+    result = observer.get_job(job["job_id"])
+    assert result["status"] == "COMPLETED" and result["result"]["valid_pixels"] > 0
 
 
 def test_cleanup_descendants(tmp_path):
