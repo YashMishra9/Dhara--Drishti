@@ -8,10 +8,21 @@ root=${DHARA_BACKUPS:-/var/backups/dhara}
 dc() { docker compose --env-file "$envfile" -p "${DHARA_PROJECT:-dhara}" -f compose.yml "$@"; }
 db() { dc exec -T database "$@"; }
 sql() { db psql -v ON_ERROR_STOP=1 -U owner -d "$1" -Atc "$2"; }
+verify_snapshot() (
+    cd "$1" || exit 1
+    # A successful partial checksum list does not constitute a complete backup.
+    for file in SHA256SUMS jobs.tgz audit.dump; do
+      [[ -f "$file" && ! -L "$file" && -s "$file" ]] || exit 1
+    done
+    sha256sum jobs.tgz audit.dump | cmp -s - SHA256SUMS
+)
 case "${1:-}" in
-  deploy)
+  preflight|deploy)
     # Refuse world-readable files, weak/duplicate passwords and unsafe origins.
-    test "$(stat -c %a "$envfile")" = 600 || { echo "Expected mode 600 on $envfile" >&2; exit 1; }
+    [[ -f "$envfile" && ! -L "$envfile" && "$(stat -c %a "$envfile")" == 600 && -O "$envfile" ]] ||
+      { echo "Expected owned private mode 600 file at $envfile" >&2; exit 1; }
+    docker info >/dev/null
+    test "$(df -Pk . | awk 'END {print $4}')" -gt 6291456 || { echo "Need 6 GiB free" >&2; exit 1; }
     dc config --format json | python3 -c '
 import json, re, sys
 services = json.load(sys.stdin)["services"]
@@ -21,13 +32,20 @@ api = services["api"]["environment"]
 passwords = {db["POSTGRES_PASSWORD"], db["AUDIT_PASSWORD"]}
 if len(passwords) != 2 or not all(re.fullmatch("[a-fA-F0-9]{64}", p) for p in passwords):
     sys.exit("Generate distinct hex passwords as documented")
-if host != "localhost":
-    if not re.fullmatch("[a-zA-Z0-9.-]+", host) or not re.fullmatch("https://[a-zA-Z0-9.-]+", api["DHARA_CORS_ORIGINS"]):
+if api.get("DHARA_DRY_RUN_ONLY") != "1":
+    sys.exit("Viewer must be dry-run only")
+if host == "localhost":
+    ports = services["proxy"]["ports"]
+    if not ports or any(p.get("host_ip") != "127.0.0.1" for p in ports) or api["DHARA_CORS_ORIGINS"] != "http://127.0.0.1:3000":
+        sys.exit("Local drill requires loopback binding and viewer")
+else:
+    dns = r"(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}"
+    if not re.fullmatch(dns, host) or not re.fullmatch("https://" + dns, api["DHARA_CORS_ORIGINS"]):
         sys.exit("Expected a DNS hostname and one HTTPS viewer origin")
     if api.get("DHARA_RUNNER_TOKEN"):
         sys.exit("Keep jobs locked on the public viewer")
 '
-    dc up --build -d --wait --wait-timeout 180
+    if [[ "$1" == deploy ]]; then dc up --build -d --wait --wait-timeout 180; fi
     ;;
   backup)
     mkdir -p "$root"
@@ -51,11 +69,11 @@ if host != "localhost":
     ;;
   restore-check)
     snapshot=$(realpath "${2:?snapshot directory required}")
-    (cd "$snapshot"; sha256sum -c SHA256SUMS)
+    verify_snapshot "$snapshot" || { echo "Incomplete or corrupt snapshot" >&2; exit 1; }
     target=restore_$(date -u +%Y%m%d%H%M%S)
     db createdb -U owner "$target"
     db pg_restore -U owner -d "$target" --exit-on-error < "$snapshot/audit.dump"
-    sql "$target" 'SELECT count(*),count(*) FILTER(WHERE NOT ST_IsValid(geom)) FROM dhara_area_queries'
+    test "$(sql "$target" 'SELECT count(*) FROM dhara_area_queries WHERE geom IS NULL OR NOT ST_IsValid(geom)')" = 0
     mkdir -m 700 "$root/$target"
     tar -xzf "$snapshot/jobs.tgz" --no-same-owner -C "$root/$target"
     echo "Isolated recovery: $target"
@@ -77,11 +95,13 @@ print(f"cpu_pct={cpu} api_rss_bytes={rss} volume_free_bytes={disk.free} disk_pct
 sys.exit(int(cpu>140 or rss>1800000000 or disk.percent>85))
 PY
     sql dhara 'SELECT pg_database_size(current_database())' || status=1
-    if ! find "$root" -mindepth 2 -maxdepth 2 -path '*/snapshot-*/SHA256SUMS' -mmin -1560 -print -quit | grep -q .; then
-      echo 'No completed backup within 26h'
+    snapshots=("$root"/snapshot-????????T??????Z)
+    latest=${snapshots[-1]}
+    if [[ ! -d "$latest" ]] || ! find "$latest" -maxdepth 1 -name SHA256SUMS -mmin -1560 | grep -q . || ! verify_snapshot "$latest"; then
+      echo 'Latest backup is missing, incomplete, corrupt or older than 26h'
       status=1
     fi
     exit "$status"
     ;;
-  *) echo 'Use deploy | monitor | backup | restore-check SNAPSHOT' >&2; exit 2;;
+  *) echo 'Use preflight | deploy | monitor | backup | restore-check SNAPSHOT' >&2; exit 2;;
 esac

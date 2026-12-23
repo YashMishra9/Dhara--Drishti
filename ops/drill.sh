@@ -9,10 +9,19 @@ trap 'echo "Drill failed at line $LINENO" >&2' ERR
 trap 'cd "$repo"; dc down -v' EXIT
 repo=$PWD
 umask 077
+staging="$RUNNER_TEMP/staging.env"
+prepare() { DHARA_ENV_FILE="$staging" bash ops/bootstrap.sh api.example.org "$1"; }
+prepare https://preview.example.org
+before=$(sha256sum "$staging")
+prepare https://preview.example.org
+if prepare https://changed.example.org; then exit 1; fi
+test "$before" = "$(sha256sum "$staging")"
+if DRILL_TOKEN=invalid DHARA_ENV_FILE="$staging" bash ops/manage.sh preflight; then exit 1; fi
 token=$(openssl rand -hex 32)
 printf 'PG_OWNER_PASSWORD=%s\nAUDIT_PASSWORD=%s\nDRILL_TOKEN=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$token" > "$DHARA_ENV_FILE"
 printf 'API_HOST=localhost\nVIEWER_ORIGIN=http://127.0.0.1:3000\nBIND_IP=127.0.0.1\n' >> "$DHARA_ENV_FILE"
 # Retry transient registry/build failures before creating persistent services.
+if BIND_IP=0.0.0.0 bash ops/manage.sh preflight; then exit 1; fi
 dc build || { sleep 15; dc build; }
 if ! bash ops/manage.sh deploy; then
   dc logs --tail 20 api proxy
@@ -76,6 +85,13 @@ bash ops/manage.sh backup
 test ! -d "$old"
 snapshots=("$DHARA_BACKUPS"/snapshot-*)
 test "${#snapshots[@]}" = 2
+broken="$RUNNER_TEMP/broken-snapshot"
+cp -r "${snapshots[1]}" "$broken"
+sed -i '/jobs.tgz/d' "$broken/SHA256SUMS"
+if bash ops/manage.sh restore-check "$broken"; then exit 1; fi
+cp "${snapshots[1]}/SHA256SUMS" "$broken/"
+printf 'damage' >> "$broken/jobs.tgz"
+if bash ops/manage.sh restore-check "$broken"; then exit 1; fi
 bash ops/manage.sh restore-check "${snapshots[1]}"
 target=$(basename "$DHARA_BACKUPS"/restore_*)
 grep -q "$job" "$DHARA_BACKUPS/$target/jobs_registry.json"
