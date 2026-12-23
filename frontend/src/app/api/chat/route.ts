@@ -69,7 +69,7 @@ function getClientIp(req: NextRequest): string {
     : null;
   if (forwarded) {
     const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+    if (first && first.length <= 64) return first;
   }
   return "local";
 }
@@ -92,16 +92,16 @@ function checkRateLimit(clientKey: string): {
     return { allowed: false, retryAfterSec };
   }
 
-  recent.push(now);
-  ipWindowMap.set(clientKey, recent);
-
-  if (ipWindowMap.size > 500) {
+  if (!ipWindowMap.has(clientKey) && ipWindowMap.size >= 4096) {
     for (const [key, stamps] of ipWindowMap.entries()) {
       const alive = stamps.filter((ts) => ts > cutoff);
       if (alive.length === 0) ipWindowMap.delete(key);
       else ipWindowMap.set(key, alive);
     }
+    if (ipWindowMap.size >= 4096) return { allowed: false, retryAfterSec: 60 };
   }
+  recent.push(now);
+  ipWindowMap.set(clientKey, recent);
 
   return { allowed: true, retryAfterSec: 0 };
 }
@@ -346,7 +346,25 @@ export async function POST(req: NextRequest) {
 
   let body: ChatRequestBody;
   try {
-    const parsed = (await req.json()) as unknown;
+    // Bound the wire body before JSON parsing, including requests without a length.
+    const reader = req.body?.getReader();
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    let bytes = 0,
+      text = "";
+    while (reader) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      bytes += chunk.value.byteLength;
+      if (bytes > 128 * 1024) {
+        void reader.cancel().catch(() => {});
+        return NextResponse.json(
+          { code: "PAYLOAD_TOO_LARGE", error: "Request exceeds 128 KiB." },
+          { status: 413 },
+        );
+      }
+      text += decoder.decode(chunk.value, { stream: true });
+    }
+    const parsed: unknown = JSON.parse(text + decoder.decode());
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return NextResponse.json(
         { code: "INVALID_INPUT", error: "Request body must be a JSON object." },

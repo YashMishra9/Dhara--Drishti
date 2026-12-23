@@ -170,38 +170,78 @@ export function MapLab({
       void dharaClient
         .analyzeAreaRemote(city, request.geometry)
         .then((remote) => {
-          if (id !== seq.current || !remote) return;
-          const res = remote as Partial<Measurement> & {
-            area_m2?: number;
-            perimeter_km?: number;
-            geometry: Shape;
-            status: Measurement["status"];
+          if (id !== seq.current) return;
+          if (!remote || typeof remote !== "object")
+            throw Error("Empty response");
+          const res = remote as Measurement & {
+            area_m2: number;
+            perimeter_km: number;
+            city_id: string;
+            dataset: string;
+            run_id: string;
+            spatial_support: string;
           };
+          const v = res.velocity;
+          const { valid, inside, total, coverage } = res;
           if (
-            !("run_id" in res) ||
             res.run_id !== meta.run_id ||
-            (city !== "delhi_ncr" &&
-              (!("dataset" in res) || res.dataset !== release.dataset)) ||
-            !("city_id" in res) ||
+            res.dataset !== release.dataset ||
             res.city_id !== city ||
-            !("spatial_support" in res) ||
+            res.geometry?.type !== request.geometry.type ||
+            JSON.stringify(res.geometry.coordinates) !==
+              JSON.stringify(request.geometry.coordinates) ||
+            ![res.area_m2, res.perimeter_km].every(
+              (n) => Number.isFinite(n) && n >= 0,
+            ) ||
+            ![res.uncertainty, res.coherence].every(
+              (n) => n === null || Number.isFinite(n),
+            ) ||
+            total === null ||
+            ![valid, inside, total].every(Number.isSafeInteger) ||
+            valid < 0 ||
+            valid > inside ||
+            inside > total ||
+            (total === 0
+              ? coverage !== null
+              : coverage === null ||
+                !Number.isFinite(coverage) ||
+                Math.abs(coverage - (100 * valid) / total) > 1e-6) ||
+            (valid === 0
+              ? v !== null ||
+                !["outside_coverage", "masked_out"].includes(res.status)
+              : !["measured", "partial_coverage"].includes(res.status) ||
+                !v ||
+                ![
+                  v.min,
+                  v.max,
+                  v.median,
+                  v.mean,
+                  v.sd,
+                  v.p05,
+                  v.p10,
+                  v.p90,
+                  v.p95,
+                ].every(Number.isFinite) ||
+                !Array.isArray(v.histogram) ||
+                !v.histogram.every((n) => Number.isSafeInteger(n) && n >= 0) ||
+                v.histogram.reduce((a, b) => a + b, 0) !== valid) ||
             res.spatial_support !==
               (city === "delhi_ncr" ? "native_38_7m_pixels" : "native_pixels")
           ) {
             throw new Error("Native coverage unavailable");
           }
           report({
-            geometry: res.geometry ?? request.geometry,
-            areaM2: res.areaM2 ?? res.area_m2 ?? 0,
-            perimeterKm: res.perimeterKm ?? res.perimeter_km ?? 0,
-            valid: res.valid ?? 0,
-            inside: res.inside ?? res.valid ?? 0,
-            total: res.total ?? null,
-            coverage: res.coverage ?? null,
-            status: res.status ?? "measured",
-            velocity: res.velocity ?? null,
-            uncertainty: res.uncertainty ?? null,
-            coherence: res.coherence ?? null,
+            geometry: res.geometry,
+            areaM2: res.area_m2,
+            perimeterKm: res.perimeter_km,
+            valid,
+            inside,
+            total,
+            coverage,
+            status: res.status,
+            velocity: v,
+            uncertainty: res.uncertainty,
+            coherence: res.coherence,
           });
           say("Computed via live FastAPI spatial index");
           wait(false);

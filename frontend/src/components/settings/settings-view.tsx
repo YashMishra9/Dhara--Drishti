@@ -258,7 +258,7 @@ export function SettingsView() {
                       </td>
                       <td className="font-mono text-xs">
                         {item.medianVelMmyr !== null
-                          ? `${item.medianVelMmyr.toFixed(2)} ± ${(item.medianStdMmyr ?? 0).toFixed(2)} mm/yr`
+                          ? `${item.medianVelMmyr.toFixed(2)}${item.medianStdMmyr == null ? " mm/yr (uncertainty unavailable)" : ` ± ${item.medianStdMmyr.toFixed(2)} mm/yr`}`
                           : "Masked"}
                       </td>
                       <td>

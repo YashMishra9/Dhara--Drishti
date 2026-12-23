@@ -22,7 +22,11 @@ async function fetchBytes(
   signal: AbortSignal,
   compressed = false,
 ) {
-  const response = await fetch(name, { signal });
+  // Bands already carry their digest in the filename. Version mutable manifests too.
+  const response = await fetch(compressed ? name : name + "?sha256=" + hash, {
+    signal,
+    cache: "force-cache",
+  });
   if (!response.ok || !response.body) throw Error("Missing display band");
   const data = compressed
     ? await new Response(
@@ -299,15 +303,24 @@ function resources(gl: WebGL2RenderingContext, grid: DisplayGrid) {
 export function displayLayer(map: MapView, fail: () => void, release: Release) {
   const root = nativeRoot(release);
   const lifetime = new AbortController();
-  const manifest = fetchBytes(
-    root + "display.json",
-    release.displayHash,
-    lifetime.signal,
-  ).then((bytes) => JSON.parse(new TextDecoder().decode(bytes)) as DisplayGrid);
+  let manifest: Promise<DisplayGrid> | undefined;
+  const getManifest = () =>
+    (manifest ??= fetchBytes(
+      root + "display.json",
+      release.displayHash,
+      lifetime.signal,
+    )
+      .then(
+        (bytes) => JSON.parse(new TextDecoder().decode(bytes)) as DisplayGrid,
+      )
+      .catch((error) => {
+        manifest = undefined;
+        throw error;
+      }));
   async function outlines(url: string) {
     try {
       const [g, response] = await Promise.all([
-        manifest,
+        getManifest(),
         fetch(url, { signal: lifetime.signal }),
       ]);
       if (!response.ok) throw Error("Missing hotspots");
@@ -345,7 +358,7 @@ export function displayLayer(map: MapView, fail: () => void, release: Release) {
     request = new AbortController();
     const signal = request.signal;
     try {
-      grid ??= await manifest;
+      grid ??= await getManifest();
       if (signal.aborted) return;
       const hash = grid.bands[band];
       const data = await fetchBytes(root + hash + ".rgba", hash, signal, true);
@@ -353,7 +366,10 @@ export function displayLayer(map: MapView, fail: () => void, release: Release) {
       pending = data;
       map.triggerRepaint();
     } catch {
-      if (!signal.aborted) fail();
+      if (!signal.aborted) {
+        current = null;
+        fail();
+      }
     }
   }
   const layer: CustomLayerInterface = {

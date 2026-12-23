@@ -92,6 +92,20 @@ try {
       .first()
       .waitFor();
     await p.keyboard.press("Escape");
+    for (const invalid of [null, pt, { ...pt, velocity: null }]) {
+      await p.route(
+        "**/area-analysis",
+        (route) =>
+          route.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify(invalid),
+          }),
+        { times: 1 },
+      );
+      await measure(invalid === pt ? "28.52,77.07" : "28.52309929,77.07316832");
+      await panel.getByText(/Native API measurement unavailable/).waitFor();
+      assert.equal(await panel.locator(".report-title").count(), 0);
+    }
     await p.route("**/area-analysis", (route) => route.abort());
     await field.fill("28.52,77.07");
     await field.press("Enter");
