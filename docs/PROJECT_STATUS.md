@@ -10,6 +10,10 @@
 
 ---
 
+**PROD-05 · [local real-product acceptance](PROD05_MULTICITY.md#published-product-acceptance)** — All 19 release checksum entries verified. Browser, API, report and native raster comparisons passed for each city. No independent WS-C approval is implied.
+
+**PROD-06 · satellite mode blocked** — [Kolkata input handoff](PROCESSING_ACCEPTANCE.md#kolkata-crop-handoff) requires actual complex chips, corresponding radar geometry and a POSIX scientific host. The receipt alone cannot run.
+
 **PROD-06 · local synthetic execution verified** — [Processing acceptance](PROCESSING_ACCEPTANCE.md) records an authorised MOD-07 run, checkpoint recovery and an isolated FastAPI restart with eight unchanged browser receipts. Public hosting remains read-only. No new satellite or city result is claimed.
 
 **PROD-03 · native map display** — [Rendering checks and matched views](frontend/map-clarity/README.md) cover the Delhi B0 mask, grid alignment, labels, hotspot outlines and zoom behaviour. No change to the scientific catalogue, native measurements or quality gates.
