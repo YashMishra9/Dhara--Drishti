@@ -125,9 +125,9 @@ export function CityComparisonView({
         </h1>
         <p className="max-w-3xl text-sm text-soft">
           Compare cities strictly by product type, sensor geometry, observation
-          window, and reference pixel assumptions. External COMET-LiCSAR checks
-          and 3-epoch screenings are kept explicitly separate from local 61-date
-          ISCE2 B0 results.
+          window, and reference pixel assumptions. Separate local B0 products
+          from external checks. Different tracks and reference points prevent
+          direct comparison of absolute movement.
         </p>
       </header>
 

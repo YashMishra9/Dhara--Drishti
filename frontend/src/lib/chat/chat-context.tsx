@@ -323,6 +323,8 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
             meta.posting_m +
             " m · EPSG:" +
             meta.source_crs_epsg;
+          if (meta.city_id !== "delhi_ncr")
+            lines.push(meta.validation_disclaimer);
           lines.push(
             hi
               ? "LOS गति को सीधे ऊर्ध्वाधर धंसाव नहीं मान सकते। सुसंगतता सटीकता नहीं है।"

@@ -113,7 +113,12 @@ class DharaDataService:
         self._releases: dict[str, DharaDataService] = {}
         self._entries = {}
         self._missing_releases = set()
+        reviews = self._load_json(self.verified_dir / "release_reviews.json")
         for city, entry in self._load_json(self.verified_dir / "city_releases.json").items():
+            if review := reviews.get(entry["dataset"]):
+                meta = entry["meta"]
+                note = review + " " + meta["validation_disclaimer"]
+                entry = {**entry, "meta": {**meta, "validation_disclaimer": note}}
             # A clean CPU checkout may not have built any native tiles yet.
             # Never dispatch a declared, unbuilt product to the pilot view.
             try:
@@ -418,6 +423,7 @@ class DharaDataService:
             "reference_latlon": self._raster_meta["reference_latlon"],
             "sigma_stable_mmyr": self._raster_meta["sigma_stable_mmyr"],
             "validation_grade": self._raster_meta["validation_grade"],
+            "validation_note": summary["validation_note"],
             "wgs84_bounds": self._raster_meta["wgs84_bounds"],
             "summary_stats": self._raster_meta["summary_stats"],
             "release_assets": self._raster_meta["release_assets"],
@@ -464,7 +470,7 @@ class DharaDataService:
         summary = self.get_city_summary(city_id)
         if not summary["full_b0_ready"]:
             raise ApiDataError(
-                f"61-epoch B0 time series is unavailable for {city_id} "
+                f"B0 time series is unavailable for {city_id} "
                 f"(current availability: {summary['availability']})."
             )
         dates = self._timeseries["dates"]
@@ -901,6 +907,7 @@ class DharaDataService:
                 "Not vertical ground truth."
             ),
             "sigma_stable_mmyr": self._raster_meta["sigma_stable_mmyr"],
+            "validation_note": summary["validation_note"],
             **stats,
         }
         try:
@@ -943,6 +950,8 @@ class DharaDataService:
         city_meta = self.get_city_summary(city_id)
         if not city_meta["full_b0_ready"]:
             raise ApiDataError("No released B0 area reports for this city.")
+        if area_id and city_id in self._entries:
+            raise ApiDataError("No locality archive for this release. Supply a GeoJSON geometry.")
         if geometry_payload is not None and area_id:
             raise ApiDataError("Choose geometry or area_id, not both.")
         if title:

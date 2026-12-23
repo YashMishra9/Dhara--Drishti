@@ -1017,9 +1017,10 @@ export function MapLab({
                   </div>
                 </form>
                 <p>
-                  Uses all 50 indexed tiles (~15 MB on first scan). Orange away
-                  · cyan toward. Published hotspot polygons in Layers are
-                  simplified separately.
+                  Scans this release’s native tiles. Orange away · cyan toward.
+                  {meta.overlay_urls.hotspotsGeojson
+                    ? " Published outlines are simplified separately."
+                    : " No published outlines for this release."}
                 </p>
                 {group && (
                   <>

@@ -83,7 +83,7 @@ const MILESTONES: {
     id: "M8",
     name: "Cross-City Portability & Multi-Proxy B2 Checks (Delhi, Ahmedabad, Kolkata)",
     status: "Completed",
-    note: "Delhi B2 COMET-LiCSAR r=0.9748 (526 blocks) + CGWB audit (Grade B); Ahmedabad 3-epoch Track 34 config-only screening PASS (2.00M px, tcoh 0.938); Kolkata 012A B2 LiCSAR checked (94 pairs); full 58/61-ep ASF stacks deferred by external bandwidth",
+    note: "Delhi B2 COMET-LiCSAR and groundwater context (Grade B). Ahmedabad and Kolkata full B0 releases cover 58 and 61 dates respectively (Grade C).",
   },
   {
     id: "M9–M10",
@@ -198,8 +198,10 @@ export function ProjectInfoView() {
         <p className="text-muted text-sm leading-relaxed">
           Dhara-Drishti uses Sentinel-1 radar to measure movement along the
           satellite’s line of sight. A single CPU pipeline compares conventional
-          processing with lower-cost experiments. Only the Delhi baseline has a
-          full local velocity product.
+          processing with lower-cost experiments. All three cities have released
+          B0 LOS velocity products. Ahmedabad and Kolkata remain Grade C. Both
+          failed the B1 literature check at extreme peaks and lack independent
+          WS-C review.
         </p>
         <div className="flex flex-wrap gap-2 pt-3">
           {[

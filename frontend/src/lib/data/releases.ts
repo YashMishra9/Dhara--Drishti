@@ -1,4 +1,5 @@
 import pilot from "../../data/verified/delhi_b0_raster_meta.json";
+import reviews from "../../data/verified/release_reviews.json";
 import registered from "../../data/verified/city_releases.json";
 import type { DelhiB0RasterMeta, ReleaseAssetDef } from "./types";
 
@@ -17,7 +18,27 @@ export type Release = {
   > & { label?: string })[];
 };
 // prepare-native verifies the manifest before build. JSON imports widen coordinate tuples to number[].
-export const additions = registered as unknown as Record<string, Release>;
+// Review decisions apply to an exact release. Keep the published source metadata unchanged.
+export const additions = Object.fromEntries(
+  Object.entries(registered as unknown as Record<string, Release>).map(
+    ([city, release]) => {
+      const review = (reviews as Record<string, string>)[release.dataset];
+      return [
+        city,
+        review
+          ? {
+              ...release,
+              meta: {
+                ...release.meta,
+                validation_disclaimer:
+                  review + " " + release.meta.validation_disclaimer,
+              },
+            }
+          : release,
+      ];
+    },
+  ),
+) as Record<string, Release>;
 export const delhiRelease: Release = {
   meta: pilot as DelhiB0RasterMeta,
   dataset: "ph04-b0-delhi-v1",

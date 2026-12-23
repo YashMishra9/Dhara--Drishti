@@ -406,6 +406,12 @@ export function MapInfoDrawer({
                   onChangeLayers((p) => ({ ...p, hotspots: !p.hotspots }))
                 }
               />
+              {hasProduct && !rasterMeta.overlay_urls.hotspotsGeojson && (
+                <p className="px-2 text-xs text-muted">
+                  No archived outlines. Use Clusters for an exploratory
+                  native-pixel analysis.
+                </p>
+              )}
               <LayerRow
                 label={
                   isAdvanced
