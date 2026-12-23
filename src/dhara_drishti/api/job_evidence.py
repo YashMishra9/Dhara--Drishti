@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from dhara_drishti.acquisition.manifest import load_input_manifest, sha256_file, verify_inputs
+from dhara_drishti.interferometry.ifg import InterferogramError, validate_tops_stack_coreg_dir
 from dhara_drishti.interferometry.network import build_pair_network
 from dhara_drishti.preprocessing.coregister import unwrapper_available
 
@@ -42,6 +43,10 @@ def confined(root: Path, relative: str) -> Path:
     return path
 
 
+class StagedInputError(ValueError):
+    """Only fixed, path-free messages can be returned to preflight clients."""
+
+
 def verify_offline(cfg, repo: Path):
     path = cfg.input_manifest
     if not path.is_relative_to(repo) or path.stat().st_size > 1024**2:
@@ -49,6 +54,11 @@ def verify_offline(cfg, repo: Path):
     raw = json.loads(path.read_bytes())
     if not isinstance(raw, dict):
         raise ValueError("Expected a JSON manifest")
+    if "window_srcwin" in raw and "mode" not in raw:
+        raise StagedInputError(
+            "A crop receipt is not a processing manifest. Register a staged_coreg stack "
+            "with matching radar geometry. Acquisition is disabled."
+        )
     mode = raw.get("mode")
     if mode not in ("synthetic", "staged_coreg"):
         raise ValueError(
@@ -85,13 +95,6 @@ def verify_offline(cfg, repo: Path):
     else:
         coreg = confined(path.parent, raw["coreg_dir"])
         if (
-            os.name != "posix"
-            or cfg.pipeline.unwrapper == "poisson_dct_synthetic"
-            or not unwrapper_available(cfg.pipeline.unwrapper)
-            or not shutil.which("smallbaselineApp.py")
-        ):
-            raise ValueError("A staged stack requires Linux, the selected unwrapper and MintPy")
-        if (
             not coreg.is_dir()
             or any(p.is_symlink() for p in coreg.rglob("*"))
             or {p for p in coreg.rglob("*") if p.is_file()} != set(paths)
@@ -99,8 +102,25 @@ def verify_offline(cfg, repo: Path):
             raise ValueError("Staged stack inventory mismatch")
     inputs = load_input_manifest(path, cfg.city, raw=raw)
     verify_inputs(inputs)
-    if not build_pair_network(inputs.epochs, cfg.pipeline).is_connected:
+    network = build_pair_network(inputs.epochs, cfg.pipeline)
+    if not network.is_connected:
         raise ValueError("Disconnected network")
+    if mode == "staged_coreg":
+        try:
+            validate_tops_stack_coreg_dir(coreg, network)
+        except InterferogramError as exc:
+            raise StagedInputError(
+                "A staged stack requires matching topsStack SLCs, geometry and XML sidecars."
+            ) from exc
+        if (
+            os.name != "posix"
+            or cfg.pipeline.unwrapper == "poisson_dct_synthetic"
+            or not unwrapper_available(cfg.pipeline.unwrapper)
+            or not shutil.which("smallbaselineApp.py")
+        ):
+            raise StagedInputError(
+                "A staged stack requires Linux, the selected unwrapper and MintPy"
+            )
     return mode
 
 

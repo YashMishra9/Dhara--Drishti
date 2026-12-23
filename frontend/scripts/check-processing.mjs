@@ -26,7 +26,16 @@ try {
     const row = p.locator("article[aria-label^=job_]").first();
     const auth = p.getByLabel("Authorised runner Bearer token");
     const manifest = p.getByLabel("Offline manifest path");
+    await p.getByLabel("City configuration").selectOption("kolkata");
+    await auth.fill(token);
+    await manifest.fill("tmp/processing-inputs/absent-kolkata-acceptance.json");
+    await button("Preflight check").click();
+    await expect(
+      p.getByText(/Pre-flight recorded missing prerequisites/),
+    ).toBeVisible();
+    await expect(button("Submit CPU job")).toHaveCount(0);
     await p.getByLabel("City configuration").selectOption("synthetic");
+    await expect(manifest).toHaveValue("");
     await manifest.fill(process.env.DHARA_TEST_MANIFEST);
     await auth.fill(token);
     await auth.press("Tab");
