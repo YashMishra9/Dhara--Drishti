@@ -70,10 +70,11 @@ for city in kolkata ahmedabad; do
 done
 test "$(code -X OPTIONS "$url/health" -H 'Origin: https://invalid.example' -H 'Access-Control-Request-Method: GET')" = 400
 echo "Verify dry run registry"
-job=$(curl -fsS "$url/jobs" -H "Authorization: Bearer $token" --json '{"dry_run":true}' | jq -er '.job_id')
+job_check() { ORIGIN=https://localhost DHARA_RUNNER_TOKEN="$token" python3 scripts/check_job_receipt.py "$1" "$RUNNER_TEMP/receipt.json"; }
+job=$(job_check dry-run)
 dc restart api
 curl -fsS --retry 12 --retry-all-errors "$url/ready" >/dev/null
-curl -fsS "$url/jobs/$job" -H "Authorization: Bearer $token" | jq -e '.status=="COMPLETED"'
+test "$(job_check verify)" = "$job"
 body='{"geometry":{"type":"Point","coordinates":[77.07316832,28.52309929]}}'
 for i in 1 2; do
   curl -fsS "$url/area-analysis" --json "$body" | jq -e '.velocity.mean == -83.9215087890625'

@@ -1,5 +1,7 @@
 # Project Status
 
+**24 December 2026 · release verification** — [PR #66](https://github.com/YashMishra9/Dhara--Drishti/pull/66) fixed interrupted job publication and worker exit reconciliation. [Hosted acceptance and evidence packaging](HOSTED_ACCEPTANCE.md) separates the isolated ARM64 rehearsal, synthetic worker checks and published three-city product checks from outstanding infrastructure authorization, the WS-B radar fixture and independent scientific review.
+
 **Project:** Dhara-Drishti (`EYICPS#50` — Land Subsidence Mapping)  
 **Document Version:** 1.1 | **Current Phase:** `COMPLETE` — `PH-01`–`PH-10` Complete; All 3 Target Cities (`Delhi NCR`, `Ahmedabad`, `Kolkata`) Published & Registered in `PROD-05` (`city_releases.json`) | **Last Updated:** 2026-12-23
 

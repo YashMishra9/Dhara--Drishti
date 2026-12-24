@@ -45,6 +45,8 @@ Satellite-mode acceptance requires a verified small offline coregistered stack a
 
 ## Kolkata crop handoff
 
+Use the [offline execution and restart commands](HOSTED_ACCEPTANCE.md#kolkata-worker) after the handoff. The approved TIFFs must match the complex samples the worker reads from the registered stack.
+
 The [receipt](evidence/ph08/kolkata/kolkata_prod06_slc_crop_manifest.json) declares three 128 × 128 chips at source window (100, 100) for 2, 14 and 26 January 2021. The dates match Kolkata's published inventory and the declared sizes total 394,218 bytes. The public release lacks those complex inputs. See the [WS-B request](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7996656016) and [geometry requirements](https://github.com/YashMishra9/Dhara--Drishti/issues/1#issuecomment-7996770270).
 
 1. On an authorized POSIX host check the approved chips. The checker verifies sizes and SHA-256 before reading single-band complex64 TIFFs, matching grids and finite nonzero common support. Retain source run and crop origin evidence from WS-B. Matching grids alone cannot establish radar geolocation.

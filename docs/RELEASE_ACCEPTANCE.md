@@ -1,5 +1,7 @@
 # Viewer release acceptance
 
+Use the [configurable acceptance suite](HOSTED_ACCEPTANCE.md) for a new hosted candidate, worker persistence, bounded load measurements and the release evidence archive. The #65 checks below are the historical baseline.
+
 ## What the evidence establishes
 
 | Boundary | Check | Evidence or action |

@@ -1,0 +1,27 @@
+{
+  "ph04-b0-delhi-v1": {
+    "map_manifest.json": "981062c3334ffc6c75f1d8d11a4cfebaabe0f4e06856690c106facb21f7c3fb4",
+    "quality_mask.tif": "3fd103b0846700de66fb1d4933cacc03755855d3d65a31825c122bc66f895238",
+    "temporal_coherence.tif": "c76c2c3056035986b645b3db7fb967d7176f843a9d3fa22edc1d93cdda8b736a",
+    "velocity_los_mmyr.tif": "22b0d3fec769e9a277b25bb4f4e03fbc0ac257c6dabd287756f7bd203bc37a97",
+    "velocity_std_mmyr.tif": "1ff43ca2c820a28742c36a116715e214e16faac746601f27e22bb5b8cf43c859"
+  },
+  "ph08-b0-ahmedabad-v1": {
+    "grid.json": "7516f0cb1a5415e59ceb18d7684f19a2d6b61baa33da680e6b4b2124ed1e7f53",
+    "map_manifest.json": "79c899cecaa56b042e4ffc622823f17969bc717196a23a9efa6b3b3c739e14aa",
+    "quality_mask.tif": "395a0bb94b5c4c91dd61af42641b8caee96847b74421405a71e6dc4730e49133",
+    "release.json": "3ddbefd32decf9fe71c8ea2f4cef3c5a4ab3a44fe4fced7a044ffeeef2b1bb84",
+    "temporal_coherence.tif": "e1b925d2125ac16a6a7a4c1049c835c8cba8986adc6c54473b2ffffc0d7a0e48",
+    "velocity_los_mmyr.tif": "b0fb29c7e30aa7be6ace2fd66eefd0439d43ffdd9ba5a0b929f3cba51dd72d09",
+    "velocity_std_mmyr.tif": "fad880c050e68c51d9988f15ea057142715c58f091ed105dd8b097e3367a790c"
+  },
+  "ph08-b0-kolkata-v1": {
+    "grid.json": "42c1c8e69ac54158eaa637c1cdb3e1827d30a9c437a383106a40931ee823fd18",
+    "map_manifest.json": "8ba86037df2bb1dbda43b36118bf9a6a4fa50867469d889c3ddda3889afd94b7",
+    "quality_mask.tif": "958f611d7b4b25863fa5ab9d0086488dd3a453fd48beb9032a2ddb9c66c93e17",
+    "release.json": "2f9853584cb8287d48eacc8e8236c719ae4421f6717d6702eee1573caa2b0172",
+    "temporal_coherence.tif": "9b6b378c0366620216b6093e88c761e13a00b87a0fd49ab6c5e0d3fdcbb06d88",
+    "velocity_los_mmyr.tif": "ac6d801d2180fc3896c3b98e18191625ca0f8ded5f692b58351012708dd5c999",
+    "velocity_std_mmyr.tif": "16c6a0b4cee6280abcd0b0026fcc1f6fb82e2dffb4211827a791d6e4eccd59ba"
+  }
+}

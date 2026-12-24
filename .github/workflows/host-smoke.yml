@@ -5,6 +5,8 @@ on:
       - 'ops/**'
       - '.github/workflows/host-smoke.yml'
       - 'frontend/scripts/check-staging.mjs'
+      - 'frontend/scripts/acceptance-origin.mjs'
+      - 'scripts/check_job_receipt.py'
       - 'Dockerfile.api'
       - 'src/dhara_drishti/api/**'
 permissions:
