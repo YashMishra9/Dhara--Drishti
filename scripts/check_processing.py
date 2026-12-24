@@ -1,5 +1,6 @@
 """Run after a loopback Next build. Only generates temporary synthetic inputs."""
 
+import argparse
 import json
 import os
 import secrets
@@ -42,18 +43,35 @@ def serving(cmd, cwd, env, url):
         proc.wait(timeout=10)
 
 
+def prepare_cases(folder):
+    success = prepare(folder / "bowl")
+    failure = prepare(folder / "flat")
+    cube = failure.parent / "cube.npy"
+    np.save(cube, np.zeros_like(np.load(cube)))
+    raw = json.loads(failure.read_bytes())
+    raw["artifacts"][0]["sha256"] = sha256_file(cube)
+    failure.write_text(json.dumps(raw), encoding="utf8")
+    return success, failure
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--fixtures-only",
+        action="store_true",
+        help="Create a fresh synthetic input pair for an isolated remote worker.",
+    )
+    args = parser.parse_args()
     base = ROOT / "tmp/processing-inputs"
     base.mkdir(parents=True, exist_ok=True)
+    if args.fixtures_only:
+        folder = Path(tempfile.mkdtemp(prefix="acceptance-", dir=base))
+        for path in prepare_cases(folder):
+            print(path.relative_to(ROOT).as_posix())
+        return
     with tempfile.TemporaryDirectory(dir=base) as tmp:
         folder = Path(tmp)
-        success = prepare(folder / "bowl")
-        failure = prepare(folder / "flat")
-        cube = failure.parent / "cube.npy"
-        np.save(cube, np.zeros_like(np.load(cube)))
-        raw = json.loads(failure.read_bytes())
-        raw["artifacts"][0]["sha256"] = sha256_file(cube)
-        failure.write_text(json.dumps(raw), encoding="utf8")
+        success, failure = prepare_cases(folder)
         env = {
             k: v
             for k, v in os.environ.items()
@@ -120,6 +138,8 @@ def main():
                 cwd=WEB,
                 env=dict(
                     env,
+                    VIEWER="http://127.0.0.1:3161",
+                    ORIGIN="http://127.0.0.1:8181",
                     DHARA_RUNNER_TOKEN=token,
                     DHARA_TEST_MANIFEST=success.relative_to(ROOT).as_posix(),
                     DHARA_TEST_FAILURE=failure.relative_to(ROOT).as_posix(),

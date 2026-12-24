@@ -3,20 +3,7 @@ import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-function origin(value) {
-  const url = new URL(value);
-  assert.equal(
-    url.origin,
-    value,
-    "Use a bare origin without credentials, paths or query parameters",
-  );
-  assert(
-    url.protocol === "https:" ||
-      (url.protocol === "http:" &&
-        ["localhost", "127.0.0.1"].includes(url.hostname)),
-  );
-  return value;
-}
+import { origin } from "./acceptance-origin.mjs";
 const viewer = origin(process.env.VIEWER ?? "http://127.0.0.1:3000");
 const api = origin(process.env.ORIGIN ?? process.env.NEXT_PUBLIC_DHARA_API_URL);
 const browser = await chromium.launch({
@@ -25,6 +12,7 @@ const browser = await chromium.launch({
 try {
   for (const width of [1440, 390]) {
     const p = await browser.newPage({
+      storageState: process.env.DHARA_PREVIEW_STATE,
       viewport: { width, height: 900 },
       hasTouch: width === 390,
     });

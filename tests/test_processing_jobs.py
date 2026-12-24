@@ -380,6 +380,30 @@ def test_offline_crop_integrity_synthetic(tmp_path):
             )
         )
     assert check_files(tmp_path, epochs) == 125 * 128
+    from scripts.check_prod06_crop import verify_stack
+
+    chips = tmp_path / "chips"
+    chips.mkdir()
+    registered = []
+    for i, row in enumerate(epochs):
+        stamp = f"2000010{i + 1}"
+        record = dict(epoch_id=stamp, acquisition_date=f"2000-01-0{i + 1}", perp_baseline_m=i)
+        row.update(record)
+        registered.append(record)
+        folder = tmp_path / "tops_stack/merged/SLC" / stamp
+        folder.mkdir(parents=True)
+        shutil.copyfile(tmp_path / row["filename"], chips / row["filename"])
+        full = folder / f"{stamp}.slc.full"
+        shutil.copyfile(chips / row["filename"], full)
+    manifest = dict(
+        city_id="kolkata", mode="staged_coreg", coreg_dir="tops_stack", epochs=registered
+    )
+    verify_stack(tmp_path, manifest, epochs)
+    with pytest.raises(ValueError, match="approved crop"):
+        verify_stack(tmp_path, dict(manifest, epochs=registered[::-1]), epochs)
+    shutil.copyfile(chips / epochs[0]["filename"], full)
+    with pytest.raises(ValueError, match="disagrees"):
+        verify_stack(tmp_path, manifest, epochs)
     p.write_bytes(bytes(p.stat().st_size))
     with pytest.raises(ValueError, match="integrity"):
         check_files(tmp_path, epochs)

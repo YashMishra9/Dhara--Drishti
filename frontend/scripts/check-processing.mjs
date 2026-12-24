@@ -1,15 +1,28 @@
-// Exercise the real local API. Run only with scripts/check_processing.py.
+// Use only against a trusted, isolated test worker and matching viewer.
 import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { origin } from "./acceptance-origin.mjs";
 
+const viewer = origin(process.env.VIEWER ?? "http://127.0.0.1:3161");
+const api = origin(process.env.ORIGIN ?? "http://127.0.0.1:8181");
 const token = process.env.DHARA_RUNNER_TOKEN;
-assert(token && process.env.DHARA_TEST_MANIFEST);
+assert(
+  token && process.env.DHARA_TEST_MANIFEST && process.env.DHARA_TEST_FAILURE,
+);
+if (viewer.startsWith("https:") || api.startsWith("https:")) {
+  assert.equal(
+    process.env.DHARA_ISOLATED_WORKER,
+    "1",
+    "Use only a dedicated synthetic worker",
+  );
+}
 const browser = await chromium.launch();
 try {
   for (const width of [1440, 390]) {
     const p = await browser.newPage({
+      storageState: process.env.DHARA_PREVIEW_STATE,
       viewport: { width, height: 900 },
       hasTouch: width === 390,
     });
@@ -19,9 +32,17 @@ try {
       if (r.status() >= 400 && r.url().includes("/jobs"))
         errors.push(r.status());
     });
-    await p.goto("http://127.0.0.1:3161/processing", {
+    await p.route("**/*", (route) => {
+      const req = route.request();
+      if (req.headers().authorization || req.url().includes("/api/v1/jobs")) {
+        if (new URL(req.url()).origin !== api) return route.abort();
+      }
+      return route.continue();
+    });
+    await p.goto(viewer + "/processing", {
       waitUntil: "networkidle",
     });
+    assert.equal(new URL(p.url()).origin, viewer);
     const button = (name) => p.getByRole("button", { name, exact: true });
     const row = p.locator("article[aria-label^=job_]").first();
     const auth = p.getByLabel("Authorised runner Bearer token");

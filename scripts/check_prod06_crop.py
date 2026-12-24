@@ -62,6 +62,39 @@ def check_files(directory: Path, epochs: list[dict]) -> int:
     return int(support.sum())
 
 
+def verify_stack(base: Path, manifest: dict, epochs: list[dict]):
+    """Compare the approved chips with the actual trusted runner inputs on disk."""
+    import rasterio
+
+    expected = [
+        {k: row[k] for k in ("epoch_id", "acquisition_date", "perp_baseline_m")} for row in epochs
+    ]
+    if (
+        manifest.get("coreg_dir") != "tops_stack"
+        or manifest.get("city_id") != "kolkata"
+        or manifest.get("mode") != "staged_coreg"
+        or manifest.get("epochs") != expected
+    ):
+        raise ValueError("Registered stack does not match the approved crop")
+    stack = base / "tops_stack"
+    if stack.is_symlink() or any(p.is_symlink() for p in stack.rglob("*")):
+        raise ValueError("Linked crop inputs are not allowed")
+    for row in epochs:
+        stamp = row["epoch_id"]
+        full = stack / "merged" / "SLC" / stamp / f"{stamp}.slc.full"
+        vrt = Path(f"{full}.vrt")
+        with (
+            rasterio.open(vrt if vrt.is_file() else full) as src,
+            rasterio.open(base / "chips" / row["filename"]) as chip,
+        ):
+            if (
+                src.shape != (128, 128)
+                or src.dtypes != ("complex64",)
+                or not np.array_equal(src.read(1), chip.read(1), equal_nan=True)
+            ):
+                raise ValueError(f"Registered SLC disagrees with chip {stamp}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)

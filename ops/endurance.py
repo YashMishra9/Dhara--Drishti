@@ -105,6 +105,7 @@ print(json.dumps(dict(peak_rss=int(hwm.split()[1])*1024, rss=p.memory_info().rss
         )
 
     before = snapshot()
+    peak_rss = max(before["rss"], before["peak_rss"])
     quota, period = map(int, before["cpu_max"].split())
     if quota / period > 1.5 or int(before["memory_max"]) > 2 * 1024**3:
         raise RuntimeError("Viewer budget not enforced")
@@ -126,6 +127,7 @@ print(json.dumps(dict(peak_rss=int(hwm.split()[1])*1024, rss=p.memory_info().rss
         samples.extend(timings)
         active += elapsed
         after = snapshot()
+        peak_rss = max(peak_rss, after["rss"], after["peak_rss"])
         if after["born"] != before["born"]:
             raise RuntimeError("Unexpected API restart")
         print(
@@ -143,7 +145,7 @@ print(json.dumps(dict(peak_rss=int(hwm.split()[1])*1024, rss=p.memory_info().rss
         api_cpu_s=round(after["cpu"] - before["cpu"], 3),
         start_rss=before["rss"],
         end_rss=after["rss"],
-        peak_rss=after["peak_rss"],
+        peak_rss=peak_rss,
     )
     samples.sort()
     info.update(
