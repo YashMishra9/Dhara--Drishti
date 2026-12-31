@@ -16,6 +16,8 @@ export interface ChatMessage {
   citations?: ChatCitation[];
   provider?: string;
   errorCode?: string;
+  suggestions?: string[];
+  fallback?: boolean;
 }
 
 export interface ChatHistoryTurn {
@@ -71,6 +73,8 @@ export interface ChatApiResponse {
   provider: "gemini" | "openai" | "verified-kb";
   model: string;
   groundedPage: string;
+  suggestions?: string[];
+  fallback?: boolean;
 }
 
 export interface ChatStatusResponse {

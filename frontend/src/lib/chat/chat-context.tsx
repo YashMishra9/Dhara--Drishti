@@ -12,6 +12,10 @@ import {
 } from "react";
 import type { Measurement } from "@/components/deformation/spatial";
 import { selectionQuery, restricted, forecast } from "./evidence";
+import { citiesIn, hindi, localQuestion, rankTopics } from "./concepts";
+import { readAnswer } from "./stream";
+import { coordinates, lookup } from "./client-tools";
+import type { blockHistory } from "../../components/deformation/analysis-report";
 import { releaseFor } from "@/lib/data/releases";
 import { usePathname } from "next/navigation";
 import { useReadingMode } from "@/lib/mode-context";
@@ -69,7 +73,17 @@ interface PageOverride {
   partial: Partial<Omit<ChatPageContext, "pathname" | "mode">>;
 }
 
+type MapTools = {
+  city: string;
+  history: ReturnType<typeof blockHistory>;
+  showReport: () => void;
+};
 interface ChatContextValue {
+  streaming: string;
+  stop: () => void;
+  retry: () => void;
+  mapTools: MapTools | null;
+  setMapTools: (tools: MapTools | null) => void;
   messages: ChatMessage[];
   isOpen: boolean;
   isLoading: boolean;
@@ -103,7 +117,13 @@ function makeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function ChatContextProvider({ children }: { children: ReactNode }) {
+export function ChatContextProvider({
+  children,
+  city,
+}: {
+  children: ReactNode;
+  city: string;
+}) {
   const rawPathname = usePathname();
   const normalizedPath = rawPathname === "/" ? "/dashboard" : rawPathname;
   const { mode } = useReadingMode();
@@ -117,6 +137,11 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<ChatLanguage>("en");
   const [override, setOverride] = useState<PageOverride | null>(null);
 
+  const [mapTools, setMapTools] = useState<MapTools | null>(null);
+  const [streaming, setStreaming] = useState("");
+  const active = useRef<AbortController | null>(null);
+  const stop = useCallback(() => active.current?.abort(), []);
+  useEffect(() => () => stop(), [city, stop]);
   const sendingRef = useRef(false);
 
   // Restore session messages if user refreshes or opens another tab in the same browser session.
@@ -199,7 +224,7 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
       mode,
       language,
       summary: activeOverride?.summary ?? defaults.summary,
-      activeCityId: activeOverride?.activeCityId,
+      activeCityId: activeOverride?.activeCityId ?? city,
       activeCityName: activeOverride?.activeCityName,
       selectedArea: measurements.length
         ? {
@@ -215,15 +240,24 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
       catalogueTab: activeOverride?.catalogueTab,
       catalogueSearch: activeOverride?.catalogueSearch,
     };
-  }, [normalizedPath, mode, language, override, measurements]);
+  }, [normalizedPath, mode, language, override, measurements, city]);
 
   const sendMessage = useCallback(
-    async (rawText: string) => {
+    async (rawText: string, replace = false) => {
       const trimmed = rawText.trim();
       const maxChars = (status ?? DEFAULT_STATUS).maxMessageChars;
       if (!trimmed || trimmed.length > maxChars || sendingRef.current) return;
 
       sendingRef.current = true;
+      const controller = new AbortController();
+      active.current = controller;
+      const signal = AbortSignal.any([
+        controller.signal,
+        AbortSignal.timeout(22000),
+      ]);
+      const base = replace
+        ? messages.slice(0, messages.map((m) => m.role).lastIndexOf("user"))
+        : messages;
       setIsLoading(true);
       setLastError(null);
 
@@ -234,38 +268,56 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
         timestamp: new Date().toISOString(),
       };
 
-      const historySnapshot: ChatHistoryTurn[] = messages
-        .filter((m) => !m.errorCode)
+      const historySnapshot: ChatHistoryTurn[] = base
+        .filter(
+          (m) =>
+            !m.errorCode &&
+            m.role === "user" &&
+            !/-?\d+(\.\d+)?\s*,\s*-?\d/.test(m.content),
+        )
         .slice(-8)
         .map((m) => ({ role: m.role, content: m.content }));
 
-      setMessages((prev) => [...prev, userMsg]);
+      setMessages([...base, userMsg]);
 
       try {
-        const meta = releaseFor(pageContext.activeCityId)?.meta;
+        const requested = citiesIn(trimmed);
+        const target = requested[0] ?? pageContext.activeCityId;
+        const meta = releaseFor(target)?.meta;
         const period = meta
           ? [meta.epoch_start, meta.epoch_end].join("..")
           : "";
         const otherCity =
-          (/delhi|दिल्ली/i.test(trimmed) && meta?.city_id !== "delhi_ncr") ||
-          (/kolkata|कोलकाता/i.test(trimmed) && meta?.city_id !== "kolkata") ||
-          (/ahmedabad|अहमदाबाद/i.test(trimmed) &&
-            meta?.city_id !== "ahmedabad");
-        // Use the same in-memory result as the map export. No coordinates leave the device.
-        if (
-          meta &&
-          measurements.length &&
+          requested.length > 1 || target !== pageContext.activeCityId;
+        const hi = language === "hi" || hindi(trimmed);
+        const safe =
           !restricted.test(trimmed) &&
           !forecast.test(trimmed) &&
-          (selectionQuery.test(trimmed) ||
-            /pinned|compare these|चुने/.test(trimmed)) &&
-          !otherCity &&
-          !/nisar|groundwater|निसार|भूजल/i.test(trimmed)
-        ) {
-          const hi = language === "hi" || /[\u0900-\u097f]/.test(trimmed);
-          const lines = measurements.map((r, i) => {
+          !/nisar|groundwater|निसार|भूजल|job|pipeline|जॉब|disregard|private instructions/i.test(
+            trimmed,
+          );
+        const point = safe ? coordinates(trimmed) : undefined;
+        const topics = rankTopics(trimmed);
+        const local =
+          selectionQuery.test(trimmed) ||
+          localQuestion.test(trimmed) ||
+          /compare these|चुने/i.test(trimmed) ||
+          (base
+            .at(-1)
+            ?.citations?.some((c) => ["native", "area"].includes(c.id)) &&
+            /^(why|explain|what about|history|how accurate|and |क्यों|सरल)/i.test(
+              trimmed,
+            ));
+        if (point && (!meta || requested.length > 1))
+          throw Error("coordinates");
+        const rows =
+          point && meta
+            ? [await lookup(meta.city_id, point, signal)]
+            : measurements;
+        if (meta && rows.length && safe && (point || (local && !otherCity))) {
+          const lines = rows.map((r, i) => {
             const label =
-              measurements.length === 2 && !i
+              rows.length === 2 && !i
                 ? hi
                   ? "पहला"
                   : "Pinned"
@@ -315,6 +367,43 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
               (r.coherence ?? "—")
             );
           });
+          if (topics.includes("house"))
+            lines.unshift(
+              hi
+                ? "LOS से किसी घर का धंसाव या सुरक्षा तय नहीं होती।"
+                : "A radar pixel cannot establish whether your home is sinking or structurally safe.",
+            );
+          if (topics.includes("history")) {
+            const h =
+              !point && mapTools?.city === meta.city_id
+                ? mapTools.history
+                : null;
+            const date = trimmed.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+            const i = h
+              ? date
+                ? h.dates.indexOf(date)
+                : h.dates.length - 1
+              : -1;
+            lines.push(
+              h && h.series_mean_mm[i] != null
+                ? h.label +
+                    " · " +
+                    h.dates[i] +
+                    " · " +
+                    h.series_mean_mm[i] +
+                    " mm · " +
+                    h.source
+                : hi
+                  ? "इस चयन की ब्लॉक शृंखला उपलब्ध नहीं है।"
+                  : "No matching block history for this selection. Select a point on the map to check nearby blocks.",
+            );
+          }
+          if (topics.includes("route"))
+            lines.push(
+              hi
+                ? "Measure में रिपोर्ट और निर्यात खोलें।"
+                : "Open Measure for this selection’s report and exports.",
+            );
           const source =
             meta.run_id +
             " · Sentinel-1 · " +
@@ -337,6 +426,12 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
               id: makeId("a"),
               role: "assistant",
               content: lines.join("\n\n"),
+              suggestions: point
+                ? []
+                : [
+                    hi ? "इस क्षेत्र का इतिहास" : "History here",
+                    hi ? "इस क्षेत्र की रिपोर्ट" : "Report for this area",
+                  ],
               timestamp: new Date().toISOString(),
               provider: "verified-kb",
               citations: [
@@ -355,13 +450,14 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
         if (
           meta &&
           area &&
-          selectionQuery.test(trimmed) &&
+          area.kind !== "native" &&
+          safe &&
+          local &&
           !forecast.test(trimmed) &&
           !restricted.test(trimmed) &&
           !otherCity &&
           !/nisar|groundwater|निसार|भूजल/i.test(trimmed)
         ) {
-          const hi = language === "hi" || /[\u0900-\u097f]/.test(trimmed);
           const src =
             meta.city_id !== "delhi_ncr"
               ? "grid.json · " + area.name
@@ -418,16 +514,27 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
         }
         const res = await fetch("/api/chat", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          signal,
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/x-ndjson",
+          },
           body: JSON.stringify({
             message: trimmed,
             language,
             history: historySnapshot,
-            pageContext,
+            pageContext: {
+              ...pageContext,
+              summary: "",
+              catalogueSearch: undefined,
+              selectedArea: pageContext.selectedArea
+                ? { id: pageContext.selectedArea.id }
+                : null,
+            },
           }),
         });
 
-        const payload = (await res.json().catch(() => null)) as
+        const payload = (await readAnswer(res, setStreaming)) as
           ChatApiResponse | { code?: string; error?: string } | null;
 
         if (!res.ok || !payload || !("reply" in payload)) {
@@ -458,14 +565,21 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
             id: makeId("a"),
             role: "assistant",
             content: payload.reply,
+            suggestions: payload.suggestions,
+            fallback: payload.fallback,
             timestamp: new Date().toISOString(),
             citations: payload.citations,
             provider: `${payload.provider} (${payload.model})`,
           },
         ]);
-      } catch {
+      } catch (error) {
+        if (controller.signal.aborted) return;
         const networkMsg =
-          "Network error while contacting /api/chat. Check your connection and try again.";
+          error instanceof Error && error.message === "coordinates"
+            ? "Enter one latitude, longitude pair within ±90°, ±180° and one published city."
+            : error instanceof Error && error.message === "lookup"
+              ? "Native data unavailable. Check your connection and retry."
+              : "Network error while contacting /api/chat. Check your connection and try again.";
         setLastError(networkMsg);
         setMessages((prev) => [
           ...prev,
@@ -478,20 +592,27 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
           },
         ]);
       } finally {
+        active.current = null;
+        setStreaming("");
         sendingRef.current = false;
         setIsLoading(false);
       }
     },
-    [messages, pageContext, status, language, measurements],
+    [messages, pageContext, status, language, measurements, mapTools],
   );
 
+  const retry = useCallback(() => {
+    const last = messages.filter((m) => m.role === "user").at(-1);
+    if (last) void sendMessage(last.content, true);
+  }, [messages, sendMessage]);
   const clearMessages = useCallback(() => {
+    stop();
     setMessages([]);
     setLastError(null);
     try {
       window.sessionStorage.removeItem(STORAGE_MESSAGES_KEY);
     } catch {}
-  }, []);
+  }, [stop]);
 
   const toggleOpen = useCallback(() => setIsOpen((v) => !v), []);
 
@@ -509,6 +630,11 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
       setOpen: setIsOpen,
       toggleOpen,
       sendMessage,
+      streaming,
+      stop,
+      retry,
+      mapTools,
+      setMapTools,
       clearMessages,
       publishPageContext,
     }),
@@ -522,6 +648,11 @@ export function ChatContextProvider({ children }: { children: ReactNode }) {
       pageContext,
       toggleOpen,
       sendMessage,
+      streaming,
+      stop,
+      retry,
+      mapTools,
+      setMapTools,
       clearMessages,
       publishPageContext,
     ],

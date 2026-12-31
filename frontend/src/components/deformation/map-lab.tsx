@@ -52,7 +52,14 @@ import {
 } from "./spatial";
 import { useDates, History, firstFrame, type Frame } from "./history";
 import { useChatContext } from "@/lib/chat/chat-context";
-import { Report, exportMap, fmt, save, provenanceFor } from "./analysis-report";
+import {
+  blockHistory,
+  Report,
+  exportMap,
+  fmt,
+  save,
+  provenanceFor,
+} from "./analysis-report";
 import { dharaClient } from "@/lib/data/client";
 import { nativeMeasurement } from "./native-measurement";
 
@@ -116,13 +123,25 @@ export function MapLab({
   const [shape, select] = useState<Shape | null>(null);
   const [result, report] = useState<Measurement | null>(null);
   const [pin, setPin] = useState<Measurement | null>(null);
-  const { setMeasurements } = useChatContext();
+  const { setMeasurements, setMapTools } = useChatContext();
   useEffect(() => {
     setMeasurements(
       available && result ? (pin ? [pin, result] : [result]) : [],
     );
     return () => setMeasurements([]);
   }, [available, result, pin, setMeasurements]);
+  useEffect(() => {
+    if (!release || !result) return;
+    setMapTools({
+      city,
+      history: blockHistory(release, result, grid),
+      showReport: () => {
+        open("Measure");
+        setHistory(false);
+      },
+    });
+    return () => setMapTools(null);
+  }, [city, release, result, grid, setHistory, setMapTools]);
   const [message, say] = useState("");
   const [problem, warn] = useState("");
   const [frame, setFrame] = useState<Frame>({

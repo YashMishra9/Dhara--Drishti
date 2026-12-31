@@ -122,6 +122,15 @@ for (const width of [390, 1440]) {
       }
       const csv = (await download("Block history CSV")).trim().split("\n");
       expect(csv).toHaveLength(62);
+      await button(p, "Ask Dhara").click();
+      const question = p.getByTestId("ask-dhara-input");
+      await question.fill("History here");
+      await question.press("Enter");
+      const log = p.getByRole("log");
+      await expect(log).toContainText("block mean");
+      await expect(log).toContainText("2022-12-24");
+      await button(log, "Open selection report").click();
+      await expect(question).toBeHidden();
       expect(csv[61]).toContain("2022-12-24");
       expect(csv[1]).toContain("700 m block");
       expect(await download("CSV")).toContain("-83.9215087890625");

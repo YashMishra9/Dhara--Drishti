@@ -229,6 +229,10 @@ export function AskDharaWidget() {
     setOpen,
     sendMessage,
     clearMessages,
+    streaming,
+    stop,
+    retry,
+    mapTools,
   } = useChatContext();
 
   const [confirmClear, setConfirmClear] = useState(false);
@@ -238,13 +242,15 @@ export function AskDharaWidget() {
   const lastMsgElRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
+  const latest = messages.at(-1);
+  const hi = language === "hi";
   const maxChars = status?.maxMessageChars ?? 600;
   const starters = language === "hi" ? STARTER_QUESTIONS_HI : STARTER_QUESTIONS;
   const statusBadge =
     status?.mode === "llm"
       ? status.provider === "openai"
-        ? "OpenAI · source ranking"
-        : "Gemini · source ranking"
+        ? "OpenAI · guided"
+        : "Gemini · guided"
       : "Verified KB";
 
   useEffect(() => {
@@ -357,13 +363,8 @@ export function AskDharaWidget() {
                   <h2 className="truncate font-display text-sm font-bold tracking-tight text-ink">
                     Ask Dhara
                   </h2>
-                  <span className="rounded-lg bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-accent">
-                    {statusBadge}
-                  </span>
                 </div>
-                <p className="truncate text-xs text-muted">
-                  Research assistant
-                </p>
+                <p className="truncate text-xs text-muted">{statusBadge}</p>
               </div>
             </div>
 
@@ -545,6 +546,60 @@ export function AskDharaWidget() {
               </div>
             )}
 
+            {!isLoading && latest && (
+              <div className="flex flex-wrap gap-2 text-xs">
+                {latest.fallback && (
+                  <span role="status" className="w-full text-muted">
+                    {hi
+                      ? "मॉडल अनुपलब्ध। सत्यापित स्रोतों से उत्तर।"
+                      : "Provider unavailable · verified engine used"}
+                  </span>
+                )}
+                {latest.suggestions?.map((q) => (
+                  <button
+                    type="button"
+                    key={q}
+                    className="rounded-lg border border-ink/15 px-2 py-2 text-soft hover:text-accent"
+                    onClick={() => void sendMessage(q)}
+                  >
+                    {q}
+                  </button>
+                ))}
+                {mapTools && (
+                  <button
+                    type="button"
+                    className="p-2 text-accent"
+                    onClick={() => {
+                      mapTools.showReport();
+                      setOpen(false);
+                    }}
+                  >
+                    {hi ? "रिपोर्ट खोलें" : "Open selection report"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="p-2 text-soft hover:text-accent"
+                  onClick={retry}
+                >
+                  {latest.errorCode || latest.role === "user"
+                    ? hi
+                      ? "दोबारा प्रयास"
+                      : "Retry"
+                    : hi
+                      ? "फिर से उत्तर दें"
+                      : "Regenerate"}
+                </button>
+              </div>
+            )}
+            {isLoading && streaming && (
+              <div
+                aria-live="off"
+                className="whitespace-pre-wrap break-words text-sm"
+              >
+                {streaming}
+              </div>
+            )}
             {/* Typing / Loading State */}
             {isLoading && (
               <div
@@ -557,7 +612,9 @@ export function AskDharaWidget() {
                     <span className="h-1.5 w-1.5 animate-bounce rounded-lg bg-accent [animation-delay:-0.1s]" />
                     <span className="h-1.5 w-1.5 animate-bounce rounded-lg bg-accent" />
                   </span>
-                  <span>Checking verified records...</span>
+                  <span role="status">
+                    {hi ? "स्रोत जाँच रहे हैं…" : "Checking verified records..."}
+                  </span>
                 </div>
               </div>
             )}
@@ -568,6 +625,15 @@ export function AskDharaWidget() {
             onSubmit={handleSubmit}
             className="border-t border-ink/[0.08] bg-canvas p-2.5 sm:p-3"
           >
+            {isLoading && (
+              <button
+                type="button"
+                className="mb-1 rounded p-2 text-xs text-accent"
+                onClick={stop}
+              >
+                {hi ? "रोकें" : "Stop generating"}
+              </button>
+            )}
             {messages.length > 0 && pageContext.selectedArea && (
               <div className="mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
                 <button
@@ -594,7 +660,11 @@ export function AskDharaWidget() {
                 onChange={(e) => setDraft(e.target.value.slice(0, maxChars))}
                 onKeyDown={handleInputKeyDown}
                 maxLength={maxChars}
-                placeholder="Ask about LOS velocity, D3 gates, or Delhi NCR..."
+                placeholder={
+                  hi
+                    ? "जगह या माप के बारे में पूछें…"
+                    : "Ask about a place or a measurement…"
+                }
                 aria-label="Ask Dhara question input"
                 data-testid="ask-dhara-input"
                 className="min-w-0 flex-1 bg-transparent py-1 text-[12.5px] text-ink placeholder:text-muted focus:outline-none"
@@ -610,7 +680,11 @@ export function AskDharaWidget() {
               </button>
             </div>
             <div className="mt-1.5 flex items-center justify-between px-0.5 text-[11px] text-muted">
-              <span>Grounded in verified Delhi NCR B0 &amp; PH-07 records</span>
+              <span>
+                {hi
+                  ? "प्रकाशित माप और परियोजना स्रोत"
+                  : "Published observations and project records"}
+              </span>
               {draft.length > 400 && (
                 <span className="font-mono tabular-nums">
                   {draft.length}/{maxChars}

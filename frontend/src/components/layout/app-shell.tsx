@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <Workspace.Provider value={{ city, setCity, light, toggleTheme }}>
       <ModeProvider>
-        <ChatContextProvider>
+        <ChatContextProvider city={city}>
           <div
             className={
               path === "/" ? "public" : folded ? "desk folded" : "desk"
