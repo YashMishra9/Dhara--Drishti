@@ -93,3 +93,16 @@ for (const split of ["development", "held-out"]) {
     expect(failures).toEqual([]);
   });
 }
+
+test("concept and sparse retrieval resolve explanatory paraphrases", () => {
+  for (const [input, expected] of [
+    ["How do lateral components affect the viewing direction?", "line"],
+    ["Do full repeating turns need spatial consistency?", "unwrap"],
+    [
+      "Which onsite inspections should we prioritise near infrastructure?",
+      "uses",
+    ],
+    ["What is the spread around a fitted slope?", "uncertainty"],
+  ])
+    expect(converse(input).topics, input).toContain(expected);
+});

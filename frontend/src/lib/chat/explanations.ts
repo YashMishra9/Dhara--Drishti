@@ -117,9 +117,9 @@ export const explanations: Partial<Record<Topic, Concept>> = {
   ],
   map: [
     "map-reading-legend",
-    "Read the colour against the map legend and its signed LOS scale. Select a point to see the actual value.",
+    "On the velocity map, red marks negative LOS (away) and blue or teal marks positive LOS (toward the satellite). Check the colour legend and select a point for its value.",
     "The velocity layer uses mm/yr. A historical frame uses displacement in mm. Blank pixels have no valid reading.",
-    "रंग का अर्थ मानचित्र की LOS रंगपट्टी से देखें। मान के लिए बिंदु चुनें।",
+    "वेग के मानचित्र में लाल ऋणात्मक LOS और नीला धनात्मक LOS है। मान के लिए बिंदु चुनें।",
     "वेग mm/yr में और ऐतिहासिक विस्थापन mm में है। खाली पिक्सल पर माप नहीं है।",
   ],
   route: [

@@ -1,3 +1,4 @@
+import { retrieveTopics } from "./retrieval";
 import { citiesIn, hindi, normalize, rankTopics, type Topic } from "./concepts";
 import { explanations } from "./explanations";
 import {
@@ -246,9 +247,12 @@ export function converse(
     const explicit = citiesIn(raw);
     const lastCities = [...new Set(prior.flatMap(citiesIn))];
     const comparing = compare.test(raw);
-    const ranked = rankTopics(raw);
+    const ranked = retrieveTopics(raw);
     const previous = prior
-      .map((t) => rankTopics(t)[0] ?? (citiesIn(t).length ? "city" : undefined))
+      .map(
+        (t) =>
+          retrieveTopics(t)[0] ?? (citiesIn(t).length ? "city" : undefined),
+      )
       .find(Boolean);
     const inherit = follow.test(text) || comparing || concise;
     const requested =
@@ -486,6 +490,7 @@ export function converse(
       return;
     }
     if (topic === "selection" && ranked.includes("route")) topic = "route";
+    if (topic === "map" && ranked.includes("house")) explain("house");
     if (topic && explanations[topic]) explain(topic);
     if (topic === "coherence" && ranked.includes("uncertainty"))
       explain("uncertainty");
