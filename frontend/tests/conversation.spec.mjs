@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { STARTER_QUESTIONS, STARTER_QUESTIONS_HI } from "../src/lib/chat/types";
 import { converse } from "../src/lib/chat/conversation";
 
-for (const split of ["development", "held-out"]) {
+for (const split of ["development", "held-out", "challenge"]) {
   test("conversation regression " + split, () => {
     const rows = readFileSync("tests/chat/" + split + ".tsv", "utf8")
       .trim()

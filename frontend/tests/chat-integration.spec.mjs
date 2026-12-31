@@ -8,6 +8,9 @@ const environment = process.env;
 test.beforeEach(() => {
   process.env = {
     ...environment,
+    // Exercise the trusted proxy path with a distinct documentation address.
+    // Other specs verify the full 20-request window for the local client.
+    VERCEL: "1",
     DHARA_LLM_PROVIDER: "openai",
     OPENAI_API_KEY: "",
   };
@@ -19,7 +22,10 @@ const ask = (message, history = []) =>
   POST(
     new Request("http://localhost/api/chat", {
       method: "POST",
-      headers: { accept: "application/x-ndjson" },
+      headers: {
+        accept: "application/x-ndjson",
+        "x-forwarded-for": "192.0.2.68",
+      },
       body: JSON.stringify({ message, history }),
     }),
   );

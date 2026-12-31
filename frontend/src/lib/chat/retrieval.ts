@@ -70,10 +70,7 @@ function norm(tokens: Set<string>) {
 const indexed = docs.map((doc) => ({ ...doc, length: norm(doc.terms) }));
 export function retrieveTopics(text: string): Topic[] {
   const topics = rankTopics(text);
-  if (
-    topics.length &&
-    !["project", "city", "radar", "map", "dates"].includes(topics[0])
-  )
+  if (topics.length && !["project", "city", "radar", "map"].includes(topics[0]))
     return topics;
   const query = features(text);
   const length = norm(query);

@@ -1,6 +1,6 @@
 # Project Status
 
-**PROD-07 · conversational assistance** — [Implementation and evaluation](ASSISTANCE_AND_REPORTS.md) covers bilingual follow-ups, local coordinate and selection tools, source-linked answers, streaming, retries and constrained optional model composition. Local checks passed the 170-case regression set after corrections. Live provider acceptance and a production rollout remain separate.
+**PROD-07 · conversational assistance** — [Implementation and evaluation](ASSISTANCE_AND_REPORTS.md) covers bilingual follow-ups, local coordinate and selection tools, source-linked answers, streaming, retries and constrained optional model composition. Local checks passed the 202-case regression set after corrections. Live provider acceptance and a production rollout remain separate.
 
 **24 December 2026 · release verification** — [PR #66](https://github.com/YashMishra9/Dhara--Drishti/pull/66) fixed interrupted job publication and worker exit reconciliation. [Hosted acceptance and evidence packaging](HOSTED_ACCEPTANCE.md) separates the isolated ARM64 rehearsal, synthetic worker checks and published three-city product checks from outstanding infrastructure authorization, the WS-B radar fixture and independent scientific review.
 

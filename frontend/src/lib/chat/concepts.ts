@@ -88,7 +88,12 @@ export function rankTopics(text: string) {
       .map((t) => {
         if (!/^[a-z]{5,}$/.test(t) || vocabulary.has(t)) return t;
         const alternatives = [...vocabulary].filter((w) => near(t, w));
-        return alternatives.length === 1 ? alternatives[0] : t;
+        // Several spellings may be equally close but denote the same topic.
+        if (!alternatives.length) return t;
+        const concepts = index.filter((row) =>
+          alternatives.some((w) => row.phrases.includes(w)),
+        );
+        return concepts.length === 1 ? alternatives[0] : t;
       })
       .join(" ") +
     " ";

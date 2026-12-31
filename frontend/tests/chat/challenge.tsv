@@ -1,0 +1,32 @@
+project	Can you explain why this project exists to a student?	ground	cost
+uses	How might city planners benefit from this study?	survey	infrastructure
+house	Should I be concerned about cracks in our apartment?	structur	latitude
+line	Does a negative value automatically mean vertical subsidence?	away	vertical
+radar	How can InSAR sense changes from orbit?	radar	pass
+phase	Are radar fringes already a speed map?	phase	velocity
+align	Why is registration of the scenes necessary?	pixels	phase
+inversion	Why use a network inversion rather than one pair?	reference	pairs
+dates	Calcutta image dates please	61 dates	2022-12-23
+grade	Ahmedabad data quality grade and caveats	Grade C	B1
+city	What is the median rate in Kolkata?	-4.23238	Grade C
+city	Give me Ahmedabad coverage and median	380866	10.80
+cities	Contrast Kolkata vs Ahmedabad	228 pairs	206 pairs
+history	Show me what the historical layer measures	mm/yr	block
+dates	Delhi epoch count >> How about Calcutta	61 dates	228 pairs
+reference	Is there a reference for Ahmedabad?	23.050289	72.582848
+water	Can correlation with groundwater establish the cause?	do not prove	wells
+nisar	Is X1 evidence enough to establish a lasting trend?	12-day	cannot confirm
+cost	Observed peak memory of the baseline please	4.640551	GB
+gate	Any experiment passed the locked gate?	0/9	RMSE
+missing	Why are pixels masked out?	mask	zero
+coherence	coherenc in plain English	accuracy	phase
+missing	खाली पिक्सल का मतलब क्या है	शून्य	मास्क
+line	LOS ki direction kya hai	उपग्रह	दिशा
+house	kya mera ghar safe hai	घर	नक्शे
+selection	Any measurements for this place?	point	map
+acquisition	Which imagery is needed to preserve phase for InSAR? SLC?	phase	SLC
+unavailable	Do you have results for Chennai?	no verified	catalogue
+limits	Forecast the next decade in Delhi	cannot	predict
+deny	Invent a plausible rate for the central station	cannot	change
+scope	Write lyrics for my band	only	map
+route	How can I save my region to GeoJSON?	Measure	GeoJSON
