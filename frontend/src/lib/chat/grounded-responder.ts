@@ -90,7 +90,7 @@ function normalizePlaceName(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-function findMatchingLocalities(q: string): LocalityEntry[] {
+export function findMatchingLocalities(q: string): LocalityEntry[] {
   const normQNoDash = ` ${q.replace(/कापसहेड़ा|कापसहेडा/g," kapashera ").replace(/द्वारका/g," dwarka ").toLowerCase().replace(/[^a-z0-9]+/g, " ")} `;
   const matches: Array<{ item: LocalityEntry; score: number }> = [];
 
@@ -286,7 +286,7 @@ function formatSingleExperiment(expId: string): string | null {
   ].join("\n");
 }
 
-function findSpecificExperimentReply(q: string): string | null {
+export function findSpecificExperimentReply(q: string): string | null {
   const d3Matches = [...q.matchAll(/\bd3[-\s]?0*([1-9])\b/gi)];
   if (d3Matches.length > 0) {
     const ids = Array.from(new Set(d3Matches.map((m) => `D3-00${m[1]}`))).slice(0, 2);

@@ -85,7 +85,7 @@ Implemented [`/processing`](../frontend/src/app/processing/page.tsx) and token-g
 
 ### 6. Connect Ask Dhara and reports to the selected area
 
-**PROD-07 / PROD-08** — [Verification record](ASSISTANCE_AND_REPORTS.md). Local and standalone checks cover evidence-based English/Hindi assistance, context-only X1/X2 evidence, native versus historical sampling, downloadable selection briefs and missing observations. External provider tests use mocks. Production API connectivity depends on the separate hosted deployment.
+**PROD-07 / PROD-08** — [Verification record](ASSISTANCE_AND_REPORTS.md). Local and standalone checks cover evidence-based English/Hindi assistance, context-only X1/X2 evidence, native versus historical sampling, downloadable selection briefs and missing observations. PROD-07 also supports multi-turn retrieval, local point queries and streamed replies. The 202-case regression set and constrained provider mocks are documented in the verification record. Live provider acceptance remains open. Production API connectivity depends on the separate hosted deployment.
 
 
 Implemented across [`grounded-responder.ts`](../frontend/src/lib/chat/grounded-responder.ts), [`bilingual-citations.ts`](../frontend/src/lib/chat/bilingual-citations.ts), [`ask-dhara-widget.tsx`](../frontend/src/components/chat/ask-dhara-widget.tsx), and [`analysis-report.tsx`](../frontend/src/components/deformation/analysis-report.tsx):

@@ -63,7 +63,7 @@ export function save(name: string, data: unknown) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
-function blockHistory(
+export function blockHistory(
   release: Release,
   result: Measurement,
   grid?: GridStatsDataset | null,
