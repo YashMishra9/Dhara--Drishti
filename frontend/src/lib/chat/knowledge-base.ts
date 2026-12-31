@@ -310,8 +310,8 @@ export const KNOWLEDGE_CHUNKS: readonly KnowledgeChunk[] = [
   },
   {
     id: "roadmap-cities",
-    title: "Geographic Expansion Roadmap & Unimplemented Scope",
-    source: "REPORT_IMPLEMENTATION_TRACKER.md · City Profiles",
+    title: "City releases and roadmap",
+    source: "PRODUCTION_ROADMAP.md · PROJECT_STATUS.md",
     routes: ["/about", "/deformation", "/data"],
     keywords: [
       "kolkata",
