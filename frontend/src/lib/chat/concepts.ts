@@ -16,8 +16,10 @@ const aliases = {
   missing:
     "blank|gaps|gap|nodata|no data|no result|empty|holes|masked|mask|missing pixels|missing data|grey|gray|खाली|गायब",
   reference: "reference|relative to|zero point|anchor|संदर्भ",
+  acquisition:
+    "acquisition|raw data|raw imagery|slc|asf|bursts|staging|safe archives|अधिग्रहण",
   radar:
-    "insar|sar|radar|sentinel|satellite|acquisition process|how it works|methodology|data collection|imagery acquired|method|pipeline steps|workflow|उपग्रह|रडार|विधि",
+    "insar|sar|radar|sentinel|satellite|acquisition process|how it works|processing flow|processing steps|methodology|data collection|imagery acquired|method|pipeline steps|workflow|उपग्रह|रडार|विधि",
   align:
     "align|alignment|registration|coregistration|coregister|co registration|isce2|line up|register scenes|match images|संरेखण",
   phase:
@@ -32,20 +34,20 @@ const aliases = {
     "dates|date|acquisition dates|epochs|epoch|span|period|when|passes|acquisitions|scenes|how often|how long|images|years|observations|kab|kitni dates|कब|तिथियाँ|तारीख|तारीखें|दिनांक|कितनी बार",
   grade:
     "grade|b1|b2|accurate|accuracy|trust|reliable|confidence|validation|validate|gnss|सटीक|सटीकता|भरोसा|सत्यापन",
-  city: "b0|baseline|summary|velocity|speed|ground motion|shifting|rate|median|average|coverage|results|pixels|movement|moving|sinking|sink|findings|resolution|native|posting|measured|शहर|नतीजे|वेग|मिला|कवरेज|गति|dhans raha|kitna dhansa",
-  gate: "optimise|optimize|optimisation|optimization|optimizations|optimisations|quality gate|quality gates|locked gate|d3|passed|experiments|optimised|optimized|faster|tradeoffs|गुणवत्ता|प्रयोग|ऑप्टिमाइजेशन",
+  city: "b0|baseline|summary|velocity|speed|ground motion|shifting|rate|median|average|coverage|results|pixels|movement|moving|fastest|extremes|minimum|maximum|sinking|sink|findings|resolution|native|posting|measured|शहर|नतीजे|वेग|मिला|कवरेज|गति|dhans raha|kitna dhansa",
+  gate: "speed up|optimise|optimize|optimisation|optimization|optimizations|optimisations|quality gate|quality gates|locked gate|d3|passed|experiments|optimised|optimized|faster|tradeoffs|गुणवत्ता|प्रयोग|ऑप्टिमाइजेशन",
   cost: "ram|memory|cpu|runtime|cost|hardware|resources|gpu|budget|processing time|compute time|wall time|laptop|समय लगा|लागत",
   nisar: "nisar|x1|l band|निसार",
   water:
     "x2|water|groundwater|ground water|pumping|monsoon|wells|rain|rainfall|transit|cgwb|hydromet|aquifer|भूजल|पानी|बारिश|वर्षा|pani",
   map: "map|colour|color|legend|red|blue|मैप|नक्शा|मानचित्र",
   route:
-    "reports|report|download|pdf|geojson|csv|export|save|catalogue|catalog|रिपोर्ट|डाउनलोड",
+    "reports|report|download|pdf|geojson|csv|export|save|catalogue|catalog|dataset|datasets|provenance|रिपोर्ट|डाउनलोड",
   processing:
     "processing centre|processing center|job|jobs|preflight|dry run|submit|प्रोसेसिंग|जॉब",
   live: "real time|live|today|currently|right now|आज|अभी",
   selection:
-    "here|selected|selection|this area|this place|this point|this region|this polygon|my area|near me|chosen|pinned|polygon|yahan|yaha|यहाँ|यहां|चयनित|इस जगह|इस क्षेत्र",
+    "here|selected|selection|this area|this place|this point|this region|this polygon|my area|my neighbourhood|my neighborhood|my street|my village|meri zameen|meri zamin|near me|chosen|pinned|polygon|yahan|yaha|यहाँ|यहां|चयनित|इस जगह|इस क्षेत्र",
 };
 export type Topic = keyof typeof aliases;
 const vocabulary = new Set<string>();
@@ -153,4 +155,4 @@ export function hindi(text: string) {
   );
 }
 export const localQuestion =
-  /\b(here|near me|my area|chosen region|yaha[n]?|house|home|flat|building|ghar|pinned)\b|यहाँ|यहां|घर|मकान|इस जगह/i;
+  /\b(here|near me|my area|my neighbourhood|my neighborhood|my street|my village|meri zameen|meri zamin|chosen region|yaha[n]?|house|home|flat|building|ghar|pinned)\b|यहाँ|यहां|घर|मकान|इस जगह/i;

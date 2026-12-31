@@ -316,7 +316,7 @@ export function converse(
       });
       return;
     }
-    if (exp) {
+    if (exp && !/d3[- ]?\d+\s*(?:\.\.|to|through|से)/i.test(raw)) {
       add("experiment", exp, {
         id: "run",
         title: "Experiment record",
@@ -393,6 +393,28 @@ export function converse(
       );
       return;
     }
+    // An unrecognised place must never inherit the active city's measurements.
+    const place = raw.match(
+      /\b(?:in|near|around|over|for)\s+([\p{L}]{3,})/iu,
+    )?.[1];
+    if (
+      !explicit.length &&
+      place &&
+      !locations.length &&
+      ["city", "dates", "hotspot", "grade"].includes(ranked[0]) &&
+      !/^(this|that|the|our|these|all|each|english|hindi|detail|simple|plain|terms|millimetres|basic|advanced|here|your|selected|comparison|time|year|years|urban|city|area|velocity|baseline|accuracy|measurements|data|satellite|ground|valid|map)$/i.test(
+        place,
+      )
+    ) {
+      add(
+        "clarify",
+        label(
+          "Which published city or map location should I check? I can’t verify this place from the question.",
+          "कौन सा प्रकाशित शहर या मानचित्र का स्थान देखना है?",
+        ),
+      );
+      return;
+    }
     let topic: Topic | undefined =
       ranked[0] ?? (inherit ? previous : undefined);
     if (
@@ -454,6 +476,29 @@ export function converse(
         );
       return;
     }
+    if (
+      ranked.includes("acquisition") &&
+      !ranked.includes("dates") &&
+      !ranked.includes("gate")
+    ) {
+      add(
+        "acquisition",
+        label(
+          "Sentinel-1 SLC images retain the phase needed for InSAR. The Delhi baseline matched ASF burst footprints and orbit metadata against the approved acquisition inventory before processing.",
+          "Sentinel-1 SLC छवियों में फेज बचा रहता है। दिल्ली में ASF बर्स्ट और कक्षा का मिलान स्वीकृत सूची से किया गया।",
+        ),
+        {
+          id: "inventory",
+          title: "Acquisition inventory",
+          source: "PH03_ACCEPTANCE.md · DOC03_MODULE_BREAKDOWN.md",
+          href: "/data",
+        },
+      );
+      if (ranked.includes("line") || ranked.includes("radar") || deep)
+        explain("radar");
+      if (ranked.includes("line")) explain("line");
+      return;
+    }
     if (topic === "cost") {
       const cost = gate.runs.find(
         (r) => r.experiment_id === "B0",
@@ -490,7 +535,8 @@ export function converse(
       return;
     }
     if (topic === "selection" && ranked.includes("route")) topic = "route";
-    if (topic === "map" && ranked.includes("house")) explain("house");
+    if (topic === "map" && ranked.includes("city") && requested.length)
+      topic = "city";
     if (topic && explanations[topic]) explain(topic);
     if (topic === "coherence" && ranked.includes("uncertainty"))
       explain("uncertainty");
@@ -512,8 +558,23 @@ export function converse(
           hi,
           concise || (!deep && topic !== "city"),
         );
-        if (info) add(topic, info.reply, info.citation);
-        else
+        if (info) {
+          add(topic, info.reply, info.citation);
+          if (/fastest|extremes|minimum|maximum/i.test(text)) {
+            const stats = releaseFor(id)!.meta.summary_stats;
+            add(
+              "extremes",
+              id +
+                " · " +
+                label("Valid pixel LOS range ", "मान्य पिक्सल LOS सीमा ") +
+                stats.velocity_min_mmyr +
+                " … " +
+                stats.velocity_max_mmyr +
+                " mm/yr",
+              info.citation,
+            );
+          }
+        } else
           add(
             "unavailable",
             label(
@@ -572,7 +633,7 @@ export function converse(
   } else {
     const clauses = question
       .split(
-        /[?!;।\n]+|(?:,\s*|\s+)(?:and |also |और )?(?=(?:why|where|what|how|when|क्यों|कैसे|क्या)\s)/i,
+        /[?!;।\n]+|(?:,\s*|\s+(?:and |also |और ))(?=(?:why|where|what|how|when)\s)/i,
       )
       .filter((s) => s.trim())
       .flatMap((part) => {

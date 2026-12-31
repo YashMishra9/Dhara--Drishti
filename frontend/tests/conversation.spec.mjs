@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync, existsSync } from "node:fs";
+import { STARTER_QUESTIONS, STARTER_QUESTIONS_HI } from "../src/lib/chat/types";
 import { converse } from "../src/lib/chat/conversation";
 
 for (const split of ["development", "held-out"]) {
@@ -105,4 +106,21 @@ test("concept and sparse retrieval resolve explanatory paraphrases", () => {
     ["What is the spread around a fitted slope?", "uncertainty"],
   ])
     expect(converse(input).topics, input).toContain(expected);
+});
+
+test("complete starter questions, unfamiliar places and processing stages", () => {
+  for (const question of [...STARTER_QUESTIONS, ...STARTER_QUESTIONS_HI]) {
+    const { topics, citations } = converse(question);
+    expect(topics, question).not.toContain("scope");
+    expect(topics, question).not.toContain("clarify");
+    expect(citations.length, question).toBeGreaterThan(0);
+  }
+  expect(converse(STARTER_QUESTIONS_HI[3]).reply).toContain("0/9 PASS");
+  expect(converse("How do we get from SLC to LOS?").reply).toMatch(
+    /phase.*line of sight/s,
+  );
+  expect(
+    converse("How much does it sink each year in Tokyo?").reply,
+  ).not.toMatch(/mm|Delhi/i);
+  expect(converse("What moved fastest in Delhi?").reply).toContain("-87.26");
 });

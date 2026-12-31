@@ -26,7 +26,7 @@ From `frontend` after the standalone build, use `npm test -- tests/conversation.
 | radar ki images align kaise karte ho? | No specific match | Explains co-registration and common ground pixels in Hindi |
 | what is coherance? | No specific match | Explains phase consistency and why it cannot guarantee accuracy |
 
-The local regression run passed 134 development and 36 held-out cases including 145 answerable cases, 10 multi-turn checks and 158 citation-target checks. The held-out file was frozen before implementation. Initial intent matches were 133/134 and 34/36. Some failures informed fixes, so the recheck measures regression coverage and cannot establish independent generalisation. In one local run, engine-only p50/p95 were 0.86/3.25 ms for development and 0.88/1.70 ms for held-out prompts. No provider or network latency is included. Passing these checks does not establish independent scientific review, free-form answer accuracy or live model availability.
+The local regression run passed 134 development and 36 held-out cases including 145 answerable cases, 10 multi-turn checks and 158 citation-target checks. The held-out file was frozen before implementation. Initial intent matches were 133/134 and 34/36. Some failures informed fixes, so the recheck measures regression coverage and cannot establish independent generalisation. In one local run, engine-only p50/p95 were 0.84/3.20 ms for development and 0.82/1.21 ms for held-out prompts. No provider or network latency is included. Passing these checks does not establish independent scientific review, free-form answer accuracy or live model availability.
 
 ## What a user can verify
 
